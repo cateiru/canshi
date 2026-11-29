@@ -99,12 +99,15 @@ function columnValue(
  * `condition` が真のときだけ 1 行を挿入する文（INSERT ... SELECT ... WHERE）。
  * INSERT ... SELECT では列の既定値（`$defaultFn`・SQL の既定値）が使われないため、
  * テーブル定義の列の並びどおりに、渡した値か列の既定値を並べる。
+ * 値には SQL の式（`sql` のテンプレートで書いた `(unixepoch())` など）も渡せる。
  * 挿入されたかは `.returning()` の件数で確かめる
  */
 export function insertWhere<TTable extends SQLiteTable>(
   db: Db,
   table: TTable,
-  values: Partial<TTable["$inferInsert"]>,
+  values: {
+    [Key in keyof TTable["$inferInsert"]]?: TTable["$inferInsert"][Key] | SQL;
+  },
   condition: SQLWrapper | undefined,
 ) {
   const columns = Object.entries(getTableColumns(table));
