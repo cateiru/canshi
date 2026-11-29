@@ -231,8 +231,8 @@ export function registerCatOperations(
       title: "猫を追加",
       description:
         "家に猫を 1 匹登録し、登録した猫のプロフィールを返す。name・sex は必須。" +
-        `追加した猫の記録を書き込むには、ユーザーが CANSHI の${ctx.caller.settings}で` +
-        "その猫の記録の書き込みを許可する必要がある。" +
+        `追加した猫を読み取ったり記録を書き込んだりするには、ユーザーが CANSHI の${ctx.caller.settings}で` +
+        "その猫の読み取り・書き込みを許可する必要がある。" +
         CAT_DESCRIPTION,
       inputSchema: {
         householdId: z
