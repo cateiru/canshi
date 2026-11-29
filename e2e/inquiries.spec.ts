@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
 
 /**
@@ -25,6 +25,66 @@ async function executeSql(command: string) {
   }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
 }
 
+/**
+ * テストで作ったお問い合わせを消す。ローカルでは e2e と VRT が同じユーザーを使うため、返信を待っている
+ * お問い合わせが残ると、上限（10 件）に達して新しく送れなくなる
+ */
+async function deleteInquiry(inquiryId: string) {
+  await executeSql(
+    `DELETE FROM notifications WHERE kind = 'inquiry_replied' AND reference_id = '${inquiryId}';
+    DELETE FROM inquiry_messages WHERE inquiry_id = '${inquiryId}';
+    DELETE FROM inquiries WHERE id = '${inquiryId}'`,
+  );
+}
+
+test("設定からお問い合わせを送ると、会話のページを開き、一覧にも表示する", async ({
+  page,
+}) => {
+  const body = `E2E のお問い合わせ ${Date.now().toString(36)}`;
+
+  await page.goto("/settings");
+  await page
+    .getByRole("navigation", { name: "設定メニュー" })
+    .getByRole("link", { name: /お問い合わせ/ })
+    .click();
+  await expect(page).toHaveURL("/contact");
+  await page.getByRole("textbox", { name: "お問い合わせ内容" }).fill(body);
+  await page.getByRole("button", { name: "送信する" }).click();
+
+  // dev サーバーでは、はじめて開くページのコンパイルに時間がかかる
+  await expect(page).toHaveURL(/\/contact\/[^/]+$/, { timeout: 40_000 });
+  const inquiryId = decodeURIComponent(
+    new URL(page.url()).pathname.split("/").at(-1) ?? "",
+  );
+  try {
+    await expect(
+      page.getByRole("article", { name: /^あなたが/ }),
+    ).toContainText(body);
+    await expect(page.getByText("返信待ち", { exact: true })).toBeVisible();
+
+    await page
+      .getByRole("navigation", { name: "パンくずリスト" })
+      .getByRole("link", { name: "お問い合わせ", exact: true })
+      .click();
+    await expect(page).toHaveURL("/contact");
+    const item = page.getByRole("listitem").filter({ hasText: body });
+    await expect(item).toContainText("返信待ち");
+    await item.getByRole("link").click();
+    await expect(page).toHaveURL(`/contact/${inquiryId}`);
+  } finally {
+    await deleteInquiry(inquiryId);
+  }
+});
+
+test("内容が空のお問い合わせは送らない", async ({ page }) => {
+  await page.goto("/contact");
+  await page.getByRole("button", { name: "送信する" }).click();
+  await expect(page).toHaveURL("/contact");
+  await expect(
+    page.getByRole("textbox", { name: "お問い合わせ内容" }),
+  ).toBeFocused();
+});
+
 test("運営の返信の通知から会話を開き、続きを送ると通知が完了になる", async ({
   page,
 }) => {
@@ -47,6 +107,19 @@ test("運営の返信の通知から会話を開き、続きを送ると通知�
       FROM inquiries WHERE id = '${inquiryId}'`,
   );
 
+  try {
+    await replyFromNotification(page, inquiryId, reply, suffix);
+  } finally {
+    await deleteInquiry(inquiryId);
+  }
+});
+
+async function replyFromNotification(
+  page: Page,
+  inquiryId: string,
+  reply: string,
+  suffix: string,
+) {
   await page.goto("/notifications");
   const notification = page.getByRole("listitem").filter({ hasText: reply });
   await expect(notification).toBeVisible({ timeout: 40_000 });
@@ -87,7 +160,7 @@ test("運営の返信の通知から会話を開き、続きを送ると通知�
   await expect(
     page.getByRole("listitem").filter({ hasText: reply }),
   ).toHaveCount(0, { timeout: 40_000 });
-});
+}
 
 // 本人のお問い合わせでなければ、見つからないものと同じく 404 にする（持ち主の確認は単体テストで確かめる）
 test("見つからないお問い合わせの会話は 404 にする", async ({ page }) => {
