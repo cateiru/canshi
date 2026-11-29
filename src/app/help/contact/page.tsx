@@ -52,6 +52,10 @@ export default function ContactHelpPage() {
                   文字まで送れます。送ったお問い合わせは、同じページの「これまでのお問い合わせ」から見返せます。
                 </p>
               ),
+              screenshot: {
+                name: "contact-new",
+                alt: "お問い合わせの画面。「お問い合わせ内容」の入力欄と「送信する」ボタンが並んでいる",
+              },
             },
           ]}
         />
@@ -81,6 +85,10 @@ export default function ContactHelpPage() {
                   通知の「返信する」を押すと、そのお問い合わせのやりとりが開きます。「続きを送る」に書いて送ると、通知は完了になります。続きを送らないときは、「完了にする」で通知を閉じてください。
                 </p>
               ),
+              screenshot: {
+                name: "inquiry-conversation",
+                alt: "お問い合わせのやりとりの画面。送ったお問い合わせと CANSHI からの返信が並び、その下に「続きを送る」の入力欄がある",
+              },
             },
           ]}
         />
