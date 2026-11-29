@@ -349,6 +349,13 @@ VALUES ('client:vrt-client', '{"clientId":"vrt-client","clientName":"ChatGPT","r
 INSERT INTO mcp_connection_usages (user_id, grant_id, last_used_at)
 VALUES ('vrt-user', 'vrtGrant', 1717290000);
 
+-- 上の接続に許可した範囲（設定の「AIとの接続」の許可する範囲のページ用）。許可したものだけを持つため、
+-- 家の「読む」が「一部」になるよう、VRT の家の猫のうち 2 匹だけの読み取りと、一部の書き込み・操作を許可する
+INSERT INTO mcp_permissions (user_id, client_id, readable_household_ids, readable_cat_ids, readable_record_types, writable_record_types, household_operations)
+VALUES ('vrt-user', 'vrt-client', '["vrt-household"]', '["vrt-cat-populated","vrt-cat-busy"]',
+  '{"vrt-cat-populated":["feeding","poop","weight","vomit","water","shampoo","brushing","cleaning","symptom","medicationDose","hospitalVisit","expense","memo"],"vrt-cat-busy":["feeding","poop","weight"]}',
+  '{"vrt-cat-populated":["feeding","weight"]}', '{"vrt-household":["foodProduct:read","feedingPreset:read"]}');
+
 -- 管理画面の「AIとの接続」（packages/admin）で、アイコンを設定していないプロバイダーの表示を撮るための接続。
 -- メインアプリの VRT のユーザー（vrt-user）の設定の一覧に出ないよう、VRT招待者が同意した接続にする
 INSERT INTO oauth_kv_entries (key, value)
@@ -356,18 +363,20 @@ VALUES ('client:vrt-client-agent', '{"clientId":"vrt-client-agent","clientName":
   ('grant:vrt-inviter:vrtAgentGrant', '{"id":"vrtAgentGrant","clientId":"vrt-client-agent","userId":"vrt-inviter","scope":[],"metadata":{},"encryptedProps":"","createdAt":1717200000,"redirectUri":"https://agent.example.com/oauth/callback"}');
 
 -- API トークン（設定の「APIトークン」の一覧・許可する範囲のページ用）。トークンそのものは保存しないため、
--- ハッシュは API に使えない適当な値にする。有効期限は、実行日時によらず期限内・期限切れになる固定値にする
+-- ハッシュは API に使えない適当な値にする。有効期限は、実行日時によらず期限内・期限切れになる固定値にする。
+-- 許可する範囲は、期限内のトークンだけ VRT テスト猫の体重の読み書きを許可する
 -- - vrt-api-token-active    : 期限内で、使われている
 -- - vrt-api-token-unlimited : 期限なしで、まだ使われていない
 -- - vrt-api-token-expired   : 期限切れ
-INSERT INTO api_tokens (id, user_id, name, token_hash, expires_at, writable_record_types, created_at, updated_at)
+INSERT INTO api_tokens (id, user_id, name, token_hash, expires_at, readable_household_ids, readable_cat_ids, readable_record_types, writable_record_types, created_at, updated_at)
 VALUES
   ('vrt-api-token-active', 'vrt-user', '体重計との連携', 'vrt-api-token-hash-active', strftime('%s', '2099-01-01 00:00:00'),
+    '["vrt-household"]', '["vrt-cat-populated"]', '{"vrt-cat-populated":["weight"]}',
     '{"vrt-cat-populated":["weight"]}', strftime('%s', '2024-06-03 00:00:00'), strftime('%s', '2024-06-03 00:00:00')),
   ('vrt-api-token-unlimited', 'vrt-user', 'バックアップ', 'vrt-api-token-hash-unlimited', NULL,
-    '{}', strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00')),
+    '[]', '[]', '{}', '{}', strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00')),
   ('vrt-api-token-expired', 'vrt-user', '動作確認', 'vrt-api-token-hash-expired', strftime('%s', '2024-06-02 00:00:00'),
-    '{}', strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
+    '[]', '[]', '{}', '{}', strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
 
 -- API のアクセス履歴。一覧には、トークンごとの最も新しい日時を最終利用日時として表示する
 INSERT INTO api_access_logs (id, api_token_id, method, path, status, ip_address, user_agent, created_at)
