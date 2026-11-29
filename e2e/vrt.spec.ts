@@ -922,6 +922,15 @@ test("通知設定ページ（この端末で通知を受け取っている）�
   await takeSnapshot(page, testInfo);
 });
 
+// ユーザーのメッセージと運営の返信が並んだ会話（e2e/fixtures/vrt-seed.sql の vrt-inquiry-replied）
+test("お問い合わせの会話ページの見た目", async ({ page }, testInfo) => {
+  await page.goto("/contact/vrt-inquiry-replied");
+  await expect(
+    page.getByRole("heading", { name: "続きを送る", exact: true }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
 test("見た目設定ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings/appearance");
   await expect(
