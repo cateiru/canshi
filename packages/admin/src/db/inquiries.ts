@@ -141,7 +141,9 @@ export type ReplyToInquiryResult = "replied" | "already-replied" | "not-found";
  * - メッセージの追加（ID が重なったら何もしない）
  * - お問い合わせの最後のメッセージの更新（追加したメッセージが会話の最後のときだけ。送り直しのあいだに
  *   ユーザーが続きを送っていても、返信待ちを取り消さない）
- * - 同じお問い合わせへの、ほかの返信の未対応の通知を完了にする（最新の返信の通知だけを残す）
+ * - 同じお問い合わせへの、ほかの返信の未対応の通知を完了にする（最新の返信の通知だけを残す）。
+ *   この返信が運営の最後の返信のときだけ行い、古い返信を送り直したときに、後から送った返信の通知を
+ *   完了にしない
  * - 通知の追加（重複を防ぐキーが重なったら何もしない）
  *
  * Push はメインアプリの次の定期送信で送る
@@ -170,6 +172,16 @@ export async function replyToInquiry(
   )`;
   const replyCreatedAt = sql`(SELECT ${inquiryMessages.createdAt} FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`;
   const replyRowid = sql`(SELECT ${MESSAGE_ROWID} FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`;
+  // この返信より後に送られたメッセージ（`sender` を渡すと、その側のものだけ）がないとき
+  const noLaterMessage = (sender?: "admin") => sql`NOT EXISTS (
+    SELECT 1 FROM ${inquiryMessages}
+    WHERE ${inquiryMessages.inquiryId} = ${inquiryId}
+      ${sender ? sql`AND ${inquiryMessages.sender} = ${sender}` : sql``}
+      AND (
+        ${inquiryMessages.createdAt} > ${replyCreatedAt}
+        OR (${inquiryMessages.createdAt} = ${replyCreatedAt} AND ${MESSAGE_ROWID} > ${replyRowid})
+      )
+  )`;
   const [added] = await db.batch([
     insertWhere(
       db,
@@ -182,20 +194,7 @@ export async function replyToInquiry(
     db
       .update(inquiries)
       .set({ lastMessageSender: "admin", lastMessageAt: replyCreatedAt })
-      .where(
-        and(
-          eq(inquiries.id, inquiryId),
-          replyExists,
-          sql`NOT EXISTS (
-            SELECT 1 FROM ${inquiryMessages}
-            WHERE ${inquiryMessages.inquiryId} = ${inquiryId}
-              AND (
-                ${inquiryMessages.createdAt} > ${replyCreatedAt}
-                OR (${inquiryMessages.createdAt} = ${replyCreatedAt} AND ${MESSAGE_ROWID} > ${replyRowid})
-              )
-          )`,
-        ),
-      ),
+      .where(and(eq(inquiries.id, inquiryId), replyExists, noLaterMessage())),
     db
       .update(notifications)
       .set({ status: "done", updatedAt: new Date() })
@@ -207,6 +206,7 @@ export async function replyToInquiry(
           inArray(notifications.status, ["pending", "snoozed"]),
           ne(notifications.dedupeKey, dedupeKey),
           replyExists,
+          noLaterMessage("admin"),
         ),
       ),
     insertWhere(
