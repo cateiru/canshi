@@ -181,6 +181,49 @@ export interface CatalogFoodProductRequest {
 }
 
 /**
+ * お問い合わせのメッセージの長さの上限。メインアプリの `INQUIRY_MESSAGE_MAX_LENGTH`
+ * （`src/features/inquiries/domain/schema.ts`）と揃える
+ */
+export const INQUIRY_MESSAGE_MAX_LENGTH = 2000;
+
+/** 返信したお問い合わせを一覧に表示する件数の上限 */
+export const REPLIED_INQUIRY_LIST_LIMIT = 50;
+
+/** お問い合わせのメッセージを送った側。`user` はお問い合わせたユーザー、`admin` は管理画面から返信した運営 */
+export type InquiryMessageSender = "user" | "admin";
+
+/** お問い合わせの一覧の 1 件 */
+export interface InquirySummary {
+  id: string;
+  userId: string;
+  userName: string;
+  /** 内容（最初のメッセージの先頭） */
+  summary: string;
+  /** 最後のメッセージを送った側。`user` なら返信を待っている */
+  lastMessageSender: InquiryMessageSender;
+  lastMessageAt: Date;
+  createdAt: Date;
+}
+
+export interface InquiryMessage {
+  id: string;
+  sender: InquiryMessageSender;
+  body: string;
+  createdAt: Date;
+}
+
+/** お問い合わせの詳細。メッセージは送った順 */
+export interface InquiryDetail {
+  id: string;
+  userId: string;
+  userName: string;
+  lastMessageSender: InquiryMessageSender;
+  lastMessageAt: Date;
+  createdAt: Date;
+  messages: InquiryMessage[];
+}
+
+/**
  * AI のアプリ（MCP クライアント）のプロバイダーごとの、有効な接続（ユーザーが同意画面で許可した
  * OAuth の grant）の件数。アイコンを見分けられるアプリ（`app`）は接続が無くても並べ、見分けられない
  * プロバイダーは接続先（`redirectHost`）ごとに分ける

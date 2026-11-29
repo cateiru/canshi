@@ -14,6 +14,8 @@ import type {
   AdminUserDetail,
   CatalogFoodProduct,
   CatalogFoodProductRequest,
+  InquiryDetail,
+  InquirySummary,
   McpProvider,
   Overview,
   UserOption,
@@ -87,6 +89,32 @@ export type CatalogFoodProductRequestJson = Json<CatalogFoodProductRequest>;
 export interface CatalogFoodProductRequestsResponse {
   open: CatalogFoodProductRequestJson[];
   completed: CatalogFoodProductRequestJson[];
+}
+
+export type InquirySummaryJson = Json<InquirySummary>;
+
+export interface InquiriesResponse {
+  /** 返信を待っているお問い合わせ（待っている時間の長い順） */
+  awaiting: InquirySummaryJson[];
+  /** 返信したお問い合わせ（最後のメッセージの新しい順） */
+  replied: InquirySummaryJson[];
+}
+
+export type InquiryDetailJson = Json<InquiryDetail>;
+
+export interface InquiryDetailResponse {
+  inquiry: InquiryDetailJson;
+}
+
+/** お問い合わせへの返信の本文。`messageId` は画面がフォームごとに決める UUID（送り直しても 1 件にする） */
+export interface ReplyToInquiryRequest {
+  messageId: string;
+  body: string;
+}
+
+/** お問い合わせに返信した結果。同じ `messageId` で送り直したときは `already-replied` */
+export interface ReplyToInquiryResponse {
+  result: "replied" | "already-replied";
 }
 
 export type McpProviderJson = Json<McpProvider>;

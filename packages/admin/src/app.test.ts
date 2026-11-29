@@ -1,17 +1,23 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+  inquiryRepliedDedupeKey as mainInquiryRepliedDedupeKey,
+  inquiryRepliedNotificationMessage as mainInquiryRepliedNotificationMessage,
+} from "../../../src/features/inquiries/domain/inquiryNotification";
 import type {
   CatalogFoodProductJson,
   CatalogFoodProductRequestsResponse,
   CatalogFoodProductsResponse,
   HouseholdDetailResponse,
   HouseholdsResponse,
+  InquiriesResponse,
+  InquiryDetailResponse,
   McpProvidersResponse,
   UserDetailResponse,
   UsersResponse,
 } from "./api/types";
 import { createApp } from "./app";
 import { createMigratedDatabase, toD1 } from "./test/d1";
-import { seed } from "./test/fixtures";
+import { BASE_TIME, seed } from "./test/fixtures";
 import { createJpeg } from "./test/jpeg";
 import { createFakeBucket } from "./test/r2";
 
@@ -1036,5 +1042,309 @@ describe("共通のごはん商品のリクエスト", () => {
     );
     expect(response.status).toBe(403);
     expect(await listNotifications()).toEqual([]);
+  });
+});
+
+describe("お問い合わせ", () => {
+  const MESSAGE_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const OTHER_MESSAGE_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+
+  /** お問い合わせと、ユーザー・運営のメッセージを入れる。`messages` の日時は BASE_TIME からの秒数 */
+  async function insertInquiry(
+    id: string,
+    userId: string,
+    messages: { sender: "user" | "admin"; body: string; at: number }[],
+  ) {
+    const last = messages[messages.length - 1];
+    await env.DB.prepare(
+      `INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at)
+      VALUES (?1, ?2, ?3, ?4, ?5)`,
+    )
+      .bind(
+        id,
+        userId,
+        last.sender,
+        BASE_TIME + last.at,
+        BASE_TIME + messages[0].at,
+      )
+      .run();
+    for (const [index, message] of messages.entries()) {
+      await env.DB.prepare(
+        `INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+        VALUES (?1, ?2, ?3, ?4, ?5)`,
+      )
+        .bind(
+          `${id}-message-${index}`,
+          id,
+          message.sender,
+          message.body,
+          BASE_TIME + message.at,
+        )
+        .run();
+    }
+  }
+
+  async function listNotifications() {
+    const { results } = await env.DB.prepare(
+      "SELECT id, user_id, kind, reference_id, dedupe_key, title, body, url, status FROM notifications ORDER BY rowid",
+    ).all();
+    return results;
+  }
+
+  async function lastMessageSender(inquiryId: string) {
+    const row = await env.DB.prepare(
+      "SELECT last_message_sender FROM inquiries WHERE id = ?1",
+    )
+      .bind(inquiryId)
+      .first<{ last_message_sender: string }>();
+    return row?.last_message_sender;
+  }
+
+  async function countMessages(inquiryId: string) {
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM inquiry_messages WHERE inquiry_id = ?1",
+    )
+      .bind(inquiryId)
+      .first<{ count: number }>();
+    return row?.count;
+  }
+
+  it("返信を待っているお問い合わせ（古い順）と返信したお問い合わせ（新しい順）を分けて返す", async () => {
+    await insertInquiry("inquiry-new", "user-3", [
+      { sender: "user", body: "新しいお問い合わせ", at: 300 },
+    ]);
+    await insertInquiry("inquiry-old", "user-2", [
+      { sender: "user", body: "古いお問い合わせ", at: 100 },
+      { sender: "admin", body: "返信", at: 150 },
+      { sender: "user", body: "続き", at: 200 },
+    ]);
+    await insertInquiry("inquiry-replied-1", "user-3", [
+      { sender: "user", body: "返信済み 1", at: 10 },
+      { sender: "admin", body: "返信", at: 20 },
+    ]);
+    await insertInquiry("inquiry-replied-2", "user-3", [
+      { sender: "user", body: "返信済み 2", at: 30 },
+      { sender: "admin", body: "返信", at: 40 },
+    ]);
+
+    const body = await getJson<InquiriesResponse>("/api/inquiries");
+    expect(body.awaiting.map((item) => [item.id, item.summary])).toEqual([
+      ["inquiry-old", "古いお問い合わせ"],
+      ["inquiry-new", "新しいお問い合わせ"],
+    ]);
+    expect(body.awaiting[0]).toMatchObject({
+      userId: "user-2",
+      userName: "<script>alert(1)</script>",
+      lastMessageSender: "user",
+      lastMessageAt: new Date((BASE_TIME + 200) * 1000).toISOString(),
+      createdAt: new Date((BASE_TIME + 100) * 1000).toISOString(),
+    });
+    expect(body.replied.map((item) => item.id)).toEqual([
+      "inquiry-replied-2",
+      "inquiry-replied-1",
+    ]);
+  });
+
+  it("お問い合わせがなければ空の一覧を返す", async () => {
+    expect(await getJson<InquiriesResponse>("/api/inquiries")).toEqual({
+      awaiting: [],
+      replied: [],
+    });
+  });
+
+  it("詳細は、メッセージを送った順に返す", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+      { sender: "admin", body: "返信", at: 60 },
+      { sender: "user", body: "続き", at: 60 },
+    ]);
+
+    const { inquiry } = await getJson<InquiryDetailResponse>(
+      "/api/inquiries/inquiry-1",
+    );
+    expect(inquiry).toMatchObject({
+      id: "inquiry-1",
+      userId: "user-3",
+      userName: "はなこ",
+      lastMessageSender: "user",
+    });
+    expect(
+      inquiry.messages.map((message) => [message.sender, message.body]),
+    ).toEqual([
+      ["user", "最初"],
+      ["admin", "返信"],
+      ["user", "続き"],
+    ]);
+  });
+
+  it("見つからないお問い合わせは 404 にする", async () => {
+    expect((await request("/api/inquiries/missing")).status).toBe(404);
+    expect(
+      (
+        await send("POST", "/api/inquiries/missing/replies", {
+          messageId: MESSAGE_ID,
+          body: "返信",
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("返信すると、メッセージを追加して返信済みにし、お問い合わせたユーザーに通知する", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "グラフが表示されません", at: 0 },
+    ]);
+    const reply = `  確認しました。${"あ".repeat(120)}\n`;
+
+    const response = await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: MESSAGE_ID,
+      body: reply,
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ result: "replied" });
+
+    const { inquiry } = await getJson<InquiryDetailResponse>(
+      "/api/inquiries/inquiry-1",
+    );
+    expect(inquiry.lastMessageSender).toBe("admin");
+    expect(inquiry.messages[1]).toMatchObject({
+      id: MESSAGE_ID,
+      sender: "admin",
+      body: reply.trim(),
+    });
+    expect(inquiry.lastMessageAt).toBe(inquiry.messages[1].createdAt);
+    // メインアプリの `inquiryRepliedNotificationMessage` と同じ文言・URL・重複を防ぐキー
+    expect(await listNotifications()).toEqual([
+      {
+        id: expect.any(String),
+        user_id: "user-3",
+        kind: "inquiry_replied",
+        reference_id: "inquiry-1",
+        dedupe_key: mainInquiryRepliedDedupeKey(MESSAGE_ID),
+        ...mainInquiryRepliedNotificationMessage("inquiry-1", reply.trim()),
+        status: "pending",
+      },
+    ]);
+  });
+
+  it("新しく返信すると、同じお問い合わせへの前の返信の未対応の通知を完了にする", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    await insertInquiry("inquiry-2", "user-3", [
+      { sender: "user", body: "別のお問い合わせ", at: 0 },
+    ]);
+    await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: MESSAGE_ID,
+      body: "1 通目",
+    });
+    await send("POST", "/api/inquiries/inquiry-2/replies", {
+      messageId: "3f333df6-90a4-4fda-8dd3-9485d27cee36",
+      body: "別のお問い合わせへの返信",
+    });
+
+    await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: OTHER_MESSAGE_ID,
+      body: "2 通目",
+    });
+
+    expect(
+      (await listNotifications()).map((row) => [row.body, row.status]),
+    ).toEqual([
+      ["1 通目", "done"],
+      ["別のお問い合わせへの返信", "pending"],
+      ["2 通目", "pending"],
+    ]);
+  });
+
+  it("同じ返信を送り直しても、メッセージと通知は 1 件にする", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    const payload = { messageId: MESSAGE_ID, body: "返信" };
+    await send("POST", "/api/inquiries/inquiry-1/replies", payload);
+
+    const response = await send(
+      "POST",
+      "/api/inquiries/inquiry-1/replies",
+      payload,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ result: "already-replied" });
+    expect(await countMessages("inquiry-1")).toBe(2);
+    expect(
+      (await listNotifications()).map((row) => [row.body, row.status]),
+    ).toEqual([["返信", "pending"]]);
+  });
+
+  it("送り直しのあいだにユーザーが続きを送っていたら、返信待ちのままにする", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    const payload = { messageId: MESSAGE_ID, body: "返信" };
+    await send("POST", "/api/inquiries/inquiry-1/replies", payload);
+    // ユーザーが続きを送った（メインアプリの処理と同じく、最後のメッセージも更新する）
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+        VALUES ('follow-up', 'inquiry-1', 'user', '続き', unixepoch() + 60)`,
+      ),
+      env.DB.prepare(
+        `UPDATE inquiries SET last_message_sender = 'user', last_message_at = unixepoch() + 60
+        WHERE id = 'inquiry-1'`,
+      ),
+    ]);
+
+    await send("POST", "/api/inquiries/inquiry-1/replies", payload);
+
+    expect(await lastMessageSender("inquiry-1")).toBe("user");
+  });
+
+  it.each([
+    [
+      "空の内容",
+      { messageId: MESSAGE_ID, body: "  " },
+      "内容を入力してください",
+    ],
+    [
+      "長すぎる内容",
+      { messageId: MESSAGE_ID, body: "あ".repeat(2001) },
+      "内容は2000文字以内で入力してください",
+    ],
+    [
+      "UUID でない ID",
+      { messageId: "not-uuid", body: "返信" },
+      "返信の ID が正しくありません",
+    ],
+    ["ID がない", { body: "返信" }, "返信の ID が正しくありません"],
+    ["内容がない", { messageId: MESSAGE_ID }, "内容を入力してください"],
+  ])("入力に誤りがあれば 400 にする（%s）", async (_label, payload, error) => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+
+    const response = await send(
+      "POST",
+      "/api/inquiries/inquiry-1/replies",
+      payload,
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error });
+    expect(await countMessages("inquiry-1")).toBe(1);
+    expect(await listNotifications()).toEqual([]);
+  });
+
+  it("ほかのサイトからの返信は受け付けない", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+
+    const response = await send(
+      "POST",
+      "/api/inquiries/inquiry-1/replies",
+      { messageId: MESSAGE_ID, body: "返信" },
+      EVIL_ORIGIN,
+    );
+    expect(response.status).toBe(403);
+    expect(await countMessages("inquiry-1")).toBe(1);
   });
 });
