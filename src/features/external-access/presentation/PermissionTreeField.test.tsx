@@ -125,29 +125,45 @@ const NOTHING_WRITABLE = {
   catalogOperations: [],
 };
 
+const NOTHING_ALLOWED = /まだ何も許可していません/;
+
 describe("PermissionTreeField", () => {
-  it("何も許可していないときは、どれにもチェックを付けず、何も許可しない値を送る", () => {
+  it("何も許可していないときは、どれにもチェックを付けず、何も許可しない値を送って案内を表示する", () => {
     const { value } = renderField(emptyTree);
 
     expect(checkbox("家1の記録を読む")).not.toBeChecked();
     expect(checkbox("たまの記録を読む")).not.toBeChecked();
     expect(recordCheckbox("たま", "ごはん")).not.toBeChecked();
     expect(writeCheckbox("たま", "ごはん")).not.toBeChecked();
+    expect(screen.getByText(NOTHING_ALLOWED)).toHaveTextContent(
+      "このアプリから何も読み取れません",
+    );
     expect(value()).toEqual({
       readableHouseholdIds: [],
       readableCatIds: [],
       readableRecordTypes: {},
       ...NOTHING_WRITABLE,
     });
+  });
+
+  it("チェックを付けると、何も許可していない案内を消し、付けたものだけを許可したものとして送る", () => {
+    const { value } = renderField(emptyTree);
 
     fireEvent.click(recordCheckbox("みけ", "体重"));
 
+    expect(screen.queryByText(NOTHING_ALLOWED)).toBeNull();
     expect(value()).toEqual({
       readableHouseholdIds: ["house-1"],
       readableCatIds: ["cat-2"],
       readableRecordTypes: { "cat-2": ["weight"] },
       ...NOTHING_WRITABLE,
     });
+
+    fireEvent.click(recordCheckbox("みけ", "体重"));
+    fireEvent.click(checkbox("家1の記録を読む"));
+    fireEvent.click(checkbox("家1の記録を読む"));
+
+    expect(screen.getByText(NOTHING_ALLOWED)).toBeInTheDocument();
   });
 
   it("保存した範囲のとおりにチェックを付け、何も書き込めない値を送る", () => {
@@ -159,6 +175,7 @@ describe("PermissionTreeField", () => {
     expect(writeCheckbox("たま", "ごはん")).not.toBeChecked();
     expect(operationCheckbox("家1", "ごはん商品", "読む")).not.toBeChecked();
     expect(screen.getByText("この家にはねこがいません。")).toBeInTheDocument();
+    expect(screen.queryByText(NOTHING_ALLOWED)).toBeNull();
     expect(value()).toEqual({ ...ALL_READABLE, ...NOTHING_WRITABLE });
   });
 

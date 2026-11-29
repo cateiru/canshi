@@ -5,7 +5,7 @@ import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { useState } from "react";
 import { Button, Disclosure, DisclosurePanel } from "react-aria-components";
 import { TbTriangleFilled } from "react-icons/tb";
-import { Checkbox } from "@/components/ui";
+import { Alert, Checkbox } from "@/components/ui";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
 import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
 import {
@@ -20,6 +20,7 @@ import {
   HOUSEHOLD_OPERATION_GROUPS,
   HOUSEHOLD_OPERATIONS,
   type HouseholdOperation,
+  hasAnyPermission,
   PERMISSION_RECORD_TYPES,
   PERMISSIONS_FIELD_NAME,
   type PermissionRecordType,
@@ -74,7 +75,8 @@ type CheckedState = {
  * - 親にチェックが付いていて、子の読み取りの一部だけにチェックが付いているときは「一部」の表示にする
  *
  * 読み取り・書き込み・操作のどれも、チェックを付けたものだけを許可したものとして送る（`toPermissions` 参照）。
- * 表示した後に作った家・登録した猫などは、許可し直すまで読み取れない
+ * 表示した後に作った家・登録した猫などは、許可し直すまで読み取れない。何もチェックを付けていないときは、
+ * {subject}から何も読み取れないことを伝える
  */
 export function PermissionTreeField({
   tree,
@@ -125,6 +127,12 @@ export function PermissionTreeField({
         name={PERMISSIONS_FIELD_NAME}
         value={JSON.stringify(permissions)}
       />
+      {hasAnyPermission(permissions) ? null : (
+        <Alert color="warning" role="status">
+          まだ何も許可していません。このままでは、{subject}
+          から何も読み取れません。許可する家・ねこ・記録にチェックを入れてください。
+        </Alert>
+      )}
       {tree.length === 0 ? (
         emptyMessage
       ) : (
