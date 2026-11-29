@@ -28,7 +28,10 @@ vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
   isRateLimited,
 }));
 
-const { sendInquiryReplyAction } = await import("./actions");
+const { createInquiryAction, sendInquiryReplyAction } = await import(
+  "./actions"
+);
+const { MAX_AWAITING_INQUIRIES } = await import("../domain/inquiry");
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -212,6 +215,62 @@ describe("sendInquiryReplyAction", () => {
       {},
       formData("続き"),
     );
+
+    expect(result.formError).toMatch(/1 分ほど待ってから/);
+    expect(await db.select().from(inquiryMessages)).toHaveLength(0);
+  });
+});
+
+describe("createInquiryAction", () => {
+  it("お問い合わせを送り、会話のページへ移る", async () => {
+    const result = await createInquiryAction(
+      {},
+      formData("  使い方を教えてください  "),
+    );
+
+    const created = await db
+      .select()
+      .from(inquiries)
+      .where(eq(inquiries.lastMessageSender, "user"));
+    expect(created).toHaveLength(1);
+    expect(created[0].userId).toBe("user-1");
+    expect(result).toEqual({ redirectTo: `/contact/${created[0].id}` });
+    const messages = await db
+      .select({ sender: inquiryMessages.sender, body: inquiryMessages.body })
+      .from(inquiryMessages)
+      .where(eq(inquiryMessages.inquiryId, created[0].id));
+    expect(messages).toEqual([
+      { sender: "user", body: "使い方を教えてください" },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith("/contact");
+    expect(isRateLimited).toHaveBeenCalledWith("inquiry-send", {
+      userId: "user-1",
+    });
+  });
+
+  it("返信を待っているお問い合わせが上限に達していれば送らない", async () => {
+    for (let index = 0; index < MAX_AWAITING_INQUIRIES; index++) {
+      await createInquiryAction({}, formData(`お問い合わせ ${index}`));
+    }
+
+    const result = await createInquiryAction({}, formData("もう 1 件"));
+    expect(result.formError).toBe(
+      `返信を待っているお問い合わせが${MAX_AWAITING_INQUIRIES}件あります。返信が届いてから、新しくお問い合わせしてください（続きは、それぞれのお問い合わせから送れます）。`,
+    );
+    expect(result.redirectTo).toBeUndefined();
+  });
+
+  it("内容が空なら送らない", async () => {
+    expect(await createInquiryAction({}, formData(" "))).toEqual({
+      fieldErrors: { body: ["内容を入力してください"] },
+    });
+    expect(await db.select().from(inquiryMessages)).toHaveLength(0);
+  });
+
+  it("短い時間に送りすぎたら送らない", async () => {
+    isRateLimited.mockResolvedValue(true);
+
+    const result = await createInquiryAction({}, formData("使い方"));
 
     expect(result.formError).toMatch(/1 分ほど待ってから/);
     expect(await db.select().from(inquiryMessages)).toHaveLength(0);

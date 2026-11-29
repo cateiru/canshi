@@ -4,9 +4,12 @@
  * 管理画面と揃える（管理画面のテストで、ここの関数と同じ値になることを確かめる）
  */
 
+/** お問い合わせのページ（新しく送るフォームと、これまでのお問い合わせの一覧） */
+export const INQUIRIES_PATH = "/contact";
+
 /** お問い合わせの会話のページ */
 export function inquiryPath(inquiryId: string): string {
-  return `/contact/${encodeURIComponent(inquiryId)}`;
+  return `${INQUIRIES_PATH}/${encodeURIComponent(inquiryId)}`;
 }
 
 /** 会話のページの、続きを送るフォームの位置（通知の「返信する」で開く） */

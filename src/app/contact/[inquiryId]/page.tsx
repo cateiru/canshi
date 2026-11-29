@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { Badge, Breadcrumb, Heading } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
 import { isAwaitingReply } from "@/features/inquiries/domain/inquiry";
-import { INQUIRY_REPLY_FORM_ID } from "@/features/inquiries/domain/inquiryNotification";
+import {
+  INQUIRIES_PATH,
+  INQUIRY_REPLY_FORM_ID,
+} from "@/features/inquiries/domain/inquiryNotification";
 import { INQUIRY_STATUS_LABEL } from "@/features/inquiries/domain/labels";
 import { getInquiryForUser } from "@/features/inquiries/infrastructure/queries";
 import { sendInquiryReplyAction } from "@/features/inquiries/presentation/actions";
@@ -26,7 +29,7 @@ type InquiryPageProps = {
 };
 
 /**
- * お問い合わせの会話のページ。運営の返信の通知から開き、続きを送れる。
+ * お問い合わせの会話のページ。お問い合わせの一覧や運営の返信の通知から開き、続きを送れる。
  * 本人のお問い合わせでなければ 404 にする
  */
 export default async function InquiryPage({ params }: InquiryPageProps) {
@@ -45,7 +48,8 @@ export default async function InquiryPage({ params }: InquiryPageProps) {
         items={[
           { label: "トップ", href: "/home" },
           { label: "設定", href: "/settings" },
-          { label: "お問い合わせ" },
+          { label: "お問い合わせ", href: INQUIRIES_PATH },
+          { label: formatTimestampJst(inquiry.createdAt) },
         ]}
       />
 
