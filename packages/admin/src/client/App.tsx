@@ -7,6 +7,8 @@ import { CatalogFoodProductRequestsPage } from "./pages/CatalogFoodProductReques
 import { CatalogFoodProductsPage } from "./pages/CatalogFoodProductsPage";
 import { HouseholdDetailPage } from "./pages/HouseholdDetailPage";
 import { HouseholdsPage } from "./pages/HouseholdsPage";
+import { InquiriesPage } from "./pages/InquiriesPage";
+import { InquiryDetailPage } from "./pages/InquiryDetailPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { UserDetailPage } from "./pages/UserDetailPage";
@@ -41,6 +43,8 @@ export function App() {
           path="food-product-requests"
           element={<CatalogFoodProductRequestsPage />}
         />
+        <Route path="inquiries" element={<InquiriesPage />} />
+        <Route path="inquiries/:inquiryId" element={<InquiryDetailPage />} />
         <Route path="ai-connections" element={<AiConnectionsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

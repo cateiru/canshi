@@ -1,0 +1,8 @@
+/* 長いお問い合わせの内容は、一覧では先頭の 2 行を表示する */
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

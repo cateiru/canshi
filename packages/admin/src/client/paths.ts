@@ -9,3 +9,8 @@ export function userPath(userId: string) {
 export function householdPath(householdId: string) {
   return `/households/${segment(householdId)}`;
 }
+
+/** お問い合わせの詳細ページのパス */
+export function inquiryPath(inquiryId: string) {
+  return `/inquiries/${segment(inquiryId)}`;
+}
