@@ -952,6 +952,18 @@ export function ApiTokenIcon(props: RecordIconProps) {
   );
 }
 
+export function InquiryIcon(props: RecordIconProps) {
+  const envelope =
+    "M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5Z";
+
+  return (
+    <RecordIcon {...props} fills={<path fill="#f2d17b" d={envelope} />}>
+      <path d={envelope} />
+      <path d="m3.5 6.5 8.5 6.25 8.5-6.25" />
+    </RecordIcon>
+  );
+}
+
 export function AddToHomeScreenIcon(props: RecordIconProps) {
   const phone =
     "M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2Z";
