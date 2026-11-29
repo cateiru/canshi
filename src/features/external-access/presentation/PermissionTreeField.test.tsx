@@ -101,6 +101,24 @@ function operationCheckbox(
   ).getByRole("checkbox", { name: `${group}を${label}` });
 }
 
+/** 何も許可していない（保存していない接続・新しいトークンの）ときの状態 */
+const emptyTree: PermissionTreeHousehold[] = tree.map((household) => ({
+  ...household,
+  checked: false,
+  cats: household.cats.map((cat) => ({
+    ...cat,
+    checked: false,
+    checkedRecordTypes: [],
+  })),
+}));
+
+/** `tree` の、すべての家・猫・記録の種類の読み取りを許可した値 */
+const ALL_READABLE = {
+  readableHouseholdIds: ["house-1", "house-2"],
+  readableCatIds: ["cat-1", "cat-2"],
+  readableRecordTypes: { "cat-1": allTypes, "cat-2": allTypes },
+};
+
 const NOTHING_WRITABLE = {
   writableRecordTypes: {},
   householdOperations: {},
@@ -108,7 +126,31 @@ const NOTHING_WRITABLE = {
 };
 
 describe("PermissionTreeField", () => {
-  it("最初は読み取りにすべてチェックが付き、何も外さず、何も書き込めない値を送る", () => {
+  it("何も許可していないときは、どれにもチェックを付けず、何も許可しない値を送る", () => {
+    const { value } = renderField(emptyTree);
+
+    expect(checkbox("家1の記録を読む")).not.toBeChecked();
+    expect(checkbox("たまの記録を読む")).not.toBeChecked();
+    expect(recordCheckbox("たま", "ごはん")).not.toBeChecked();
+    expect(writeCheckbox("たま", "ごはん")).not.toBeChecked();
+    expect(value()).toEqual({
+      readableHouseholdIds: [],
+      readableCatIds: [],
+      readableRecordTypes: {},
+      ...NOTHING_WRITABLE,
+    });
+
+    fireEvent.click(recordCheckbox("みけ", "体重"));
+
+    expect(value()).toEqual({
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-2"],
+      readableRecordTypes: { "cat-2": ["weight"] },
+      ...NOTHING_WRITABLE,
+    });
+  });
+
+  it("保存した範囲のとおりにチェックを付け、何も書き込めない値を送る", () => {
     const { value } = renderField();
 
     expect(checkbox("家1の記録を読む")).toBeChecked();
@@ -117,12 +159,7 @@ describe("PermissionTreeField", () => {
     expect(writeCheckbox("たま", "ごはん")).not.toBeChecked();
     expect(operationCheckbox("家1", "ごはん商品", "読む")).not.toBeChecked();
     expect(screen.getByText("この家にはねこがいません。")).toBeInTheDocument();
-    expect(value()).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
-      ...NOTHING_WRITABLE,
-    });
+    expect(value()).toEqual({ ...ALL_READABLE, ...NOTHING_WRITABLE });
   });
 
   it("既定では詳細な設定と猫の記録の種類を閉じ、家の「読む」「書く」だけを表示する", () => {
@@ -159,9 +196,7 @@ describe("PermissionTreeField", () => {
     expect(checkbox("家1の記録を書く")).toBeChecked();
     // 家の「書く」は記録だけで、家ごとの操作は許可しない
     expect(value()).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
+      ...ALL_READABLE,
       writableRecordTypes: { "cat-1": allTypes, "cat-2": allTypes },
       householdOperations: {},
       catalogOperations: [],
@@ -176,12 +211,7 @@ describe("PermissionTreeField", () => {
 
     expect(checkbox("家1の記録を読む")).toBeChecked();
     expect(writeCheckbox("みけ", "支出")).not.toBeChecked();
-    expect(value()).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
-      ...NOTHING_WRITABLE,
-    });
+    expect(value()).toEqual({ ...ALL_READABLE, ...NOTHING_WRITABLE });
   });
 
   it("一部の記録だけを書けるときは、猫・家の「書く」を「一部」の表示にし、猫の「書く」で猫の記録をすべて書けるようにする", () => {
@@ -256,7 +286,10 @@ describe("PermissionTreeField", () => {
     expect(recordCheckbox("たま", "うんち")).not.toBeChecked();
     expect(checkbox("たまの記録を読む")).toBePartiallyChecked();
     expect(checkbox("家1の記録を読む")).toBePartiallyChecked();
-    expect(value().excludedRecordTypes).toEqual({ "cat-1": ["poop"] });
+    expect(value().readableRecordTypes).toEqual({
+      "cat-1": allTypes.filter((type) => type !== "poop"),
+      "cat-2": allTypes,
+    });
   });
 
   it("親のチェックを外すと子のチェックも外れ、付け直すと子にもすべて付く", () => {
@@ -268,12 +301,11 @@ describe("PermissionTreeField", () => {
     expect(checkbox("たまの記録を読む")).not.toBeChecked();
     expect(checkbox("みけの記録を読む")).not.toBeChecked();
     expect(recordCheckbox("たま", "ごはん")).not.toBeChecked();
-    // 家を外したときは、猫が別の家へ引っ越しても読み取れないよう猫も外したものとして送る。
-    // 記録の種類は猫に含まれるため送らない
+    // 家を外したときは、その家の猫・記録の種類も送らない
     expect(value()).toEqual({
-      excludedHouseholdIds: ["house-1"],
-      excludedCatIds: ["cat-1", "cat-2"],
-      excludedRecordTypes: {},
+      readableHouseholdIds: ["house-2"],
+      readableCatIds: [],
+      readableRecordTypes: {},
       ...NOTHING_WRITABLE,
     });
 
@@ -282,12 +314,7 @@ describe("PermissionTreeField", () => {
     expect(checkbox("家1の記録を読む")).toBeChecked();
     expect(checkbox("みけの記録を読む")).toBeChecked();
     expect(recordCheckbox("みけ", "支出")).toBeChecked();
-    expect(value()).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
-      ...NOTHING_WRITABLE,
-    });
+    expect(value()).toEqual({ ...ALL_READABLE, ...NOTHING_WRITABLE });
   });
 
   it("子にチェックを付けると、親にもチェックが付く", () => {
@@ -300,11 +327,9 @@ describe("PermissionTreeField", () => {
     expect(checkbox("みけの記録を読む")).toBePartiallyChecked();
     expect(checkbox("たまの記録を読む")).not.toBeChecked();
     expect(value()).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: ["cat-1"],
-      excludedRecordTypes: {
-        "cat-2": PERMISSION_RECORD_TYPES.filter((type) => type !== "weight"),
-      },
+      readableHouseholdIds: ["house-1", "house-2"],
+      readableCatIds: ["cat-2"],
+      readableRecordTypes: { "cat-2": ["weight"] },
       ...NOTHING_WRITABLE,
     });
   });

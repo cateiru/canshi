@@ -17,6 +17,7 @@ import {
 import {
   type AccessPermissions,
   DEFAULT_PERMISSIONS,
+  PERMISSION_RECORD_TYPES,
 } from "@/features/external-access/domain/permissionRules";
 import { createApiToken } from "../application/mutations";
 import type { ApiTokenExpiration } from "../domain/apiToken";
@@ -73,6 +74,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** ユーザー1 の家・猫・記録の種類のすべての読み取りを許可する範囲 */
+const READ_ALL: Partial<AccessPermissions> = {
+  readableHouseholdIds: ["house-1"],
+  readableCatIds: ["cat-1", "cat-2"],
+  readableRecordTypes: {
+    "cat-1": [...PERMISSION_RECORD_TYPES],
+    "cat-2": [...PERMISSION_RECORD_TYPES],
+  },
+};
+
+/**
+ * ユーザー1 のトークンを発行する。読み取りは、指定しなければユーザー1 の家・猫・記録の種類をすべて許可する。
+ * 書き込み・操作は指定したものだけを許可する
+ */
 async function issue(
   permissions: Partial<AccessPermissions> = {},
   expiration: ApiTokenExpiration = "30d",
@@ -80,7 +95,7 @@ async function issue(
   return createApiToken(
     "user-1",
     { name: "トークン", expiration },
-    { ...DEFAULT_PERMISSIONS, ...permissions },
+    { ...DEFAULT_PERMISSIONS, ...READ_ALL, ...permissions },
   );
 }
 
@@ -170,8 +185,36 @@ describe("読み取り", () => {
     expect((await call("/cats/cat-3", { token })).status).toBe(404);
   });
 
+  it("何も許可していないトークンは、家・猫・記録のどれも読み取れない", async () => {
+    const { token } = await createApiToken(
+      "user-1",
+      { name: "トークン", expiration: "30d" },
+      DEFAULT_PERMISSIONS,
+    );
+
+    expect((await call("/households", { token })).json).toEqual({
+      households: [],
+    });
+    expect((await call("/cats", { token })).json).toEqual({ cats: [] });
+    for (const path of [
+      "/cats/cat-1",
+      "/cats/cat-1/timeline?year=2026&month=11",
+    ]) {
+      const result = await call(path, { token });
+      expect(result.status).toBe(404);
+      expect(result.json.error?.code).toBe("not_found");
+    }
+    const created = await call("/cats/cat-1/poop-records", {
+      token,
+      method: "POST",
+      body: { consistency: "soft" },
+    });
+    expect(created.status).toBe(404);
+    expect(await db.select().from(poopRecords)).toEqual([]);
+  });
+
   it("読み取りを許可していない猫は、存在しない猫と区別しない", async () => {
-    const { token } = await issue({ excludedCatIds: ["cat-1"] });
+    const { token } = await issue({ readableCatIds: ["cat-2"] });
     const result = await call("/cats/cat-1", { token });
     expect(result.status).toBe(404);
     expect(result.json.error).toEqual({
@@ -183,7 +226,7 @@ describe("読み取り", () => {
   it("範囲を変えると、次のリクエストから反映する", async () => {
     const { token } = await issue();
     expect((await call("/cats/cat-1", { token })).status).toBe(200);
-    await db.update(apiTokens).set({ excludedCatIds: ["cat-1"] });
+    await db.update(apiTokens).set({ readableCatIds: ["cat-2"] });
     expect((await call("/cats/cat-1", { token })).status).toBe(404);
   });
 

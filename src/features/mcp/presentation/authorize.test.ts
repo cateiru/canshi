@@ -114,9 +114,9 @@ function approvalRequest(
 
 const PERMISSIONS_FIELD = {
   mcpPermissions: JSON.stringify({
-    excludedHouseholdIds: [],
-    excludedCatIds: ["cat-1"],
-    excludedRecordTypes: {},
+    readableHouseholdIds: ["house-1"],
+    readableCatIds: ["cat-1"],
+    readableRecordTypes: {},
   }),
 };
 

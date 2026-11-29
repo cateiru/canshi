@@ -73,8 +73,8 @@ type CheckedState = {
  *   「書く」も外れる
  * - 親にチェックが付いていて、子の読み取りの一部だけにチェックが付いているときは「一部」の表示にする
  *
- * 読み取りは外したもの（表示した家・猫だけ）を、書き込み・操作は許可したものを送る。
- * 表示した後に登録された猫などは、読み取れるが書き込めない（`toPermissions` 参照）
+ * 読み取り・書き込み・操作のどれも、チェックを付けたものだけを許可したものとして送る（`toPermissions` 参照）。
+ * 表示した後に作った家・登録した猫などは、許可し直すまで読み取れない
  */
 export function PermissionTreeField({
   tree,
@@ -117,12 +117,13 @@ export function PermissionTreeField({
     return emptyMessage;
   }
 
+  const permissions = toPermissions(tree, checked);
   return (
     <div className={styles.field}>
       <input
         type="hidden"
         name={PERMISSIONS_FIELD_NAME}
-        value={JSON.stringify(toPermissions(tree, checked))}
+        value={JSON.stringify(permissions)}
       />
       {tree.length === 0 ? (
         emptyMessage
@@ -567,10 +568,9 @@ function toggle<T>(set: Set<T>, value: T, on: boolean) {
 }
 
 /**
- * チェックの状態から、送る値を作る。読み取りは外したものを送る。家を外したときは、その家の
- * 猫も外したものとして送る。猫が外した家から別の家へ引っ越しても、画面で見えていたとおり
- * 読み取れないままにするため。外した猫の記録の種類は、猫を外せば読み取れないため送らない。
- * 書き込み・操作は、読み取りにもチェックが付いているものだけを、許可したものとして送る。
+ * チェックの状態から、送る値を作る。読み取り・書き込み・操作のどれも、チェックが付いているものを
+ * 許可したものとして送る。家のチェックを外したときは、その家の猫・記録の種類・操作も送らない。
+ * 書き込み・操作は、読み取りにもチェックが付いているものだけを送る。
  * 共通のごはん商品の操作は家に属さないため、チェックが付いているものをそのまま送る
  */
 export function toPermissions(
@@ -578,9 +578,9 @@ export function toPermissions(
   state: CheckedState,
 ): AccessPermissions {
   const permissions: AccessPermissions = {
-    excludedHouseholdIds: [],
-    excludedCatIds: [],
-    excludedRecordTypes: {},
+    readableHouseholdIds: [],
+    readableCatIds: [],
+    readableRecordTypes: {},
     writableRecordTypes: {},
     householdOperations: {},
     catalogOperations: CATALOG_OPERATIONS.filter((operation) =>
@@ -589,10 +589,9 @@ export function toPermissions(
   };
   for (const household of tree) {
     if (!state.households.has(household.id)) {
-      permissions.excludedHouseholdIds.push(household.id);
-      permissions.excludedCatIds.push(...household.cats.map((cat) => cat.id));
       continue;
     }
+    permissions.readableHouseholdIds.push(household.id);
     const operations = state.operations.get(household.id);
     if (operations && operations.size > 0) {
       permissions.householdOperations[household.id] =
@@ -600,22 +599,20 @@ export function toPermissions(
     }
     for (const cat of household.cats) {
       if (!state.cats.has(cat.id)) {
-        permissions.excludedCatIds.push(cat.id);
         continue;
       }
+      permissions.readableCatIds.push(cat.id);
       const types = state.records.get(cat.id);
-      const excluded = PERMISSION_RECORD_TYPES.filter(
-        (type) => !types?.has(type),
+      const readable = PERMISSION_RECORD_TYPES.filter((type) =>
+        types?.has(type),
       );
-      if (excluded.length > 0) {
-        permissions.excludedRecordTypes[cat.id] = excluded;
+      if (readable.length > 0) {
+        permissions.readableRecordTypes[cat.id] = readable;
       }
       const writes = state.writes.get(cat.id);
       const writable = cat.memorial
         ? []
-        : PERMISSION_RECORD_TYPES.filter(
-            (type) => types?.has(type) && writes?.has(type),
-          );
+        : readable.filter((type) => writes?.has(type));
       if (writable.length > 0) {
         permissions.writableRecordTypes[cat.id] = writable;
       }

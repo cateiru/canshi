@@ -39,7 +39,7 @@ export const ALWAYS_ALLOWED_TIMELINE_TYPES = [
 
 /**
  * 外部接続に家ごとに許可するかを選べる操作（ごはん商品・プリセット、家の名前・メンバー・
- * 招待、猫のプロフィール・通知の設定、ごはんの時間、メモのラベル）。読み取りの範囲とは逆に、許可したものだけを
+ * 招待、猫のプロフィール・通知の設定、ごはんの時間、メモのラベル）。読み取りの範囲と同じく、許可したものだけを
  * 行える。猫のプロフィール・通知の設定は、その家の猫のうち読み取りを許可している猫だけを扱える
  */
 export const HOUSEHOLD_OPERATIONS = [
@@ -191,17 +191,21 @@ export const CATALOG_OPERATION_GROUPS: {
 
 /**
  * 外部接続から読み取れる範囲と、書き込める範囲（`src/db/schema/access-permission-columns.ts` 参照）。
+ * 読み取り・書き込み・操作のどれも、許可したものだけを持つ（許可リスト）。ここに無いものは行えないため、
+ * 後から作った家・登録した猫も、許可し直すまで読み取れない
  *
- * - 読み取りは、家・猫・記録の種類のうち外したもの（拒否）だけを持ち、ここに無いものは
- *   すべて読み取れる
- * - 記録の書き込み（追加・編集）と、家ごとの操作（ごはん商品・プリセット・家・猫など）、
- *   共通のごはん商品の操作は、許可したものだけを持つ
+ * - 読み取りは、家・猫・（猫ごとの）記録の種類を許可する。猫は家を、記録の種類は猫を読み取れるときだけ読み取れる
+ * - 記録の書き込み（追加・編集）は、読み取りも許可している記録の種類だけを行える
+ * - 家ごとの操作（ごはん商品・プリセット・家・猫など）は、読み取りを許可している家だけで行える
+ * - 共通のごはん商品の操作は、admin のユーザーだけが行える
  */
 export interface AccessPermissions {
-  excludedHouseholdIds: string[];
-  excludedCatIds: string[];
-  /** 猫の ID ごとに、外した記録の種類 */
-  excludedRecordTypes: Record<string, PermissionRecordType[]>;
+  /** 読み取りを許可した家の ID */
+  readableHouseholdIds: string[];
+  /** 読み取りを許可した猫の ID。プロフィールと記念日を読み取れる */
+  readableCatIds: string[];
+  /** 猫の ID ごとに、読み取りを許可した記録の種類 */
+  readableRecordTypes: Record<string, PermissionRecordType[]>;
   /** 猫の ID ごとに、書き込み（追加・編集）を許可した記録の種類 */
   writableRecordTypes: Record<string, PermissionRecordType[]>;
   /** 家の ID ごとに、許可した操作（`HOUSEHOLD_OPERATIONS`） */
@@ -211,17 +215,25 @@ export interface AccessPermissions {
 }
 
 /**
- * 何も外していない（すべて読み取れる）が、書き込みや操作はどれも許可していない状態。
- * 設定を保存していないユーザーはこれになる
+ * 何も許可していない（何も読み取れず、書き込みや操作もどれも行えない）状態。範囲を保存していない
+ * 接続と、新しく発行するトークンはこれになる
  */
 export const DEFAULT_PERMISSIONS: AccessPermissions = {
-  excludedHouseholdIds: [],
-  excludedCatIds: [],
-  excludedRecordTypes: {},
+  readableHouseholdIds: [],
+  readableCatIds: [],
+  readableRecordTypes: {},
   writableRecordTypes: {},
   householdOperations: {},
   catalogOperations: [],
 };
+
+/** 読み取り・書き込み・操作のどれか 1 つでも許可しているか */
+export function hasAnyPermission(permissions: AccessPermissions) {
+  return (
+    permissions.readableHouseholdIds.length > 0 ||
+    permissions.catalogOperations.length > 0
+  );
+}
 
 export function isHouseholdOperation(
   value: unknown,
@@ -245,12 +257,12 @@ export function isCatalogOperationAllowed(
   return role === "admin" && permissions.catalogOperations.includes(operation);
 }
 
-/** 家を読み取れるか。猫と同じく、外した家は読み取れない */
+/** 家を読み取れるか。読み取りを許可した家だけを読み取れる */
 export function isHouseholdAllowed(
-  permissions: Pick<AccessPermissions, "excludedHouseholdIds">,
+  permissions: Pick<AccessPermissions, "readableHouseholdIds">,
   householdId: string,
 ) {
-  return !permissions.excludedHouseholdIds.includes(householdId);
+  return permissions.readableHouseholdIds.includes(householdId);
 }
 
 /** 家ごとの操作を行えるか。読み取りを許可している家に限る */
@@ -272,14 +284,13 @@ export function isPermissionRecordType(
 }
 
 /**
- * 猫のプロフィールと記録を読み取れるか。家は猫が今いる家で判定するため、外した家へ
- * 引っ越した猫は読み取れなくなる。家を外すと、そのときの家の猫も外したものとして
- * 保存する（`parsePermissionsInput` 参照）ため、外した家から引っ越した猫も読み取れないまま
+ * 猫のプロフィールと記録を読み取れるか。猫の読み取りを許可していて、猫が今いる家の読み取りも
+ * 許可しているときに限る。家の無い猫は読み取れない
  */
 export function isCatAllowed(
   permissions: Pick<
     AccessPermissions,
-    "excludedHouseholdIds" | "excludedCatIds"
+    "readableHouseholdIds" | "readableCatIds"
   >,
   cat: { id: string; householdId: string | null },
 ) {
@@ -287,18 +298,18 @@ export function isCatAllowed(
     return false;
   }
   return (
-    !permissions.excludedHouseholdIds.includes(cat.householdId) &&
-    !permissions.excludedCatIds.includes(cat.id)
+    isHouseholdAllowed(permissions, cat.householdId) &&
+    permissions.readableCatIds.includes(cat.id)
   );
 }
 
 /** 猫について読み取れる記録の種類（猫そのものを読み取れるかは `isCatAllowed` で判定する） */
 export function allowedRecordTypes(
-  permissions: Pick<AccessPermissions, "excludedRecordTypes">,
+  permissions: Pick<AccessPermissions, "readableRecordTypes">,
   catId: string,
 ): PermissionRecordType[] {
-  const excluded = permissions.excludedRecordTypes[catId] ?? [];
-  return PERMISSION_RECORD_TYPES.filter((type) => !excluded.includes(type));
+  const readable = permissions.readableRecordTypes[catId] ?? [];
+  return PERMISSION_RECORD_TYPES.filter((type) => readable.includes(type));
 }
 
 /**
@@ -308,7 +319,7 @@ export function allowedRecordTypes(
 export function allowedWriteRecordTypes(
   permissions: Pick<
     AccessPermissions,
-    "excludedRecordTypes" | "writableRecordTypes"
+    "readableRecordTypes" | "writableRecordTypes"
   >,
   catId: string,
 ): PermissionRecordType[] {
@@ -365,9 +376,7 @@ export function buildPermissionTree(
   }[],
 ): PermissionTreeHousehold[] {
   return households.map((household) => {
-    const householdChecked = !permissions.excludedHouseholdIds.includes(
-      household.id,
-    );
+    const householdChecked = isHouseholdAllowed(permissions, household.id);
     return {
       id: household.id,
       name: household.name,
@@ -379,7 +388,7 @@ export function buildPermissionTree(
         .filter((cat) => cat.householdId === household.id)
         .map((cat) => {
           const catChecked =
-            householdChecked && !permissions.excludedCatIds.includes(cat.id);
+            householdChecked && permissions.readableCatIds.includes(cat.id);
           const memorial = cat.memorialDate != null;
           return {
             id: cat.id,
@@ -417,13 +426,14 @@ const recordTypesById = z
   .refine((value) => Object.keys(value).length <= MAX_IDS);
 
 /**
- * フォームで送る値（`AccessPermissions` の JSON）の形。書き込みの範囲を選べるようにする前に
- * 開いた同意画面からは書き込みの範囲が送られないため、省略したときは何も許可しない
+ * フォームで送る値（`AccessPermissions` の JSON）の形。読み取りの範囲は必ず送る。外したものを送っていた
+ * 以前の形（#702 より前に開いた画面からの送信）は、何も許可しない範囲で上書きしないよう断る。
+ * 書き込み・操作は、省略したときは何も許可しない
  */
 const mcpPermissionsInputSchema = z.object({
-  excludedHouseholdIds: z.array(idSchema).max(MAX_IDS),
-  excludedCatIds: z.array(idSchema).max(MAX_IDS),
-  excludedRecordTypes: recordTypesById,
+  readableHouseholdIds: z.array(idSchema).max(MAX_IDS),
+  readableCatIds: z.array(idSchema).max(MAX_IDS),
+  readableRecordTypes: recordTypesById,
   writableRecordTypes: recordTypesById.default({}),
   householdOperations: z
     .record(
@@ -442,12 +452,11 @@ const mcpPermissionsInputSchema = z.object({
  * フォームで送られた範囲を検証し、ユーザーが所属する家・参照できる猫だけに絞り込む。
  * 形が正しくなければ null。
  *
- * 外した猫は、外した家の猫でも保存する。画面では家を外すと猫のチェックも外れるため、
- * 猫が別の家へ引っ越しても、画面で見えていたとおり読み取れないままにする。
- * 外した家の猫・外した猫の記録の種類は、親を外せば読み取れないため保存しない。
- * 書き込みの範囲・家の操作は、読み取りを許可しているものだけを保存する。書き込みの範囲は、
- * メモリーへ移した猫の分は保存しない。
- * 共通のごはん商品の操作は、admin のユーザー（`accessible.canUseCatalog`）のときだけ保存する
+ * 猫は、読み取りを許可した家の猫だけを保存する。記録の種類・書き込みの範囲は、読み取りを許可した
+ * 猫の分だけを、家の操作は、読み取りを許可した家の分だけを保存する。書き込みの範囲は、読み取りも
+ * 許可している種類だけで、メモリーへ移した猫の分は保存しない。
+ * 共通のごはん商品の操作は、admin のユーザー（`accessible.canUseCatalog`）のときだけ保存する。
+ * どれも決まった並び順（所属する家・参照できる猫の順、記録の種類・操作の定義の順）で保存する
  */
 export function parsePermissionsInput(
   value: FormDataEntryValue | null,
@@ -474,55 +483,41 @@ export function parsePermissionsInput(
   if (!parsed.success) {
     return null;
   }
+  const input = parsed.data;
 
-  const excludedHouseholdIds = unique(
-    parsed.data.excludedHouseholdIds.filter((id) =>
-      accessible.householdIds.includes(id),
-    ),
+  const readableHouseholdIds = unique(accessible.householdIds).filter((id) =>
+    input.readableHouseholdIds.includes(id),
   );
-  const catsInAllowedHouseholds = accessible.cats.filter(
+  const readableCats = accessible.cats.filter(
     (cat) =>
       cat.householdId !== null &&
-      !excludedHouseholdIds.includes(cat.householdId),
+      readableHouseholdIds.includes(cat.householdId) &&
+      input.readableCatIds.includes(cat.id),
   );
-  const excludedCatIds = unique(
-    parsed.data.excludedCatIds.filter((id) =>
-      accessible.cats.some((cat) => cat.id === id),
-    ),
-  );
-  const excludedRecordTypes: AccessPermissions["excludedRecordTypes"] = {};
+  const readableRecordTypes: AccessPermissions["readableRecordTypes"] = {};
   const writableRecordTypes: AccessPermissions["writableRecordTypes"] = {};
-  for (const cat of catsInAllowedHouseholds) {
-    if (excludedCatIds.includes(cat.id)) {
-      continue;
-    }
-    const excluded = parsed.data.excludedRecordTypes[cat.id] ?? [];
-    if (excluded.length > 0) {
-      // 並び順を揃えて保存する
-      excludedRecordTypes[cat.id] = PERMISSION_RECORD_TYPES.filter((type) =>
-        excluded.includes(type),
-      );
+  for (const cat of readableCats) {
+    const readable = PERMISSION_RECORD_TYPES.filter((type) =>
+      (input.readableRecordTypes[cat.id] ?? []).includes(type),
+    );
+    if (readable.length > 0) {
+      readableRecordTypes[cat.id] = readable;
     }
     // メモリーへ移した猫には書き込めないため、書き込みの範囲は保存しない
     const writable =
       cat.memorialDate != null
         ? []
-        : PERMISSION_RECORD_TYPES.filter(
-            (type) =>
-              !excluded.includes(type) &&
-              (parsed.data.writableRecordTypes[cat.id] ?? []).includes(type),
+        : readable.filter((type) =>
+            (input.writableRecordTypes[cat.id] ?? []).includes(type),
           );
     if (writable.length > 0) {
       writableRecordTypes[cat.id] = writable;
     }
   }
   const householdOperations: AccessPermissions["householdOperations"] = {};
-  for (const householdId of accessible.householdIds) {
-    if (excludedHouseholdIds.includes(householdId)) {
-      continue;
-    }
+  for (const householdId of readableHouseholdIds) {
     const operations = HOUSEHOLD_OPERATIONS.filter((operation) =>
-      (parsed.data.householdOperations[householdId] ?? []).includes(operation),
+      (input.householdOperations[householdId] ?? []).includes(operation),
     );
     if (operations.length > 0) {
       householdOperations[householdId] = operations;
@@ -530,13 +525,13 @@ export function parsePermissionsInput(
   }
   const catalogOperations = accessible.canUseCatalog
     ? CATALOG_OPERATIONS.filter((operation) =>
-        parsed.data.catalogOperations.includes(operation),
+        input.catalogOperations.includes(operation),
       )
     : [];
   return {
-    excludedHouseholdIds,
-    excludedCatIds,
-    excludedRecordTypes,
+    readableHouseholdIds,
+    readableCatIds: unique(readableCats.map((cat) => cat.id)),
+    readableRecordTypes,
     writableRecordTypes,
     householdOperations,
     catalogOperations,

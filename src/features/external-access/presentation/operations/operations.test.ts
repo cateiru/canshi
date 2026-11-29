@@ -38,6 +38,7 @@ import {
 import {
   type HouseholdOperation,
   PERMISSION_RECORD_TYPES,
+  type PermissionRecordType,
 } from "../../domain/permissionRules";
 import type { OperationContext } from "./context";
 import { MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
@@ -110,24 +111,53 @@ async function call(name: string, args: Record<string, unknown> = {}) {
       };
 }
 
-/** 接続の範囲を保存する。書き込み・操作は指定したものだけを許可する */
+/** ユーザー1 の猫 */
+const USER_CAT_IDS = ["cat-1", "cat-2", "cat-3"];
+
+/**
+ * ユーザー1 の猫すべての、記録の種類の読み取りを許可する範囲。`excluded` に指定した猫の種類だけは
+ * 許可しない
+ */
+function readableRecordTypesExcept(
+  excluded: Record<string, PermissionRecordType[]> = {},
+) {
+  return {
+    readableRecordTypes: Object.fromEntries(
+      USER_CAT_IDS.map((catId) => [
+        catId,
+        PERMISSION_RECORD_TYPES.filter(
+          (type) => !(excluded[catId] ?? []).includes(type),
+        ),
+      ]),
+    ),
+  };
+}
+
+/** ユーザー1 の家・猫・記録の種類のすべての読み取りを許可する範囲 */
+const READ_ALL = {
+  readableHouseholdIds: ["house-1", "house-2"],
+  readableCatIds: USER_CAT_IDS,
+  ...readableRecordTypesExcept(),
+};
+
+/**
+ * 接続の範囲を保存する。初めて保存するときは、読み取りを指定しなければユーザー1 の家・猫・記録の種類を
+ * すべて許可する。保存済みのときは指定したものだけを変える。書き込み・操作は指定したものだけを許可する
+ */
 async function allow(scope: Partial<typeof mcpPermissions.$inferInsert>) {
   await db
     .insert(mcpPermissions)
-    .values({ userId: "user-1", clientId: "client-1", ...scope })
+    .values({ userId: "user-1", clientId: "client-1", ...READ_ALL, ...scope })
     .onConflictDoUpdate({
       target: [mcpPermissions.userId, mcpPermissions.clientId],
-      set: scope,
+      set: { updatedAt: new Date(), ...scope },
     });
 }
 
 /** ユーザー1 の猫すべてに、すべての記録の種類の書き込みを許可する範囲 */
 const WRITE_ALL_RECORDS = {
   writableRecordTypes: Object.fromEntries(
-    ["cat-1", "cat-2", "cat-3"].map((catId) => [
-      catId,
-      [...PERMISSION_RECORD_TYPES],
-    ]),
+    USER_CAT_IDS.map((catId) => [catId, [...PERMISSION_RECORD_TYPES]]),
   ),
 };
 
@@ -207,8 +237,40 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("範囲を保存していない接続", () => {
+  it("家・猫・記録のどれも読み取れず、存在しないものと区別しない", async () => {
+    expect((await call("list_households")).value).toEqual({ households: [] });
+    expect((await call("list_cats")).value).toEqual({ cats: [] });
+    for (const [name, args] of [
+      ["get_cat_profile", { catId: "cat-1" }],
+      ["list_timeline", { catId: "cat-1" }],
+      ["list_memos", { catId: "cat-1" }],
+      ["list_medications", { catId: "cat-1" }],
+    ] as const) {
+      expect((await call(name, args)).error).toBe(
+        'catId="cat-1" の猫が見つかりません',
+      );
+    }
+    expect(
+      (await call("list_feeding_presets", { householdId: "house-1" })).error,
+    ).toBe('householdId="house-1" の家が見つかりません');
+  });
+
+  it("記録を追加できない", async () => {
+    const result = await call("create_poop_record", {
+      catId: "cat-1",
+      consistency: "normal",
+    });
+
+    expect(result.error).toBe('catId="cat-1" の猫が見つかりません');
+    expect(await db.select().from(poopRecords)).toEqual([]);
+  });
+});
+
 describe("記録の追加", () => {
-  it("範囲を保存していない接続は、読み取れる猫にも記録を追加できない", async () => {
+  it("読み取りだけを許可した接続は、読み取れる猫にも記録を追加できない", async () => {
+    await allow({});
+
     const result = await call("create_poop_record", {
       catId: "cat-1",
       consistency: "normal",
@@ -305,8 +367,9 @@ describe("記録の追加", () => {
   it("読み取りを許可していない家・猫、ほかの人の猫は、存在しない猫と区別しない", async () => {
     await allow({
       ...WRITE_ALL_RECORDS,
-      excludedHouseholdIds: ["house-2"],
-      excludedCatIds: ["cat-2"],
+      readableHouseholdIds: ["house-1"],
+      // 家を許可していなければ、猫を許可していても読み取れない
+      readableCatIds: ["cat-1", "cat-3"],
     });
 
     for (const catId of ["cat-2", "cat-3", "cat-4", "missing"]) {
@@ -322,7 +385,7 @@ describe("記録の追加", () => {
   it("読み取りを許可していない記録の種類は追加できない", async () => {
     await allow({
       ...WRITE_ALL_RECORDS,
-      excludedRecordTypes: { "cat-1": ["poop"] },
+      ...readableRecordTypesExcept({ "cat-1": ["poop"] }),
     });
 
     const result = await call("create_poop_record", {
@@ -534,7 +597,7 @@ describe("支出の記録", () => {
   it("関連する猫に、書き込めない猫は指定できない", async () => {
     await allow({
       ...WRITE_ALL_RECORDS,
-      excludedRecordTypes: { "cat-2": ["expense"] },
+      ...readableRecordTypesExcept({ "cat-2": ["expense"] }),
     });
 
     const result = await call("create_expense", {
@@ -551,7 +614,7 @@ describe("支出の記録", () => {
   it("関連する猫を置き換えても、この接続から見えない猫の紐付けは残す", async () => {
     await allow({
       ...WRITE_ALL_RECORDS,
-      excludedRecordTypes: { "cat-2": ["expense"] },
+      ...readableRecordTypesExcept({ "cat-2": ["expense"] }),
     });
     const [expense] = await db
       .insert(expenseRecords)
@@ -807,6 +870,7 @@ describe("メモ", () => {
       },
       { id: "memo-other-cat", catId: "cat-2", content: "ほかの猫" },
     ]);
+    await allow({});
 
     const result = await call("list_memos", { catId: "cat-1" });
 
@@ -820,7 +884,7 @@ describe("メモ", () => {
   });
 
   it("メモの読み取りを許可していない猫の一覧は、存在しない猫と区別しない", async () => {
-    await allow({ excludedRecordTypes: { "cat-1": ["memo"] } });
+    await allow({ ...readableRecordTypesExcept({ "cat-1": ["memo"] }) });
     await db
       .insert(memoRecords)
       .values({ catId: "cat-1", content: "日付なし" });
@@ -860,6 +924,7 @@ describe("メモ", () => {
         createdAt: new Date("2026-10-03T00:00:00.000Z"),
       },
     ]);
+    await allow({});
 
     const result = await call("list_memos", { catId: "cat-1" });
 
@@ -903,6 +968,7 @@ describe("メモ", () => {
       userId: "user-1",
       createdAt: new Date("2026-10-01T00:00:00.000Z"),
     });
+    await allow({});
 
     const result = await call("list_medications", { catId: "cat-1" });
 
@@ -984,7 +1050,7 @@ describe("ごはん商品", () => {
   it("読み取りを許可していない家・ほかの人の家の商品は一覧に含めない", async () => {
     await allow({
       ...operations("foodProduct:read"),
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
     await db.insert(foodProducts).values([
       { id: "product-1", householdId: "house-1", ...PRODUCT },
@@ -1007,7 +1073,7 @@ describe("ごはん商品", () => {
   it("読み取りを許可した家に商品と画像を追加する", async () => {
     await allow({
       ...operations("foodProduct:create"),
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
 
     const denied = await call("create_food_product", {
@@ -1174,7 +1240,7 @@ describe("ごはんのプリセット", () => {
     });
     await allow({
       ...operations("feedingPreset:read", "feedingPreset:delete"),
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
 
     expect((await call("list_feeding_presets")).value).toEqual({
@@ -1820,6 +1886,7 @@ describe("家", () => {
     await db
       .insert(householdMembers)
       .values({ householdId: "house-3", userId: "user-1", role: "member" });
+    await allow({});
 
     expect(
       (await call("update_household", { householdId: "house-1", name: "新" }))
@@ -1827,6 +1894,7 @@ describe("家", () => {
     ).toContain("家「家1」での「家の名前の編集」が許可されていません");
 
     await allow({
+      readableHouseholdIds: ["house-1", "house-3"],
       householdOperations: {
         "house-1": ["household:update"],
         "house-3": ["household:update"],
@@ -1858,7 +1926,7 @@ describe("家", () => {
   it("所属していない家・読み取りを許可していない家は、存在しない家と区別しない", async () => {
     await allow({
       ...operations("householdMember:read"),
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
 
     for (const householdId of ["house-2", "house-3"]) {
@@ -1989,6 +2057,7 @@ describe("家", () => {
       .insert(householdMembers)
       .values({ householdId: "house-3", userId: "user-1", role: "member" });
     await allow({
+      readableHouseholdIds: ["house-3"],
       householdOperations: {
         "house-3": ["householdInvitation:read", "householdInvitation:create"],
       },
@@ -2111,7 +2180,10 @@ describe("猫のプロフィール", () => {
   });
 
   it("読み取りを許可していない猫は、存在しない猫と区別しない", async () => {
-    await allow({ ...operations("cat:update"), excludedCatIds: ["cat-2"] });
+    await allow({
+      ...operations("cat:update"),
+      readableCatIds: ["cat-1", "cat-3"],
+    });
 
     for (const catId of ["cat-2", "cat-4"]) {
       expect((await call("update_cat", { catId, name: "x" })).error).toBe(
@@ -2315,7 +2387,7 @@ describe("ごはんの時間", () => {
   it("ほかの人の家・読み取りを許可していない家のごはんの時間は、存在しないものと区別しない", async () => {
     await allow({
       ...operations("feedingSchedule:update", "feedingSchedule:delete"),
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
     await db.insert(feedingSchedules).values([
       { id: "schedule-2", householdId: "house-2", time: "07:00" },
@@ -2469,7 +2541,7 @@ describe("メモのラベル", () => {
   it("許可した家のラベルの一覧を、付いているメモの数とともに返す", async () => {
     await allow({
       ...ALL_LABEL_OPERATIONS,
-      excludedHouseholdIds: ["house-2"],
+      readableHouseholdIds: ["house-1"],
     });
     await db
       .insert(memoRecords)
@@ -2626,6 +2698,7 @@ describe("メモのラベル", () => {
     await db
       .insert(memoRecordLabels)
       .values({ memoRecordId: "memo-labeled", memoLabelId: "label-care" });
+    await allow({});
 
     const all = await call("list_memos", { catId: "cat-1" });
     expect(all.value?.memos).toMatchObject([
