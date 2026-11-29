@@ -1,7 +1,7 @@
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { insertWhere } from "@/db/conditionalInsert";
-import { inquiries, inquiryMessages } from "@/db/schema";
+import { inquiries, inquiryMessages, notifications } from "@/db/schema";
 import type { InquiryRepository } from "../domain/inquiryRepository";
 
 /** D1 に保存する `InquiryRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
@@ -57,8 +57,10 @@ export function createInquiryRepository(d1?: D1Database): InquiryRepository {
         eq(inquiries.id, inquiryId),
         eq(inquiries.userId, userId),
       );
+      const addedMessage = sql`EXISTS (SELECT 1 FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`;
       // 持ち主の確認は、確認してから書き込むまでの間に変わらないよう、書き込みの文の中で行う。
-      // 最後のメッセージの日時は、追加したメッセージの日時に揃える
+      // 最後のメッセージの日時は、追加したメッセージの日時に揃える。続きを送ったら、運営の返信を
+      // 知らせる未対応の通知は対応済みにする（メッセージを追加できたときだけ）
       const [added] = await db.batch([
         insertWhere(
           db,
@@ -72,10 +74,17 @@ export function createInquiryRepository(d1?: D1Database): InquiryRepository {
             lastMessageSender: "user",
             lastMessageAt: sql`(SELECT ${inquiryMessages.createdAt} FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`,
           })
+          .where(and(ownInquiry, addedMessage)),
+        db
+          .update(notifications)
+          .set({ status: "done", updatedAt: new Date() })
           .where(
             and(
-              ownInquiry,
-              sql`EXISTS (SELECT 1 FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`,
+              eq(notifications.kind, "inquiry_replied"),
+              eq(notifications.referenceId, inquiryId),
+              eq(notifications.userId, userId),
+              inArray(notifications.status, ["pending", "snoozed"]),
+              addedMessage,
             ),
           ),
       ]);

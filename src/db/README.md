@@ -427,6 +427,12 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   INSERT ... SELECT の条件で数える
   - 続きのメッセージは、お問い合わせがそのユーザーのものであることを INSERT ... SELECT・UPDATE の条件で確かめる
 - 同じ日時のメッセージは rowid の順（送った順）に並べる
+- 運営が返信すると、お問い合わせたユーザーへの通知（`notifications.user_id`、`inquiry_replied`、`reference_id` は
+  `inquiries.id`）を作る。本文は返信の先頭 100 文字、URL は会話のページ（`/contact/{ID}`）で、重複を防ぐキーは返信の
+  メッセージごと（`inquiry_replied:{メッセージの ID}`）。文言・URL・キーは管理画面とメインアプリ
+  （`src/features/inquiries/domain/inquiryNotification.ts`）で揃える
+  - ユーザーが続きを送ったら、そのお問い合わせへの返信の未対応の通知（`pending`・`snoozed`）を、メッセージの INSERT と
+    同じ batch で完了にする（メッセージを追加できたときだけ）
 - お問い合わせ・メッセージの削除は持たない
 
 ## 画像・動画（`media_assets`）
@@ -460,8 +466,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - `notifications` は、猫についての通知では `cat_id`、家についての通知（猫を問わないもの）では `household_id`、
   ユーザーについての通知（本人だけに届けるもの）では `user_id` を持ち、どれか 1 つだけを必ず持つ
   （CHECK 制約 `notifications_target_check`）
-  - ユーザーについての通知は、今は共通のごはん商品のリクエストの完了（`catalog_request_completed`）だけ
-    （「共通のごはん商品」の節を参照）
+  - ユーザーについての通知は、共通のごはん商品のリクエストの完了（`catalog_request_completed`、「共通のごはん商品」の節を参照）と、
+    お問い合わせへの運営の返信（`inquiry_replied`、「お問い合わせ」の節を参照）
   - 一覧・操作は、ユーザーの家の猫の通知と、ユーザーが所属する家の通知、ユーザー本人宛ての通知に限る
     （`src/features/notifications/infrastructure/access.ts`）。通知センターで猫を選んで絞り込んだときは、家・ユーザーについての
     通知は表示しない
