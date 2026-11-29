@@ -11,17 +11,19 @@ import {
   allowedWriteRecordTypes,
   buildPermissionTree,
   DEFAULT_PERMISSIONS,
+  hasAnyPermission,
   isCatAllowed,
   isCatalogOperationAllowed,
+  isHouseholdAllowed,
   isHouseholdOperationAllowed,
   PERMISSION_RECORD_TYPES,
   parsePermissionsInput,
 } from "./permissionRules";
 
 const permissions: AccessPermissions = {
-  excludedHouseholdIds: ["house-2"],
-  excludedCatIds: ["cat-2"],
-  excludedRecordTypes: { "cat-1": ["poop", "expense"] },
+  readableHouseholdIds: ["house-1"],
+  readableCatIds: ["cat-1", "cat-3"],
+  readableRecordTypes: { "cat-1": ["feeding", "weight", "memo"] },
   writableRecordTypes: { "cat-1": ["feeding", "poop"] },
   householdOperations: {
     "house-1": ["foodProduct:read"],
@@ -41,19 +43,66 @@ describe("PERMISSION_RECORD_TYPES", () => {
   });
 });
 
+describe("DEFAULT_PERMISSIONS", () => {
+  it("何も許可していないため、家・猫・記録の種類のどれも読み取れない", () => {
+    expect(hasAnyPermission(DEFAULT_PERMISSIONS)).toBe(false);
+    expect(isHouseholdAllowed(DEFAULT_PERMISSIONS, "house-1")).toBe(false);
+    expect(
+      isCatAllowed(DEFAULT_PERMISSIONS, {
+        id: "cat-1",
+        householdId: "house-1",
+      }),
+    ).toBe(false);
+    expect(allowedRecordTypes(DEFAULT_PERMISSIONS, "cat-1")).toEqual([]);
+    expect(
+      isHouseholdOperationAllowed(
+        DEFAULT_PERMISSIONS,
+        "house-1",
+        "foodProduct:read",
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("hasAnyPermission", () => {
+  it("家の読み取りか、共通のごはん商品の操作を許可していれば true", () => {
+    expect(hasAnyPermission(permissions)).toBe(true);
+    expect(
+      hasAnyPermission({ ...DEFAULT_PERMISSIONS, readableHouseholdIds: ["h"] }),
+    ).toBe(true);
+    expect(
+      hasAnyPermission({
+        ...DEFAULT_PERMISSIONS,
+        catalogOperations: ["catalogFoodProduct:read"],
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("isHouseholdAllowed", () => {
+  it("読み取りを許可した家だけを読み取れる", () => {
+    expect(isHouseholdAllowed(permissions, "house-1")).toBe(true);
+    expect(isHouseholdAllowed(permissions, "house-2")).toBe(false);
+    // 後から作った家は、許可し直すまで読み取れない
+    expect(isHouseholdAllowed(permissions, "house-new")).toBe(false);
+  });
+});
+
 describe("isCatAllowed", () => {
-  it("外した家の猫・外した猫・家の無い猫は読み取れない", () => {
+  it("許可した家にいる、許可した猫だけを読み取れる", () => {
     expect(
       isCatAllowed(permissions, { id: "cat-1", householdId: "house-1" }),
     ).toBe(true);
+    // 許可していない猫（後から登録した猫を含む）は読み取れない
+    expect(
+      isCatAllowed(permissions, { id: "cat-2", householdId: "house-1" }),
+    ).toBe(false);
+    // 猫を許可していても、今いる家を許可していなければ読み取れない
     expect(
       isCatAllowed(permissions, { id: "cat-3", householdId: "house-2" }),
     ).toBe(false);
     expect(
-      isCatAllowed(permissions, { id: "cat-2", householdId: "house-1" }),
-    ).toBe(false);
-    expect(
-      isCatAllowed(DEFAULT_PERMISSIONS, {
+      isCatAllowed(permissions, {
         id: "cat-1",
         householdId: null,
       }),
@@ -62,15 +111,13 @@ describe("isCatAllowed", () => {
 });
 
 describe("allowedRecordTypes", () => {
-  it("外した記録の種類を除き、ほかの猫には影響しない", () => {
-    expect(allowedRecordTypes(permissions, "cat-1")).toEqual(
-      PERMISSION_RECORD_TYPES.filter(
-        (type) => type !== "poop" && type !== "expense",
-      ),
-    );
-    expect(allowedRecordTypes(permissions, "cat-3")).toEqual(
-      PERMISSION_RECORD_TYPES,
-    );
+  it("許可した記録の種類だけを決まった並び順で返し、許可していない猫は空", () => {
+    expect(allowedRecordTypes(permissions, "cat-1")).toEqual([
+      "feeding",
+      "weight",
+      "memo",
+    ]);
+    expect(allowedRecordTypes(permissions, "cat-3")).toEqual([]);
   });
 });
 
@@ -126,11 +173,15 @@ describe("buildPermissionTree", () => {
   it("家ごとに猫をまとめ、親のチェックが外れていれば子のチェックも外す", () => {
     const tree = buildPermissionTree(
       {
-        excludedHouseholdIds: ["house-2"],
-        excludedCatIds: ["cat-2"],
-        // 外した家の猫の記録の種類は、親を外しているため使わない
-        excludedRecordTypes: { "cat-1": ["poop"], "cat-3": ["water"] },
-        // 読み取りを外した種類・猫・家の書き込みや操作は、チェックを外した状態にする
+        readableHouseholdIds: ["house-1"],
+        // 許可していない家の猫・記録の種類は、親を許可していないため使わない
+        readableCatIds: ["cat-1", "cat-3"],
+        readableRecordTypes: {
+          "cat-1": ["feeding", "water"],
+          "cat-2": ["feeding"],
+          "cat-3": ["water"],
+        },
+        // 読み取りを許可していない種類・猫・家の書き込みや操作は、チェックを外した状態にする
         writableRecordTypes: {
           "cat-1": ["feeding", "poop"],
           "cat-2": ["feeding"],
@@ -180,9 +231,7 @@ describe("buildPermissionTree", () => {
             name: "たま",
             memorial: false,
             checked: true,
-            checkedRecordTypes: PERMISSION_RECORD_TYPES.filter(
-              (type) => type !== "poop",
-            ),
+            checkedRecordTypes: ["feeding", "water"],
             writableRecordTypes: ["feeding"],
           },
           {
@@ -226,12 +275,14 @@ describe("parsePermissionsInput", () => {
     canUseCatalog: false,
   };
 
-  it("所属する家・参照できる猫だけに絞り込み、外した家・猫の記録の種類は保存しない", () => {
+  it("所属する家・参照できる猫だけに絞り込み、許可していない家の猫・許可していない猫の記録の種類は保存しない", () => {
     const value = JSON.stringify({
-      excludedHouseholdIds: ["house-2", "house-2", "other-house"],
-      excludedCatIds: ["cat-2", "cat-3", "other-cat"],
-      excludedRecordTypes: {
+      readableHouseholdIds: ["house-1", "house-1", "other-house"],
+      // 許可していない家（house-2）の猫・参照できない猫は保存しない
+      readableCatIds: ["cat-1", "cat-3", "other-cat"],
+      readableRecordTypes: {
         "cat-1": ["expense", "poop"],
+        // 許可していない猫の記録の種類は保存しない
         "cat-2": ["water"],
         "cat-3": ["water"],
         "other-cat": ["water"],
@@ -239,25 +290,38 @@ describe("parsePermissionsInput", () => {
     });
 
     const parsed = parsePermissionsInput(value, accessible);
-    // 外した家の猫（cat-3）も、引っ越した後に読み取れないよう外したまま保存する
     expect(parsed).toEqual({
-      excludedHouseholdIds: ["house-2"],
-      excludedCatIds: ["cat-2", "cat-3"],
-      excludedRecordTypes: { "cat-1": ["poop", "expense"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      // 記録の種類は定義の順に並べる
+      readableRecordTypes: { "cat-1": ["poop", "expense"] },
       writableRecordTypes: {},
       householdOperations: {},
       catalogOperations: [],
     });
     expect(
-      parsed && isCatAllowed(parsed, { id: "cat-3", householdId: "house-1" }),
+      parsed && isCatAllowed(parsed, { id: "cat-3", householdId: "house-2" }),
     ).toBe(false);
+  });
+
+  it("家・猫は、所属する家・参照できる猫の順に並べる", () => {
+    const value = JSON.stringify({
+      readableHouseholdIds: ["house-2", "house-1"],
+      readableCatIds: ["cat-3", "cat-2", "cat-1"],
+      readableRecordTypes: {},
+    });
+
+    expect(parsePermissionsInput(value, accessible)).toMatchObject({
+      readableHouseholdIds: ["house-1", "house-2"],
+      readableCatIds: ["cat-1", "cat-2", "cat-3"],
+    });
   });
 
   it("メモリーへ移した猫の書き込みの範囲は保存しない（読み取りの範囲は保存する）", () => {
     const value = JSON.stringify({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: { "cat-1": ["poop"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1", "cat-2"],
+      readableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["feeding"] },
       writableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["feeding"] },
     });
 
@@ -268,15 +332,18 @@ describe("parsePermissionsInput", () => {
       ),
     });
 
-    expect(parsed?.excludedRecordTypes).toEqual({ "cat-1": ["poop"] });
+    expect(parsed?.readableRecordTypes).toEqual({
+      "cat-1": ["feeding"],
+      "cat-2": ["feeding"],
+    });
     expect(parsed?.writableRecordTypes).toEqual({ "cat-2": ["feeding"] });
   });
 
-  it("空の配列・空の記録の種類は、何も外していない状態になる", () => {
+  it("空の配列・空の記録の種類は、何も許可していない状態になる", () => {
     const value = JSON.stringify({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: { "cat-1": [] },
+      readableHouseholdIds: [],
+      readableCatIds: [],
+      readableRecordTypes: { "cat-1": [] },
     });
 
     expect(parsePermissionsInput(value, accessible)).toEqual(
@@ -286,13 +353,13 @@ describe("parsePermissionsInput", () => {
 
   it("書き込み・家の操作は、読み取りを許可しているものだけを、決まった並び順で保存する", () => {
     const value = JSON.stringify({
-      excludedHouseholdIds: ["house-2"],
-      excludedCatIds: ["cat-2"],
-      excludedRecordTypes: { "cat-1": ["water"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      readableRecordTypes: { "cat-1": ["feeding", "poop"] },
       writableRecordTypes: {
-        // 読み取りを外した種類（water）は書き込めない
+        // 読み取りを許可していない種類（water）は書き込めない
         "cat-1": ["poop", "water", "feeding"],
-        // 外した猫・外した家の猫・参照できない猫は保存しない
+        // 許可していない猫・許可していない家の猫・参照できない猫は保存しない
         "cat-2": ["feeding"],
         "cat-3": ["feeding"],
         "other-cat": ["feeding"],
@@ -314,9 +381,9 @@ describe("parsePermissionsInput", () => {
 
   it("共通のごはん商品の操作は、admin のユーザーのときだけ決まった並び順で保存する", () => {
     const value = JSON.stringify({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
+      readableHouseholdIds: [],
+      readableCatIds: [],
+      readableRecordTypes: {},
       catalogOperations: [
         "catalogFoodProduct:update",
         "catalogFoodProduct:read",
@@ -341,22 +408,28 @@ describe("parsePermissionsInput", () => {
       null,
       "",
       "{",
-      JSON.stringify({ excludedHouseholdIds: [] }),
-      JSON.stringify({
-        excludedHouseholdIds: [],
-        excludedCatIds: [],
-        excludedRecordTypes: { "cat-1": ["birthday"] },
-      }),
+      JSON.stringify({ readableHouseholdIds: [] }),
+      // 外したものを送っていた以前の形は、何も許可しない範囲で上書きしないよう断る
       JSON.stringify({
         excludedHouseholdIds: [],
         excludedCatIds: [],
         excludedRecordTypes: {},
+      }),
+      JSON.stringify({
+        readableHouseholdIds: [],
+        readableCatIds: [],
+        readableRecordTypes: { "cat-1": ["birthday"] },
+      }),
+      JSON.stringify({
+        readableHouseholdIds: [],
+        readableCatIds: [],
+        readableRecordTypes: {},
         householdOperations: { "house-1": ["record:delete"] },
       }),
       JSON.stringify({
-        excludedHouseholdIds: [],
-        excludedCatIds: [],
-        excludedRecordTypes: {},
+        readableHouseholdIds: [],
+        readableCatIds: [],
+        readableRecordTypes: {},
         catalogOperations: ["catalogFoodProduct:delete"],
       }),
     ]) {

@@ -286,9 +286,9 @@ describe("revokeUserMcpConnection", () => {
       { id: "user-2", name: "ユーザー2" },
     ]);
     await db.insert(mcpPermissions).values([
-      { userId: "user-1", clientId: "client-chatgpt", excludedCatIds: ["c"] },
-      { userId: "user-1", clientId: "client-noname", excludedCatIds: ["c"] },
-      { userId: "user-2", clientId: "client-chatgpt", excludedCatIds: ["c"] },
+      { userId: "user-1", clientId: "client-chatgpt", readableCatIds: ["c"] },
+      { userId: "user-1", clientId: "client-noname", readableCatIds: ["c"] },
+      { userId: "user-2", clientId: "client-chatgpt", readableCatIds: ["c"] },
     ]);
 
     await revokeUserMcpConnection("user-1", "grant_old-1", d1);
@@ -318,7 +318,7 @@ describe("revokeUserMcpConnection", () => {
     await db.insert(mcpPermissions).values({
       userId: "user-1",
       clientId: CIMD_CLIENT_ID,
-      excludedCatIds: ["c"],
+      readableCatIds: ["c"],
     });
 
     await revokeUserMcpConnection("user-1", "grantCimdA", d1);

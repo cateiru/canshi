@@ -165,10 +165,10 @@ export async function revokeUserMcpConnection(
   // grant が無いと書き込まれない（`./usages.ts` の `recordMcpConnectionUsage`）
   await deleteMcpConnectionUsage(userId, grantId, d1);
 
-  // 読み取りの範囲も消す。もう一度接続したときは、すべて読み取れる状態から選び直す。
+  // 読み取りの範囲も消す。もう一度接続したときは、何も許可していない状態から選び直す。
   // CIMD のクライアントは同じアプリのすべての接続で ID が同じため、同じユーザーが同じアプリと
   // ほかにも接続している（戻り先の違う grant が残っている）ときは、範囲をその接続と共有して
-  // いるため消さない。消すと、残った接続の範囲がすべて読み取れる状態に戻ってしまう
+  // いるため消さない。消すと、残った接続の範囲が何も許可していない状態に戻ってしまう
   const clientId = parseStoredGrant(grant)?.clientId;
   if (clientId) {
     const remaining = await listUserMcpConnections(userId, d1);

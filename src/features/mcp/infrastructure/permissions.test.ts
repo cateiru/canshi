@@ -16,6 +16,7 @@ import {
 import {
   DEFAULT_PERMISSIONS,
   isCatAllowed,
+  isHouseholdAllowed,
 } from "@/features/external-access/domain/permissionRules";
 import {
   deleteMcpPermissions,
@@ -116,28 +117,29 @@ function form(value: unknown) {
 }
 
 describe("getMcpPermissions", () => {
-  it("保存していない接続は、何も外していないが、書き込みはどれも許可していない状態を返す", async () => {
+  it("保存していない接続は、何も許可していない状態を返す", async () => {
     expect(await getMcpPermissions("user-1", "client-1")).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });
 
-  it("書き込みの列を指定せずに保存した接続は、書き込みをどれも許可していない", async () => {
+  it("範囲の列を指定せずに保存した接続は、何も許可していない", async () => {
     await db
       .insert(mcpPermissions)
       .values({ userId: "user-1", clientId: "client-1" });
 
-    expect(await getMcpPermissions("user-1", "client-1")).toMatchObject({
-      writableRecordTypes: {},
-      householdOperations: {},
-    });
+    expect(await getMcpPermissions("user-1", "client-1")).toEqual(
+      DEFAULT_PERMISSIONS,
+    );
   });
 
   it("知らない記録の種類・操作が保存されていても読み飛ばす", async () => {
     await db.insert(mcpPermissions).values({
       userId: "user-1",
       clientId: "client-1",
-      excludedRecordTypes: { "cat-1": ["poop", "removed-type"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      readableRecordTypes: { "cat-1": ["poop", "removed-type"] },
       writableRecordTypes: { "cat-1": ["feeding", "removed-type"] },
       householdOperations: {
         "house-1": ["foodProduct:read", "removed-operation"],
@@ -146,9 +148,9 @@ describe("getMcpPermissions", () => {
     });
 
     expect(await getMcpPermissions("user-1", "client-1")).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: { "cat-1": ["poop"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      readableRecordTypes: { "cat-1": ["poop"] },
       writableRecordTypes: { "cat-1": ["feeding"] },
       householdOperations: { "house-1": ["foodProduct:read"] },
       catalogOperations: ["catalogFoodProduct:read"],
@@ -163,9 +165,13 @@ describe("saveMcpPermissionsFromForm", () => {
         "user-1",
         "client-1",
         form({
-          excludedHouseholdIds: ["house-2"],
-          excludedCatIds: ["cat-2", "cat-3"],
-          excludedRecordTypes: { "cat-1": ["water"], "cat-3": ["water"] },
+          // ほかのユーザーの家（house-2）・猫（cat-3）は保存しない
+          readableHouseholdIds: ["house-1", "house-2"],
+          readableCatIds: ["cat-1", "cat-3"],
+          readableRecordTypes: {
+            "cat-1": ["water", "feeding"],
+            "cat-3": ["water"],
+          },
           writableRecordTypes: { "cat-1": ["feeding"], "cat-3": ["feeding"] },
           householdOperations: {
             "house-1": ["foodProduct:read"],
@@ -175,9 +181,9 @@ describe("saveMcpPermissionsFromForm", () => {
       ),
     ).toBe(true);
     expect(await getMcpPermissions("user-1", "client-1")).toEqual({
-      excludedHouseholdIds: [],
-      excludedCatIds: ["cat-2"],
-      excludedRecordTypes: { "cat-1": ["water"] },
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      readableRecordTypes: { "cat-1": ["feeding", "water"] },
       writableRecordTypes: { "cat-1": ["feeding"] },
       householdOperations: { "house-1": ["foodProduct:read"] },
       catalogOperations: [],
@@ -188,15 +194,15 @@ describe("saveMcpPermissionsFromForm", () => {
         "user-1",
         "client-1",
         form({
-          excludedHouseholdIds: ["house-1"],
-          excludedCatIds: [],
-          excludedRecordTypes: {},
+          readableHouseholdIds: ["house-1"],
+          readableCatIds: [],
+          readableRecordTypes: {},
         }),
       ),
     ).toBe(true);
     expect(await getMcpPermissions("user-1", "client-1")).toEqual({
       ...DEFAULT_PERMISSIONS,
-      excludedHouseholdIds: ["house-1"],
+      readableHouseholdIds: ["house-1"],
     });
     // ほかのユーザーの範囲・同じユーザーのほかの接続の範囲には影響しない
     expect(await getMcpPermissions("user-2", "client-1")).toEqual(
@@ -218,9 +224,9 @@ describe("saveMcpPermissionsFromForm", () => {
       "user-1",
       "client-1",
       form({
-        excludedHouseholdIds: [],
-        excludedCatIds: [],
-        excludedRecordTypes: {},
+        readableHouseholdIds: ["house-1"],
+        readableCatIds: ["cat-1", "cat-2"],
+        readableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["memo"] },
         writableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["memo"] },
       }),
     );
@@ -230,40 +236,69 @@ describe("saveMcpPermissionsFromForm", () => {
     ).toEqual({ "cat-2": ["memo"] });
   });
 
-  it("外した家の猫は、読み取りを許可した家へ引っ越しても読み取れないまま", async () => {
-    await db
-      .insert(householdMembers)
-      .values({ householdId: "house-2", userId: "user-1", role: "member" });
-    // 画面で家1を外すと、家1の猫も外したものとして送られる
+  it("保存した後に登録した猫・参加した家は、許可し直すまで読み取れない", async () => {
     await saveMcpPermissionsFromForm(
       "user-1",
       "client-1",
       form({
-        excludedHouseholdIds: ["house-1"],
-        excludedCatIds: ["cat-1", "cat-2"],
-        excludedRecordTypes: {},
+        readableHouseholdIds: ["house-1"],
+        readableCatIds: ["cat-1", "cat-2"],
+        readableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["feeding"] },
       }),
     );
 
+    await db.insert(cats).values({
+      id: "cat-new",
+      name: "しろ",
+      sex: "male",
+      householdId: "house-1",
+    });
     await db
-      .update(cats)
-      .set({ householdId: "house-2" })
-      .where(eq(cats.id, "cat-1"));
+      .insert(householdMembers)
+      .values({ householdId: "house-2", userId: "user-1", role: "member" });
 
     const permissions = await getMcpPermissions("user-1", "client-1");
     expect(
-      isCatAllowed(permissions, { id: "cat-1", householdId: "house-2" }),
+      isCatAllowed(permissions, { id: "cat-1", householdId: "house-1" }),
+    ).toBe(true);
+    expect(
+      isCatAllowed(permissions, { id: "cat-new", householdId: "house-1" }),
     ).toBe(false);
+    expect(isHouseholdAllowed(permissions, "house-2")).toBe(false);
     expect(
       isCatAllowed(permissions, { id: "cat-3", householdId: "house-2" }),
-    ).toBe(true);
+    ).toBe(false);
+
+    const { households } = await getMcpPermissionTree("user-1", "client-1");
+    expect(
+      households.map(({ id, checked, cats }) => ({
+        id,
+        checked,
+        cats: cats.map(({ id, checked }) => ({ id, checked })),
+      })),
+    ).toEqual([
+      {
+        id: "house-1",
+        checked: true,
+        cats: [
+          { id: "cat-1", checked: true },
+          { id: "cat-2", checked: true },
+          { id: "cat-new", checked: false },
+        ],
+      },
+      {
+        id: "house-2",
+        checked: false,
+        cats: [{ id: "cat-3", checked: false }],
+      },
+    ]);
   });
 
   it("共通のごはん商品の操作は、admin のユーザーのときだけ保存する", async () => {
     const value = {
-      excludedHouseholdIds: [],
-      excludedCatIds: [],
-      excludedRecordTypes: {},
+      readableHouseholdIds: [],
+      readableCatIds: [],
+      readableRecordTypes: {},
       catalogOperations: ["catalogFoodProduct:read"],
     };
     await saveMcpPermissionsFromForm("user-1", "client-1", form(value));
@@ -292,8 +327,8 @@ describe("saveMcpPermissionsFromForm", () => {
 describe("deleteMcpPermissions", () => {
   it("指定した接続の範囲だけを消す", async () => {
     await db.insert(mcpPermissions).values([
-      { userId: "user-1", clientId: "client-1", excludedCatIds: ["cat-1"] },
-      { userId: "user-1", clientId: "client-2", excludedCatIds: ["cat-2"] },
+      { userId: "user-1", clientId: "client-1", readableCatIds: ["cat-1"] },
+      { userId: "user-1", clientId: "client-2", readableCatIds: ["cat-2"] },
     ]);
 
     await deleteMcpPermissions("user-1", "client-1");
@@ -302,7 +337,7 @@ describe("deleteMcpPermissions", () => {
       DEFAULT_PERMISSIONS,
     );
     expect(
-      (await getMcpPermissions("user-1", "client-2")).excludedCatIds,
+      (await getMcpPermissions("user-1", "client-2")).readableCatIds,
     ).toEqual(["cat-2"]);
   });
 });
@@ -313,9 +348,9 @@ describe("getMcpPermissionTree", () => {
       "user-1",
       "client-1",
       form({
-        excludedHouseholdIds: [],
-        excludedCatIds: ["cat-2"],
-        excludedRecordTypes: {},
+        readableHouseholdIds: ["house-1"],
+        readableCatIds: ["cat-1"],
+        readableRecordTypes: {},
       }),
     );
 

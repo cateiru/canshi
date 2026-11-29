@@ -113,14 +113,20 @@ test("AIとの接続ごとに、読み取り・書き込みを許可する範囲
 
   const readPoop = checkboxIn("うんちを読む");
   const writeFeeding = checkboxIn("ごはんを書く");
-  await expect(readPoop).toBeChecked();
-  // 書き込みは既定ではどれも許可していない
+  // 範囲を保存していない接続は、読み取りも書き込みも何も許可していない
+  await expect(readPoop).not.toBeChecked();
   await expect(writeFeeding).not.toBeChecked();
+  await expect(permissions.getByText(/まだ何も許可していません/)).toBeVisible();
 
   await click("うんちを読む");
   await click("ごはんを書く");
-  await expect(readPoop).not.toBeChecked();
+  await expect(readPoop).toBeChecked();
   await expect(writeFeeding).toBeChecked();
+  // 書き込みは読み取りを含む
+  await expect(checkboxIn("ごはんを読む")).toBeChecked();
+  await expect(permissions.getByText(/まだ何も許可していません/)).toHaveCount(
+    0,
+  );
 
   await permissions.getByRole("button", { name: "保存する" }).click();
   await expect(page.getByText("許可する範囲を保存しました")).toBeVisible();
@@ -130,15 +136,16 @@ test("AIとの接続ごとに、読み取り・書き込みを許可する範囲
   await expect(
     permissions.getByRole("button", { name: "保存する" }),
   ).toBeEnabled();
-  await expect(readPoop).not.toBeChecked();
+  await expect(readPoop).toBeChecked();
   await expect(writeFeeding).toBeChecked();
 
   await page.reload();
   await expandCat();
-  await expect(readPoop).not.toBeChecked();
+  await expect(readPoop).toBeChecked();
   await expect(checkboxIn("ごはんを読む")).toBeChecked();
   await expect(writeFeeding).toBeChecked();
   await expect(checkboxIn("うんちを書く")).not.toBeChecked();
+  await expect(checkboxIn("体重を読む")).not.toBeChecked();
 });
 
 test("AIとの接続の一覧に、接続を最後に使った日時を表示する", async ({

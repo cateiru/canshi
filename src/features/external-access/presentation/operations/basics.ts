@@ -70,7 +70,7 @@ export function registerBasicOperations(
         `operations は、その家で${ctx.caller.name}に許可されている操作` +
         `（${HOUSEHOLD_OPERATIONS.join("・")}）。` +
         "cat:update・catNotification:read・catNotification:update はその家の猫について行える。" +
-        "ユーザーが読み取りを許可していない家は含まれない。",
+        "ユーザーが読み取りを許可していない家は含まれない（後から作成・参加した家も、許可されるまでは含まれない）。",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -97,7 +97,7 @@ export function registerBasicOperations(
       title: "猫の一覧を取得",
       description:
         "登録されている猫のプロフィール一覧を取得する。" +
-        "ユーザーが読み取りを許可していない猫は含まれない。" +
+        "ユーザーが読み取りを許可していない猫は含まれない（後から登録された猫も、許可されるまでは含まれない）。" +
         BIRTH_DATE_PRECISION_DESCRIPTION,
     },
     async () => {

@@ -590,19 +590,21 @@ test("AIとの接続の読み取る範囲ページ（ねこの行にカーソル
 test("MCP の同意画面の見た目", async ({ page }, testInfo) => {
   // 同意画面は、Worker（src/features/mcp/presentation/authorize.ts）が認可リクエストを検証して付ける
   // ヘッダーが無いと表示できない。VRT は Worker を通らない `next dev` に対して実行するため、
-  // e2e/fixtures/vrt-seed.sql の接続と同じクライアントとしてヘッダーを付けて開く
-  // （本番では Worker が外部から付けられたこのヘッダーを取り除く）
+  // ヘッダーを自分で付けて開く（本番では Worker が外部から付けられたこのヘッダーを取り除く）。
+  // はじめて接続するアプリとして、範囲を保存していないクライアント（e2e/fixtures/vrt-seed.sql の接続とは
+  // 別のもの）で開き、何も許可していない状態と案内を撮る
   await page.setExtraHTTPHeaders({
     [MCP_CONSENT_HEADER]: encodeMcpConsentRequest({
-      clientId: "vrt-client",
+      clientId: "vrt-client-new",
       clientName: "ChatGPT",
       redirectUri: "https://chatgpt.com/connector/oauth/callback",
     }),
   });
   await page.goto(
-    "/oauth/authorize?response_type=code&client_id=vrt-client&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=vrt",
+    "/oauth/authorize?response_type=code&client_id=vrt-client-new&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=vrt",
   );
   await expect(page.getByRole("button", { name: "許可する" })).toBeVisible();
+  await expect(page.getByText(/まだ何も許可していません/)).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
 

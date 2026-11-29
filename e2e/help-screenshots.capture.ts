@@ -136,6 +136,23 @@ async function fill(page: Page, label: string, value: string) {
   await fillAndKeep(page.getByLabel(label, { exact: true }), value);
 }
 
+/**
+ * 許可する範囲の家の「読む」にチェックを入れる。最初はどれにもチェックが入っていないため、選んだ様子を撮る。
+ * ハイドレーションの前に押すと反応しないため、チェックが付くまで押し直す
+ */
+async function allowHousehold(page: Page) {
+  const checkbox = page.getByRole("checkbox", {
+    name: `${HOUSEHOLD_NAME}の記録を読む`,
+    exact: true,
+  });
+  await expect(async () => {
+    if (!(await checkbox.isChecked())) {
+      await page.locator("label", { has: checkbox }).click();
+    }
+    await expect(checkbox).toBeChecked({ timeout: 1_000 });
+  }).toPass();
+}
+
 async function selectOption(page: Page, label: string, option: string) {
   await page.getByLabel(label, { exact: true }).first().click();
   await page.getByRole("option", { name: option, exact: true }).click();
@@ -544,6 +561,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
     "/oauth/authorize?response_type=code&client_id=help-client&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=help",
   );
   await expect(page.getByRole("button", { name: "許可する" })).toBeVisible();
+  await allowHousehold(page);
   await capture(page, "ai-consent");
   await page.unroute(isConsentPage);
 
@@ -552,6 +570,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
     page.getByRole("button", { name: "トークンを発行する" }),
   ).toBeVisible();
   await page.getByLabel("トークンの名前").fill("体重計との連携");
+  await allowHousehold(page);
   await capture(page, "api-token-new");
 
   // 通知。next dev では Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する

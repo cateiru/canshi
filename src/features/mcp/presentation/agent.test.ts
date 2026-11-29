@@ -13,10 +13,12 @@ import {
   cats,
   householdMembers,
   households,
+  mcpPermissions,
   poopRecords,
   recordChangeLogs,
   users,
 } from "@/db/schema";
+import { PERMISSION_RECORD_TYPES } from "@/features/external-access/domain/permissionRules";
 import type { McpProps } from "../domain/props";
 
 // `./tools/tools.test.ts` と同様に、`getDb` をテスト用の sql.js に差し替える
@@ -51,6 +53,23 @@ beforeEach(async () => {
   await db.insert(cats).values([
     { id: "cat-1", name: "たま", sex: "female", householdId: "house-1" },
     { id: "cat-2", name: "くろ", sex: "male", householdId: "house-2" },
+  ]);
+  // 接続（user-1 の client-1、user-2 の client-2）ごとに、自分の家・猫・記録の読み取りを許可する
+  await db.insert(mcpPermissions).values([
+    {
+      userId: "user-1",
+      clientId: "client-1",
+      readableHouseholdIds: ["house-1"],
+      readableCatIds: ["cat-1"],
+      readableRecordTypes: { "cat-1": [...PERMISSION_RECORD_TYPES] },
+    },
+    {
+      userId: "user-2",
+      clientId: "client-2",
+      readableHouseholdIds: ["house-2"],
+      readableCatIds: ["cat-2"],
+      readableRecordTypes: { "cat-2": [...PERMISSION_RECORD_TYPES] },
+    },
   ]);
 });
 
@@ -202,6 +221,23 @@ describe("canshiMcpHandler", () => {
     props = { userId: "user-2" };
     const result = await client.callTool({ name: "list_cats", arguments: {} });
     expect(result.isError).toBe(true);
+  });
+
+  it("範囲を保存していない接続からは、家・猫・記録のどれも読み取れない", async () => {
+    const { client } = await connect(
+      () => ({ userId: "user-1", clientId: "client-unknown" }),
+      "auto",
+    );
+
+    expect(await listCatNames(client)).toEqual([]);
+    const result = await client.callTool({
+      name: "list_timeline",
+      arguments: { catId: "cat-1", year: 2026, month: 10 },
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      { type: "text", text: 'catId="cat-1" の猫が見つかりません' },
+    ]);
   });
 });
 

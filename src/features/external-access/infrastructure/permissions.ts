@@ -24,9 +24,9 @@ import {
 
 /** 範囲の列を持つ行。知らない値を含みうるため、読むときは `toAccessPermissions` を通す */
 type AccessPermissionsRow = {
-  excludedHouseholdIds: string[];
-  excludedCatIds: string[];
-  excludedRecordTypes: Record<string, string[]>;
+  readableHouseholdIds: string[];
+  readableCatIds: string[];
+  readableRecordTypes: Record<string, string[]>;
   writableRecordTypes: Record<string, string[]>;
   householdOperations: Record<string, string[]>;
   catalogOperations: string[];
@@ -37,10 +37,10 @@ export function toAccessPermissions(
   row: AccessPermissionsRow,
 ): AccessPermissions {
   return {
-    excludedHouseholdIds: row.excludedHouseholdIds,
-    excludedCatIds: row.excludedCatIds,
-    excludedRecordTypes: filterValues(
-      row.excludedRecordTypes,
+    readableHouseholdIds: row.readableHouseholdIds,
+    readableCatIds: row.readableCatIds,
+    readableRecordTypes: filterValues(
+      row.readableRecordTypes,
       isPermissionRecordType,
     ),
     writableRecordTypes: filterValues(

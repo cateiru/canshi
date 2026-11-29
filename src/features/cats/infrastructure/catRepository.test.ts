@@ -196,7 +196,7 @@ describe("memorializeForMember", () => {
       {
         userId: "owner",
         clientId: "client-a",
-        excludedRecordTypes: { tama: ["poop"] },
+        readableRecordTypes: { tama: ["poop"] },
         writableRecordTypes: { tama: ["feeding"], kuro: ["weight"] },
       },
       {
@@ -223,7 +223,7 @@ describe("memorializeForMember", () => {
     });
     // 読み取りの範囲は変えない
     expect(
-      rows.find((row) => row.clientId === "client-a")?.excludedRecordTypes,
+      rows.find((row) => row.clientId === "client-a")?.readableRecordTypes,
     ).toEqual({ tama: ["poop"] });
   });
 
@@ -233,7 +233,7 @@ describe("memorializeForMember", () => {
       userId: "owner",
       name: "トークン",
       tokenHash: "hash",
-      excludedRecordTypes: { tama: ["poop"] },
+      readableRecordTypes: { tama: ["poop"] },
       writableRecordTypes: { tama: ["feeding"], kuro: ["weight"] },
     });
 
@@ -246,7 +246,7 @@ describe("memorializeForMember", () => {
     const [token] = await db.select().from(apiTokens);
     expect(token.writableRecordTypes).toEqual({ kuro: ["weight"] });
     // 読み取りの範囲は変えない
-    expect(token.excludedRecordTypes).toEqual({ tama: ["poop"] });
+    expect(token.readableRecordTypes).toEqual({ tama: ["poop"] });
   });
 
   it("記録できる猫がいなくなった家の、ごはんの時間の通知を閉じる", async () => {

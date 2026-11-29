@@ -3,6 +3,11 @@
   flex-direction: column;
 }
 
+/* 何も許可していないときの案内。下の家の一覧と離す */
+.nothingAllowed {
+  margin-bottom: var(--space-4);
+}
+
 .empty,
 .noCats {
   color: var(--color-ink-muted);

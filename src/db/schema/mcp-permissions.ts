@@ -10,7 +10,7 @@ import { users } from "./users";
 
 /**
  * AI との接続（MCP）から読み取れる範囲。ユーザーが許可した接続（OAuth のクライアント）
- * ごとに 1 行で、行が無い接続は、すべての家・猫・記録を読み取れる。
+ * ごとに 1 行で、行が無い接続は、何も読み取れない。
  *
  * 接続は OAuth のクライアントの ID で見分ける。同じユーザーが同じクライアントに
  * もう一度同意すると、ライブラリが古い grant を解除するため、クライアントの ID ごとの
@@ -18,7 +18,7 @@ import { users } from "./users";
  * `oauth_kv_entries` に保存されているため外部キーにはしない。
  *
  * 許可した範囲の列は API トークン（`api_tokens`）と共通（`accessPermissionColumns`）。行が無い接続は、
- * 書き込みと操作はどれも行えない
+ * 書き込みと操作もどれも行えない
  */
 export const mcpPermissions = sqliteTable(
   "mcp_permissions",
