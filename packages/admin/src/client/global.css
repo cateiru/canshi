@@ -20,6 +20,11 @@
 }
 
 html {
+  /*
+   * 中身が短いページでも body の背景で画面全体を覆う。ダイアログを開いている間は html の背景色を
+   * 覆いの色にする（Modal.module.css）ため、html の背景が見えたままだと、覆いと二重に暗くなる
+   */
+  height: 100%;
   background-color: var(--color-bg);
   /*
    * スクロールバーが出たり消えたりしても横幅を変えない。空けた分で中身が左に寄らないよう、
@@ -31,6 +36,7 @@ html {
 }
 
 body {
+  min-height: 100%;
   overflow-x: clip;
 }
 

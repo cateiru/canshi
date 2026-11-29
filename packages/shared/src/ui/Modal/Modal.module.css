@@ -100,7 +100,9 @@
 
 /*
  * ダイアログを開いている間は、html の scrollbar-gutter で空けたスクロールバーの分も、覆いと同じ色に
- * する。この部分には画面に固定した覆いが届かず、html の背景色だけが見える
+ * する。この部分には画面に固定した覆いが届かず、html の背景色だけが見える。
+ * html の背景色はガター以外にも見えるため、使う側は中身が短いページでも body の背景で画面全体を
+ * 覆う（html に height: 100%、body に min-height: 100%）。覆わないと、本文の下が覆いと二重に暗くなる
  */
 :global(html):has(.overlay) {
   background-color: var(--color-backdrop-on-bg);
