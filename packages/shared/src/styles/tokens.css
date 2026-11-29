@@ -61,6 +61,15 @@
   /* 影・モーダル背後の覆い */
   --color-shadow: rgb(46 49 66 / 15%);
   --color-backdrop: rgb(46 49 66 / 50%);
+  /*
+   * 覆いを背景色に重ねた、透けない色。ダイアログを開いている間、html の scrollbar-gutter で空けた
+   * スクロールバーの分（画面に固定した覆いが届かず、html の背景色が見える）を塗る（Modal.module.css）
+   */
+  --color-backdrop-on-bg: color-mix(
+    in srgb,
+    rgb(46 49 66) 50%,
+    var(--color-bg)
+  );
 
   /* タイムラインのカレンダーで記録の種類を見分けるための単色 */
   --color-record-birthday: #a21caf;
@@ -203,6 +212,7 @@
 
   --color-shadow: rgb(0 0 0 / 45%);
   --color-backdrop: rgb(0 0 0 / 60%);
+  --color-backdrop-on-bg: color-mix(in srgb, rgb(0 0 0) 60%, var(--color-bg));
 
   --color-record-birthday: #e879f9;
   --color-record-adoption: #a3e635;
@@ -240,6 +250,7 @@
 
     --color-shadow: rgb(0 0 0 / 45%);
     --color-backdrop: rgb(0 0 0 / 60%);
+    --color-backdrop-on-bg: color-mix(in srgb, rgb(0 0 0) 60%, var(--color-bg));
 
     --color-record-birthday: #e879f9;
     --color-record-adoption: #a3e635;

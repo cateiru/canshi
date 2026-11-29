@@ -97,3 +97,11 @@
   margin-block: calc((var(--text-lg) * var(--line-height-heading) - 44px) / 2);
   margin-right: calc((20px * var(--font-scale) - 44px) / 2);
 }
+
+/*
+ * ダイアログを開いている間は、html の scrollbar-gutter で空けたスクロールバーの分も、覆いと同じ色に
+ * する。この部分には画面に固定した覆いが届かず、html の背景色だけが見える
+ */
+:global(html):has(.overlay) {
+  background-color: var(--color-backdrop-on-bg);
+}
