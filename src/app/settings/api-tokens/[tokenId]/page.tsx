@@ -57,7 +57,7 @@ export default async function ApiTokenPage({ params }: ApiTokenPageProps) {
       <header className={styles.header}>
         <RecordPageHeading icon={ApiTokenIcon}>{token.name}</RecordPageHeading>
         <p className={styles.description}>
-          このトークンで読み取れる情報と、書き込める情報を設定します。変更はすぐに反映されます。
+          このトークンで読み取れる情報と、書き込める情報を設定します。変更はすぐに反映されます。あとから作った家や登録したねこは、ここで許可するまで読み取れません。
         </p>
       </header>
 

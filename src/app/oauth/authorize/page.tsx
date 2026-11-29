@@ -106,7 +106,7 @@ export default async function AuthorizePage({
               gap="sm"
             >
               <p className={styles.note}>
-                チェックを入れた権限に対してAIが操作できるようになります。
+                チェックを入れた権限に対してAIが操作できるようになります。これから作る家や登録するねこは、許可するまで読み取れません。
               </p>
               <PermissionTreeField
                 tree={permissionTree.households}

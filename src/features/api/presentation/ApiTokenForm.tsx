@@ -100,7 +100,7 @@ export function ApiTokenForm({ action, tree }: ApiTokenFormProps) {
           gap="sm"
         >
           <p className={styles.note}>
-            チェックを入れた権限だけを、このトークンで使えます。あとから変更できます。
+            チェックを入れた権限だけを、このトークンで使えます。あとから変更できます。これから作る家や登録するねこは、許可するまで読み取れません。
           </p>
           <PermissionTreeField
             tree={tree.households}

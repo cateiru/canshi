@@ -77,7 +77,7 @@ export default async function AiConnectionPage({
           {clientName}
         </RecordPageHeading>
         <p className={styles.description}>
-          このアプリから読み取れる情報と、書き込める情報を設定します。
+          このアプリから読み取れる情報と、書き込める情報を設定します。あとから作った家や登録したねこは、ここで許可するまで読み取れません。
         </p>
       </header>
 
