@@ -65,6 +65,16 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
     page.getByText("期限なしのトークンは、削除するまで使い続けられます"),
   ).toBeVisible();
 
+  // 許可する範囲は、何も許可していない状態から選ぶ。最初の家の読み取りだけを許可する
+  await expect(page.getByText(/まだ何も許可していません/)).toBeVisible();
+  const householdRead = page
+    .getByRole("checkbox", { name: /^.+の記録を読む$/ })
+    .first();
+  await pressUntil(page.locator("label", { has: householdRead }).first(), () =>
+    householdRead.isChecked(),
+  );
+  await expect(page.getByText(/まだ何も許可していません/)).toHaveCount(0);
+
   await fillAndKeep(page.getByLabel("トークンの名前"), TOKEN_NAME);
   await page.getByRole("button", { name: "トークンを発行する" }).click();
   const dialog = page.getByRole("dialog", { name: "トークンを発行しました" });
@@ -89,7 +99,8 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   const { households } = (await response.json()) as {
     households: { id: string; name: string }[];
   };
-  expect(households.length).toBeGreaterThan(0);
+  // 許可した家だけを読み取れる
+  expect(households).toHaveLength(1);
 
   // 履歴は応答の後に記録するため、表示されるまで読み込み直す
   await expect(async () => {
@@ -113,7 +124,7 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   const restricted = (await (await callApi()).json()) as {
     households: { id: string }[];
   };
-  expect(restricted.households.length).toBe(households.length - 1);
+  expect(restricted.households).toEqual([]);
 
   await page.goto("/settings/api-tokens");
   const deleteDialog = page.getByRole("dialog", {
