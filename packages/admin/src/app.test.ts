@@ -1276,6 +1276,31 @@ describe("お問い合わせ", () => {
     ).toEqual([["返信", "pending"]]);
   });
 
+  it("古い返信を送り直しても、後から送った返信の通知は完了にしない", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    const first = { messageId: MESSAGE_ID, body: "返信 A" };
+    await send("POST", "/api/inquiries/inquiry-1/replies", first);
+    await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: OTHER_MESSAGE_ID,
+      body: "返信 B",
+    });
+
+    const response = await send(
+      "POST",
+      "/api/inquiries/inquiry-1/replies",
+      first,
+    );
+    expect(await response.json()).toEqual({ result: "already-replied" });
+    expect(
+      (await listNotifications()).map((row) => [row.body, row.status]),
+    ).toEqual([
+      ["返信 A", "done"],
+      ["返信 B", "pending"],
+    ]);
+  });
+
   it("送り直しのあいだにユーザーが続きを送っていたら、返信待ちのままにする", async () => {
     await insertInquiry("inquiry-1", "user-3", [
       { sender: "user", body: "最初", at: 0 },
