@@ -4,6 +4,7 @@ import {
   ExternalConnectionIcon,
   HelpIcon,
   HouseholdIcon,
+  InquiryIcon,
   NotificationSettingsIcon,
   ReleaseNotesIcon,
 } from "@canshi/shared/ui/RecordIcons";
@@ -57,6 +58,13 @@ const settings = [
     icon: HelpIcon,
   },
   {
+    href: "/contact",
+    title: "お問い合わせ",
+    description:
+      "困っていることや不具合、ほしい機能を CANSHI に送り、返信を確認します。",
+    icon: InquiryIcon,
+  },
+  {
     href: "/release-notes",
     title: "更新情報",
     description: "アプリの新機能や改善内容を確認します。",
@@ -72,7 +80,7 @@ export default function SettingsPage() {
       />
       <h1>設定</h1>
       <p>
-        アカウントや家、通知、見た目の設定、外部接続、アプリのヘルプと更新情報を確認できます。
+        アカウントや家、通知、見た目の設定、外部接続、アプリのヘルプ・お問い合わせと更新情報を確認できます。
       </p>
 
       <nav aria-label="設定メニュー">
