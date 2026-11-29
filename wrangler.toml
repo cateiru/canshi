@@ -54,6 +54,41 @@ migrations_dir = "drizzle"
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media"
 
+# レート制限（Workers Rate Limiting、#704）。数え方と使う場所は
+# `src/features/rate-limits/domain/rateLimitPolicy.ts` を参照。数は Cloudflare のロケーションごとの
+# おおよその値で、`period` は 10 か 60（秒）だけを選べる。`namespace_id` はアカウントの中で一意の整数で、
+# 同じ ID のバインディングは数を共有するため、`[previews]` には別の ID を書く（2 つの値は揃える）
+#
+# DCR（`POST /oauth/register`）。未ログインで呼べるため、送信元の IP アドレスごとに数える
+[[ratelimits]]
+name = "OAUTH_REGISTER_RATE_LIMITER"
+namespace_id = "704001"
+simple = { limit = 10, period = 60 }
+
+# OAuth のトークン・同意画面と、ログイン（`/login/start`・`/login/callback`）。IP アドレスごと
+[[ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "704002"
+simple = { limit = 30, period = 60 }
+
+# 写真・動画のアップロード。ユーザーごとに、ファイルの大きさで重みを付けて数える
+[[ratelimits]]
+name = "MEDIA_UPLOAD_RATE_LIMITER"
+namespace_id = "704003"
+simple = { limit = 100, period = 60 }
+
+# AI との接続（`/mcp`）と API（`/api/v1`）。ユーザーごと
+[[ratelimits]]
+name = "EXTERNAL_ACCESS_RATE_LIMITER"
+namespace_id = "704004"
+simple = { limit = 120, period = 60 }
+
+# API トークン・招待 URL の発行、通知の登録・テスト通知、記録の出力。ユーザー・操作ごと
+[[ratelimits]]
+name = "ACTION_RATE_LIMITER"
+namespace_id = "704005"
+simple = { limit = 10, period = 60 }
+
 # Workers Logs（ダッシュボードでの呼び出しログ・console 出力の閲覧）
 [observability.logs]
 enabled = true
@@ -98,3 +133,30 @@ migrations_dir = "drizzle"
 [[previews.r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media-preview"
+
+# レート制限。本番と数を共有しないよう、トップレベルの `[[ratelimits]]` とは別の `namespace_id` にする
+# （`limit`・`period` はトップレベルと揃える）
+[[previews.ratelimits]]
+name = "OAUTH_REGISTER_RATE_LIMITER"
+namespace_id = "704101"
+simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "704102"
+simple = { limit = 30, period = 60 }
+
+[[previews.ratelimits]]
+name = "MEDIA_UPLOAD_RATE_LIMITER"
+namespace_id = "704103"
+simple = { limit = 100, period = 60 }
+
+[[previews.ratelimits]]
+name = "EXTERNAL_ACCESS_RATE_LIMITER"
+namespace_id = "704104"
+simple = { limit = 120, period = 60 }
+
+[[previews.ratelimits]]
+name = "ACTION_RATE_LIMITER"
+namespace_id = "704105"
+simple = { limit = 10, period = 60 }
