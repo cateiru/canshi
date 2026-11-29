@@ -13,6 +13,7 @@ const NAV_ITEMS = [
     href: "/food-product-requests",
     label: "リクエスト",
   },
+  { key: "/inquiries", href: "/inquiries", label: "お問い合わせ" },
   { key: "/ai-connections", href: "/ai-connections", label: "AIとの接続" },
 ] as const;
 

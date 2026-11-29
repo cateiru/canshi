@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { addToast, Button } from "@/components/ui";
+import { addToast, Button, ButtonLink } from "@/components/ui";
 import type { NotificationKind } from "@/db/schema";
+import { INQUIRY_REPLY_FORM_ID } from "@/features/inquiries/domain/inquiryNotification";
 import { isCelebrationNotificationKind } from "../domain/celebration";
 import {
   dismissNotificationAction,
@@ -26,6 +27,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 type NotificationActionsProps = {
   notificationId: string;
   kind: NotificationKind;
+  /** 通知の URL。お問い合わせへの返信の通知の「返信する」で開く */
+  url: string;
 };
 
 /**
@@ -35,12 +38,15 @@ type NotificationActionsProps = {
  * 完了と同時に掃除記録を追加する。症状の確認通知は「解消した」（症状記録を解消に更新して完了）と
  * 「まだ続いている」（症状記録はそのままで完了。1ヶ月後に再び確認する）を表示する。
  * 共通のごはん商品のリクエストの完了通知は、知らせるだけで後から対応することがないため、
- * 延期・無視は出さず「完了にする」だけを表示する。お祝いの通知（誕生日・節目）も延期・無視は出さず、
- * 「完了にする」の代わりに「おめでとう」（操作は完了と同じ）だけを表示する
+ * 延期・無視は出さず「完了にする」だけを表示する。お問い合わせへの返信の通知は「完了にする」と、
+ * 会話のページの続きを送るフォームを開く「返信する」を表示する（続きを送ると通知は完了になる）。
+ * お祝いの通知（誕生日・節目）も延期・無視は出さず、「完了にする」の代わりに「おめでとう」
+ * （操作は完了と同じ）だけを表示する
  */
 export function NotificationActions({
   notificationId,
   kind,
+  url,
 }: NotificationActionsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -86,6 +92,26 @@ export function NotificationActions({
         >
           完了にする
         </Button>
+      </div>
+    );
+  }
+
+  if (kind === "inquiry_replied") {
+    return (
+      <div className={styles.actions}>
+        <Button
+          variant="primary"
+          isDisabled={isPending}
+          onPress={() => run(() => markNotificationDoneAction(notificationId))}
+        >
+          完了にする
+        </Button>
+        <ButtonLink
+          href={`${url}#${INQUIRY_REPLY_FORM_ID}`}
+          variant="secondary"
+        >
+          返信する
+        </ButtonLink>
       </div>
     );
   }

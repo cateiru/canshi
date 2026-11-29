@@ -418,3 +418,24 @@ VALUES
 INSERT INTO record_change_logs (id, record_type, record_id, action, user_id, api_token_id, created_at)
 VALUES
   ('vrt-log-memo-2', 'memo_record', 'vrt-memo-1', 'update', 'vrt-user', 'vrt-api-token-active', strftime('%s', '2024-06-20 22:00:00'));
+
+-- お問い合わせ（#689）。VRT ユーザーの、運営が返信したお問い合わせと、返信を待っているお問い合わせ。
+-- 会話のページ（/contact/vrt-inquiry-replied）で、ユーザーのメッセージと運営の返信の並びを撮る
+INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at)
+VALUES
+  ('vrt-inquiry-replied', 'vrt-user', 'admin', strftime('%s', '2024-06-21 10:00:00'), strftime('%s', '2024-06-20 09:00:00')),
+  ('vrt-inquiry-awaiting', 'vrt-user', 'user', strftime('%s', '2024-06-22 12:00:00'), strftime('%s', '2024-06-22 12:00:00'));
+
+INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+VALUES
+  ('vrt-inquiry-message-1', 'vrt-inquiry-replied', 'user',
+    '体重のグラフを「半年」にすると、先月の記録が表示されません。
+スマートフォン（iPhone）のホーム画面に追加したアプリから見ています。',
+    strftime('%s', '2024-06-20 09:00:00')),
+  ('vrt-inquiry-message-2', 'vrt-inquiry-replied', 'admin',
+    'お問い合わせありがとうございます。
+先月の記録が表示されない不具合を確認し、修正しました。お手数ですが、もう一度グラフを開いてみてください。',
+    strftime('%s', '2024-06-21 10:00:00')),
+  ('vrt-inquiry-message-3', 'vrt-inquiry-awaiting', 'user',
+    'ごはんの記録に、おやつの回数も残せるとうれしいです。',
+    strftime('%s', '2024-06-22 12:00:00'));

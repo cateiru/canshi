@@ -409,6 +409,32 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - 行の削除では、行を消してから R2 の zip を消す（消せなくても削除は成功として扱う）。処理中の出力は削除できない
 - 自動では削除しない（一覧には新しい 50 件だけを表示する）
 
+## お問い合わせ（`inquiries`・`inquiry_messages`）
+
+- ログイン中のユーザーが運営に送るお問い合わせ（#689、`0075`）。`inquiries` が 1 つの話題の会話のまとまりで、
+  ユーザーが送ったメッセージと運営の返信を `inquiry_messages` に送った順に持つ。最初のメッセージがお問い合わせの内容になる
+  （`src/features/inquiries`）
+  - 本人と結び付けるため `inquiries.user_id` を持ち、メールアドレスなどの連絡先は持たない
+  - メッセージの `sender` は、ユーザーなら `user`、管理画面（`packages/admin`）から返信した運営なら `admin`。
+    管理画面は Cloudflare Access で守り、アプリのユーザーではないため、どの管理者が返信したかは残さない
+- 一覧で「返信待ち」（最後のメッセージをユーザーが送った）を見分け、新しい順に並べるため、最後のメッセージを送った側
+  （`last_message_sender`）と日時（`last_message_at`）を `inquiries` に持つ。メッセージの INSERT と同じ batch で更新し、
+  `last_message_at` は追加したメッセージの `created_at` に揃える
+  - 書き込みの順は D1 が batch ごとに並べるため、ユーザーの続きと運営の返信が同時に送られても、`last_message_sender` は
+    後から書き込んだメッセージの側になる
+- メッセージは 2000 文字まで。1 人のユーザーの返信待ちのお問い合わせは 10 件まで（新しいお問い合わせだけを数え、
+  返信待ちのお問い合わせへの続きは数えない）。上限は、別のお問い合わせが同時に送られても超えないよう、`inquiries` の
+  INSERT ... SELECT の条件で数える
+  - 続きのメッセージは、お問い合わせがそのユーザーのものであることを INSERT ... SELECT・UPDATE の条件で確かめる
+- 同じ日時のメッセージは rowid の順（送った順）に並べる
+- 運営が返信すると、お問い合わせたユーザーへの通知（`notifications.user_id`、`inquiry_replied`、`reference_id` は
+  `inquiries.id`）を作る。本文は返信の先頭 100 文字、URL は会話のページ（`/contact/{ID}`）で、重複を防ぐキーは返信の
+  メッセージごと（`inquiry_replied:{メッセージの ID}`）。文言・URL・キーは管理画面とメインアプリ
+  （`src/features/inquiries/domain/inquiryNotification.ts`）で揃える
+  - ユーザーが続きを送ったら、そのお問い合わせへの返信の未対応の通知（`pending`・`snoozed`）を、メッセージの INSERT と
+    同じ batch で完了にする（メッセージを追加できたときだけ）
+- お問い合わせ・メッセージの削除は持たない
+
 ## 画像・動画（`media_assets`）
 
 - 画像・動画は個別の記録テーブルにカラムを持たせず、`media_assets` テーブルで一元管理する
@@ -440,8 +466,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - `notifications` は、猫についての通知では `cat_id`、家についての通知（猫を問わないもの）では `household_id`、
   ユーザーについての通知（本人だけに届けるもの）では `user_id` を持ち、どれか 1 つだけを必ず持つ
   （CHECK 制約 `notifications_target_check`）
-  - ユーザーについての通知は、今は共通のごはん商品のリクエストの完了（`catalog_request_completed`）だけ
-    （「共通のごはん商品」の節を参照）
+  - ユーザーについての通知は、共通のごはん商品のリクエストの完了（`catalog_request_completed`、「共通のごはん商品」の節を参照）と、
+    お問い合わせへの運営の返信（`inquiry_replied`、「お問い合わせ」の節を参照）
   - 一覧・操作は、ユーザーの家の猫の通知と、ユーザーが所属する家の通知、ユーザー本人宛ての通知に限る
     （`src/features/notifications/infrastructure/access.ts`）。通知センターで猫を選んで絞り込んだときは、家・ユーザーについての
     通知は表示しない

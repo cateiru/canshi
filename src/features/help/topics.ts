@@ -8,6 +8,7 @@ import {
   FeedingPresetIcon,
   FoodProductIcon,
   HouseholdIcon,
+  InquiryIcon,
   NotificationSettingsIcon,
   RecordExportIcon,
   ReleaseNotesIcon,
@@ -156,6 +157,13 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         description:
           "自分で作ったプログラムなどから、ねこの記録を読んだり追加したりする方法です。",
         icon: ApiTokenIcon,
+      },
+      {
+        slug: "contact",
+        title: "お問い合わせの方法",
+        description:
+          "困っていることや不具合、ほしい機能を CANSHI に送り、返信を受け取る方法です。",
+        icon: InquiryIcon,
       },
     ],
   },

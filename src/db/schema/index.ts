@@ -21,6 +21,7 @@ export * from "./hospital-visits";
 export * from "./household-invitations";
 export * from "./household-members";
 export * from "./households";
+export * from "./inquiries";
 export * from "./mcp-connection-usages";
 export * from "./mcp-permissions";
 export * from "./media-assets";

@@ -46,6 +46,8 @@ export const RATE_LIMIT_BINDINGS = {
   "test-push": "ACTION_RATE_LIMITER",
   /** 記録の出力の依頼。ユーザーごと */
   "record-export": "ACTION_RATE_LIMITER",
+  /** お問い合わせとその続きの送信。ユーザーごと */
+  "inquiry-send": "ACTION_RATE_LIMITER",
 } as const satisfies Record<string, RateLimitBindingName>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_BINDINGS;

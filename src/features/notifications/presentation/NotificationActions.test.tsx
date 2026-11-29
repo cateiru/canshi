@@ -32,7 +32,9 @@ describe("NotificationActions", () => {
   it.each(["birthday_yearly", "birthday_half_year", "days_milestone"] as const)(
     "お祝いの通知（%s）は延期・無視を出さず「おめでとう」だけを表示する",
     (kind) => {
-      render(<NotificationActions notificationId="n1" kind={kind} />);
+      render(
+        <NotificationActions notificationId="n1" kind={kind} url="/cats" />,
+      );
 
       expect(screen.getAllByRole("button")).toHaveLength(1);
       expect(screen.getByRole("button", { name: "おめでとう" })).toBeVisible();
@@ -50,7 +52,13 @@ describe("NotificationActions", () => {
 
   it("「おめでとう」を押すと通知を完了にし、表示を更新する", async () => {
     vi.mocked(markNotificationDoneAction).mockResolvedValue({});
-    render(<NotificationActions notificationId="n1" kind="days_milestone" />);
+    render(
+      <NotificationActions
+        notificationId="n1"
+        kind="days_milestone"
+        url="/cats"
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "おめでとう" }));
 
@@ -63,7 +71,13 @@ describe("NotificationActions", () => {
   });
 
   it("お祝い以外の通知は、完了・延期・無視を表示する", () => {
-    render(<NotificationActions notificationId="n1" kind="shampoo_elapsed" />);
+    render(
+      <NotificationActions
+        notificationId="n1"
+        kind="shampoo_elapsed"
+        url="/cats"
+      />,
+    );
 
     expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
     expect(screen.getByRole("button", { name: "1日延期" })).toBeVisible();
@@ -73,5 +87,39 @@ describe("NotificationActions", () => {
     expect(
       screen.queryByRole("button", { name: "おめでとう" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("お問い合わせへの返信の通知は「完了にする」と、続きを送るフォームを開く「返信する」を表示する", () => {
+    render(
+      <NotificationActions
+        notificationId="n1"
+        kind="inquiry_replied"
+        url="/contact/inquiry-1"
+      />,
+    );
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "返信する" })).toHaveAttribute(
+      "href",
+      "/contact/inquiry-1#reply",
+    );
+  });
+
+  it("お問い合わせへの返信の通知の「完了にする」は、通知だけを完了にする", async () => {
+    vi.mocked(markNotificationDoneAction).mockResolvedValue({});
+    render(
+      <NotificationActions
+        notificationId="n1"
+        kind="inquiry_replied"
+        url="/contact/inquiry-1"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "完了にする" }));
+
+    await waitFor(() => {
+      expect(markNotificationDoneAction).toHaveBeenCalledWith("n1");
+    });
   });
 });

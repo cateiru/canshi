@@ -13,7 +13,7 @@ react-router が表示するページを決める。Worker を通すため、画
 
 基本的には閲覧用で、書き込みはユーザーの権限の変更と、ユーザーをすべての端末からログアウトさせる
 操作、家へのメンバーの追加・削除、共通のごはん商品の登録・編集・削除、共通のごはん商品のリクエストの
-完了だけを持つ。
+完了、お問い合わせへの返信だけを持つ。
 
 ## ページ
 
@@ -28,13 +28,15 @@ react-router が表示するページを決める。Worker を通すため、画
 | `/food-products/new` | 共通のごはん商品の登録フォーム |
 | `/food-products/:productId/edit` | 共通のごはん商品の編集フォーム |
 | `/food-product-requests` | 共通のごはん商品のリクエストの一覧。ユーザーがメインアプリで検索して見つからなかったときに送った検索条件を、対応を待っているもの（古い順）と完了にしたもの（新しい順に 50 件）に分けて表示する |
+| `/inquiries` | お問い合わせの一覧。返信を待っているもの（待っている時間の長い順）と返信したもの（最後のメッセージの新しい順に 50 件）を表示する。内容から詳細を開ける |
+| `/inquiries/:inquiryId` | お問い合わせの詳細（基本情報・ユーザーと運営のやりとり・返信のフォーム）。返信すると、お問い合わせたユーザーに通知が届く |
 | `/ai-connections` | AI のアプリ（MCP クライアント）のプロバイダーごとの、有効な接続の件数（アイコン・プロバイダー・接続件数）。詳しくは下の「AIとの接続」を参照 |
 
 ログアウトさせる・家から外す・商品を削除する・リクエストを完了にする操作は、確認のダイアログを出してから行う。
 書き込みが終わると、結果を表示する URL（`/users/<ID>?roleChange=updated`・`/users/<ID>?loggedOut=1`・
 `/households/<ID>?memberChange=added&user=<ID>`・`/food-products?catalogChange=created&product=<ID>`・
-`/food-product-requests?completion=completed&request=<ID>` など）へ移動する。同じ URL を開けば結果の表示を
-再現できるため、VRT では書き込まずに撮る。
+`/food-product-requests?completion=completed&request=<ID>`・`/inquiries/<ID>?reply=replied` など）へ移動する。
+同じ URL を開けば結果の表示を再現できるため、VRT では書き込まずに撮る。
 
 ## API
 
@@ -57,6 +59,9 @@ react-router が表示するページを決める。Worker を通すため、画
 | `GET /api/food-products/:productId/image` | 共通のごはん商品の画像（一覧・編集フォームで表示する） |
 | `GET /api/food-product-requests` | 共通のごはん商品のリクエストの一覧（対応を待っているものと完了にしたもの） |
 | `POST /api/food-product-requests/:requestId/complete` | リクエストを完了にし、リクエストしたユーザーへの通知を作る（Push はメインアプリの次の定期送信で送る）。完了は取り消せない。すでに完了なら `already-completed` を返す |
+| `GET /api/inquiries` | お問い合わせの一覧（返信を待っているものと返信したもの） |
+| `GET /api/inquiries/:inquiryId` | お問い合わせの詳細と、送った順のメッセージ。見つからなければ 404 |
+| `POST /api/inquiries/:inquiryId/replies` | JSON の `messageId`（UUID）と `body`（返信の本文）を受け取り、運営の返信とユーザーへの通知を作る。同じ `messageId` で同じ本文を送り直したときは `already-replied`、別の本文を送ったときは 409 を返す |
 | `GET /api/ai-connections` | AI のアプリのプロバイダーごとの接続の件数と、アプリが名乗った名前。grant・クライアントの ID、ユーザー、トークンは返さない |
 
 API の JSON の型は `src/api/types.ts` にあり、画面とサーバーの両方で使う（日時は ISO 8601 の文字列）。
@@ -204,8 +209,10 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 `role` 列）、ユーザーのセッションを削除する DELETE（`sessions` テーブル）、家のメンバーを追加・削除する
 INSERT・DELETE（`household_members` テーブル）、
 共通のごはん商品を登録・更新・削除する INSERT・UPDATE・DELETE（`catalog_food_products` テーブルと、
-その画像の `media_assets` の行）だけを発行する。MCP の OAuth のデータ（`oauth_kv_entries` テーブル）は
-読み出すだけで書き込まない。R2 は共通のごはん商品の画像の保存・削除だけに使う。
+その画像の `media_assets` の行）、お問い合わせへの返信に使う `inquiry_messages` の INSERT・
+`inquiries` の UPDATE・`notifications` の INSERT・UPDATE だけを発行する。
+MCP の OAuth のデータ（`oauth_kv_entries` テーブル）は読み出すだけで書き込まない。
+R2 は共通のごはん商品の画像の保存・削除だけに使う。
 
 D1 の読み書きは、メインアプリの Drizzle スキーマ（リポジトリルートの `src/db/schema`。
 `src/db/schema.ts` から再 export する）を使って Drizzle で行い、SQL を文字列で組み立てない

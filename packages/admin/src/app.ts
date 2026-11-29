@@ -11,9 +11,12 @@ import type {
   ErrorResponse,
   HouseholdDetailResponse,
   HouseholdsResponse,
+  InquiriesResponse,
+  InquiryDetailResponse,
   Json,
   McpProvidersResponse,
   OverviewResponse,
+  ReplyToInquiryResponse,
   UserDetailResponse,
   UsersResponse,
 } from "./api/types";
@@ -40,6 +43,7 @@ import {
   updateCatalogFoodProduct,
 } from "./db/catalogFoodProducts";
 import { type AdminDb, createAdminDb } from "./db/client";
+import { getInquiry, listInquiries, replyToInquiry } from "./db/inquiries";
 import { listMcpProviders } from "./db/mcpConnections";
 import {
   addHouseholdMember,
@@ -53,6 +57,7 @@ import {
   removeHouseholdMember,
   updateUserRole,
 } from "./db/queries";
+import { parseInquiryReply } from "./inquiries/reply";
 
 type AppEnv = { Bindings: Env; Variables: { db: AdminDb } };
 
@@ -299,6 +304,52 @@ function createApi() {
       return notFound(c, "リクエストが見つかりませんでした");
     }
     return c.json<CompleteRequestResponse>({ result });
+  });
+
+  api.get("/inquiries", async (c) => {
+    const { awaiting, replied } = await listInquiries(c.var.db);
+    return c.json<InquiriesResponse>({
+      awaiting: toJson(awaiting),
+      replied: toJson(replied),
+    });
+  });
+
+  api.get("/inquiries/:inquiryId", async (c) => {
+    const inquiry = await getInquiry(c.var.db, c.req.param("inquiryId"));
+    if (!inquiry) {
+      return notFound(c, "お問い合わせが見つかりませんでした");
+    }
+    return c.json<InquiryDetailResponse>({ inquiry: toJson(inquiry) });
+  });
+
+  // お問い合わせに返信し、お問い合わせたユーザーに通知する
+  api.post("/inquiries/:inquiryId/replies", async (c) => {
+    const parsed = parseInquiryReply(await c.req.json().catch(() => null));
+    if (!parsed.ok) {
+      return c.json<ErrorResponse>({ error: parsed.error }, 400);
+    }
+    const result = await replyToInquiry(
+      c.var.db,
+      c.req.param("inquiryId"),
+      parsed.messageId,
+      parsed.body,
+    );
+    if (result === "not-found") {
+      return notFound(c, "お問い合わせが見つかりませんでした");
+    }
+    if (result === "conflict") {
+      return c.json<ErrorResponse>(
+        {
+          error:
+            "同じ ID で別の内容の返信が送られています。もう一度送ってください。",
+        },
+        409,
+      );
+    }
+    return c.json<ReplyToInquiryResponse>(
+      { result },
+      result === "replied" ? 201 : 200,
+    );
   });
 
   // AI のアプリ（MCP クライアント）のプロバイダーごとの接続の件数

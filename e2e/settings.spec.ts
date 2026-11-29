@@ -24,6 +24,7 @@ for (const viewport of [
       { name: "通知設定", path: "/settings/notifications" },
       { name: "見た目設定", path: "/settings/appearance" },
       { name: "外部接続", path: "/settings/external-connections" },
+      { name: "お問い合わせ", path: "/contact" },
       { name: "更新情報", path: "/release-notes" },
     ]) {
       await page

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -227,6 +228,55 @@ async function captureInvitationAsInvitee(
   } finally {
     await context.close();
   }
+}
+
+/**
+ * お問い合わせ。新しく送るフォームを撮って送り、運営の返信を入れてから会話のページを撮る。
+ * 返信は管理画面（別の Worker）から送るため、ローカルの D1 に直接書き込む
+ */
+async function captureInquiry(page: Page) {
+  await page.goto("/contact");
+  await fill(
+    page,
+    "お問い合わせ内容",
+    "体重のグラフで、先月の記録が表示されません。",
+  );
+  const sendButton = page.getByRole("button", { name: "送信する" });
+  await highlight(sendButton);
+  await capture(page, "contact-new");
+  await sendButton.click();
+  await page.waitForURL(/\/contact\/[^/]+$/);
+  const inquiryId = decodeURIComponent(
+    new URL(page.url()).pathname.split("/").at(-1) ?? "",
+  );
+
+  const reply =
+    "お問い合わせありがとうございます。先月の記録が表示されない不具合を修正しました。もう一度グラフを開いてみてください。";
+  await expect(async () => {
+    execFileSync(
+      "node_modules/.bin/wrangler",
+      [
+        "d1",
+        "execute",
+        "DB",
+        "--local",
+        "--persist-to",
+        ".wrangler/state",
+        "--command",
+        `INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+          VALUES (lower(hex(randomblob(16))), '${inquiryId}', 'admin', '${reply}', unixepoch() + 60);
+        UPDATE inquiries SET last_message_sender = 'admin', last_message_at = unixepoch() + 60
+          WHERE id = '${inquiryId}'`,
+      ],
+      { stdio: "inherit" },
+    );
+  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
+
+  await page.reload();
+  await expect(page.getByText(reply)).toBeVisible();
+  await scrollToTop(page.getByRole("heading", { name: "やりとり" }));
+  await highlight(page.getByRole("textbox", { name: "続きの内容" }));
+  await capture(page, "inquiry-conversation");
 }
 
 test("ヘルプのスクリーンショットを撮る", async ({ page, browser }) => {
@@ -572,6 +622,8 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await page.getByLabel("トークンの名前").fill("体重計との連携");
   await allowHousehold(page);
   await capture(page, "api-token-new");
+
+  await captureInquiry(page);
 
   // 通知。next dev では Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
   await page.goto("/settings/notifications");

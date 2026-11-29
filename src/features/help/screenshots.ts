@@ -45,6 +45,8 @@ export const HELP_SCREENSHOT_NAMES = [
   "appearance-settings",
   "ai-consent",
   "api-token-new",
+  "contact-new",
+  "inquiry-conversation",
   "install-banner-ios",
   "install-banner-android",
 ] as const;
