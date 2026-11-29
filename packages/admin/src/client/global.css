@@ -20,7 +20,29 @@
 }
 
 html {
+  /*
+   * 中身が短いページでも body の背景で画面全体を覆う。ダイアログを開いている間は html の背景色を
+   * 覆いの色にする（Modal.module.css）ため、html の背景が見えたままだと、覆いと二重に暗くなる
+   */
+  height: 100%;
   background-color: var(--color-bg);
+  /*
+   * スクロールバーが出たり消えたりしても横幅を変えない。空けた分で中身が左に寄らないよう、
+   * #root をスクロールバーの分だけ右へ広げ、body の端で切り取る（メインアプリの globals.css・
+   * layout.module.css の .page と同じ）
+   */
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100%;
+  overflow-x: clip;
+}
+
+/* 広げる幅は tokens.css の --scrollbar-overlap。スクロールバーの幅は main.tsx で測る */
+#root {
+  margin-right: calc(-1 * var(--scrollbar-overlap));
 }
 
 body {

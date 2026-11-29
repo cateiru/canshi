@@ -2,11 +2,17 @@
  * メインアプリの src/styles/globals.css のうち、コンポーネントの見た目に関わる
  * 文字・背景・リセットの指定だけを Storybook のプレビューにも当てる
  */
+/*
+ * 中身が短くても body の背景で画面全体を覆う。Modal はダイアログを開いている間 html の背景色を
+ * 覆いの色にする（Modal.module.css）ため、html の背景が見えたままだと、覆いと二重に暗くなる
+ */
 html {
+  height: 100%;
   background-color: var(--color-bg);
 }
 
 body {
+  min-height: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-regular);

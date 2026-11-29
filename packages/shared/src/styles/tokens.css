@@ -61,6 +61,15 @@
   /* 影・モーダル背後の覆い */
   --color-shadow: rgb(46 49 66 / 15%);
   --color-backdrop: rgb(46 49 66 / 50%);
+  /*
+   * 覆いを背景色に重ねた、透けない色。ダイアログを開いている間、html の scrollbar-gutter で空けた
+   * スクロールバーの分（画面に固定した覆いが届かず、html の背景色が見える）を塗る（Modal.module.css）
+   */
+  --color-backdrop-on-bg: color-mix(
+    in srgb,
+    rgb(46 49 66) 50%,
+    var(--color-bg)
+  );
 
   /* タイムラインのカレンダーで記録の種類を見分けるための単色 */
   --color-record-birthday: #a21caf;
@@ -160,6 +169,15 @@
   --space-8: 32px;
   --space-10: 40px;
 
+  /*
+   * スクロールバーの下へ広げる幅。html の scrollbar-gutter: stable で右に空けたスクロールバーの分だけ、
+   * ページの中身・ダイアログの背景などを右へ広げ、スクロールバーをページの右の余白（--space-4）の中に
+   * 収めて、中身を画面の中央に置くために使う。--scrollbar-width は
+   * @canshi/shared/styles/scrollbarWidth が入れる（スクロールバーが中身に重なる環境では 0px）。
+   * ズームを小さくしてスクロールバーが余白より太くなったときは、中身に重ならないよう余白の分で止める
+   */
+  --scrollbar-overlap: min(var(--scrollbar-width, 0px), var(--space-4));
+
   /* Shape */
   --radius-base: 8px;
   --border-width: 1px;
@@ -194,6 +212,7 @@
 
   --color-shadow: rgb(0 0 0 / 45%);
   --color-backdrop: rgb(0 0 0 / 60%);
+  --color-backdrop-on-bg: color-mix(in srgb, rgb(0 0 0) 60%, var(--color-bg));
 
   --color-record-birthday: #e879f9;
   --color-record-adoption: #a3e635;
@@ -231,6 +250,7 @@
 
     --color-shadow: rgb(0 0 0 / 45%);
     --color-backdrop: rgb(0 0 0 / 60%);
+    --color-backdrop-on-bg: color-mix(in srgb, rgb(0 0 0) 60%, var(--color-bg));
 
     --color-record-birthday: #e879f9;
     --color-record-adoption: #a3e635;

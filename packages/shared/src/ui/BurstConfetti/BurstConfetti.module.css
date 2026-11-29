@@ -2,6 +2,12 @@
 .container {
   position: fixed;
   inset: 0;
+  /*
+   * 紙吹雪はスクロールバーを含む画面の幅（innerWidth）の中央から飛ばす。Modal の overlay と同じく
+   * スクロールバーの分だけ右へ広げ、canvas を引き伸ばさずにダイアログの中央とそろえる
+   * （tokens.css の --scrollbar-overlap）
+   */
+  right: calc(-1 * var(--scrollbar-overlap));
   pointer-events: none;
   z-index: 150;
 }

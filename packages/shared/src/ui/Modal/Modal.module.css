@@ -1,6 +1,11 @@
 .overlay {
   position: fixed;
   inset: 0;
+  /*
+   * ページの中身と同じく、スクロールバーの分だけ右へ広げ、ダイアログを画面の中央に置く
+   * （tokens.css の --scrollbar-overlap）
+   */
+  right: calc(-1 * var(--scrollbar-overlap));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,4 +96,14 @@
   margin-left: auto;
   margin-block: calc((var(--text-lg) * var(--line-height-heading) - 44px) / 2);
   margin-right: calc((20px * var(--font-scale) - 44px) / 2);
+}
+
+/*
+ * ダイアログを開いている間は、html の scrollbar-gutter で空けたスクロールバーの分も、覆いと同じ色に
+ * する。この部分には画面に固定した覆いが届かず、html の背景色だけが見える。
+ * html の背景色はガター以外にも見えるため、使う側は中身が短いページでも body の背景で画面全体を
+ * 覆う（html に height: 100%、body に min-height: 100%）。覆わないと、本文の下が覆いと二重に暗くなる
+ */
+:global(html):has(.overlay) {
+  background-color: var(--color-backdrop-on-bg);
 }

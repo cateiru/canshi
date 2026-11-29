@@ -1,7 +1,11 @@
-/* 画面の下の中央に浮かせる。内容より手前、モーダルの overlay（z-index: 100）より奥に重ねる */
+/*
+ * 画面の下の中央に浮かせる。内容より手前、モーダルの overlay（z-index: 100）より奥に重ねる。
+ * 画面に固定する要素はスクロールバーを除いた幅を基準に置かれるため、ページの中身と同じく
+ * スクロールバーの分を足した幅の中央に置く（tokens.css の --scrollbar-overlap）
+ */
 .container {
   position: fixed;
-  left: 50%;
+  left: calc((100% + var(--scrollbar-overlap)) / 2);
   bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   z-index: 50;
   transform: translateX(-50%);
