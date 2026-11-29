@@ -62,6 +62,7 @@ export function NotificationList({
               <NotificationActions
                 notificationId={notification.id}
                 kind={notification.kind}
+                url={notification.url}
               />
             ) : null}
           </RecordCard>
