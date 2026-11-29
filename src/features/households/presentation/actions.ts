@@ -6,6 +6,8 @@ import {
   requireUser,
 } from "@/features/auth/presentation/session";
 import type { SubmitRedirect } from "@/features/navigation/types";
+import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   acceptHouseholdInvitation,
   createHouseholdInvitation,
@@ -167,6 +169,10 @@ export async function createHouseholdInvitationAction(
   householdId: string,
 ): Promise<CreateHouseholdInvitationActionResult> {
   const { user } = await requireHouseholdAccess(householdId);
+  // 短い時間に大量に発行されないよう、ユーザーごとに数える
+  if (await isRateLimited("invitation-issue", { userId: user.id })) {
+    return { ok: false, error: RATE_LIMITED_MESSAGE };
+  }
   const result = await createHouseholdInvitation(householdId, user.id);
   if (!result.ok) {
     return result;

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireHouseholdAccess } from "@/features/auth/presentation/session";
 import type { HouseholdMemberActionResult } from "@/features/households/presentation/actions";
+import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   deleteRecordExport,
   failRecordExport,
@@ -41,6 +43,10 @@ export async function requestRecordExportAction(
   });
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
+  }
+  // 出力ごとに zip を作って R2 に置くため、短い時間に繰り返し依頼されないよう、ユーザーごとに数える
+  if (await isRateLimited("record-export", { userId: user.id })) {
+    return { formError: `${RATE_LIMITED_MESSAGE}。` };
   }
 
   const result = await requestRecordExport(householdId, user.id, parsed.data);
