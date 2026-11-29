@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/features/auth/presentation/session";
 import { parsePermissionsFromForm } from "@/features/external-access/infrastructure/permissions";
 import type { PermissionsFormState } from "@/features/external-access/presentation/PermissionsForm";
+import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   createApiToken,
   deleteApiToken,
@@ -41,6 +43,10 @@ export async function createApiTokenAction(
   const permissions = await parsePermissionsFromForm(user.id, formData);
   if (!permissions) {
     return { formError: INVALID_PERMISSIONS_ERROR };
+  }
+  // 短い時間に大量に発行されないよう、ユーザーごとに数える
+  if (await isRateLimited("api-token-issue", { userId: user.id })) {
+    return { formError: `${RATE_LIMITED_MESSAGE}。` };
   }
   const { token, expiresAt } = await createApiToken(
     user.id,

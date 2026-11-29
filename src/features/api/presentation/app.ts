@@ -7,6 +7,9 @@ import type { ZodRawShape } from "zod";
 import type { OperationContext } from "@/features/external-access/presentation/operations/context";
 import { MAX_IMAGE_BASE64_LENGTH } from "@/features/external-access/presentation/operations/imageArgs";
 import type { OperationErrorCode } from "@/features/external-access/presentation/operations/registry";
+import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { recordApiAccess } from "../application/mutations";
 import {
   API_TOKEN_PREFIX,
@@ -41,6 +44,7 @@ const ERROR_STATUS = {
   conflict: 409,
   payload_too_large: 413,
   unsupported_media_type: 415,
+  rate_limited: 429,
   internal_error: 500,
 } as const;
 
@@ -193,7 +197,9 @@ function createApiApp() {
         description:
           "ねこの記録サービス CANSHI の API。設定の「外部接続」の「APIトークン」で発行したトークンを、" +
           "Authorization ヘッダーに「Bearer <トークン>」の形で指定する。" +
-          "読み取れる範囲と行える操作は、トークンごとに選んだものに限る。",
+          "読み取れる範囲と行える操作は、トークンごとに選んだものに限る。" +
+          "短い時間に多くのリクエストを送ると 429（rate_limited）を返すため、" +
+          "Retry-After ヘッダーの秒数だけ待ってから送り直す。",
       },
       servers: [{ url: `${origin}${API_BASE_PATH}` }],
     });
@@ -224,6 +230,16 @@ async function authenticate(
   if (isApiTokenExpired(token, accessedAt)) {
     return unauthorized(
       "API トークンの有効期限が切れています。新しいトークンを発行してください",
+    );
+  }
+  // トークンのユーザーごとに数え、短い時間に集中したら断る（`src/features/rate-limits`）。
+  // 断ったリクエストは、D1 への書き込みを増やさないよう、アクセス履歴に残さない
+  if (await isRateLimited("api", { userId: token.userId }, { env })) {
+    return errorResponse(
+      c,
+      "rate_limited",
+      RATE_LIMITED_MESSAGE,
+      rateLimitedHeaders(),
     );
   }
   c.set("token", token);

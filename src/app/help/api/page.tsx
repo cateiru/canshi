@@ -97,6 +97,11 @@ export default async function ApiHelpPage() {
             GET と DELETE の項目はクエリで、それ以外は本文の JSON
             で指定します。パスの {"{catId}"} などには ID を入れます。
           </li>
+          <li>
+            短い時間に多くのリクエストを送ると、HTTP のステータス 429（code は
+            rate_limited）で断ります。Retry-After
+            ヘッダーの秒数だけ待ってから、送り直してください。
+          </li>
           <li>日付・時刻は日本時間で指定します。</li>
           <li>
             使えるのは、トークンに許可した家・ねこ・記録と操作だけです。許可していないねこは、存在しないねこと同じ扱いになります。

@@ -19,9 +19,10 @@ import {
   DEFAULT_PERMISSIONS,
   PERMISSION_RECORD_TYPES,
 } from "@/features/external-access/domain/permissionRules";
+import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import { createApiToken } from "../application/mutations";
 import type { ApiTokenExpiration } from "../domain/apiToken";
-import { handleApiRequest } from "./app";
+import { type ApiBindings, handleApiRequest } from "./app";
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -104,11 +105,14 @@ type CallOptions = {
   method?: string;
   body?: unknown;
   headers?: Record<string, string>;
+  /** 省略すると、レート制限のバインディングのない環境で呼ぶ */
+  env?: ApiBindings["env"];
 };
 
 /** API を呼び、応答のステータス・ヘッダー・本文の JSON を返す。応答の後の処理も終わらせる */
 async function call(path: string, options: CallOptions = {}) {
   const { token, method = "GET", body, headers } = options;
+  const bindingsEnv = options.env ?? env;
   const tasks: (() => Promise<void>)[] = [];
   const response = await handleApiRequest(
     new Request(`https://canshi.test/api/v1${path}`, {
@@ -125,7 +129,7 @@ async function call(path: string, options: CallOptions = {}) {
             ? body
             : JSON.stringify(body),
     }),
-    { env, defer: (task) => tasks.push(task) },
+    { env: bindingsEnv, defer: (task) => tasks.push(task) },
   );
   for (const task of tasks) {
     await task();
@@ -161,6 +165,26 @@ describe("認証", () => {
     const result = await call("/cats", { token });
     expect(result.status).toBe(401);
     expect(result.json.error?.message).toContain("有効期限が切れています");
+  });
+
+  it("トークンのユーザーごとに数え、超えたら 429 にして履歴に残さない", async () => {
+    const limiter = createFakeRateLimiter(1);
+    const limitedEnv = { ...env, EXTERNAL_ACCESS_RATE_LIMITER: limiter };
+    const { token } = await issue();
+    const { token: otherToken } = await issue();
+
+    expect((await call("/cats", { token, env: limitedEnv })).status).toBe(200);
+    const result = await call("/cats", { token: otherToken, env: limitedEnv });
+
+    // 同じユーザーのトークンは、別のトークンでも同じ数に入れる
+    expect(result.status).toBe(429);
+    expect(result.json.error?.code).toBe("rate_limited");
+    expect(result.headers.get("Retry-After")).toBe("60");
+    expect(limiter.calls.map(({ key }) => key)).toEqual([
+      "api:user:user-1",
+      "api:user:user-1",
+    ]);
+    expect(await db.select().from(apiAccessLogs)).toHaveLength(1);
   });
 
   it("期限なしのトークンは使い続けられる", async () => {
