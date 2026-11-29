@@ -347,6 +347,27 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 - ダッシュボードの R2 ページでバケットの使用量を確認する。R2 の無料枠（10 GB／月）を超えないよう、`MEDIA_STORAGE_LIMIT_BYTES` は無料枠以下に保つ
 - 記録・猫の削除時にアプリが R2 のオブジェクトも削除するが、R2 の削除だけ失敗した場合は `media_assets` 行が残る（再度削除すれば片付く）。行の削除後に R2 側だけ残る孤立オブジェクトは発生しない設計だが、念のため定期的に `wrangler r2 object list` 等で確認する
 
+## レート制限
+
+共有の資源（D1・R2・保存容量・外部への送信）を短い時間に使い切られないよう、
+[Workers Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
+で主な経路を制限している（#704）。バインディングは `wrangler.toml` の `[[ratelimits]]` に、何ごとに数えるかは
+`src/features/rate-limits/domain/rateLimitPolicy.ts` にまとめている。
+
+- 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン）は、送信元の IP アドレス
+  （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。`next dev` は
+  `src/worker.ts` を通らないため、ローカルの `next dev` では数えない
+- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`、API トークン・招待 URL の発行、
+  通知の登録・テスト通知、記録の出力）は、ユーザーごとに数える。アップロードは大きさで重みを付ける（5 MiB ごとに 1）
+- 超えたときは 429 と `Retry-After: 60` を返す。API はエラーの種類を `rate_limited` にし、アクセス履歴には残さない
+- 数は Cloudflare のロケーションごとのおおよその値で、厳密な上限ではない。バインディングがない・数を確かめられない
+  ときは制限しない
+- 上限を変えるときは `wrangler.toml` の `limit` を変える。`period` は 10 か 60（秒）だけで、`Retry-After` の秒数
+  （`RATE_LIMIT_PERIOD_SECONDS`）と揃える。`[previews]` にも同じ値を書く
+- `namespace_id` はアカウントの中で一意の整数で、同じ ID のバインディングは数を共有する。本番（7040xx）と
+  プレビュー（7041xx）で分けている
+- 制限した回数はダッシュボードに出ないため、Workers Logs で 429 の応答を調べる
+
 ## Cloudflare Access 設定
 
 Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保護する設定を `All traffic` として設定済み（2026-09 時点）。この設定により、既存・新規 Worker の本番 URL とプレビュー URL へのリクエストは、Worker が実行される前に Access で評価される。
