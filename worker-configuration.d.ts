@@ -4,6 +4,11 @@
 interface __BaseEnv_Env {
 	MEDIA_BUCKET: R2Bucket;
 	DB: D1Database;
+	OAUTH_REGISTER_RATE_LIMITER: RateLimit;
+	AUTH_RATE_LIMITER: RateLimit;
+	MEDIA_UPLOAD_RATE_LIMITER: RateLimit;
+	EXTERNAL_ACCESS_RATE_LIMITER: RateLimit;
+	ACTION_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	NOTIFICATION_WORKFLOW: Workflow<Parameters<import("./src/worker").NotificationWorkflow['run']>[0]['payload']>;
 	RECORD_EXPORT_WORKFLOW: Workflow<Parameters<import("./src/worker").RecordExportWorkflow['run']>[0]['payload']>;

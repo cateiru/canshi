@@ -13,6 +13,8 @@ import {
   OAUTH_TOKEN_PATH,
   withMcpAuthorize,
 } from "@/features/mcp/presentation/authorize";
+import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
+import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
 
 // `.open-next/worker.js` は `opennextjs-cloudflare build`（`pnpm cf:build` 等）で
 // 生成される。ビルド前（`.open-next/` が無いクリーンな環境）は型解決できないため抑制する
@@ -51,8 +53,11 @@ function getOAuthProvider(origin: string) {
   if (!provider) {
     provider = new OAuthProvider<Env>({
       apiRoute: MCP_API_ROUTE,
-      // 接続ごとの読み取りの範囲を選べるよう、アクセストークンのクライアントの ID を props に入れる
-      apiHandler: withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
+      // 接続ごとの読み取りの範囲を選べるよう、アクセストークンのクライアントの ID を props に入れる。
+      // その前に、トークンのユーザーごとにリクエストを数え、超えたら D1 を読み書きする前に断る
+      apiHandler: withMcpRateLimit(
+        withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
+      ),
       defaultHandler: withMcpAuthorize(handler),
       authorizeEndpoint: OAUTH_AUTHORIZE_PATH,
       tokenEndpoint: OAUTH_TOKEN_PATH,
@@ -73,7 +78,13 @@ function getOAuthProvider(origin: string) {
 }
 
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
+    // 未ログインで呼べる OAuth（DCR・トークン・同意画面）とログインは、D1 を読み書きする前に
+    // 送信元の IP アドレスごとに数え、短い時間に集中したら断る（#704）
+    const limited = await limitRequestByIp(request, env);
+    if (limited) {
+      return limited;
+    }
     // OAuth のクライアント登録・認可・トークンは Workers KV ではなく D1 に保存する。
     // ライブラリは `env.OAUTH_KV` を直接読み書きするため、D1 で実装した KV を渡す
     const envWithOAuthKv: Env & { OAUTH_KV: KVNamespace } = {

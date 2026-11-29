@@ -10,17 +10,18 @@ import { PERMISSIONS_FIELD_NAME } from "@/features/external-access/domain/permis
 import type { McpProps } from "../domain/props";
 import { saveMcpPermissionsFromForm } from "../infrastructure/permissions";
 import { encodeMcpConsentRequest, MCP_CONSENT_HEADER } from "./consent";
+import {
+  OAUTH_AUTHORIZE_PATH,
+  OAUTH_REGISTER_PATH,
+  OAUTH_TOKEN_PATH,
+} from "./paths";
 
-/** MCP サーバー本体（Streamable HTTP）のパス。OAuth のアクセストークンで保護する */
-export const MCP_API_ROUTE = "/mcp";
-
-/**
- * OAuth 2.1 認可サーバーのエンドポイント。`/oauth/token`・`/oauth/register` は
- * `OAuthProvider` が、`/oauth/authorize` は `handleMcpAuthorize` が処理する
- */
-export const OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
-export const OAUTH_TOKEN_PATH = "/oauth/token";
-export const OAUTH_REGISTER_PATH = "/oauth/register";
+export {
+  MCP_API_ROUTE,
+  OAUTH_AUTHORIZE_PATH,
+  OAUTH_REGISTER_PATH,
+  OAUTH_TOKEN_PATH,
+} from "./paths";
 
 /**
  * `env.OAUTH_PROVIDER` は `OAuthProvider` が `defaultHandler` を呼ぶ前に注入する値で、

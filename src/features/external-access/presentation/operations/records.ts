@@ -139,6 +139,7 @@ import {
   toOptionalValue,
 } from "./formValues";
 import { decodeImageBase64, MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
+import { assertImageUploadAllowed } from "./imageRateLimit";
 import {
   conflictError,
   errorResult,
@@ -1203,6 +1204,8 @@ function decodeImages(
 async function attachRecordImages(
   ctx: OperationContext,
   input: {
+    /** 操作を呼んだユーザー。画像の数（レート制限）を数える */
+    userId: string;
     recordType: MediaRecordType;
     recordId: string;
     catId: string | null;
@@ -1211,6 +1214,7 @@ async function attachRecordImages(
 ): Promise<string | null> {
   for (const [index, image] of input.images.entries()) {
     try {
+      await assertImageUploadAllowed(ctx, input.userId, image);
       await storeMediaAsset(
         {
           file: new Blob([image]),
@@ -1295,6 +1299,7 @@ function registerRecordOperation<TData, TExisting>(
       const imageError =
         mediaRecordType &&
         (await attachRecordImages(ctx, {
+          userId: resolved.userId,
           recordType: mediaRecordType,
           recordId: saved.id,
           catId: mediaRecordType === "expense" ? null : resolved.cat.id,
@@ -1370,6 +1375,7 @@ function registerRecordOperation<TData, TExisting>(
       const imageError =
         mediaRecordType &&
         (await attachRecordImages(ctx, {
+          userId: resolved.userId,
           recordType: mediaRecordType,
           recordId: saved.id,
           catId: mediaRecordType === "expense" ? null : resolved.cat.id,

@@ -43,6 +43,7 @@ import {
   INVALID_IMAGE_ERROR,
   MAX_IMAGE_BASE64_LENGTH,
 } from "./imageArgs";
+import { assertImageUploadAllowed } from "./imageRateLimit";
 import {
   errorResult,
   jsonResult,
@@ -156,11 +157,13 @@ function formArgs(args: Record<string, unknown>) {
  */
 async function replaceFoodProductImage(
   ctx: OperationContext,
+  userId: string,
   productId: string,
   image: Uint8Array<ArrayBuffer>,
 ): Promise<string | null> {
   let asset: { id: string };
   try {
+    await assertImageUploadAllowed(ctx, userId, image);
     asset = await storeMediaAsset(
       {
         file: new Blob([image]),
@@ -287,7 +290,7 @@ export function registerFoodProductOperations(
         return errorResult(householdNotFoundError(args.householdId));
       }
       const imageError = image
-        ? await replaceFoodProductImage(ctx, id, image)
+        ? await replaceFoodProductImage(ctx, resolved.userId, id, image)
         : null;
       return jsonResult(imageError ? { id, imageError } : { id });
     },
@@ -361,7 +364,12 @@ export function registerFoodProductOperations(
         return errorResult(notFound);
       }
       if (image) {
-        const imageError = await replaceFoodProductImage(ctx, args.id, image);
+        const imageError = await replaceFoodProductImage(
+          ctx,
+          resolved.userId,
+          args.id,
+          image,
+        );
         if (imageError) {
           return errorResult(`商品は保存しましたが、${imageError}`);
         }

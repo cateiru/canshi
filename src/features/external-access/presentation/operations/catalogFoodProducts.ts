@@ -57,6 +57,7 @@ import {
   INVALID_IMAGE_ERROR,
   MAX_IMAGE_BASE64_LENGTH,
 } from "./imageArgs";
+import { assertImageUploadAllowed } from "./imageRateLimit";
 import {
   errorResult,
   forbiddenError,
@@ -220,10 +221,12 @@ function prepareImage(
  */
 async function saveImage(
   ctx: OperationContext,
+  userId: string,
   productId: string,
   image: CatalogImage,
 ): Promise<string | null> {
   try {
+    await assertImageUploadAllowed(ctx, userId, image.bytes);
     if (!(await replaceCatalogFoodProductImage(productId, image, ctx.env))) {
       return `画像を保存できませんでした。id="${productId}" の共通のごはん商品が見つかりません`;
     }
@@ -356,7 +359,7 @@ export function registerCatalogFoodProductOperations(
       }
       const id = await createCatalogFoodProduct(parsed.data, ctx.env.DB);
       const imageError = prepared.image
-        ? await saveImage(ctx, id, prepared.image)
+        ? await saveImage(ctx, resolved.userId, id, prepared.image)
         : null;
       return jsonResult(imageError ? { id, imageError } : { id });
     },
@@ -414,7 +417,12 @@ export function registerCatalogFoodProductOperations(
         return errorResult(notFound);
       }
       if (prepared.image) {
-        const imageError = await saveImage(ctx, args.id, prepared.image);
+        const imageError = await saveImage(
+          ctx,
+          resolved.userId,
+          args.id,
+          prepared.image,
+        );
         if (imageError) {
           return errorResult(`商品は保存しましたが、${imageError}`);
         }

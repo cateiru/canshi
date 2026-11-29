@@ -22,6 +22,10 @@ vi.mock("@/db/client", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const { requireUser } = vi.hoisted(() => ({ requireUser: vi.fn() }));
 vi.mock("@/features/auth/presentation/session", () => ({ requireUser }));
+const { isRateLimited } = vi.hoisted(() => ({ isRateLimited: vi.fn() }));
+vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
+  isRateLimited,
+}));
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -42,6 +46,7 @@ beforeEach(async () => {
     { id: "user-2", name: "ユーザー2" },
   ]);
   requireUser.mockResolvedValue({ id: "user-1" });
+  isRateLimited.mockResolvedValue(false);
 });
 
 function formData(values: Record<string, string>) {
@@ -101,6 +106,19 @@ describe("createApiTokenAction", () => {
       }),
     );
     expect(result.formError).toBeDefined();
+    expect(await db.select().from(apiTokens)).toEqual([]);
+  });
+
+  it("短い時間に発行しすぎたら、ユーザーごとに断る", async () => {
+    isRateLimited.mockResolvedValue(true);
+
+    const { result } = await issue();
+
+    expect(result.formError).toContain("1 分ほど待ってから");
+    expect(result.issued).toBeUndefined();
+    expect(isRateLimited).toHaveBeenCalledWith("api-token-issue", {
+      userId: "user-1",
+    });
     expect(await db.select().from(apiTokens)).toEqual([]);
   });
 });

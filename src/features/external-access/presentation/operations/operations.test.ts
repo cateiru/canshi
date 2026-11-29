@@ -35,6 +35,7 @@ import {
   vomitRecords,
   weightRecords,
 } from "@/db/schema";
+import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import {
   type HouseholdOperation,
   PERMISSION_RECORD_TYPES,
@@ -168,7 +169,11 @@ function operations(...allowed: HouseholdOperation[]) {
   };
 }
 
+/** 操作に渡す環境。画像の数（レート制限）のバインディングはテストごとに作り直す */
+const env: Record<string, unknown> = { DB: {} };
+
 beforeEach(async () => {
+  env.MEDIA_UPLOAD_RATE_LIMITER = createFakeRateLimiter(100);
   const SQL = await initSqlJs();
   const raw = drizzle(new SQL.Database());
   await migrate(raw, { migrationsFolder: "./drizzle" });
@@ -212,7 +217,7 @@ beforeEach(async () => {
     },
   };
   const ctx: OperationContext = {
-    env: { DB: {} } as unknown as Env,
+    env: env as unknown as Env,
     origin: "https://canshi.example.com",
     caller: {
       name: "この接続",
@@ -1856,6 +1861,28 @@ describe("記録の画像", () => {
         "1 枚目までは保存しましたが、2 枚目の画像を保存できませんでした。",
     });
     expect(storeMediaAsset).toHaveBeenCalledTimes(2);
+  });
+
+  it("画像の保存は画面からのアップロードと同じくユーザーごとに数え、超えたら理由を返す", async () => {
+    await allow(WRITE_ALL_RECORDS);
+    const limiter = createFakeRateLimiter(1);
+    env.MEDIA_UPLOAD_RATE_LIMITER = limiter;
+
+    const result = await call("create_vomit_record", {
+      catId: "cat-1",
+      images: [PNG_BASE64, PNG_BASE64],
+    });
+
+    const [record] = await db.select().from(vomitRecords);
+    expect(result.value?.id).toBe(record.id);
+    expect(result.value?.imageError).toContain(
+      "1 枚目までは保存しましたが、2 枚目の画像を保存できませんでした。短い時間に",
+    );
+    expect(storeMediaAsset).toHaveBeenCalledTimes(1);
+    expect(limiter.calls).toEqual([
+      { key: "media-upload:user:user-1", delta: 1 },
+      { key: "media-upload:user:user-1", delta: 1 },
+    ]);
   });
 
   it("画像を受け付ける編集のツールは、冪等なツールとして公開しない", () => {

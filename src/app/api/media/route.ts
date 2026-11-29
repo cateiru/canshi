@@ -12,13 +12,23 @@ import {
   MediaUploadError,
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
+import {
+  mediaUploadCost,
+  RATE_LIMITED_MESSAGE,
+} from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 
 export const dynamic = "force-dynamic";
 
 const RECORD_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-function jsonError(message: string, status: number) {
-  return Response.json({ error: message }, { status });
+function jsonError(
+  message: string,
+  status: number,
+  headers?: Record<string, string>,
+) {
+  return Response.json({ error: message }, { status, headers });
 }
 
 /**
@@ -54,6 +64,16 @@ export async function POST(request: Request) {
   }
   if (!RECORD_ID_PATTERN.test(recordId)) {
     return jsonError("添付先のレコード ID が正しくありません", 400);
+  }
+  // 保存容量などを短い時間に使い切られないよう、ユーザーごとに、大きさで重みを付けて数える
+  if (
+    await isRateLimited(
+      "media-upload",
+      { userId: user.id },
+      { cost: mediaUploadCost(file.size) },
+    )
+  ) {
+    return jsonError(RATE_LIMITED_MESSAGE, 429, rateLimitedHeaders());
   }
 
   let catId: string | null;

@@ -4,6 +4,7 @@ import {
   getCatForUser,
   listHouseholdsForUser,
 } from "@/features/households/infrastructure/queries";
+import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   type AccessPermissions,
   allowedWriteRecordTypes,
@@ -40,11 +41,11 @@ export interface OperationCaller {
 }
 
 /**
- * 操作の実装に渡す環境。MCP は Next.js（OpenNext）の外で動くため、D1・R2 は
- * `getCloudflareContext()` ではなく `env` から明示的に渡す
+ * 操作の実装に渡す環境。MCP は Next.js（OpenNext）の外で動くため、D1・R2・レート制限の
+ * バインディングは `getCloudflareContext()` ではなく `env` から明示的に渡す
  */
 export interface OperationContext {
-  env: Pick<Env, "DB" | "MEDIA_BUCKET">;
+  env: Pick<Env, "DB" | "MEDIA_BUCKET"> & RateLimitEnv;
   /**
    * アプリを公開しているオリジン（`https://canshi.example.com` など）。
    * 招待 URL のように、アプリの URL を返すときに使う

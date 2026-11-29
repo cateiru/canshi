@@ -1,6 +1,8 @@
 "use server";
 
 import { requireUser } from "@/features/auth/presentation/session";
+import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   requestTestPushForUser,
   subscribeToPush,
@@ -23,6 +25,10 @@ export async function subscribeToPushAction(
   const parsed = pushSubscribeSchema.safeParse(input);
   if (!parsed.success) {
     return { error: "購読情報が正しくありません" };
+  }
+  // 登録した購読には定期的に通知を送るため、短い時間に大量に登録されないよう、ユーザーごとに数える
+  if (await isRateLimited("push-subscribe", { userId: user.id })) {
+    return { error: RATE_LIMITED_MESSAGE };
   }
 
   try {
@@ -61,6 +67,9 @@ export async function requestTestPushAction(
   endpoint: string,
 ): Promise<TestPushActionResult> {
   const user = await requireUser();
+  if (await isRateLimited("test-push", { userId: user.id })) {
+    return { error: RATE_LIMITED_MESSAGE };
+  }
   try {
     const result = await requestTestPushForUser(user.id, endpoint);
     if (result.outcome === "not-subscribed") {
