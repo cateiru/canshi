@@ -6,28 +6,25 @@ import { text } from "drizzle-orm/sqlite-core";
  * `src/features/external-access/domain/permissionRules.ts`）。
  * `mcp_permissions`・`api_tokens` で同じ列を持つ。
  *
- * 後から作った家・登録した猫・追加した記録の種類も既定で読み取れるよう、許可した
- * ものではなく外したもの（拒否）を持つ。家・猫は ID で持ち、外部キーにはしない。
+ * 読み取り・記録の書き込み（追加・編集）・家ごとの操作（ごはん商品・プリセット・家・猫など）・
+ * 共通のごはん商品の操作のどれも、許可したものだけを持つ（許可リスト、#702）。後から作った家・
+ * 登録した猫は、許可し直すまで読み取れない。家・猫は ID で持ち、外部キーにはしない。
  * 削除された家・猫の ID が残っても、どの猫にも当てはまらなくなるだけで害はない。
- *
- * 記録の書き込み（追加・編集）と、家ごとの操作（ごはん商品・プリセット・家・猫など）、
- * 共通のごはん商品の操作は、読み取りとは逆に許可したもの（`writable_record_types`・
- * `household_operations`・`catalog_operations`）だけを持つ。後から登録した猫・参加した家には書き込めない
  */
 export function accessPermissionColumns() {
   return {
-    // 外した家の ID。その家の猫は、猫ごとの設定にかかわらず読み取れない
-    excludedHouseholdIds: text("excluded_household_ids", { mode: "json" })
+    // 読み取りを許可した家の ID
+    readableHouseholdIds: text("readable_household_ids", { mode: "json" })
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
-    // 外した猫の ID。プロフィールも記録も読み取れない
-    excludedCatIds: text("excluded_cat_ids", { mode: "json" })
+    // 読み取りを許可した猫の ID。猫が今いる家の読み取りも許可しているときだけ、プロフィールと記念日を読み取れる
+    readableCatIds: text("readable_cat_ids", { mode: "json" })
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
-    // 猫の ID ごとに、外した記録の種類（`PERMISSION_RECORD_TYPES`）
-    excludedRecordTypes: text("excluded_record_types", { mode: "json" })
+    // 猫の ID ごとに、読み取りを許可した記録の種類（`PERMISSION_RECORD_TYPES`）。猫を読み取れるときだけ読み取れる
+    readableRecordTypes: text("readable_record_types", { mode: "json" })
       .$type<Record<string, string[]>>()
       .notNull()
       .default(sql`'{}'`),
@@ -48,5 +45,20 @@ export function accessPermissionColumns() {
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
+    // 以下の 3 列は、#702 より前に読み取りの範囲を外したもの（拒否）で持っていた列。`0074` で
+    // 許可したもの（`readable_*`）へ移したため、アプリからは読み書きしない。`0074` を適用してから
+    // デプロイが済むまでの間は前のバージョンが読み書きするため、デプロイが済んでから次のマイグレーションで削除する
+    excludedHouseholdIds: text("excluded_household_ids", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    excludedCatIds: text("excluded_cat_ids", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    excludedRecordTypes: text("excluded_record_types", { mode: "json" })
+      .$type<Record<string, string[]>>()
+      .notNull()
+      .default(sql`'{}'`),
   };
 }
