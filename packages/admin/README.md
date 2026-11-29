@@ -61,7 +61,7 @@ react-router が表示するページを決める。Worker を通すため、画
 | `POST /api/food-product-requests/:requestId/complete` | リクエストを完了にし、リクエストしたユーザーへの通知を作る（Push はメインアプリの次の定期送信で送る）。完了は取り消せない。すでに完了なら `already-completed` を返す |
 | `GET /api/inquiries` | お問い合わせの一覧（返信を待っているものと返信したもの） |
 | `GET /api/inquiries/:inquiryId` | お問い合わせの詳細と、送った順のメッセージ。見つからなければ 404 |
-| `POST /api/inquiries/:inquiryId/replies` | JSON の `messageId`（UUID）と `body`（返信の本文）を受け取り、運営の返信とユーザーへの通知を作る。同じ `messageId` で送り直したときは `already-replied` を返す |
+| `POST /api/inquiries/:inquiryId/replies` | JSON の `messageId`（UUID）と `body`（返信の本文）を受け取り、運営の返信とユーザーへの通知を作る。同じ `messageId` で同じ本文を送り直したときは `already-replied`、別の本文を送ったときは 409 を返す |
 | `GET /api/ai-connections` | AI のアプリのプロバイダーごとの接続の件数と、アプリが名乗った名前。grant・クライアントの ID、ユーザー、トークンは返さない |
 
 API の JSON の型は `src/api/types.ts` にあり、画面とサーバーの両方で使う（日時は ISO 8601 の文字列）。

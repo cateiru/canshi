@@ -1,6 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { InquiryDetailResponse } from "../../api/types";
+import type {
+  InquiryDetailResponse,
+  ReplyToInquiryRequest,
+} from "../../api/types";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "../../models";
 import { currentLocation, renderApp, stubApi } from "../test/render";
 
@@ -144,8 +147,51 @@ describe("お問い合わせの詳細", () => {
     );
   });
 
-  it("送信に失敗したら本文を残し、同じ ID で送り直す", async () => {
-    const requests: unknown[] = [];
+  it.each([
+    ["本文を変えない", ""],
+    ["末尾に空白を足す", " \n"],
+  ])(
+    "送信に失敗したら本文を残し、同じ ID で送り直す（%s）",
+    async (_label, suffix) => {
+      const requests: unknown[] = [];
+      stubApi({
+        [`GET ${DETAIL_PATH}`]: INQUIRY_DETAIL,
+        [`POST ${REPLIES_PATH}`]: (init) => {
+          requests.push(JSON.parse(String(init?.body)));
+          return requests.length === 1
+            ? {
+                status: 500,
+                body: { error: "返信の結果を確認できませんでした。" },
+              }
+            : { status: 200, body: { result: "already-replied" } };
+        },
+      });
+      await renderApp(DETAIL_PATH);
+      const textarea = screen.getByRole("textbox", { name: "返信の内容" });
+      const body = "お問い合わせありがとうございます。";
+      fireEvent.change(textarea, { target: { value: body } });
+      screen.getByRole("button", { name: "返信する" }).click();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "返信の結果を確認できませんでした。",
+      );
+      expect(textarea).toHaveValue(body);
+      expect(currentLocation()).toBe(DETAIL_PATH);
+      fireEvent.change(textarea, { target: { value: body + suffix } });
+      screen.getByRole("button", { name: "返信する" }).click();
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "送り直した返信はすでに送られています。",
+      );
+      expect(requests).toHaveLength(2);
+      expect(requests[1]).toEqual(requests[0]);
+      expect(currentLocation()).toBe(`${DETAIL_PATH}?reply=already-replied`);
+      expect(textarea).toHaveValue("");
+    },
+  );
+
+  it("送信に失敗したあと本文を変えたら、別の ID で送る", async () => {
+    const requests: ReplyToInquiryRequest[] = [];
     stubApi({
       [`GET ${DETAIL_PATH}`]: INQUIRY_DETAIL,
       [`POST ${REPLIES_PATH}`]: (init) => {
@@ -155,28 +201,24 @@ describe("お問い合わせの詳細", () => {
               status: 500,
               body: { error: "返信の結果を確認できませんでした。" },
             }
-          : { status: 200, body: { result: "already-replied" } };
+          : { status: 201, body: { result: "replied" } };
       },
     });
     await renderApp(DETAIL_PATH);
     const textarea = screen.getByRole("textbox", { name: "返信の内容" });
-    const body = "お問い合わせありがとうございます。";
-    fireEvent.change(textarea, { target: { value: body } });
+    fireEvent.change(textarea, { target: { value: "返信 A" } });
     screen.getByRole("button", { name: "返信する" }).click();
-
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "返信の結果を確認できませんでした。",
     );
-    expect(textarea).toHaveValue(body);
-    expect(currentLocation()).toBe(DETAIL_PATH);
+
+    fireEvent.change(textarea, { target: { value: "返信 B" } });
     screen.getByRole("button", { name: "返信する" }).click();
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "送り直した返信はすでに送られています。",
+      "返信を送り、たろう に通知しました。",
     );
-    expect(requests).toHaveLength(2);
-    expect(requests[1]).toEqual(requests[0]);
-    expect(currentLocation()).toBe(`${DETAIL_PATH}?reply=already-replied`);
-    expect(textarea).toHaveValue("");
+    expect(requests.map(({ body }) => body)).toEqual(["返信 A", "返信 B"]);
+    expect(requests[1].messageId).not.toBe(requests[0].messageId);
   });
 });

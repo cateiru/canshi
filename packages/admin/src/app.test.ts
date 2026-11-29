@@ -1263,17 +1263,49 @@ describe("お問い合わせ", () => {
     const payload = { messageId: MESSAGE_ID, body: "返信" };
     await send("POST", "/api/inquiries/inquiry-1/replies", payload);
 
-    const response = await send(
-      "POST",
-      "/api/inquiries/inquiry-1/replies",
-      payload,
-    );
+    const response = await send("POST", "/api/inquiries/inquiry-1/replies", {
+      ...payload,
+      body: " 返信 \n",
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ result: "already-replied" });
     expect(await countMessages("inquiry-1")).toBe(2);
     expect(
       (await listNotifications()).map((row) => [row.body, row.status]),
     ).toEqual([["返信", "pending"]]);
+  });
+
+  it("同じ返信 ID で別の本文を送ると 409 にし、メッセージや通知を増やさない", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    const first = await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: MESSAGE_ID,
+      body: "返信 A",
+    });
+    expect(first.status).toBe(201);
+    // 元の通知がなくても、別の本文で通知を作らないことを確かめる
+    await env.DB.prepare("DELETE FROM notifications WHERE dedupe_key = ?1")
+      .bind(mainInquiryRepliedDedupeKey(MESSAGE_ID))
+      .run();
+    const before = await getJson<InquiryDetailResponse>(
+      "/api/inquiries/inquiry-1",
+    );
+
+    const response = await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: MESSAGE_ID,
+      body: "返信 B",
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error:
+        "同じ ID で別の内容の返信が送られています。もう一度送ってください。",
+    });
+    expect(
+      await getJson<InquiryDetailResponse>("/api/inquiries/inquiry-1"),
+    ).toEqual(before);
+    expect(await listNotifications()).toEqual([]);
   });
 
   it("古い返信を送り直しても、後から送った返信の通知は完了にしない", async () => {

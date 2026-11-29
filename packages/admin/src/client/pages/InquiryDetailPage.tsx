@@ -76,8 +76,9 @@ function InquiryReplyForm(props: {
   onReplied: (result: ReplyToInquiryResponse["result"]) => void;
 }) {
   const [body, setBody] = useState("");
-  // 通信に失敗して送り直すときも、同じ返信の ID を使う
-  const [messageId, setMessageId] = useState(() => crypto.randomUUID());
+  const [failedReply, setFailedReply] = useState<ReplyToInquiryRequest | null>(
+    null,
+  );
   const [bodyError, setBodyError] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -98,18 +99,24 @@ function InquiryReplyForm(props: {
             return;
           }
 
+          const trimmedBody = body.trim();
+          // 送信に失敗した返信と本文が同じときだけ、同じ ID を使う
+          const reply: ReplyToInquiryRequest =
+            failedReply?.body === trimmedBody
+              ? failedReply
+              : { messageId: crypto.randomUUID(), body: trimmedBody };
           setIsPending(true);
           try {
-            const reply: ReplyToInquiryRequest = { messageId, body };
             const { result } = await sendJson<ReplyToInquiryResponse>(
               "POST",
               `${inquiryPath(props.inquiryId)}/replies`,
               reply,
             );
             setBody("");
-            setMessageId(crypto.randomUUID());
+            setFailedReply(null);
             props.onReplied(result);
           } catch (error) {
+            setFailedReply(reply);
             setSendError(
               error instanceof ApiError
                 ? error.message

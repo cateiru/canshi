@@ -337,6 +337,15 @@ function createApi() {
     if (result === "not-found") {
       return notFound(c, "お問い合わせが見つかりませんでした");
     }
+    if (result === "conflict") {
+      return c.json<ErrorResponse>(
+        {
+          error:
+            "同じ ID で別の内容の返信が送られています。もう一度送ってください。",
+        },
+        409,
+      );
+    }
     return c.json<ReplyToInquiryResponse>(
       { result },
       result === "replied" ? 201 : 200,

@@ -130,14 +130,19 @@ export function inquiryRepliedDedupeKey(messageId: string) {
   return `inquiry_replied:${messageId}`;
 }
 
-export type ReplyToInquiryResult = "replied" | "already-replied" | "not-found";
+export type ReplyToInquiryResult =
+  | "replied"
+  | "already-replied"
+  | "conflict"
+  | "not-found";
 
 /**
  * お問い合わせに運営として返信し、お問い合わせたユーザーへの通知（`inquiry_replied`）を作る。
- * メッセージの ID は画面がフォームごとに決めて送るため、同じ返信を送り直しても（通信の失敗での
- * 再送など）メッセージと通知は 1 件にする（2 回目以降は `already-replied`）。
+ * 本文は前後の空白を除いた値を受け取る。同じ ID で同じ返信を送り直しても、
+ * メッセージと通知は 1 件にする（`already-replied`）。ID が別のメッセージに使われていれば
+ * `conflict` を返す。
  *
- * 次をすべて同じ batch で行い、メッセージを追加できたときだけ反映する。
+ * 次をすべて同じ batch で行う。追加以外の処理は、同じ返信があるときだけ行う。
  * - メッセージの追加（ID が重なったら何もしない）
  * - お問い合わせの最後のメッセージの更新（追加したメッセージが会話の最後のときだけ。送り直しのあいだに
  *   ユーザーが続きを送っていても、返信待ちを取り消さない）
@@ -163,12 +168,15 @@ export async function replyToInquiry(
   }
   const message = inquiryRepliedNotificationMessage(inquiryId, body);
   const dedupeKey = inquiryRepliedDedupeKey(messageId);
-  // メッセージが（この返信として）このお問い合わせにあるとき
+  const sameReply = and(
+    eq(inquiryMessages.id, messageId),
+    eq(inquiryMessages.inquiryId, inquiryId),
+    eq(inquiryMessages.sender, "admin"),
+    eq(inquiryMessages.body, body),
+  );
   const replyExists = sql`EXISTS (
     SELECT 1 FROM ${inquiryMessages}
-    WHERE ${inquiryMessages.id} = ${messageId}
-      AND ${inquiryMessages.inquiryId} = ${inquiryId}
-      AND ${inquiryMessages.sender} = 'admin'
+    WHERE ${sameReply}
   )`;
   const replyCreatedAt = sql`(SELECT ${inquiryMessages.createdAt} FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`;
   const replyRowid = sql`(SELECT ${MESSAGE_ROWID} FROM ${inquiryMessages} WHERE ${inquiryMessages.id} = ${messageId})`;
@@ -226,5 +234,12 @@ export async function replyToInquiry(
       replyExists,
     ).onConflictDoNothing({ target: notifications.dedupeKey }),
   ]);
-  return added.length > 0 ? "replied" : "already-replied";
+  if (added.length > 0) {
+    return "replied";
+  }
+  const [existingReply] = await db
+    .select({ id: inquiryMessages.id })
+    .from(inquiryMessages)
+    .where(sameReply);
+  return existingReply ? "already-replied" : "conflict";
 }
