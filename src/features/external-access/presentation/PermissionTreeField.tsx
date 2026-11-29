@@ -128,7 +128,7 @@ export function PermissionTreeField({
         value={JSON.stringify(permissions)}
       />
       {hasAnyPermission(permissions) ? null : (
-        <Alert color="warning" role="status">
+        <Alert color="warning" role="status" className={styles.nothingAllowed}>
           まだ何も許可していません。このままでは、{subject}
           から何も読み取れません。許可する家・ねこ・記録にチェックを入れてください。
         </Alert>
