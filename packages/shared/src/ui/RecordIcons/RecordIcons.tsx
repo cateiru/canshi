@@ -917,7 +917,7 @@ export function AiConnectionIcon(props: RecordIconProps) {
     >
       <path d={sparkle} />
       <path d={smallSparkle} />
-      <path d="M4.5 18.5h.01" strokeWidth="2" />
+      <path className={styles.line} d="M4.5 18.5h.01" strokeWidth="2" />
     </RecordIcon>
   );
 }
@@ -928,8 +928,8 @@ export function ExternalConnectionIcon(props: RecordIconProps) {
   return (
     <RecordIcon {...props} fills={<path fill="#b7d7ee" d={plug} />}>
       <path d={plug} />
-      <path d="M9 8V3m6 5V3" />
-      <path d="M12 17v4.5" />
+      <path className={styles.line} d="M9 8V3m6 5V3" />
+      <path className={styles.line} d="M12 17v4.5" />
     </RecordIcon>
   );
 }
