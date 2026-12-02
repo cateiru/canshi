@@ -102,7 +102,6 @@ jobs:
     env:
       # アプリは日付判定に Asia/Tokyo を使うため
       TZ: Asia/Tokyo
-      S3_BUCKET: cateiru-public-storage
       S3_PATH_PREFIX: canshi/vrt
       REPORT_DOMAIN: storage.cateiru.dev
       # 通知設定ページの「この端末での通知」を、Push 通知が使える環境として撮るためのダミーの公開鍵。
@@ -284,7 +283,6 @@ jobs:
     env:
       # 管理画面は日時を Asia/Tokyo で表示するが、メインアプリの VRT と条件を揃える
       TZ: Asia/Tokyo
-      S3_BUCKET: cateiru-public-storage
       # regconfig.admin.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）と
       # 同じコミットのスナップショットを上書きし合わないよう、別の場所にする
       S3_PATH_PREFIX: canshi/vrt-admin
@@ -448,7 +446,6 @@ jobs:
       contents: read
       pull-requests: write
     env:
-      S3_BUCKET: cateiru-public-storage
       # regconfig.shared.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）・管理画面の
       # VRT（canshi/vrt-admin）と同じコミットのスナップショットを上書きし合わないよう、別の場所にする
       S3_PATH_PREFIX: canshi/vrt-shared
