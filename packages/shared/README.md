@@ -92,7 +92,7 @@ PR で `packages/shared/`・共通のパッケージの VRT の設定（下の�
 CI（`.github/workflows/ci.yml` の `shared-storybook`）が Storybook をビルドし、VRT と同じ
 [public-storage-cdk](https://github.com/cateiru/public-storage-cdk) のバケットの
 `canshi/shared-storybook/<PR の先頭のコミット>/` に置いて、URL を PR にコメントする。
-置いたファイルには `auto-expire` タグを付け、180 日後に自動で消す。
+置いたファイルは、public-storage-cdk のプレフィックス単位のライフサイクルルールで 180 日後に自動で消える。
 
 コンポーネントの一覧は、メインアプリの開発用ページ（`/dev/components`）ではなく、この Storybook で見る。
 
