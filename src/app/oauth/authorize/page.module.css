@@ -68,7 +68,7 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* 太字のホストの下に、確かめたいときに読む URI 全体を小さく添える */
+/* 太字のホストの下に、リダイレクトされる URI 全体を小さく添える */
 .redirectUri {
   display: block;
   margin-top: var(--space-1);

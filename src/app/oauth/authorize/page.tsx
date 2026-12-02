@@ -81,7 +81,7 @@ export default async function AuthorizePage({
             </div>
             <dl className={styles.details}>
               <div>
-                <dt>許可したあとの移動先</dt>
+                <dt>接続先</dt>
                 <RedirectDestination redirectUri={consent.redirectUri} />
               </div>
               <div>
@@ -143,16 +143,19 @@ export default async function AuthorizePage({
 }
 
 /**
- * 許可したあとの移動先（認可コードの渡し先）。クライアントの名前は自己申告のため、有名なアプリの名前を
- * 装ったアプリを見分けられるよう、クライアントに登録済みであることを確認した渡し先を、太字のホストと
- * URI 全体で見せる。DCR・CIMD のどちらのクライアントも、Worker が登録の内容と照らし合わせた値を渡す
+ * 接続先（許可したあとにリダイレクトされる、認可コードの渡し先）。クライアントの名前は自己申告のため、
+ * 有名なアプリの名前を装ったアプリを見分けられるよう、クライアントに登録済みであることを確認した渡し先を、
+ * 太字のホストと、リダイレクトされる URI 全体で見せる。DCR・CIMD のどちらのクライアントも、Worker が
+ * 登録の内容と照らし合わせた値を渡す
  */
 function RedirectDestination({ redirectUri }: { redirectUri: string }) {
   const { host, uri } = describeRedirectUri(redirectUri);
   return (
     <dd>
       {host}
-      {uri ? <span className={styles.redirectUri}>{uri}</span> : null}
+      {uri ? (
+        <span className={styles.redirectUri}>{uri} にリダイレクトされます</span>
+      ) : null}
     </dd>
   );
 }
