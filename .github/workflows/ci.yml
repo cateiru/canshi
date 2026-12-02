@@ -163,22 +163,6 @@ jobs:
       - name: Run reg-suit
         run: pnpm exec reg-suit run
 
-      # reg-publish-s3-plugin 自体はオブジェクトタグ付けに対応していないため、
-      # アップロード後に auto-expire タグを付け直す
-      # (public-storage-cdk 側のライフサイクルルールがこのタグを180日後の自動削除対象にする)
-      - name: Tag published snapshots as auto-expire
-        run: |
-          set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          PREFIX="${S3_PATH_PREFIX}/${KEY}"
-          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix "$PREFIX" \
-            --query 'Contents[].Key' --output text \
-            | tr '\t' '\n' \
-            | grep -v '^$' \
-            | xargs -P 8 -I {} aws s3api put-object-tagging \
-                --bucket "$S3_BUCKET" --key "{}" \
-                --tagging 'TagSet=[{Key=auto-expire,Value=true}]'
-
       # reg-notify-github-plugin は使わず、hasura/comment-progress で PR にコメントするため
       # 比較結果 (.reg/out.json) から自前でメッセージを組み立てる
       - name: Build VRT summary comment
@@ -354,20 +338,6 @@ jobs:
       - name: Run reg-suit
         run: pnpm vrt:admin:reg
 
-      # vrt ジョブと同じく、アップロード後に auto-expire タグを付ける
-      - name: Tag published snapshots as auto-expire
-        run: |
-          set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          PREFIX="${S3_PATH_PREFIX}/${KEY}"
-          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix "$PREFIX" \
-            --query 'Contents[].Key' --output text \
-            | tr '\t' '\n' \
-            | grep -v '^$' \
-            | xargs -P 8 -I {} aws s3api put-object-tagging \
-                --bucket "$S3_BUCKET" --key "{}" \
-                --tagging 'TagSet=[{Key=auto-expire,Value=true}]'
-
       # 比較結果は regconfig.admin.json の workingDir（.reg-admin）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
@@ -526,20 +496,6 @@ jobs:
       - name: Run reg-suit
         run: pnpm vrt:shared:reg
 
-      # vrt ジョブと同じく、アップロード後に auto-expire タグを付ける
-      - name: Tag published snapshots as auto-expire
-        run: |
-          set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          PREFIX="${S3_PATH_PREFIX}/${KEY}"
-          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix "$PREFIX" \
-            --query 'Contents[].Key' --output text \
-            | tr '\t' '\n' \
-            | grep -v '^$' \
-            | xargs -P 8 -I {} aws s3api put-object-tagging \
-                --bucket "$S3_BUCKET" --key "{}" \
-                --tagging 'TagSet=[{Key=auto-expire,Value=true}]'
-
       # 比較結果は regconfig.shared.json の workingDir（.reg-shared）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
@@ -647,19 +603,6 @@ jobs:
           set -euo pipefail
           aws s3 sync packages/shared/storybook-static \
             "s3://${S3_BUCKET}/${S3_PATH_PREFIX}/${COMMIT_SHA}/" --only-show-errors
-
-      # VRT と同じく auto-expire タグを付け、public-storage-cdk のライフサイクルルールで 180 日後に消す
-      - name: Tag uploaded files as auto-expire
-        run: |
-          set -euo pipefail
-          PREFIX="${S3_PATH_PREFIX}/${COMMIT_SHA}/"
-          aws s3api list-objects-v2 --bucket "$S3_BUCKET" --prefix "$PREFIX" \
-            --query 'Contents[].Key' --output text \
-            | tr '\t' '\n' \
-            | grep -v '^$' \
-            | xargs -P 8 -I {} aws s3api put-object-tagging \
-                --bucket "$S3_BUCKET" --key "{}" \
-                --tagging 'TagSet=[{Key=auto-expire,Value=true}]'
 
       - name: Build Storybook comment
         id: storybook-comment
