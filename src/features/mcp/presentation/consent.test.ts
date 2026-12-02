@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   decodeMcpConsentRequest,
+  describeRedirectUri,
   encodeMcpConsentRequest,
   formatRedirectUri,
 } from "./consent";
@@ -73,6 +74,51 @@ describe("encodeMcpConsentRequest / decodeMcpConsentRequest", () => {
         ),
       ),
     ).toBeNull();
+  });
+});
+
+describe("describeRedirectUri", () => {
+  it("http(s) はホストと URI 全体を返す", () => {
+    expect(
+      describeRedirectUri("https://chatgpt.com/connector/oauth/callback"),
+    ).toEqual({
+      host: "chatgpt.com",
+      uri: "https://chatgpt.com/connector/oauth/callback",
+    });
+    expect(describeRedirectUri("http://localhost:6274/oauth/callback")).toEqual(
+      {
+        host: "localhost:6274",
+        uri: "http://localhost:6274/oauth/callback",
+      },
+    );
+  });
+
+  it("ホストに見せかけたユーザー名ではなく、実際のホストを返す", () => {
+    expect(
+      describeRedirectUri("https://chatgpt.com@attacker.example/callback"),
+    ).toEqual({
+      host: "attacker.example",
+      uri: "https://chatgpt.com@attacker.example/callback",
+    });
+  });
+
+  it("見た目の似た文字のホストは Punycode で返す", () => {
+    // キリル文字の「а」（U+0430）を含むホスト
+    expect(describeRedirectUri("https://ch\u0430tgpt.com/callback")).toEqual({
+      host: "xn--chtgpt-4nf.com",
+      uri: "https://xn--chtgpt-4nf.com/callback",
+    });
+  });
+
+  it("アプリのスキーム・URL として読めないものは URI 全体をホストとして返す", () => {
+    expect(describeRedirectUri("cursor://anysphere.cursor-mcp/oauth")).toEqual({
+      host: "cursor://anysphere.cursor-mcp/oauth",
+      uri: null,
+    });
+    expect(describeRedirectUri("not a url")).toEqual({
+      host: "not a url",
+      uri: null,
+    });
   });
 });
 

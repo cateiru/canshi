@@ -56,17 +56,39 @@ export function decodeMcpConsentRequest(
   return { clientId, clientName: clientName || null, redirectUri };
 }
 
+/** 同意画面に表示する、認可コードの渡し先 */
+export interface RedirectUriDisplay {
+  /** ひと目で確かめる部分。http(s) はホスト（ポートを含む）、それ以外（アプリのスキーム）は URI 全体 */
+  host: string;
+  /** 確かめたいときに見る URI 全体。`host` が URI 全体のとき（アプリのスキーム・URL として読めない）は null */
+  uri: string | null;
+}
+
+/**
+ * 認可コードの渡し先を、同意画面に表示する形にする（`formatRedirectUri` を参照）。
+ *
+ * クライアントの名前は登録時の自己申告で、有名なアプリの名前を名乗ることもできるため、
+ * ユーザーが接続先を見分けられるよう、クライアントに登録済みであることを確認した渡し先を見せる。
+ * http(s) の URI 全体は、URL として解釈した形（ホストの小文字化・Punycode 化など）で返し、
+ * 見た目の似た文字で別のホストを装えないようにする
+ */
+export function describeRedirectUri(redirectUri: string): RedirectUriDisplay {
+  let url: URL;
+  try {
+    url = new URL(redirectUri);
+  } catch {
+    return { host: redirectUri, uri: null };
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return { host: redirectUri, uri: null };
+  }
+  return { host: url.host, uri: url.href };
+}
+
 /**
  * 認可コードの渡し先を画面に表示する形にする。http(s) はホスト名だけ、
  * それ以外（アプリのスキーム）は URI 全体を表示する
  */
 export function formatRedirectUri(redirectUri: string) {
-  try {
-    const url = new URL(redirectUri);
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? url.host
-      : redirectUri;
-  } catch {
-    return redirectUri;
-  }
+  return describeRedirectUri(redirectUri).host;
 }
