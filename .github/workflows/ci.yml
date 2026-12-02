@@ -102,6 +102,8 @@ jobs:
     env:
       # アプリは日付判定に Asia/Tokyo を使うため
       TZ: Asia/Tokyo
+      # regconfig.json の pathPrefix と揃える。この場所の下は public-storage-cdk のプレフィックス単位の
+      # ライフサイクルルールで 180 日後に消えるため、変えるときは public-storage-cdk のルールも合わせる
       S3_PATH_PREFIX: canshi/vrt
       REPORT_DOMAIN: storage.cateiru.dev
       # 通知設定ページの「この端末での通知」を、Push 通知が使える環境として撮るためのダミーの公開鍵。
@@ -284,7 +286,8 @@ jobs:
       # 管理画面は日時を Asia/Tokyo で表示するが、メインアプリの VRT と条件を揃える
       TZ: Asia/Tokyo
       # regconfig.admin.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）と
-      # 同じコミットのスナップショットを上書きし合わないよう、別の場所にする
+      # 同じコミットのスナップショットを上書きし合わないよう、別の場所にする。
+      # 180 日後に消すライフサイクルルールは public-storage-cdk にプレフィックスごとにある（vrt ジョブを参照）
       S3_PATH_PREFIX: canshi/vrt-admin
       REPORT_DOMAIN: storage.cateiru.dev
     steps:
@@ -447,7 +450,8 @@ jobs:
       pull-requests: write
     env:
       # regconfig.shared.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）・管理画面の
-      # VRT（canshi/vrt-admin）と同じコミットのスナップショットを上書きし合わないよう、別の場所にする
+      # VRT（canshi/vrt-admin）と同じコミットのスナップショットを上書きし合わないよう、別の場所にする。
+      # 180 日後に消すライフサイクルルールは public-storage-cdk にプレフィックスごとにある（vrt ジョブを参照）
       S3_PATH_PREFIX: canshi/vrt-shared
       REPORT_DOMAIN: storage.cateiru.dev
     steps:
@@ -565,6 +569,8 @@ jobs:
       pull-requests: write
     env:
       S3_BUCKET: cateiru-public-storage
+      # この場所の下は public-storage-cdk のプレフィックス単位のライフサイクルルールで 180 日後に消えるため、
+      # 変えるときは public-storage-cdk のルールも合わせる
       S3_PATH_PREFIX: canshi/shared-storybook
       REPORT_DOMAIN: storage.cateiru.dev
       # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットで場所を決める
