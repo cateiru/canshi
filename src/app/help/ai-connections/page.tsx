@@ -65,7 +65,7 @@ export default async function AiConnectionsHelpPage() {
                     に読ませたい家・ねこと、記録の種類ごとの「読む」「書く」を選びます。
                   </p>
                   <p>
-                    画面に出るアプリの名前は、アプリ自身が名乗ったものです。「許可したあとの移動先」が、接続を始めた
+                    画面に出るアプリの名前は、アプリ自身が名乗ったものです。「接続先」が、接続を始めた
                     AI のアプリのもの（ChatGPT なら chatgpt.com
                     など）になっているかも確かめてください。
                   </p>
@@ -81,7 +81,7 @@ export default async function AiConnectionsHelpPage() {
               ),
               screenshot: {
                 name: "ai-consent",
-                alt: "AIとの接続の画面。接続を求めているアプリの名前と許可したあとの移動先、許可する範囲のチェックボックスが並んでいる",
+                alt: "AIとの接続の画面。接続を求めているアプリの名前と接続先、許可する範囲のチェックボックスが並んでいる",
               },
             },
             {
