@@ -162,6 +162,28 @@ describe("withMcpAuthorize", () => {
     expect(await response.text()).toBe("next");
   });
 
+  it("CIMD のクライアント（ID が URL）でも、検証した戻り先を DCR のクライアントと同じ形で同意画面へ渡す", async () => {
+    const { helpers, next, fetch } = setup();
+    const clientId = "https://client.example.test/oauth/client.json";
+    helpers.parseAuthRequest.mockResolvedValueOnce({
+      ...authRequest,
+      clientId,
+    });
+    helpers.lookupClient.mockResolvedValueOnce({ clientName: "CIMD のアプリ" });
+
+    await fetch(new Request(AUTHORIZE_URL));
+
+    expect(helpers.lookupClient).toHaveBeenCalledWith(clientId);
+    const [request] = next.fetch.mock.calls[0] as unknown as [Request];
+    expect(
+      decodeMcpConsentRequest(request.headers.get(MCP_CONSENT_HEADER)),
+    ).toEqual({
+      clientId,
+      clientName: "CIMD のアプリ",
+      redirectUri: "https://client.example.test/cb",
+    });
+  });
+
   it("GET で戻り先のわからない不正なリクエストは 400 にし、同意画面を出さない", async () => {
     const { helpers, next, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(

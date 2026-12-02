@@ -612,6 +612,12 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   );
   await expect(page.getByRole("button", { name: "許可する" })).toBeVisible();
   await allowHousehold(page);
+  // ヘルプで確かめるよう案内している、アプリの名前と接続先が写るよう、先頭のカードから撮る。
+  // 許可するボタンが画面より下になるため、ボタンへの案内が出てから撮る
+  await scrollToTop(page.locator('[aria-labelledby="connecting-app"]'));
+  await expect(
+    page.getByRole("button", { name: "許可するボタンへ" }),
+  ).toBeVisible();
   await capture(page, "ai-consent");
   await page.unroute(isConsentPage);
 
