@@ -11,7 +11,7 @@ import { ConsentActionsHint } from "@/features/mcp/presentation/ConsentActionsHi
 import { getMcpClientIcon } from "@/features/mcp/presentation/clientIcons";
 import {
   decodeMcpConsentRequest,
-  formatRedirectUri,
+  describeRedirectUri,
   MCP_CONSENT_HEADER,
 } from "@/features/mcp/presentation/consent";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
@@ -81,8 +81,8 @@ export default async function AuthorizePage({
             </div>
             <dl className={styles.details}>
               <div>
-                <dt>接続先</dt>
-                <dd>{formatRedirectUri(consent.redirectUri)}</dd>
+                <dt>許可したあとの移動先</dt>
+                <RedirectDestination redirectUri={consent.redirectUri} />
               </div>
               <div>
                 <dt>接続に使うアカウント</dt>
@@ -139,6 +139,21 @@ export default async function AuthorizePage({
         </Alert>
       )}
     </main>
+  );
+}
+
+/**
+ * 許可したあとの移動先（認可コードの渡し先）。クライアントの名前は自己申告のため、有名なアプリの名前を
+ * 装ったアプリを見分けられるよう、クライアントに登録済みであることを確認した渡し先を、太字のホストと
+ * URI 全体で見せる。DCR・CIMD のどちらのクライアントも、Worker が登録の内容と照らし合わせた値を渡す
+ */
+function RedirectDestination({ redirectUri }: { redirectUri: string }) {
+  const { host, uri } = describeRedirectUri(redirectUri);
+  return (
+    <dd>
+      {host}
+      {uri ? <span className={styles.redirectUri}>{uri}</span> : null}
+    </dd>
   );
 }
 

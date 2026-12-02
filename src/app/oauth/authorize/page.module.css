@@ -68,6 +68,15 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* 太字のホストの下に、確かめたいときに読む URI 全体を小さく添える */
+.redirectUri {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+}
+
 .account {
   display: flex;
   align-items: center;
