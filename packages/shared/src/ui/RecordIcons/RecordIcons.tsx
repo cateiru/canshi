@@ -900,24 +900,40 @@ export function AccountSettingsIcon(props: RecordIconProps) {
   );
 }
 
+/** AI との接続（アンテナと耳のあるロボットの顔） */
 export function AiConnectionIcon(props: RecordIconProps) {
-  const sparkle =
-    "M10 2.5q1 5.5 6.5 6.5-5.5 1-6.5 6.5-1-5.5-6.5-6.5 5.5-1 6.5-6.5Z";
-  const smallSparkle = "M18 14q.5 2.5 3 3-2.5.5-3 3-.5-2.5-3-3 2.5-.5 3-3Z";
+  const head =
+    "M7 8h10a3 3 0 0 1 3 3v6.5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3Z";
 
   return (
     <RecordIcon
       {...props}
       fills={
         <>
-          <path fill="#f2d17b" d={sparkle} />
-          <path fill="#b7d7ee" d={smallSparkle} />
+          <path fill="#b7d7ee" d={head} />
+          <circle fill="#f2d17b" cx="12" cy="4" r="1.5" />
         </>
       }
     >
-      <path d={sparkle} />
-      <path d={smallSparkle} />
-      <path className={styles.line} d="M4.5 18.5h.01" strokeWidth="2" />
+      <path className={styles.line} d="M12 5.5V8" />
+      <path className={styles.line} d="M4 12H2.5v3.5H4m16-3.5h1.5v3.5H20" />
+      <path d={head} />
+      <circle cx="12" cy="4" r="1.5" />
+      <circle
+        className={styles.foregroundFill}
+        fill="#fff4df"
+        cx="9"
+        cy="13"
+        r="1.5"
+      />
+      <circle
+        className={styles.foregroundFill}
+        fill="#fff4df"
+        cx="15"
+        cy="13"
+        r="1.5"
+      />
+      <path d="M10 17h4" />
     </RecordIcon>
   );
 }
