@@ -43,6 +43,8 @@ export const RATE_LIMIT_BINDINGS = {
   "calendar-feed": "EXTERNAL_ACCESS_RATE_LIMITER",
   /** API トークンの発行。ユーザーごと */
   "api-token-issue": "ACTION_RATE_LIMITER",
+  /** カレンダーの購読 URL の発行・作り直し。ユーザーごと */
+  "calendar-feed-issue": "ACTION_RATE_LIMITER",
   /** 家への招待 URL の発行。ユーザーごと */
   "invitation-issue": "ACTION_RATE_LIMITER",
   /** 通知（Web Push）の登録。ユーザーごと */
