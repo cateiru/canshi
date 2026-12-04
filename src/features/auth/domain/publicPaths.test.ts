@@ -18,6 +18,8 @@ describe("isPublicPath", () => {
     // API トークンで認証する
     "/api/v1",
     "/api/v1/cats/cat-1/timeline",
+    // カレンダーの購読 URL のトークンで認証する
+    "/calendar/abc.ics",
   ])("%s はログインなしで取得できる", (pathname) => {
     expect(isPublicPath(pathname)).toBe(true);
   });
@@ -37,6 +39,7 @@ describe("isPublicPath", () => {
     "/api/media/uploads",
     "/media/asset-1",
     "/helper",
+    "/calendars",
   ])("%s はログインが必要", (pathname) => {
     expect(isPublicPath(pathname)).toBe(false);
   });
