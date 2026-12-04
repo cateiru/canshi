@@ -36,6 +36,11 @@ export const RATE_LIMIT_BINDINGS = {
   mcp: "EXTERNAL_ACCESS_RATE_LIMITER",
   /** API（`/api/v1`）。ユーザーごと */
   api: "EXTERNAL_ACCESS_RATE_LIMITER",
+  /**
+   * カレンダーの購読 URL（`/calendar/<トークン>.ics`）。URL のユーザーごと。Google カレンダーなどは
+   * 多くの人の URL を同じ IP アドレスから読むため、IP アドレスでは数えない
+   */
+  "calendar-feed": "EXTERNAL_ACCESS_RATE_LIMITER",
   /** API トークンの発行。ユーザーごと */
   "api-token-issue": "ACTION_RATE_LIMITER",
   /** 家への招待 URL の発行。ユーザーごと */

@@ -84,6 +84,14 @@ export function getNaiveUtcNow(now: Date = new Date()): Date {
 }
 
 /**
+ * `getNaiveUtcNow` の逆。naive UTC の日時（日本時間の時計の数字を UTC として持つ値）を、
+ * それが指す実際の日時にする。アプリの外（カレンダーアプリなど）へ瞬間として渡すときに使う
+ */
+export function naiveUtcToInstant(naive: Date): Date {
+  return new Date(naive.getTime() - JST_OFFSET_MS);
+}
+
+/**
  * 実際の日時（記録の作成・編集の日時など、`unixepoch()` で保存した値）を、JST の
  * 「YYYY/MM/DD hh:mm」で表す。記録の発生日時（naive UTC）には使わないこと
  */
