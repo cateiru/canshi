@@ -523,6 +523,134 @@ test.describe("APIトークン", () => {
   });
 });
 
+// 未発行・発行したダイアログ・発行済みを順に撮るため直列にし、最後に停止して未発行に戻す
+test.describe("カレンダー連携", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const issueButton = (page: Page) =>
+    page.getByRole("button", { name: "URL を発行する" });
+
+  /**
+   * 発行日時・最後に読んだ日時は撮るたびに変わるため、固定の値に置き換える。ダイアログの後ろにも
+   * 写るため、マスク（ダイアログの上にも塗られる）ではなく文字を置き換える
+   */
+  async function fixFeedDates(page: Page) {
+    // ハイドレーションの前に置き換えると React が描き直して元に戻すため、読み込みが落ち着いてから置き換える
+    await page.waitForLoadState("networkidle");
+    const dates = page.locator('[class*="details"] dd');
+    await dates.evaluateAll((elements) =>
+      elements.forEach((element) => {
+        element.textContent = "2026-12-04 12:00";
+      }),
+    );
+    await expect(dates).toHaveText(["2026-12-04 12:00", "2026-12-04 12:00"]);
+  }
+
+  /** 発行済みなら停止して、未発行に戻す（前の実行が途中で止まったときのため） */
+  async function stopIfIssued(page: Page) {
+    const stopButton = page.getByRole("button", { name: "停止する" });
+    const stopDialog = page.getByRole("dialog", {
+      name: "カレンダーとの連携を停止しますか？",
+    });
+    await expect(issueButton(page).or(stopButton)).toBeVisible();
+    if (await issueButton(page).isVisible()) {
+      return;
+    }
+    await expect(async () => {
+      if (!(await stopDialog.isVisible())) {
+        await stopButton.click();
+      }
+      await expect(stopDialog).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await stopDialog.getByRole("button", { name: "停止する" }).click();
+    await expect(issueButton(page)).toBeVisible();
+  }
+
+  test("カレンダー連携ページ（未発行）の見た目", async ({ page }, testInfo) => {
+    await page.goto("/settings/calendar");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "カレンダー連携" }),
+    ).toBeVisible();
+    await stopIfIssued(page);
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("発行したカレンダーの URL のダイアログの見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/calendar");
+    await stopIfIssued(page);
+    const dialog = page.getByRole("dialog", { name: "URL を発行しました" });
+    // ハイドレーションの前に押すと発行されないため、ダイアログが開くまで押し直す
+    await expect(async () => {
+      if (await issueButton(page).isVisible()) {
+        await issueButton(page).click();
+      }
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    const urlField = dialog.getByRole("textbox", { name: "カレンダーの URL" });
+    await expect(urlField).toHaveValue(/\/calendar\/[A-Za-z0-9_-]{43}\.ics$/);
+
+    // URL は発行のたびに変わるため、固定の値に置き換えて撮る
+    await urlField.evaluate((element: HTMLInputElement) => {
+      element.value = "https://canshi.app/calendar/vrt-calendar-feed-token.ics";
+    });
+    // 発行すると、ダイアログの後ろのページが発行済みの表示に変わる
+    await expect(
+      page.getByRole("button", { name: "URL を作り直す" }),
+    ).toBeVisible();
+    await fixFeedDates(page);
+    await takeSnapshot(page, testInfo, { fullPage: false });
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+  });
+
+  test("カレンダー連携ページ（発行済み）の見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/calendar");
+    await expect(
+      page.getByRole("button", { name: "URL を作り直す" }),
+    ).toBeVisible();
+    await fixFeedDates(page);
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("カレンダーの URL の作り直しのダイアログの見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/calendar");
+    const dialog = page.getByRole("dialog", { name: "URL を作り直しますか？" });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await page.getByRole("button", { name: "URL を作り直す" }).click();
+      }
+      await expect(dialog).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await fixFeedDates(page);
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+
+  test("カレンダー連携の停止のダイアログの見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/calendar");
+    const dialog = page.getByRole("dialog", {
+      name: "カレンダーとの連携を停止しますか？",
+    });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await page.getByRole("button", { name: "停止する" }).click();
+      }
+      await expect(dialog).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await fixFeedDates(page);
+    await takeSnapshot(page, testInfo, { fullPage: false });
+    // 未発行に戻す
+    await dialog.getByRole("button", { name: "停止する" }).click();
+    await expect(issueButton(page)).toBeVisible();
+  });
+});
+
 test("AIとの接続ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings/ai-connections");
   await expect(
