@@ -3,6 +3,7 @@ export * from "./ai-evaluations";
 export * from "./api-access-logs";
 export * from "./api-tokens";
 export * from "./brushing-records";
+export * from "./calendar-feeds";
 export * from "./catalog-food-product-requests";
 export * from "./catalog-food-products";
 export * from "./cats";
