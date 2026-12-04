@@ -595,9 +595,10 @@ test.describe("カレンダー連携", () => {
     await urlField.evaluate((element: HTMLInputElement) => {
       element.value = "https://canshi.app/calendar/vrt-calendar-feed-token.ics";
     });
-    // 発行すると、ダイアログの後ろのページが発行済みの表示に変わる
+    // 発行すると、ダイアログの後ろのページが発行済みの表示に変わる。モーダルの外は読み上げの対象から
+    // 外れる（今の React Aria は inert、以前は aria-hidden）ため、隠れた要素も含めて探す
     await expect(
-      page.getByRole("button", { name: "URL を作り直す" }),
+      page.getByRole("button", { name: "URL を作り直す", includeHidden: true }),
     ).toBeVisible();
     await fixFeedDates(page);
     await takeSnapshot(page, testInfo, { fullPage: false });
