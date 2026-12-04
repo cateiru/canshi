@@ -968,6 +968,33 @@ export function ApiTokenIcon(props: RecordIconProps) {
   );
 }
 
+export function CalendarFeedIcon(props: RecordIconProps) {
+  const page =
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z";
+  const header = "M5 5h14a2 2 0 0 1 2 2v3H3V7a2 2 0 0 1 2-2Z";
+
+  return (
+    <RecordIcon
+      {...props}
+      fills={
+        <>
+          <path fill="#fff4df" d={page} />
+          <path fill="#f4b0a3" d={header} />
+        </>
+      }
+    >
+      <path d={page} />
+      <path d="M3 10h18" />
+      {/* 綴じ具は上の端から背景にはみ出す */}
+      <path className={styles.line} d="M8 3v4m8-4v4" />
+      <path
+        d="M7.5 14h.01m4.5 0h.01m4.5 0h.01m-9 3.5h.01m4.5 0h.01"
+        strokeWidth="2"
+      />
+    </RecordIcon>
+  );
+}
+
 export function InquiryIcon(props: RecordIconProps) {
   const envelope =
     "M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5Z";
