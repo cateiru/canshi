@@ -3,7 +3,11 @@
   right: var(--space-4);
   bottom: var(--space-4);
   display: flex;
-  flex-direction: column;
+  /*
+   * 新しいトーストほど前に並ぶ（react-aria の ToastQueue）。画面の下から滑り込ませる
+   * （toastTransition.css）ため、新しいトーストを画面の下端に置き、前からあるものを上へ押し上げる
+   */
+  flex-direction: column-reverse;
   gap: var(--space-2);
   z-index: 200;
   outline: none;
