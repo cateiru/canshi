@@ -629,6 +629,35 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await allowHousehold(page);
   await capture(page, "api-token-new");
 
+  // カレンダー連携。発行した URL のダイアログを撮る
+  await page.goto("/settings/calendar");
+  const issueCalendarButton = page.getByRole("button", {
+    name: "URL を発行する",
+  });
+  const issuedDialog = page.getByRole("dialog", { name: "URL を発行しました" });
+  // ハイドレーションの前に押すと発行されないため、ダイアログが開くまで押し直す
+  await expect(async () => {
+    if (await issueCalendarButton.isVisible()) {
+      await issueCalendarButton.click();
+    }
+    await expect(issuedDialog).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  // URL は発行のたびに変わり、撮影した環境のオリジンも写るため、見本の URL に置き換えて撮る。
+  // 撮影の前にフォーカスを外すと入力欄が描き直されて元の URL に戻るため、先に外しておく
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
+  await issuedDialog
+    .getByRole("textbox", { name: "カレンダーの URL" })
+    .evaluate((element: HTMLInputElement) => {
+      element.value =
+        "https://canshi.app/calendar/Q2FsZW5kYXJGZWVkVG9rZW5FeGFtcGxl.ics";
+    });
+  await capture(page, "calendar-feed-issued");
+  await issuedDialog.getByRole("button", { name: "閉じる" }).click();
+
   await captureInquiry(page);
 
   // 通知。next dev では Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
