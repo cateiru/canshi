@@ -51,7 +51,7 @@
     "@noble/hashes": "2.4.0",
     "@react-spring/web": "10.1.2",
     "agents": "^0.34.0",
-    "client-zip": "2.5.1",
+    "client-zip": "2.6.0",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "jose": "^6.2.12",
