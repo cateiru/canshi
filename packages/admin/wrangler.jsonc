@@ -35,6 +35,14 @@
     }
   },
 
+  // 書き込みの操作の記録（監査ログ。src/audit/auditLog.ts）を、Tail Worker（packages/log-forwarder）で
+  // Mackerel のログに送る。送るのは `event` を付けた構造化イベントと失敗の要約だけ。canshi-log-forwarder を
+  // 先にデプロイしておく（まだない Worker をここに書くと、このデプロイが失敗する）。
+  // Worker Previews（下の previews）には引き継がれないため、プレビューの監査ログは Mackerel に送らない
+  // （Workers Logs には残る）。操作した人を読むためのシークレット ACCESS_TEAM_DOMAIN・ACCESS_AUD は
+  // docs/deploy.md の「管理画面の監査ログ」節を参照
+  "tail_consumers": [{ "service": "canshi-log-forwarder" }],
+
   // メインアプリと同じ D1 を参照する。マイグレーションはメインアプリ
   // （リポジトリルートの wrangler.toml・drizzle/）が管理するため、ここでは
   // migrations_dir を持たない。書き込みはユーザーの権限の変更・セッションの削除・
