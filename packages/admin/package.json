@@ -18,6 +18,7 @@
     "@canshi/shared": "workspace:*",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
+    "jose": "catalog:",
     "react": "19.3.1",
     "react-aria-components": "catalog:",
     "react-dom": "19.3.1",
