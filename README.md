@@ -14,6 +14,7 @@ ChatGPT などの外部 AI エージェントからデータを参照できる M
 [`packages/admin`](packages/admin) に同梱しています。メインアプリと管理画面などで共通の実装
 （デザイントークン・UI コンポーネント）は [`packages/shared`](packages/shared) にまとめています。
 Worker のログを Mackerel に送る Tail Worker は [`packages/log-forwarder`](packages/log-forwarder) にあります。
+Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access）は [`terraform`](terraform) で管理しています。
 
 ## LICENSE
 
