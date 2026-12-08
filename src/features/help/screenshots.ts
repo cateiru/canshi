@@ -45,6 +45,7 @@ export const HELP_SCREENSHOT_NAMES = [
   "appearance-settings",
   "ai-consent",
   "api-token-new",
+  "calendar-feed-issued",
   "contact-new",
   "inquiry-conversation",
   "install-banner-ios",

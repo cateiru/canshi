@@ -21,10 +21,11 @@ const PUBLIC_PATH_PREFIXES = [
 const PUBLIC_PAGE_PATHS = ["/help", "/settings/appearance"];
 
 /**
- * ログインのセッションではなく API トークンで認証するパス（そのパスと、その下のパス）。
- * 認証は `src/features/api/presentation/app.ts` で行う
+ * ログインのセッションではなくトークンで認証するパス（そのパスと、その下のパス）。
+ * API（`/api/v1`）の認証は `src/features/api/presentation/app.ts` で、カレンダーの購読 URL
+ * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で行う
  */
-const TOKEN_AUTH_PATHS = ["/api/v1"];
+const TOKEN_AUTH_PATHS = ["/api/v1", "/calendar"];
 
 /** middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
 export function isPublicPath(pathname: string) {

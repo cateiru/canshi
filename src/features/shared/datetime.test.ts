@@ -7,6 +7,7 @@ import {
   getLocalNowParts,
   getNaiveUtcNow,
   getRelativeDayLabelUtc,
+  naiveUtcToInstant,
   splitDateTimeUtc,
 } from "./datetime";
 
@@ -90,6 +91,19 @@ describe("getNaiveUtcNow", () => {
     // 「9/11 08:00 の記録」と同じ日付として比較できることを確認する
     const result = getNaiveUtcNow(new Date("2026-09-10T23:00:00.000Z"));
     expect(result.toISOString().slice(0, 10)).toBe("2026-09-11");
+  });
+});
+
+describe("naiveUtcToInstant", () => {
+  it("naive UTC の日時から JST のオフセット（9時間）を引いた、実際の日時を返す", () => {
+    // 日本時間 9/11 08:00 として保存した値は、実UTCでは 9/10 23:00
+    const result = naiveUtcToInstant(new Date("2026-09-11T08:00:00.000Z"));
+    expect(result.toISOString()).toBe("2026-09-10T23:00:00.000Z");
+  });
+
+  it("getNaiveUtcNow の逆になる", () => {
+    const now = new Date("2026-09-10T20:00:00.000Z");
+    expect(naiveUtcToInstant(getNaiveUtcNow(now))).toEqual(now);
   });
 });
 

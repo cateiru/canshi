@@ -48,7 +48,7 @@ const settings = [
     href: "/settings/external-connections",
     title: "外部接続",
     description:
-      "ChatGPT などの AI のアプリとの接続と、API を使うためのトークンを管理します。",
+      "ChatGPT などの AI のアプリとの接続、API を使うためのトークン、カレンダー連携を管理します。",
     icon: ExternalConnectionIcon,
   },
   {

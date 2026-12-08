@@ -3,6 +3,7 @@ import {
   AiConnectionIcon,
   ApiTokenIcon,
   AppearanceSettingsIcon,
+  CalendarFeedIcon,
   CatFaceIcon,
   FeedingIcon,
   FeedingPresetIcon,
@@ -157,6 +158,13 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         description:
           "自分で作ったプログラムなどから、ねこの記録を読んだり追加したりする方法です。",
         icon: ApiTokenIcon,
+      },
+      {
+        slug: "calendar",
+        title: "カレンダーと連携する方法",
+        description:
+          "Google カレンダーなどに、ねこの掃除・通院・服薬の予定と誕生日を表示する方法です。",
+        icon: CalendarFeedIcon,
       },
       {
         slug: "contact",

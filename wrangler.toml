@@ -77,13 +77,13 @@ name = "MEDIA_UPLOAD_RATE_LIMITER"
 namespace_id = "704003"
 simple = { limit = 100, period = 60 }
 
-# AI との接続（`/mcp`）と API（`/api/v1`）。ユーザーごと
+# AI との接続（`/mcp`）と API（`/api/v1`）、カレンダーの購読 URL（`/calendar`）。ユーザーごと
 [[ratelimits]]
 name = "EXTERNAL_ACCESS_RATE_LIMITER"
 namespace_id = "704004"
 simple = { limit = 120, period = 60 }
 
-# API トークン・招待 URL の発行、通知の登録・テスト通知、記録の出力、お問い合わせの送信。ユーザー・操作ごと
+# API トークン・カレンダーの購読 URL・招待 URL の発行、通知の登録・テスト通知、記録の出力、お問い合わせの送信。ユーザー・操作ごと
 [[ratelimits]]
 name = "ACTION_RATE_LIMITER"
 namespace_id = "704005"
