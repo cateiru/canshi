@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   inquiryRepliedDedupeKey as mainInquiryRepliedDedupeKey,
   inquiryRepliedNotificationMessage as mainInquiryRepliedNotificationMessage,
@@ -27,6 +27,9 @@ let bucket: ReturnType<typeof createFakeBucket>;
 let assetRequests: string[];
 
 beforeEach(async () => {
+  // 書き込みの API は監査ログを console に出す（中身は app.audit.test.ts で確かめる）
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   const database = await createMigratedDatabase();
   seed(database);
   bucket = createFakeBucket();
@@ -46,6 +49,10 @@ beforeEach(async () => {
       },
     } as unknown as Fetcher,
   };
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const ORIGIN = "https://admin.canshi.app";

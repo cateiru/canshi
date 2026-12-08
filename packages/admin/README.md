@@ -156,6 +156,40 @@ Access のポリシーにも別途追加すること。
 Self-hosted アプリケーションはデプロイする前に作ること。手順は
 [`docs/deploy.md`](../../docs/deploy.md) の「管理画面」節を参照。
 
+## 監査ログ
+
+書き込み（GET・HEAD 以外）の API への送信は、1 件ずつ監査ログに残す（`src/audit/auditLog.ts`）。D1 には書かず、
+`event` を `admin.audit` にしたオブジェクトを console に出す。Workers Logs に残るほか、Tail Worker
+（[`packages/log-forwarder`](../log-forwarder)）が Mackerel のログに送る（`wrangler.jsonc` の `tail_consumers`）。
+
+| 項目 | 内容 |
+| --- | --- |
+| `at` | 操作を受け付けた日時（ISO 8601） |
+| `actor` | 操作した人（Access で認証した人のメールアドレス）。分からなければ `null` |
+| `actorServiceToken` | Access のサービストークンで操作したときの、サービストークンの Client ID |
+| `actorError` | 操作した人が分からなかった理由（下記） |
+| `action` | 操作の種類（`user.role.update`・`user.sessions.delete`・`household.member.add`・`household.member.remove`・`catalog_food_product.create`・`catalog_food_product.update`・`catalog_food_product.delete`・`catalog_food_product_request.complete`・`inquiry.reply`）。ほかのサイトからの送信として断ったもの・存在しない API は `null` |
+| `target` | 対象の ID（`userId`・`householdId`・`productId`・`requestId`・`inquiryId`） |
+| `details` | 操作の内容と結果（変えた権限・削除したセッションの数・画像の扱い・返信のメッセージの ID・リクエストの完了や返信が新しく行われたか（`result`）など）。お問い合わせへの返信の本文・商品の入力内容は入れない |
+| `method`・`path` | リクエストの方法とパス |
+| `status` | 応答のステータス。400 以上は断った・失敗した操作で、WARN のログにする（それ以外は INFO） |
+
+操作した人は、Access が管理画面へのリクエストに付ける JWT（`Cf-Access-Jwt-Assertion`）を確かめて読む
+（`src/audit/accessIdentity.ts`）。署名がなく偽れる `Cf-Access-Authenticated-User-Email` は使わない。チームの
+公開鍵で署名を確かめ、発行者がチーム（`ACCESS_TEAM_DOMAIN`）、宛先が管理画面を守る Access のアプリケーション
+（`ACCESS_AUD`）であることも確かめる。確かめられなかったときもリクエストは断らず（通すかどうかは Access が決める）、
+`actor` を `null` にして `actorError` に理由を残す。
+
+| `actorError` | 理由 |
+| --- | --- |
+| `not-configured` | `ACCESS_TEAM_DOMAIN`・`ACCESS_AUD` が未設定（ローカルの開発・プレビューなど） |
+| `missing` | JWT が付いていない（Access を通っていない） |
+| `invalid:<コード>` | JWT が誤っている（署名・発行者・宛先・期限など。コードは jose のエラーのコード） |
+| `unverifiable:<コード>` | チームの公開鍵を取得できず、確かめられなかった |
+
+本番で `actor` が `null` の成功した操作（`status` が 400 未満）があれば、Access を通らずに操作された
+おそれがあるため調べる。参照の仕方・設定は [`docs/deploy.md`](../../docs/deploy.md) の「管理画面の監査ログ」節を参照。
+
 ## デプロイとプレビュー
 
 `main` にマージされると、管理画面に関わるファイル（`packages/admin/` など）が変わっていれば

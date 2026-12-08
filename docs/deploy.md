@@ -573,6 +573,57 @@ Workers 全体の Access だけには頼れない。Self-hosted アプリケー�
 import して D1 を読み書きするため、メインアプリのマイグレーションで列名を変えたときは、管理画面も
 デプロイし直す（Build watch paths に `src/db/schema/*` を含めておけば自動でビルドされる）。
 
+### 管理画面の監査ログ
+
+管理画面の書き込みの操作（ユーザーの権限の変更・すべての端末からのログアウト・家のメンバーの追加と削除・
+共通のごはん商品の登録と編集と削除・リクエストの完了・お問い合わせへの返信）は、操作した人（Access で認証した
+人のメールアドレス）・操作の種類・対象の ID・日時・結果を監査ログに残す。D1 の負荷を増やさないよう D1 には
+書かず、`canshi-admin` の Workers Logs と、Tail Worker で送る Mackerel のログに残す（「ログの転送（Mackerel）」節）。
+項目と、操作した人の読み方は [`packages/admin/README.md`](../packages/admin/README.md) の「監査ログ」節を参照。
+
+#### 設定の手順
+
+1. 「ログの転送（Mackerel）」節の初回の設定手順で、`canshi-log-forwarder` をデプロイし、`MACKEREL_API_KEY` を
+   設定する。管理画面の `wrangler.jsonc` の `tail_consumers` がこの Worker を指すため、**先に行わないと管理画面の
+   デプロイが失敗する**。
+2. 操作した人を読むためのシークレットを `canshi-admin` に設定する（`ACCESS_DISCOVERY_URL` と同じく機密情報では
+   ないが、`wrangler.jsonc` の `vars` にない値はデプロイのたびに消えるため、シークレットにする）。
+
+   | 名前 | 内容 |
+   | --- | --- |
+   | `ACCESS_TEAM_DOMAIN` | Zero Trust のチームのドメイン（`<チーム名>.cloudflareaccess.com`。Cloudflare CLI の `cf zero-trust organizations list` の `auth_domain`） |
+   | `ACCESS_AUD` | 管理画面を守る Access のアプリケーションの Application Audience (AUD) Tag を、カンマでつないだもの。`admin.canshi.app` の Self-hosted アプリケーションと、プレビュー・バージョンの URL を守る Worker 単位の Access の 2 つ（`cf zero-trust access applications list` の `aud`）。バージョンの URL は本番の D1 を使うため、Worker 単位の Access も含める |
+
+   ```sh
+   pnpm --filter @canshi/admin exec wrangler secret put ACCESS_TEAM_DOMAIN
+   pnpm --filter @canshi/admin exec wrangler secret put ACCESS_AUD
+   ```
+
+   Access のアプリケーションを作り直したときは `ACCESS_AUD` も設定し直す（古いままだと、操作した人が
+   `null`（`actorError` が `invalid:ERR_JWT_CLAIM_VALIDATION_FAILED`）になる）。
+3. 管理画面で書き込みの操作をし、下の方法で監査ログが届き、`actor` に自分のメールアドレスが入っていることを確かめる。
+
+#### 参照の仕方
+
+- **Mackerel**（30 日保存）：ログの画面でサービス `canshi` / `canshi-admin` を選ぶ。レベルの絞り込みは既定で
+  ERROR・WARN だけなので INFO も選び、`event` が `admin.audit` のログに絞り込む。`actor`・`action` などのキーでも
+  絞り込める。断った・失敗した操作（`status` が 400 以上）は WARN になっている
+- **Workers Logs**：`canshi-admin` の Observability で、`event` が `admin.audit` のログを探す（保存期間は Workers Logs の
+  期間。Mackerel に送れなかったものもここには残る）
+
+本番で `actor` が `null` の成功した操作があれば、Access を通らずに操作されたおそれがあるため、`actorError` と
+Access のログを調べる。
+
+#### 残らないことがある場合
+
+漏れなく残すことは保証しない。次のときは Mackerel に残らないことがある。
+
+- Mackerel や Cloudflare の障害で `canshi-log-forwarder` が送れなかったとき（`canshi-log-forwarder` の Workers Logs に
+  理由が残る）、ログが切り詰められたとき、Tail Worker が動けなかったとき。Workers Logs には残る
+- Access より手前で断られた送信は管理画面に届かないため、監査ログには残らない。Zero Trust の Access のログで追う
+- プレビュー（Worker Previews）の操作は Mackerel に送らない（`tail_consumers` は `previews` に引き継がれない）。
+  Workers Logs には残る
+
 ### 管理画面の自動デプロイとプレビュー
 
 管理画面も、メインアプリと同じく Cloudflare 側の GitHub App（Workers Builds）でデプロイする。

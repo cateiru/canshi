@@ -210,6 +210,9 @@ catalogs:
     hono:
       specifier: ^4.13.13
       version: 4.13.23
+    jose:
+      specifier: ^6.2.12
+      version: 6.2.19
     jsdom:
       specifier: ^31.0.0
       version: 31.0.1
@@ -294,7 +297,7 @@ importers:
         specifier: 'catalog:'
         version: 4.13.23
       jose:
-        specifier: ^6.2.12
+        specifier: 'catalog:'
         version: 6.2.19
       next:
         specifier: 16.4.5
@@ -396,6 +399,9 @@ importers:
       hono:
         specifier: 'catalog:'
         version: 4.13.23
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.19
       react:
         specifier: 19.3.1
         version: 19.3.1
