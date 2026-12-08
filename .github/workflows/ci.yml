@@ -49,6 +49,12 @@ jobs:
       - name: Test (shared)
         run: pnpm --filter @canshi/shared test
 
+      - name: Type check (log-forwarder)
+        run: pnpm --filter @canshi/log-forwarder typecheck
+
+      - name: Test (log-forwarder)
+        run: pnpm --filter @canshi/log-forwarder test
+
       - name: Build
         run: pnpm build
 
