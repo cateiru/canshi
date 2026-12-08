@@ -656,9 +656,11 @@ Workers Builds を使わずにデプロイするときは、`main` のきれい�
 
 ## ログの転送（Mackerel）
 
-Worker のログ（console の出力・捕まえられなかった例外）を、Tail Worker（`packages/log-forwarder/`、
-Worker 名 `canshi-log-forwarder`）で [Mackerel](https://mackerel.io/) のログに送る。D1 に書かずに
-操作の記録などを残すために使う。送るもの・送り方は [`packages/log-forwarder/README.md`](../packages/log-forwarder/README.md) を参照。
+Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録など）と、失敗した実行の
+要約を、Tail Worker（`packages/log-forwarder/`、Worker 名 `canshi-log-forwarder`）で
+[Mackerel](https://mackerel.io/) のログに送る。D1 に書かずに操作の記録などを残すために使う。console の出力を
+丸ごとは送らない（利用者のデータが混ざりうるため）。送るもの・送り方・送れないことがある場合は
+[`packages/log-forwarder/README.md`](../packages/log-forwarder/README.md) を参照。
 
 送る元の Worker の wrangler の設定に `tail_consumers` で `canshi-log-forwarder` を指定した Worker だけが送る。
 まだない Worker を `tail_consumers` に書くと送る元のデプロイが失敗するため、**`tail_consumers` を足す変更を
@@ -685,8 +687,9 @@ Worker 名 `canshi-log-forwarder`）で [Mackerel](https://mackerel.io/) のロ�
    - Non-production branch builds：無効にする（HTTP の URL を持たず、プレビューを作っても確かめられないため）
    - Build watch paths の Include：`packages/log-forwarder/*`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`
 5. 送る元の Worker の `tail_consumers` に `canshi-log-forwarder` を足してデプロイし、Mackerel の
-   ログの画面（サービスは `canshi` / 送る元の Worker 名）にログが届くことを確かめる。届かないときは
-   `canshi-log-forwarder` の Workers Logs に、送れなかった理由（キーの未設定・Mackerel の応答）が残る。
+   ログの画面（サービスは `canshi` / 送る元の Worker 名。構造化イベントの多くは INFO なので、レベルの絞り込みで
+   INFO も選ぶ）にログが届くことを確かめる。届かないときは `canshi-log-forwarder` の Workers Logs に、
+   送れなかった理由（キーの未設定・Mackerel の応答）が残る。
 
 ## 監視・運用（TODO）
 
