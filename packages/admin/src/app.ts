@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
+import type { JWTVerifyGetKey } from "jose";
 import type {
   CatalogFoodProductInvalidResponse,
   CatalogFoodProductRequestsResponse,
@@ -20,6 +21,19 @@ import type {
   UserDetailResponse,
   UsersResponse,
 } from "./api/types";
+import {
+  ACCESS_JWT_HEADER,
+  readAccessConfig,
+  verifyAccessIdentity,
+} from "./audit/accessIdentity";
+import {
+  type AuditAction,
+  type AuditDetails,
+  type AuditEntry,
+  type AuditTarget,
+  buildAuditRecord,
+  writeAuditLog,
+} from "./audit/auditLog";
 import {
   type CatalogFoodProductErrors,
   type FormBody,
@@ -59,7 +73,40 @@ import {
 } from "./db/queries";
 import { parseInquiryReply } from "./inquiries/reply";
 
-type AppEnv = { Bindings: Env; Variables: { db: AdminDb } };
+type AppEnv = {
+  Bindings: Env;
+  /** `audit` は、書き込みの API のハンドラーが記録する操作の種類・対象・内容（監査ログに出す） */
+  Variables: { db: AdminDb; audit?: AuditEntry };
+};
+
+/** 監査ログに残す、入力された文字列（権限の名前など）の長さの上限 */
+const MAX_AUDIT_TEXT_LENGTH = 50;
+
+/** 書き込みの API で、これから行う操作の種類と対象を監査ログに記録する（ハンドラーの最初に呼ぶ） */
+function audit(
+  c: Context<AppEnv>,
+  action: AuditAction,
+  target: AuditTarget,
+  details?: AuditDetails,
+) {
+  c.set("audit", { action, target, details });
+}
+
+/** 処理のあとに分かった対象（登録した商品の ID など）・内容（結果など）を、監査ログの記録に足す */
+function updateAudit(
+  c: Context<AppEnv>,
+  patch: { target?: AuditTarget; details?: AuditDetails },
+) {
+  const current = c.var.audit;
+  if (!current) {
+    return;
+  }
+  c.set("audit", {
+    ...current,
+    target: { ...current.target, ...patch.target },
+    details: { ...current.details, ...patch.details },
+  });
+}
 
 /**
  * 値を JSON の型にする。日時（`Date`）は `c.json` が文字列にするため、型だけを合わせる
@@ -130,14 +177,24 @@ function createApi() {
 
   // ユーザーのアプリ全体の権限を変える
   api.post("/users/:userId/role", async (c) => {
+    const userId = c.req.param("userId");
     const role = await readJsonText(c, "role");
-    const result = await updateUserRole(c.var.db, c.req.param("userId"), role);
+    audit(
+      c,
+      "user.role.update",
+      { userId },
+      { role: role.slice(0, MAX_AUDIT_TEXT_LENGTH) },
+    );
+    const result = await updateUserRole(c.var.db, userId, role);
     return c.json<ChangeResponse>(result, result.ok ? 200 : 400);
   });
 
   // ユーザーをすべての端末からログアウトさせる（ログインセッションをすべて削除する）
   api.delete("/users/:userId/sessions", async (c) => {
-    await deleteUserSessions(c.var.db, c.req.param("userId"));
+    const userId = c.req.param("userId");
+    audit(c, "user.sessions.delete", { userId });
+    const deleted = await deleteUserSessions(c.var.db, userId);
+    updateAudit(c, { details: { deletedSessions: deleted } });
     return c.json<ChangeResponse>({ ok: true });
   });
 
@@ -162,22 +219,19 @@ function createApi() {
 
   // ユーザーを家のメンバーとして追加する
   api.post("/households/:householdId/members", async (c) => {
+    const householdId = c.req.param("householdId");
     const userId = await readJsonText(c, "userId");
-    const result = await addHouseholdMember(
-      c.var.db,
-      c.req.param("householdId"),
-      userId,
-    );
+    audit(c, "household.member.add", { householdId, userId });
+    const result = await addHouseholdMember(c.var.db, householdId, userId);
     return c.json<ChangeResponse>(result, result.ok ? 200 : 400);
   });
 
   // ユーザーを家から外す（オーナーは外せない）
   api.delete("/households/:householdId/members/:userId", async (c) => {
-    const result = await removeHouseholdMember(
-      c.var.db,
-      c.req.param("householdId"),
-      c.req.param("userId"),
-    );
+    const householdId = c.req.param("householdId");
+    const userId = c.req.param("userId");
+    audit(c, "household.member.remove", { householdId, userId });
+    const result = await removeHouseholdMember(c.var.db, householdId, userId);
     return c.json<ChangeResponse>(result, result.ok ? 200 : 400);
   });
 
@@ -188,6 +242,7 @@ function createApi() {
 
   // 共通のごはん商品を登録する（multipart/form-data。項目は catalog/form.ts を参照）
   api.post("/food-products", async (c) => {
+    audit(c, "catalog_food_product.create", {});
     const parsed = parseCatalogFoodProductForm(
       (await c.req.parseBody({ all: true })) as FormBody,
     );
@@ -198,6 +253,7 @@ function createApi() {
     if (image?.ok === false) {
       return invalidCatalogInput(c, parsed, { image: image.error }, 400);
     }
+    updateAudit(c, { details: { image: image ? "added" : "none" } });
     try {
       const id = await createCatalogFoodProduct(
         c.var.db,
@@ -206,6 +262,7 @@ function createApi() {
         image,
         resolveStorageLimitBytes(c.env),
       );
+      updateAudit(c, { target: { productId: id } });
       return c.json<CatalogFoodProductSavedResponse>({ id }, 201);
     } catch (error) {
       if (error instanceof StorageLimitError) {
@@ -229,6 +286,7 @@ function createApi() {
   // 共通のごはん商品を更新する（家に追加済みの商品には反映しない）
   api.put("/food-products/:productId", async (c) => {
     const productId = c.req.param("productId");
+    audit(c, "catalog_food_product.update", { productId });
     const parsed = parseCatalogFoodProductForm(
       (await c.req.parseBody({ all: true })) as FormBody,
     );
@@ -239,6 +297,15 @@ function createApi() {
     if (image?.ok === false) {
       return invalidCatalogInput(c, parsed, { image: image.error }, 400);
     }
+    updateAudit(c, {
+      details: {
+        image: image
+          ? "replaced"
+          : parsed.removeImage
+            ? "removed"
+            : "unchanged",
+      },
+    });
     try {
       const updated = await updateCatalogFoodProduct(
         c.var.db,
@@ -265,10 +332,12 @@ function createApi() {
 
   // 共通のごはん商品を削除する（家に追加済みの商品は残る）
   api.delete("/food-products/:productId", async (c) => {
+    const productId = c.req.param("productId");
+    audit(c, "catalog_food_product.delete", { productId });
     const deleted = await deleteCatalogFoodProduct(
       c.var.db,
       c.env.MEDIA_BUCKET,
-      c.req.param("productId"),
+      productId,
     );
     if (!deleted) {
       return notFound(c, "共通のごはん商品が見つかりませんでした");
@@ -296,10 +365,10 @@ function createApi() {
 
   // リクエストを完了にし、リクエストしたユーザーに通知する
   api.post("/food-product-requests/:requestId/complete", async (c) => {
-    const result = await completeCatalogFoodProductRequest(
-      c.var.db,
-      c.req.param("requestId"),
-    );
+    const requestId = c.req.param("requestId");
+    audit(c, "catalog_food_product_request.complete", { requestId });
+    const result = await completeCatalogFoodProductRequest(c.var.db, requestId);
+    updateAudit(c, { details: { result } });
     if (result === "not-found") {
       return notFound(c, "リクエストが見つかりませんでした");
     }
@@ -324,16 +393,21 @@ function createApi() {
 
   // お問い合わせに返信し、お問い合わせたユーザーに通知する
   api.post("/inquiries/:inquiryId/replies", async (c) => {
+    const inquiryId = c.req.param("inquiryId");
+    // 返信の本文は監査ログに入れない（メッセージの ID で、D1 の inquiry_messages から引ける）
+    audit(c, "inquiry.reply", { inquiryId });
     const parsed = parseInquiryReply(await c.req.json().catch(() => null));
     if (!parsed.ok) {
       return c.json<ErrorResponse>({ error: parsed.error }, 400);
     }
+    updateAudit(c, { details: { messageId: parsed.messageId } });
     const result = await replyToInquiry(
       c.var.db,
-      c.req.param("inquiryId"),
+      inquiryId,
       parsed.messageId,
       parsed.body,
     );
+    updateAudit(c, { details: { result } });
     if (result === "not-found") {
       return notFound(c, "お問い合わせが見つかりませんでした");
     }
@@ -369,12 +443,44 @@ function createApi() {
  *
  * すべてのリクエストをこの Worker が受け（`wrangler.jsonc` の `assets.run_worker_first`）、
  * `/api/*` は API で、それ以外は静的アセット（ビルドした SPA）で返す。静的アセットにない
- * パス（`/users` など）は SPA の index.html を返す（`not_found_handling`）
+ * パス（`/users` など）は SPA の index.html を返す（`not_found_handling`）。
+ *
+ * `accessJwks` は、テストで Access の JWT の公開鍵を差し替えるときに渡す
  */
-export function createApp() {
+export function createApp(options: { accessJwks?: JWTVerifyGetKey } = {}) {
   const app = new Hono<AppEnv>();
 
   app.use(secureHeaders());
+
+  // 書き込み（GET・HEAD 以外）の API への送信を、断ったもの・失敗したものも含めて 1 件ずつ監査ログに出す
+  // （audit/auditLog.ts）。ほかのサイトからの送信として断ったものも残すため、Origin を確かめる前に置く。
+  // 操作した人は Access の JWT から読む（audit/accessIdentity.ts）。Access より手前で断られた送信は、
+  // Access のログで追う
+  app.use("/api/*", async (c, next) => {
+    const method = c.req.method;
+    if (method === "GET" || method === "HEAD") {
+      await next();
+      return;
+    }
+    const startedAt = new Date();
+    // 公開鍵の取得を待たずに処理を進める（verifyAccessIdentity は例外を投げない）
+    const identity = verifyAccessIdentity(
+      c.req.header(ACCESS_JWT_HEADER),
+      readAccessConfig(c.env),
+      options.accessJwks,
+    );
+    await next();
+    writeAuditLog(
+      buildAuditRecord({
+        startedAt,
+        identity: await identity,
+        entry: c.var.audit,
+        method,
+        path: c.req.path,
+        status: c.res.status,
+      }),
+    );
+  });
 
   app.use("/api/*", async (c, next) => {
     // Cloudflare Access の Cookie はほかのサイトからの送信にも付きうるため、書き込み
