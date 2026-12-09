@@ -1,7 +1,7 @@
 import { CalendarFeedIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb, Heading } from "@/components/ui";
+import { Breadcrumb, Heading, Table } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
 import { getCalendarFeedForUser } from "@/features/calendar-feeds/infrastructure/queries";
 import { CalendarFeedActions } from "@/features/calendar-feeds/presentation/CalendarFeedActions";
@@ -17,24 +17,27 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-/** カレンダーアプリに表示する予定の種類と、載る条件 */
+/** カレンダーアプリに表示する予定の種類と、表示する日・条件（`domain/feedEvents.ts` の組み立てに合わせる） */
 const FEED_CONTENTS = [
   {
     title: "掃除",
-    description:
-      "次回の予定日。一度も記録していない掃除や、無効にした掃除は載りません。",
+    date: "次回の予定日",
+    condition: "一度でも記録していて、無効にしていない掃除",
   },
   {
     title: "通院",
-    description: "通院記録に入れた、今日以降の次回の受診予定。",
+    date: "次回の受診予定の日時",
+    condition: "通院記録に入れた、今日以降の受診予定",
   },
   {
     title: "服薬",
-    description: "服用中の薬の、開始日から終了予定日まで。",
+    date: "開始日から終了予定日まで",
+    condition: "服用中で、終了予定日を入れた薬",
   },
   {
     title: "誕生日",
-    description: "生年月日を日まで登録したねこの誕生日（毎年）。",
+    date: "毎年の誕生日",
+    condition: "生年月日を日まで登録したねこ",
   },
 ];
 
@@ -111,20 +114,34 @@ export default async function CalendarFeedSettingsPage() {
         <Heading level={2} size="lg" id="calendar-feed-contents">
           カレンダーに表示する予定
         </Heading>
-        <p className={styles.description}>
-          あなたが所属しているすべての家のねこの予定を表示します（メモリーに移したねこは表示しません）。あとから参加した家のねこも表示します。
-        </p>
-        <dl className={styles.contents}>
-          {FEED_CONTENTS.map(({ title, description }) => (
-            <div key={title}>
-              <dt>{title}</dt>
-              <dd>{description}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className={styles.description}>
-          記録を変えてから予定に反映されるまでの時間は、カレンダーアプリが読み直す間隔によります（数時間かかることもあります）。
-        </p>
+        <Surface className={styles.contents}>
+          <p className={styles.description}>
+            あなたが所属しているすべての家のねこの予定を表示します（メモリーに移したねこは表示しません）。あとから参加した家のねこも表示します。
+          </p>
+          <Table aria-labelledby="calendar-feed-contents">
+            <thead>
+              <tr>
+                <th scope="col">予定</th>
+                <th scope="col">表示する日</th>
+                <th scope="col">表示する条件</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FEED_CONTENTS.map(({ title, date, condition }) => (
+                <tr key={title}>
+                  <th scope="row" className={styles.contentTitle}>
+                    {title}
+                  </th>
+                  <td>{date}</td>
+                  <td>{condition}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          <p className={styles.description}>
+            記録を変えてから予定に反映されるまでの時間は、カレンダーアプリが読み直す間隔によります（数時間かかることもあります）。
+          </p>
+        </Surface>
       </section>
     </main>
   );
