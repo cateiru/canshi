@@ -18,7 +18,8 @@
   text-decoration: underline;
 }
 
-.feed {
+.feed,
+.contents {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -30,29 +31,15 @@
   gap: var(--space-4);
 }
 
-.details dt,
-.contents dt {
+.details dt {
+  margin-bottom: var(--space-1);
   color: var(--color-ink-muted);
 }
 
-.details dt {
-  margin-bottom: var(--space-1);
-}
-
-.contents {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.contents > div {
-  display: grid;
-  grid-template-columns: 4em minmax(0, 1fr);
-  gap: var(--space-3);
-}
-
-.contents dt {
+/* 予定の名前は折り返さず、表示する日・条件の列を狭める */
+.contentTitle {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 @media (max-width: 600px) {
