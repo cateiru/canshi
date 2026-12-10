@@ -79,6 +79,17 @@ describe("TermsPage", () => {
     ).toHaveAttribute("href", `mailto:${CONTACT_EMAIL}`);
   });
 
+  it("本サービスを引き継ぐときは、相手と日を前もって知らせると書く", async () => {
+    await renderPage();
+
+    const transfer = screen.getByRole("region", {
+      name: /本サービスの引き継ぎ/,
+    });
+    expect(
+      within(transfer).getByText(/引き継ぐ相手と引き継ぐ日を、その日より前に/),
+    ).toBeInTheDocument();
+  });
+
   it("制定日を表示する", async () => {
     await renderPage();
 
