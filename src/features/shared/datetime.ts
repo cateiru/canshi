@@ -69,7 +69,11 @@ export function getLocalNowParts(date: Date): { date: string; time: string } {
 
 export const TIME_STRING_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+/**
+ * 日本時間と UTC の差（ミリ秒）。実際の日時（`unixepoch()` で保存した作成・編集の日時など）に
+ * 足すと、記録の発生日時と同じ naive UTC（日本時間の時計の数字を UTC として持つ値）になる
+ */
+export const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 /**
  * 記録の発生日時（フォーム入力のローカル時計の数字をそのまま UTC として保存した値）と

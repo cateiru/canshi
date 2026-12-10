@@ -858,20 +858,41 @@ describe("メモ", () => {
     ]);
   });
 
-  it("一覧は日付を残さないメモを先に、日付を残したメモを新しい順に返す", async () => {
+  it("一覧は日付を残したメモを日付で、日付を残さないメモを作成日時で比べ、新しい順に返す", async () => {
     await db.insert(memoRecords).values([
       {
         id: "memo-old",
         catId: "cat-1",
         content: "古い",
         recordedAt: new Date("2026-10-01T08:00:00.000Z"),
+        createdAt: new Date("2026-10-12T00:00:00.000Z"),
       },
-      { id: "memo-undated", catId: "cat-1", content: "日付なし" },
+      {
+        // 日本時間の 10/05 09:00 に作ったメモ。日付（日本時間の時計の数字）の 08:00 より新しい
+        id: "memo-undated",
+        catId: "cat-1",
+        content: "日付なし",
+        createdAt: new Date("2026-10-05T00:00:00.000Z"),
+      },
       {
         id: "memo-new",
         catId: "cat-1",
         content: "新しい",
         recordedAt: new Date("2026-10-10T08:00:00.000Z"),
+        createdAt: new Date("2026-10-10T00:00:00.000Z"),
+      },
+      {
+        id: "memo-same-day",
+        catId: "cat-1",
+        content: "同じ日",
+        recordedAt: new Date("2026-10-05T08:00:00.000Z"),
+        createdAt: new Date("2026-10-04T23:00:00.000Z"),
+      },
+      {
+        id: "memo-undated-old",
+        catId: "cat-1",
+        content: "前に作った日付なし",
+        createdAt: new Date("2026-09-20T00:00:00.000Z"),
       },
       { id: "memo-other-cat", catId: "cat-2", content: "ほかの猫" },
     ]);
@@ -881,9 +902,11 @@ describe("メモ", () => {
 
     const memos = result.value?.memos as { id: string }[];
     expect(memos.map((memo) => memo.id)).toEqual([
-      "memo-undated",
       "memo-new",
+      "memo-undated",
+      "memo-same-day",
       "memo-old",
+      "memo-undated-old",
     ]);
     expect(result.value?.hasMore).toBe(false);
   });

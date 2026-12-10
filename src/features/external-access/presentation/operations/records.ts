@@ -1481,7 +1481,7 @@ export function registerRecordOperations(
       description:
         "猫のメモの一覧を取得する。日付を残さないメモ（recordedAt が null）はタイムライン" +
         "（list_timeline）に載らないため、メモを読むときはこのツールを使う。" +
-        "日付を残さないメモ（新しく作った順）、日付を残したメモ（recordedAt の新しい順）の順に並ぶ。" +
+        "日付を残したメモは recordedAt、日付を残さないメモは作成日時（createdAt）で比べ、新しい順に並ぶ。" +
         "labels はメモに付いているラベル。labelId を指定すると、そのラベルが付いたメモに絞り込む。" +
         `1 ページは ${MEMO_PAGE_SIZE} 件で、hasMore が true なら次のページがある。` +
         CHANGE_HISTORY_DESCRIPTION,

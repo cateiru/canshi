@@ -1,11 +1,18 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { type MemoRecord, memoRecordLabels, memoRecords } from "@/db/schema";
+import { JST_OFFSET_MS } from "@/features/shared/datetime";
 
 /**
- * 猫のメモを、日付を残さないメモ（新しく作った順）、日付を残したメモ（新しい日付順）の
- * 順に返す。日付は日本時間の時計の数字をそのまま UTC として保存し、作成日時は実際の
- * UTC のため、両者を混ぜて並べると 9 時間ずれる。そのため日付の有無でまとめて並べる。
+ * メモを並べる日時（秒）。日付を残したメモは残した日付、日付を残さないメモは作成日時を使う。
+ * 日付は日本時間の時計の数字をそのまま UTC として保存し、作成日時は実際の UTC のため、
+ * 作成日時に日本時間との差を足して日付と同じ形にそろえてから比べる
+ */
+export const memoRecordSortedAt = sql`coalesce(${memoRecords.recordedAt}, ${memoRecords.createdAt} + ${JST_OFFSET_MS / 1000})`;
+
+/**
+ * 猫のメモを、日付を残したメモは日付、日付を残さないメモは作成日時で、新しい順に返す
+ * （`memoRecordSortedAt` 参照）。同じ日時のメモは新しく作った順にする。
  * `labelId` を渡すと、そのラベルが付いたメモに絞り込む
  */
 export async function listMemoRecords(
@@ -32,11 +39,7 @@ export async function listMemoRecords(
             ),
       ),
     )
-    .orderBy(
-      sql`${memoRecords.recordedAt} is not null`,
-      desc(memoRecords.recordedAt),
-      desc(memoRecords.createdAt),
-    );
+    .orderBy(desc(memoRecordSortedAt), desc(memoRecords.createdAt));
 }
 
 export async function getMemoRecordById(id: string) {
