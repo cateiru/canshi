@@ -1,7 +1,7 @@
 name: OpenTofu
 
-# terraform/ の書式と構文だけを確かめる。Cloudflare の API トークンは GitHub に置かず、
-# plan・apply は手元で行う（terraform/README.md）。
+# infra/ の書式と構文だけを確かめる。Cloudflare の API トークンは GitHub に置かず、
+# plan・apply は手元で行う（infra/README.md）。
 #
 # 結果が変わらないよう、setup-opentofu は使わず、決めたバージョンの OpenTofu の zip を SHA-256 で
 # 照合して使う。アクションはタグではなくコミットの SHA で固定する。
@@ -9,11 +9,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "terraform/**"
+      - "infra/**"
       - ".github/workflows/opentofu.yml"
   pull_request:
     paths:
-      - "terraform/**"
+      - "infra/**"
       - ".github/workflows/opentofu.yml"
 
 concurrency:
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: terraform
+        working-directory: infra
     env:
       # 2026-11-30 公開。SHA-256 は tofu_1.13.11_SHA256SUMS（OpenTofu の鍵
       # E3E6 E43D 84CB 852E ADB0 051D 0C0A F313 E5FD 9F80 による署名を確認済み）の値

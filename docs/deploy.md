@@ -28,7 +28,7 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 
 ## Cloudflare の構成の管理（OpenTofu）
 
-Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudflare のリソースは、[`terraform/`](../terraform/README.md)
+Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudflare のリソースは、[`infra/`](../infra/README.md)
 の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
 
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
@@ -39,9 +39,9 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
   Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
 
 OpenTofu で管理しているものをダッシュボードや Cloudflare CLI（`cf`）で変えると、次の plan で差分として出て、
-apply で `terraform/` の設定に戻る。変えるときは `terraform/` を変えて apply する。バージョンの固定（2026-12 の
+apply で `infra/` の設定に戻る。変えるときは `infra/` を変えて apply する。バージョンの固定（2026-12 の
 HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・API トークン・state の扱いは
-[`terraform/README.md`](../terraform/README.md) を参照。
+[`infra/README.md`](../infra/README.md) を参照。
 
 ## 環境変数・シークレット
 
@@ -97,7 +97,7 @@ HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受�
    新しいホスト名の `https://<ホスト名>/login/callback` を足す。古い Redirect URL はまだ消さない。
 2. 管理画面のホスト名を変えるときは、管理画面の Self-hosted アプリケーションで新しいホスト名も守る。
    この 1. と 2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
-   `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`terraform/README.md` の
+   `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`infra/README.md` の
    「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
 3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
    作られ、古いカスタムドメインが外れたことを確かめる。
@@ -249,7 +249,7 @@ wrangler secret put EMAIL_HASH_SALT
 `ACCESS_*` のどれかが未設定の本番環境では、ログインボタンを押すとエラーになる（ログインせずに
 使える状態にはならない）。
 
-SaaS OIDC アプリの作成（作成済みのアプリは `terraform/access.tf` の `app_login` で管理している）:
+SaaS OIDC アプリの作成（作成済みのアプリは `infra/access.tf` の `app_login` で管理している）:
 
 1. Zero Trust の Access controls > Applications で **SaaS** アプリケーションを追加し、
    認証プロトコルに **OIDC** を選ぶ。
@@ -344,7 +344,7 @@ Redirect URL は登録したホスト名でしか使えないため、Workers Bu
 wrangler r2 bucket create canshi-media
 ```
 
-作成済みのバケット（本番・プレビュー）は `terraform/storage.tf` で管理している。D1 も同じ。
+作成済みのバケット（本番・プレビュー）は `infra/storage.tf` で管理している。D1 も同じ。
 
 - バケットは非公開のまま運用する（パブリックアクセス・カスタムドメインは設定しない）。配信はアプリの `GET /media/[assetId]` 経由で行い、ログインセッションで保護する（猫に紐付くメディアは、その猫の家のユーザーだけが取得できる）
 - オブジェクトキーは `{recordType}/{recordId}/{assetId}`（元データ）と `{recordType}/{recordId}/{assetId}.thumb.webp`（サムネイル）
@@ -418,7 +418,7 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 ### 許可ユーザーの追加・削除
 
 1. メインアプリの SaaS OIDC アプリに適用しているポリシー（`canshi-access-policy`）は OpenTofu で管理している。
-   `terraform/terraform.tfvars` の `app_user_emails` を変える。
+   `infra/terraform.tfvars` の `app_user_emails` を変える。
 2. `tofu plan` で、`cloudflare_zero_trust_access_policy.app_users` だけが変わることを確かめる（メールアドレスは
    plan に表示されない）。
 3. `tofu apply` で反映する。

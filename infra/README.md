@@ -7,8 +7,8 @@ plan・apply は手元で行う。Cloudflare の API トークンは GitHub に�
 書式と構文だけを確かめる。
 
 Terraform（HashiCorp）の CLI では使わない（ロックファイルには OpenTofu のレジストリのプロバイダしか記録していないため、
-`terraform init -lockfile=readonly` は失敗する）。ディレクトリ名とファイル名（`.tf`・`terraform.tfvars`・`.terraform.lock.hcl`）は、
-OpenTofu でもそのまま読まれるため、Terraform のときの名前のままにしている。
+`terraform init -lockfile=readonly` は失敗する）。ファイル名（`.tf`・`terraform.tfvars`・`.terraform.lock.hcl`）は
+Terraform と同じだが、OpenTofu もこの名前で読む。
 
 ## 管理するもの・しないもの
 
@@ -88,7 +88,7 @@ plan だけなら、Edit を Read にしたトークンでよい。トークン�
 ## 使い方
 
 ```sh
-cd terraform
+cd infra
 export CLOUDFLARE_API_TOKEN=...
 tofu init -lockfile=readonly
 tofu plan
