@@ -2,6 +2,7 @@ import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification"
 import { CONTACT_EMAIL, TERMS_PATH } from "./constants";
 import type { LegalSection } from "./document";
 import { InlineLink } from "./InlineLink";
+import { LegalDocumentLink } from "./LegalDocumentLink";
 
 /** 個人情報保護委員会がまとめた、外国（米国など）の個人情報の保護に関する制度の調査 */
 const PPC_FOREIGN_SYSTEMS_URL =
@@ -88,7 +89,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       "ユーザーが AI のアプリなどの外部のサービスと本サービスを接続したときや、API のトークン・カレンダーの購読 URL を発行したときは、そのユーザーの指示に従い、そのユーザーが許可した範囲の情報を、その接続・トークン・URL を使う相手に渡します。この範囲には、家で共有している記録や、ほかのメンバーの名前が含まれることがあります。トークンや購読 URL を知っている人は、だれでもその範囲の情報を読めるため、ほかの人に教えないでください。外部のサービスでの扱いは、そのサービスのプライバシーポリシーなどに従います。",
       <>
         本サービスの運営を第三者に引き継ぐとき（事業譲渡など）は、
-        <InlineLink href={TERMS_PATH}>利用規約</InlineLink>
+        <LegalDocumentLink href={TERMS_PATH}>利用規約</LegalDocumentLink>
         に定めるとおり、個人情報を引き継ぐ相手に移すことがあります。引き継ぐ相手は、引き継ぐ前の利用目的の範囲で個人情報を扱い、その範囲を超えて扱うときは、前もって本人の同意を得ます。引き継ぐ相手と引き継ぐ日は、その日より前に本サービス上でお知らせします。
       </>,
     ],

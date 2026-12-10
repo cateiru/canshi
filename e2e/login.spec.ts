@@ -64,7 +64,7 @@ test("未ログインでもログイン画面から見た目設定を開いて�
   await expect(page).toHaveURL(/\/notifications$/);
 });
 
-test("未ログインでもログイン画面から利用規約を開け、ログイン後は元のページへ戻る", async ({
+test("未ログインでもログイン画面から利用規約・プライバシーポリシーを開け、ログイン後は元のページへ戻る", async ({
   page,
 }) => {
   await page.goto("/notifications");
@@ -77,6 +77,16 @@ test("未ログインでもログイン画面から利用規約を開け、ロ�
   await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
   await expect(
     page.getByRole("heading", { level: 1, name: "利用規約" }),
+  ).toBeVisible();
+
+  // 本文のリンクでプライバシーポリシーへ移っても、ログイン後の遷移先は失われない
+  await page
+    .getByRole("region", { name: /（個人情報の取り扱い）/ })
+    .getByRole("link", { name: "プライバシーポリシー" })
+    .click();
+  await expect(page).toHaveURL("/privacy?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
   ).toBeVisible();
 
   // パンくずからログイン画面へ戻っても、ログイン後の遷移先は失われない

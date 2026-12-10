@@ -7,6 +7,7 @@ import {
 } from "./constants";
 import type { LegalSection } from "./document";
 import { InlineLink } from "./InlineLink";
+import { LegalDocumentLink } from "./LegalDocumentLink";
 
 /** 前文 */
 export const TERMS_PREAMBLE =
@@ -55,7 +56,9 @@ export const TERMS_ARTICLES: LegalSection[] = [
     clauses: [
       <>
         運営者は、ユーザーの個人情報を、別に定める
-        <InlineLink href={PRIVACY_PATH}>プライバシーポリシー</InlineLink>
+        <LegalDocumentLink href={PRIVACY_PATH}>
+          プライバシーポリシー
+        </LegalDocumentLink>
         に従って取り扱います。
       </>,
     ],
