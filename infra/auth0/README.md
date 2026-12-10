@@ -14,15 +14,15 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 | テナントの表示名・ロゴ・言語 | 管理する（書いた項目だけ。ほかは Auth0 の既定値のまま） | `tenant.tf` |
 | ログイン画面の流れ（New Universal Login・Identifier First） | 管理する | `tenant.tf` |
 | アプリケーション `CANSHI`（本番）・`CANSHI (development)`（ローカル開発）と、トークンエンドポイントの認証方式 | 管理する（消せないようにしている） | `clients.tf` |
-| 接続 3 つ（`Username-Password-Authentication`・`google-oauth2`・`email`）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
+| 接続 2 つ（`Username-Password-Authentication`・`email`）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
 | メールの送信（Cloudflare Email Service の SMTP）とメールの文面 | 管理する | `email.tf`・`templates/` |
 | Client Secret | 管理しない（Auth0 が作る。取り込むと state に入る） | - |
 | 攻撃の対策（ブルートフォースの対策・疑わしい IP の制限） | 管理しない（Auth0 の既定値で有効） | - |
 | Auth0 が最初に作る Default App・ユーザー・ログ | 管理しない | - |
 
 接続を使えるアプリケーションは、`CANSHI` と `CANSHI (development)` の 2 つだけにしている（Default App は外す）。
-Google の接続だけは、本番用の OAuth クライアントを設定するまで `CANSHI (development)` だけで使う
-（「Google の本番用のクライアント」節）。
+Google などのソーシャルログインは使わない。本番用の OAuth クライアントを管理する手間を避けるため（#646）。
+Auth0 CLI で作った Google の接続（`google-oauth2`）は、使ったユーザーがいないことを確かめて Auth0 CLI で削除した（2026-12-10）。
 
 ## 無料プランでできないこと
 
@@ -78,9 +78,6 @@ Auth0 の Management API の資格情報は、設定ファイルに書かずに�
 | 変数 | 内容 |
 | --- | --- |
 | `cloudflare_email_api_token` | 必須。メールの送信に使う Cloudflare の API トークン（「メールの送信」節） |
-| `google_client_id` | Google の本番用の OAuth クライアントの ID。未設定なら Auth0 の開発用のキーになり、本番のアプリケーションでは Google でログインできない（「Google の本番用のクライアント」節） |
-| `google_client_secret` | 同じく OAuth クライアントのシークレット。書き込み専用で、state には残らない |
-| `google_client_secret_version` | `google_client_secret` を Auth0 に送り直すときに 1 つ上げる（既定は `1`） |
 
 テナントのドメイン・メインアプリのホスト名・差出人のドメインは、今の CANSHI の値を `variables.tf` の既定値にしている。
 
@@ -101,14 +98,14 @@ tofu apply
 Auth0 CLI で作った既存のリソースは、`imports.tf` の `import` ブロックで state に取り込む。先に「メールの送信」節の
 1〜3 を済ませておく。
 
-初回の plan は `Plan: 14 to import, 2 to add, 5 to change, 0 to destroy.` になる（`google_client_id` が未設定の
-とき。2026-12-10 に確かめた）。取り込み以外の差分は次のとおりで、これ以外の差分が出たら apply しない。
+初回の plan は `Plan: 12 to import, 2 to add, 4 to change, 0 to destroy.` になる（2026-12-10 に確かめた）。
+取り込み以外の差分は次のとおりで、これ以外の差分が出たら apply しない。
 
 - 追加：メールの送信の設定（`auth0_email_provider.this`）と、ログインを止めたときの知らせの文面
   （`auth0_email_template.blocked_account`。今まで作っていなかったため、取り込めずに新しく作る）
 - 変更：メールのコードの接続の差出人（`root@auth0.com` から `noreply@canshi.app` へ）と、メールアドレスの確認・
   パスワードの再設定の文面の差出人
-- 変更：データベースの接続から Default App を外し、Google の接続から Default App と `CANSHI` を外す
+- 変更：データベースの接続から Default App を外す
 
 データベースの接続・アプリケーションには差分が出ない。とくにデータベースの接続は、更新すると `options` を
 まるごと送り直すため、パスワードの規則（最小 15 文字など）を変えるときは差分をよく確かめる。
@@ -120,7 +117,6 @@ state はこのディレクトリの `terraform.tfstate`（Git の管理外）�
 
 - state には、2 つのアプリケーションの Client Secret と、メールの送信に使う Cloudflare の API トークンが平文で入る。
   コミット・共有しない。バックアップするときは暗号化して保存する
-- Google の OAuth クライアントのシークレットは書き込み専用の項目で渡すため、state には入らない
 
 ## メールの送信
 
@@ -181,22 +177,6 @@ openssl s_client -connect smtp.mx.cloudflare.net:465 -servername smtp.mx.cloudfl
    ログインを通しで試す。文面が日本語になっていることも確かめる。試したユーザーは Auth0 と CANSHI の両方から消す
 
 トークンを入れ替えるときは、新しいトークンを作って apply し、テスト送信で確かめてから古いトークンを消す。
-
-## Google の本番用のクライアント
-
-Google の接続は、`google_client_id` を設定するまでは Auth0 の開発用のキーを使い、ログイン画面に「開発キー」の
-警告が出る。開発用のキーは本番では使わないため、それまでは `CANSHI (development)` だけで使い、本番のログイン画面には
-Google のボタンが出ない。メインアプリのログイン画面は Google でログインできると案内しているため、Auth0 への
-切り替え（#646）の前に設定する。
-
-1. Google Cloud のコンソールで OAuth の同意画面を設定し、OAuth クライアント（種類は「ウェブ アプリケーション」）を作る。
-   承認済みのリダイレクト URI は `https://cateiru.jp.auth0.com/login/callback`
-2. `google_client_id` にクライアント ID を、`TF_VAR_google_client_secret` にシークレットを入れて apply する。
-   Google の接続を `CANSHI` でも使うようになる
-3. Google でログインできること、ログイン画面に警告が出ないことを確かめる
-
-シークレットを入れ替えるときは、新しいシークレットを `TF_VAR_google_client_secret` に入れ、
-`google_client_secret_version` を 1 つ上げて apply する（書き込み専用の値は、この番号が変わったときだけ送られる）。
 
 ## 運用
 
