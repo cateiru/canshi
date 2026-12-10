@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { TbDeviceFloppy, TbPlus } from "react-icons/tb";
-import { Alert, Button, Checkbox, Select } from "@/components/ui";
+import { Alert, addToast, Button, Checkbox, Select } from "@/components/ui";
 import type { FeedingSchedule } from "@/db/schema";
 import { NOTIFY_TIME_OPTIONS } from "@/features/cleaning/domain/targetSchema";
 import type { FeedingScheduleFormState } from "./actions";
@@ -29,13 +29,22 @@ const timeOptions = NOTIFY_TIME_OPTIONS.map((time) => ({
 
 /**
  * ごはんの時間の追加と、通知の設定の編集に使うフォーム。保存後も同じページにとどまり、
- * 結果をフォームの下に表示する
+ * 保存したことをトーストで知らせる
  */
 export function FeedingScheduleForm({
   action,
   schedule,
 }: FeedingScheduleFormProps) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(
+    async (prevState: FeedingScheduleFormState, formData: FormData) => {
+      const result = await action(prevState, formData);
+      if (result.message) {
+        addToast({ title: result.message, color: "success" });
+      }
+      return result;
+    },
+    initialState,
+  );
   const isNew = schedule == null;
 
   return (
@@ -75,9 +84,6 @@ export function FeedingScheduleForm({
         >
           {isPending ? "保存中..." : isNew ? "追加する" : "保存する"}
         </Button>
-        <p role="status" className={styles.message}>
-          {isPending ? null : state.message}
-        </p>
       </div>
     </form>
   );
