@@ -69,7 +69,11 @@ test("未ログインでもログイン画面から利用規約を開け、ロ�
 }) => {
   await page.goto("/notifications");
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
-  await page.getByRole("link", { name: "利用規約", exact: true }).click();
+  // フッターにも利用規約へのリンクがあるため、遷移先を引き継ぐ同意の文（main の中）のリンクを開く
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "利用規約", exact: true })
+    .click();
   await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
   await expect(
     page.getByRole("heading", { level: 1, name: "利用規約" }),
@@ -276,4 +280,23 @@ test("別のメールアドレスでログインすると、別のユーザー�
   await expect(
     page.getByRole("link").filter({ hasText: "あなたはオーナー" }),
   ).toHaveCount(0);
+});
+
+test("フッターから、ログインしていなくても利用規約・プライバシーポリシーを開ける", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const footerNav = page.getByRole("navigation", { name: "フッター" });
+
+  await footerNav.getByRole("link", { name: "利用規約" }).click();
+  await expect(page).toHaveURL("/terms");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "利用規約" }),
+  ).toBeVisible();
+
+  await footerNav.getByRole("link", { name: "プライバシーポリシー" }).click();
+  await expect(page).toHaveURL("/privacy");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
+  ).toBeVisible();
 });
