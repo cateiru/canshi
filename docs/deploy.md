@@ -26,6 +26,23 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 - Cloudflare Workers 全体の Access 設定と許可ポリシー（プレビュー URL の保護に使う）
 - Cloudflare Workflows（定期通知が実装される第2段階以降で必要）
 
+## Cloudflare の構成の管理（OpenTofu）
+
+Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudflare のリソースは、[`infra/`](../infra/README.md)
+の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
+
+- 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
+  アプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
+  Worker 単位の Access）と、CANSHI だけが使う再利用可能なポリシー 2 つ
+- 確かめるだけ：Bot Fight Mode が無効であること（有効なら plan で警告が出る）
+- 管理しない：Worker 本体・カスタムドメイン・バインディング・Cron・シークレット（wrangler の設定と Workers Builds）、
+  Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
+
+OpenTofu で管理しているものをダッシュボードや Cloudflare CLI（`cf`）で変えると、次の plan で差分として出て、
+apply で `infra/` の設定に戻る。変えるときは `infra/` を変えて apply する。バージョンの固定（2026-12 の
+HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・API トークン・state の扱いは
+[`infra/README.md`](../infra/README.md) を参照。
+
 ## 環境変数・シークレット
 
 `docs/plans/01_project_setup.md` で用意する `.env.example` を基準に、本番用の値を Cloudflare のシークレット管理（`wrangler secret put` 等）で設定する。
@@ -78,21 +95,25 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 
 1. メインアプリの SaaS OIDC アプリ（「ログイン（Cloudflare Access の OIDC）」節）の Redirect URL に、
    新しいホスト名の `https://<ホスト名>/login/callback` を足す。古い Redirect URL はまだ消さない。
-2. 管理画面のホスト名を変えるときは、新しいホスト名の Self-hosted アプリケーションを作り、管理者だけを
-   許可するポリシーを付ける（「管理画面」節の「初回の公開手順」の 2.）。
+2. 管理画面のホスト名を変えるときは、管理画面の Self-hosted アプリケーションで新しいホスト名も守る。
+   この 1. と 2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
+   `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`infra/README.md` の
+   「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
 3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
    作られ、古いカスタムドメインが外れたことを確かめる。
 4. Workers & Pages → `canshi` → Access で、Worker 単位の Access の対象がプレビューだけで、新しい
    ホスト名が含まれていないことを確かめる（「Cloudflare Access 設定」節）。2026-11 時点の
    `canshi - Cloudflare Workers` の対象は `preview_worker` だけで、本番のカスタムドメインは対象外。
 5. 新しいゾーンの Bot Fight Mode がオフであることを確かめる（「MCP サーバー」節の「トラブルシューティング」。
-   `cf bot-management get --zone <ゾーン>` の `fight_mode`）。
+   `cf bot-management get --zone <ゾーン>` の `fight_mode`。オンなら OpenTofu の plan でも警告が出る）。
 6. 「Cloudflare Access 設定」節と「管理画面」節の動作確認を行う。
-7. SaaS OIDC アプリから古い Redirect URL を消し、古いホスト名の Self-hosted アプリケーションを消す。
-   SaaS OIDC アプリの `logo_url`・`saas_app.app_launcher_url` も新しいホスト名に変える。
+7. `previous_app_hostnames`・`previous_admin_hostnames` を空に戻して apply し、古い Redirect URL と、管理画面の
+   アプリケーションの古いホスト名を外す（SaaS OIDC アプリの `logo_url`・`saas_app.app_launcher_url` は、1. の apply で
+   新しいホスト名に変わっている）。
 
-Access のアプリケーションは、ダッシュボードのほか Cloudflare CLI（`cf`）の
-`cf zero-trust access applications`（`list`・`get`・`create`・`update`・`delete`）でも操作できる。
+CANSHI の Access のアプリケーションは OpenTofu で管理している（「Cloudflare の構成の管理（OpenTofu）」節）。
+OpenTofu で管理していないもの（ほかのプロジェクトと共有しているポリシーなど）は、ダッシュボードのほか
+Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`・`create`・`update`・`delete`）でも操作できる。
 `update` は PUT で、送らなかった項目は消えるため、`get` の結果から変える項目だけを書き換えた本文を
 `--body` で送る（`policies` は `[{ "id": ..., "precedence": ... }]` の形にする）。先に `--dry-run` で
 本文を確かめ、更新後にもう一度 `get` して、変えた項目以外が変わっていないことを比べる。`get` の結果には
@@ -228,7 +249,7 @@ wrangler secret put EMAIL_HASH_SALT
 `ACCESS_*` のどれかが未設定の本番環境では、ログインボタンを押すとエラーになる（ログインせずに
 使える状態にはならない）。
 
-SaaS OIDC アプリの作成:
+SaaS OIDC アプリの作成（作成済みのアプリは `infra/access.tf` の `app_login` で管理している）:
 
 1. Zero Trust の Access controls > Applications で **SaaS** アプリケーションを追加し、
    認証プロトコルに **OIDC** を選ぶ。
@@ -323,6 +344,8 @@ Redirect URL は登録したホスト名でしか使えないため、Workers Bu
 wrangler r2 bucket create canshi-media
 ```
 
+作成済みのバケット（本番・プレビュー）は `infra/storage.tf` で管理している。D1 も同じ。
+
 - バケットは非公開のまま運用する（パブリックアクセス・カスタムドメインは設定しない）。配信はアプリの `GET /media/[assetId]` 経由で行い、ログインセッションで保護する（猫に紐付くメディアは、その猫の家のユーザーだけが取得できる）
 - オブジェクトキーは `{recordType}/{recordId}/{assetId}`（元データ）と `{recordType}/{recordId}/{assetId}.thumb.webp`（サムネイル）
 
@@ -394,9 +417,11 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 
 ### 許可ユーザーの追加・削除
 
-1. Zero Trust の Access controls > Policies を開く。
-2. メインアプリの SaaS OIDC アプリに適用しているポリシーを開く。Workers 全体の Access と同じ再利用可能なポリシーを使っている場合は、プレビュー URL の許可対象も同時に変わる。
-3. Include ルールのメールアドレスまたはグループを更新して保存する。
+1. メインアプリの SaaS OIDC アプリに適用しているポリシー（`canshi-access-policy`）は OpenTofu で管理している。
+   `infra/terraform.tfvars` の `app_user_emails` を変える。
+2. `tofu plan` で、`cloudflare_zero_trust_access_policy.app_users` だけが変わることを確かめる（メールアドレスは
+   plan に表示されない）。
+3. `tofu apply` で反映する。
 4. 利用者を削除したときは、管理画面（`admin.canshi.app`）でそのユーザーを「すべての端末からログアウト」させる。ポリシーから外しても、ログイン済みのセッションは有効期限まで使えるためである。
 5. 次の動作確認を実施する。
 
