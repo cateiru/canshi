@@ -1,0 +1,13 @@
+# 認証のメールの送信ドメイン（Cloudflare Email Service の Email Sending）。Auth0 がこのドメインの差出人
+# （noreply@<ゾーン>）で、SMTP からメールアドレスの確認・パスワードの再設定・ログインのコードなどを送る
+# （auth0/email.tf。README.md の「メールの送信」）。
+#
+# DNS レコード（cf-bounce.<ゾーン> の MX・SPF、cf-bounce._domainkey.<ゾーン> の DKIM、_dmarc.<ゾーン> の DMARC）は
+# Email Service が作って持つもので、OpenTofu では管理しない。apply のあとに作られたことを確かめる。
+resource "cloudflare_email_sending_subdomain" "main" {
+  zone_id = data.cloudflare_zone.main.zone_id
+  name    = var.zone_name
+
+  # 送ったメールの中身を Activity log に残さない（ログインのコードやパスワードの再設定のリンクが入るため）
+  preview_enabled = false
+}

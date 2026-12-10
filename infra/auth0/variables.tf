@@ -22,6 +22,12 @@ variable "email_domain" {
   default     = "canshi.app"
 }
 
+variable "cloudflare_email_api_token" {
+  description = "Cloudflare Email Service の SMTP のパスワードにする API トークン（Email Sending（Edit）だけを持つもの。README.md の「メールの送信」）"
+  type        = string
+  sensitive   = true
+}
+
 variable "google_client_id" {
   description = "Google のログインに使う OAuth クライアントの ID。null なら Auth0 の開発用のキーを使い、本番のアプリケーションでは Google でログインできない"
   type        = string
