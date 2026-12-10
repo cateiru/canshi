@@ -180,7 +180,7 @@ printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
   curl -sS -H @- "https://api.cloudflare.com/client/v4/accounts/<アカウント ID>/tags/resources?tag=managed-by=opentofu"
 ```
 
-1 つずつ確かめるときは `cf account-tags get --resource-type d1_database --resource-id <D1 の ID>` を使う
+1 つずつ確かめるときは `cf tags account-resources get --resource-type d1_database --resource-id <D1 の ID>` を使う
 （R2 の `resource-id` はバケットの名前、Access のアプリケーションはその ID）。ずれていたら、そのリソースの
 `terraform_data` を作り直して付け直す（`resource_tags` のキーは `tags.tf` の `tagged_resources` のもの）。
 
@@ -223,9 +223,15 @@ removed {
 そのリソースを `tags.tf` の `tagged_resources` からも消す。Cloudflare のタグ（`managed-by=opentofu` など）は残るため、
 手で外す（Tag Write の権限が要る）。
 
+リソースのブロックごと消して Cloudflare のリソースを削除したときも、タグは残る（2026-12 に Access のアプリケーションで
+確かめた。削除したあとも、タグの付いたリソースの一覧に出続けた）。apply のあとに一覧（「タグ」節）を確かめ、同じように外す。
+
 ```sh
-cf account-tags delete --resource-type r2_bucket --resource-id canshi-media-preview
+cf tags account-resources delete --resource-type r2_bucket --resource-id canshi-media-preview --force
 ```
+
+`--force` を付けないと「リソースを完全に削除する」かを聞かれ、対話のない環境では中止される。送るのはタグの API
+（`DELETE /accounts/<アカウント ID>/tags`）だけで、リソースそのものは消えない（`--dry-run` で確かめられる）。
 
 ### 別の環境に作るとき
 
