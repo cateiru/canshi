@@ -5,7 +5,7 @@ resource "auth0_email_provider" "this" {
   enabled              = true
   default_from_address = local.email_from_address
 
-  # Cloudflare は 465（暗黙の TLS）でしか受けない。ユーザー名は "api_token" という文字列そのもの
+  # Cloudflare は 465（暗黙の TLS）でしか受けない（Auth0 も 465 に対応している）。ユーザー名は "api_token" という文字列そのもの
   credentials {
     smtp_host = "smtp.mx.cloudflare.net"
     smtp_port = 465

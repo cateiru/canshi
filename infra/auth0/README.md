@@ -134,8 +134,24 @@ Cloudflare Email Service（Email Sending）の SMTP から `noreply@canshi.app` 
 | ユーザー名 | `api_token`（この文字列そのもの） |
 | パスワード | Cloudflare の API トークン（変数 `cloudflare_email_api_token`） |
 
-Auth0 のドキュメントには SMTP のポートとして 25・587 しか書かれていないため、設定したあとは必ずテスト送信と
-実際のメールで確かめる（「設定の手順」の 5・6）。
+Auth0 は 465（暗黙の TLS）に対応している。Auth0 のドキュメントの
+[SMTP の設定](https://auth0.com/docs/customize/email/smtp-email-providers/configure-custom-external-smtp-email-provider)は
+587 を勧めつつ、プロバイダによっては 465 が要ると書いている。Cloudflare は 587 では接続を切る（25 は受信用）ため、465 を使う。
+
+Auth0 が SMTP サーバーに求める条件は、Cloudflare の SMTP につないで（認証はせずに）満たしていることを確かめた（2026-12-10）。
+
+| Auth0 の条件 | Cloudflare の SMTP |
+| --- | --- |
+| LOGIN で認証できる | `EHLO` の応答が `AUTH PLAIN LOGIN` |
+| TLS 1.2 以上 | TLS 1.3 で接続し、TLS 1.2 だけに絞っても接続できる |
+| 公的な CA の証明書 | `*.mx.cloudflare.net`（SSL.com の発行）で、検証に通る |
+| Auth0 の IP アドレスから接続できる | 手元の回線からは接続できた（Auth0 からは未確認） |
+
+```sh
+openssl s_client -connect smtp.mx.cloudflare.net:465 -servername smtp.mx.cloudflare.net -crlf -brief
+```
+
+実際に送れるかは、設定したあとにテスト送信と実際のメールで確かめる（「設定の手順」の 5・6）。
 
 送信の上限は Cloudflare のアカウントごとで、2026-12 時点で 1 日 200 通（Workers の Paid プランでは 1 か月 3,000 通まで
 料金に含まれる）。
