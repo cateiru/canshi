@@ -300,8 +300,8 @@ wrangler secret put EMAIL_HASH_SALT
 - 攻撃の対策：ブルートフォースの対策と不審な IP の制限（既定で有効）
 - 接続を使えるアプリケーションは `CANSHI` と `CANSHI (development)` だけ（Auth0 が最初に作る Default App は外す）
 - メール：ログインのコードと、ログインを止めたときの知らせのメールは Auth0 が、Cloudflare Email Service の SMTP から
-  `noreply@canshi.app` で送る。文面は日本語（`infra/auth0/templates/`）だが、文面の変更は無料プランの対象外で、
-  有料の機能を試せる期間が終わると英語の既定の文面になる見込み（#646 で了承した）。送信のサービスを設定するまでは
+  `noreply@canshi.app` で送る。文面は Auth0 の既定の英語のまま（文面の変更は無料プランの対象外のため。#646 で
+  了承した）。送信のサービスを設定するまでは
   Auth0 の組み込みの送信（英語の文面・差出人は `no-reply@auth0user.net`・テナント全体で毎分 10 通まで・テスト用）に
   なる（設定の手順は `infra/auth0/README.md` の「メールの送信」）
 
