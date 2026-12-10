@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
-import { getHelpTopic } from "@/features/help/topics";
+import { getHelpTopic, helpHref } from "@/features/help/topics";
 import { MAX_AWAITING_INQUIRIES } from "@/features/inquiries/domain/inquiry";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/features/inquiries/domain/schema";
 import { Surface } from "@/features/shared/Surface";
+import { TERMS_PATH } from "@/features/terms/constants";
 
 const SLUG = "contact";
 
@@ -89,6 +91,56 @@ export default function ContactHelpPage() {
                 name: "inquiry-conversation",
                 alt: "お問い合わせのやりとりの画面。送ったお問い合わせと CANSHI からの返信が並び、その下に「続きを送る」の入力欄がある",
               },
+            },
+          ]}
+        />
+      </Surface>
+
+      <Surface title="退会したいとき" gap="md">
+        <p>
+          退会（アカウントの削除）は、お問い合わせで受け付けています（
+          <Link href={TERMS_PATH} className={styles.inlineLink}>
+            利用規約
+          </Link>
+          の「アカウント」）。申し出る前に、次のことを済ませてください。
+        </p>
+        <HelpSteps
+          steps={[
+            {
+              title: "残したい記録を保存します",
+              body: (
+                <p>
+                  退会すると記録を見られなくなります。残したい記録は、
+                  <Link
+                    href={helpHref("record-exports")}
+                    className={styles.inlineLink}
+                  >
+                    記録の出力
+                  </Link>
+                  で保存しておいてください。
+                </p>
+              ),
+            },
+            {
+              title: "家を削除するか、家から抜けます",
+              body: (
+                <ul className={styles.points}>
+                  <li>
+                    オーナーになっている家は、その家のねこをすべて削除してから、家の設定で家を削除します。家族に記録を残したいときは、家の設定の「メンバー」でオーナーを交代してから、家から抜けます。
+                  </li>
+                  <li>
+                    メンバーとして参加している家は、家の設定の「メンバー」から家を抜けます。
+                  </li>
+                </ul>
+              ),
+            },
+            {
+              title: "お問い合わせで退会を申し出ます",
+              body: (
+                <p>
+                  「お問い合わせ内容」に退会したいことを書いて送ってください。内容を確かめてから、退会の手続きをします。
+                </p>
+              ),
             },
           ]}
         />
