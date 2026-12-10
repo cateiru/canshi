@@ -100,12 +100,9 @@ Bot Fight Mode が有効になっていると、plan・apply で `bot_fight_mode
 
 ### 初回の取り込み
 
-既存のリソースは `imports.tf` の `import` ブロックで state に取り込む。初回の plan は次のとおりになる（2026-12-08 に確認）。
-
-- 10 件の取り込み（`10 to import`）。追加・削除はない
-- 2 件のポリシー（`app_users`・`admin_preview`）の更新（`2 to change`）。メールアドレスの変数に `sensitive` を
-  付けているため、値に機密の印が付くだけで、中身は変わらない（plan に `The value is unchanged.` と出る）。
-  apply すると同じ内容でポリシーを更新する
+既存のリソースは `imports.tf` の `import` ブロックで state に取り込む。初回の plan は
+`Plan: 10 to import, 0 to add, 0 to change, 0 to destroy.` になる（2026-12-10 に OpenTofu 1.13.10 で確認）。
+apply しても Cloudflare 側は何も変わらず、state に取り込むだけになる。
 
 これ以外の差分が出たら apply しない。apply のあとにもう一度 plan して、`No changes.` になることを確かめる。
 
