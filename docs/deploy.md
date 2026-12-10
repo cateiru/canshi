@@ -218,8 +218,9 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 `/login/callback` に戻る（認可コードフロー + PKCE、`src/features/auth/infrastructure/oidc.ts`）。誰でも登録できる
 （#646。以前は Cloudflare Access の SaaS OIDC アプリで、Access のポリシーで許可したメールアドレスだけがログインできた）。
 
-- 「ログイン・新規登録」は Auth0 のログイン画面（Universal Login）を開く。Google・パスキー・メールアドレスと
-  パスワードでログインでき、新規登録もここからできる。パスキーが出なくなるため、`login_hint` は渡さない
+- 「ログイン・新規登録」は Auth0 のログイン画面（Universal Login）を開く。メールアドレスとパスワード・パスキーで
+  ログインでき、新規登録もここからできる。パスキーが出なくなるため、`login_hint` は渡さない。Google などの
+  ソーシャルログインは使わない（#646 で、本番用の OAuth クライアントの管理の手間を避けるためにやめた）
 - 「メールに届くコードでログイン」は、`/authorize` に `connection=email` を付けて、パスワードレスの email 接続を
   直接開く（`src/features/auth/domain/loginMethod.ts`）。Auth0 では、パスワード・パスキーと同じデータベース接続で
   メールのコードを使う機能が Early Access で、2026-12 時点のテナントでは有効にできない（`OTP authentication methods
@@ -230,9 +231,9 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
   アドレスで登録した人が、そのメールアドレスの CANSHI のユーザーとしてログインするのを防ぐ。メールアドレスと
   パスワードで登録したときは、確認のメールのリンクを開くまで `false` になり、`/login?error=unverified-email` で
   確認を促す
-- CANSHI のユーザーはメールアドレスで結びつける。Google・パスワード（パスキー）・メールのコードは Auth0 では別々の
+- CANSHI のユーザーはメールアドレスで結びつける。パスワード（パスキー）とメールのコードは Auth0 では別々の
   ユーザー（`sub`）になるが、確認済みのメールアドレスが同じなら同じ CANSHI のユーザーになる。そのため、
-  メールアドレスがほかの人の手に渡ると、前の持ち主が当時に作った Google アカウントなどで入れる余地が残る
+  メールアドレスがほかの人の手に渡ると、前の持ち主が当時に登録したパスワードで入れる余地が残る
   （#646 で、`sub` で結びつける方式と比べて了承した）
 - メールアドレスは正規化（前後の空白を除いて小文字に）して `users.email` に保存し、同じユーザーかどうかも
   この値で判定する（`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に表示せず、
@@ -291,8 +292,6 @@ wrangler secret put EMAIL_HASH_SALT
 - 接続（どれも新規登録できる）
   - `Username-Password-Authentication`（データベース）：メールアドレスとパスワード、パスキー。パスワードは
     Auth0 の既定（15 文字以上）。パスキーはパスワードの代わりにはならず、パスワードの設定も要る
-  - `google-oauth2`：Google。本番用の OAuth クライアント（Google Cloud）を設定するまでは Auth0 の開発用キーで、
-    ログイン画面に「開発キー」の警告が出る
   - `email`（パスワードレス）：メールに届く 6 桁のコード。有効期限は 5 分
 - 攻撃の対策：ブルートフォースの対策と不審な IP の制限（既定で有効）、漏えいしたパスワードの検出
   （新規登録とパスワードの変更で拒否する）
@@ -460,7 +459,7 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 ### 利用者を止めるとき
 
 本番は誰でも登録できるため、許可するユーザーの一覧は持たない。特定の利用者を止めるときは、Auth0 でその
-メールアドレスのユーザーをブロックし（Google・パスワード・メールのコードはそれぞれ別のユーザーなので、すべて）、
+メールアドレスのユーザーをブロックし（パスワードとメールのコードはそれぞれ別のユーザーなので、両方）、
 管理画面（`admin.canshi.app`）でそのユーザーを「すべての端末からログアウト」させる。ブロックしていない
 ログイン方法で新しく登録すると、同じメールアドレスの CANSHI のユーザーとしてまたログインできる点に注意する。
 
