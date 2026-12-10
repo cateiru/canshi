@@ -1007,6 +1007,24 @@ export function InquiryIcon(props: RecordIconProps) {
   );
 }
 
+/** 利用規約（決まりを書いた紙と、同意したことを表す丸い印） */
+export function TermsIcon(props: RecordIconProps) {
+  const paper =
+    "M7 2.5h10A1.5 1.5 0 0 1 18.5 4v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5Z";
+  const seal = "M17.5 16.5a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0Z";
+
+  return (
+    <RecordIcon {...props} fills={<path fill="#d7c4e9" d={paper} />}>
+      <path d={paper} />
+      <path d="M8.5 7h7m-7 3h7m-7 3h2.5" strokeWidth="1.25" />
+      {/* 印は紙の上に不透明で描き、単色表示でも紙の塗りと見分けられるようにする。 */}
+      <path className={styles.foregroundFill} fill="#f2d17b" d={seal} />
+      <path d={seal} />
+      <path d="m13.5 16.5 1 1 1.75-1.75" />
+    </RecordIcon>
+  );
+}
+
 export function AddToHomeScreenIcon(props: RecordIconProps) {
   const phone =
     "M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2Z";
