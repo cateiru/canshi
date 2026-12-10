@@ -1029,12 +1029,14 @@ export function TermsIcon(props: RecordIconProps) {
 export function PrivacyIcon(props: RecordIconProps) {
   const shield =
     "M12 2.5 19.5 5.5v6c0 4.75-3.25 8.5-7.5 10-4.25-1.5-7.5-5.25-7.5-10v-6Z";
+  // 丸と、下に広がる台形をつないだ鍵穴。輪郭と同じ色で塗りつぶす
+  const keyhole =
+    "M12 7.75a2.25 2.25 0 0 0-1.1 4.21L10.5 15.5h3l-.4-3.54a2.25 2.25 0 0 0-1.1-4.21Z";
 
   return (
     <RecordIcon {...props} fills={<path fill="#b2d3aa" d={shield} />}>
       <path d={shield} />
-      <path d="M13.75 10a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0Z" />
-      <path d="M12 11.75V15" />
+      <path className={styles.outlineFill} stroke="none" d={keyhole} />
     </RecordIcon>
   );
 }
