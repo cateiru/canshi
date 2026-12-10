@@ -11,6 +11,15 @@
   fill: color-mix(in srgb, currentColor 18%, var(--color-bg, #fff));
 }
 
+/* 輪郭と同じ色で塗りつぶす形（鍵穴など）。単色表示では輪郭と同じく文字の色にする */
+.outlineFill {
+  fill: var(--illustration-outline, var(--color-illustration-outline, #2e3142));
+}
+
+.monochrome .outlineFill {
+  fill: currentColor;
+}
+
 /* 塗りに接さず背景に直接描く線。ダークテーマでは背景に沈まないよう明るくする。 */
 .line {
   stroke: var(--color-illustration-line, #2e3142);

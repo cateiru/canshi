@@ -7,6 +7,10 @@ const meta = {
   args: {
     version: "1.0.0",
     versionHref: "#release-notes",
+    links: [
+      { label: "利用規約", href: "#terms" },
+      { label: "プライバシーポリシー", href: "#privacy" },
+    ],
   },
   argTypes: {
     linkComponent: { control: false },

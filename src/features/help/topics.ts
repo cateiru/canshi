@@ -170,7 +170,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         slug: "contact",
         title: "お問い合わせの方法",
         description:
-          "困っていることや不具合、ほしい機能を CANSHI に送り、返信を受け取る方法です。",
+          "困っていることや不具合、ほしい機能、退会の申し出を CANSHI に送り、返信を受け取る方法です。",
         icon: InquiryIcon,
       },
     ],

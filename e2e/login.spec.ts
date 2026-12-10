@@ -64,6 +64,41 @@ test("未ログインでもログイン画面から見た目設定を開いて�
   await expect(page).toHaveURL(/\/notifications$/);
 });
 
+test("未ログインでもログイン画面から利用規約・プライバシーポリシーを開け、ログイン後は元のページへ戻る", async ({
+  page,
+}) => {
+  await page.goto("/notifications");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
+  // フッターにも利用規約へのリンクがあるため、遷移先を引き継ぐ同意の文（main の中）のリンクを開く
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "利用規約", exact: true })
+    .click();
+  await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "利用規約" }),
+  ).toBeVisible();
+
+  // 本文のリンクでプライバシーポリシーへ移っても、ログイン後の遷移先は失われない
+  await page
+    .getByRole("region", { name: /（個人情報の取り扱い）/ })
+    .getByRole("link", { name: "プライバシーポリシー" })
+    .click();
+  await expect(page).toHaveURL("/privacy?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
+  ).toBeVisible();
+
+  // パンくずからログイン画面へ戻っても、ログイン後の遷移先は失われない
+  await page
+    .getByRole("navigation", { name: "パンくずリスト" })
+    .getByRole("link", { name: "ログイン" })
+    .click();
+  await expect(page).toHaveURL("/login?callbackUrl=%2Fnotifications");
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+});
+
 test("DB にないセッションの Cookie ではログインしたことにならない", async ({
   page,
   baseURL,
@@ -255,4 +290,30 @@ test("別のメールアドレスでログインすると、別のユーザー�
   await expect(
     page.getByRole("link").filter({ hasText: "あなたはオーナー" }),
   ).toHaveCount(0);
+});
+
+test("フッターから、ログインしていなくても利用規約・プライバシーポリシーを開け、ログイン後の遷移先も失われない", async ({
+  page,
+}) => {
+  await page.goto("/notifications");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
+  const footerNav = page.getByRole("navigation", { name: "フッター" });
+
+  await footerNav.getByRole("link", { name: "利用規約" }).click();
+  await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "利用規約" }),
+  ).toBeVisible();
+
+  await footerNav.getByRole("link", { name: "プライバシーポリシー" }).click();
+  await expect(page).toHaveURL("/privacy?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "パンくずリスト" })
+    .getByRole("link", { name: "ログイン" })
+    .click();
+  await expect(page).toHaveURL("/login?callbackUrl=%2Fnotifications");
 });
