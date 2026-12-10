@@ -11,7 +11,7 @@ import {
 } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { TERMS_PATH } from "@/features/terms/constants";
+import { TERMS_PATH } from "@/features/legal/constants";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {

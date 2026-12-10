@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Alert, Button, FormField } from "@/components/ui";
-import { TERMS_PATH } from "@/features/terms/constants";
+import { TERMS_PATH } from "@/features/legal/constants";
 import { withCallbackUrl } from "../domain/callbackUrl";
 import { LOGIN_ERROR } from "../domain/loginError";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../infrastructure/developmentLogin";

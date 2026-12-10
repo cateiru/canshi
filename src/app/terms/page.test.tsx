@@ -4,8 +4,8 @@ import { getCurrentUser } from "@/features/auth/presentation/session";
 import {
   CONTACT_EMAIL,
   SERVICE_TERMINATION_NOTICE_DAYS,
-} from "@/features/terms/constants";
-import { TERMS_ARTICLES } from "@/features/terms/terms";
+} from "@/features/legal/constants";
+import { TERMS_ARTICLES } from "@/features/legal/terms";
 import TermsPage from "./page";
 
 vi.mock("@/features/auth/presentation/session", () => ({

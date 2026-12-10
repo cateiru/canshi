@@ -4,7 +4,7 @@ import {
   withCallbackUrl,
 } from "@/features/auth/domain/callbackUrl";
 import { getCurrentUser } from "@/features/auth/presentation/session";
-import { TermsOfServiceView } from "@/features/terms/TermsOfServiceView";
+import { TermsOfServiceView } from "@/features/legal/TermsOfServiceView";
 
 export const metadata: Metadata = {
   title: "利用規約",

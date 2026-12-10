@@ -40,9 +40,9 @@
 
 ## 利用規約の変更
 
-利用規約（`/terms`）の文面は `src/features/terms/terms.tsx` にある。規約の変更は、変更後の内容と効力が生じる日を
+利用規約（`/terms`）の文面は `src/features/legal/terms.tsx` にある。規約の変更は、変更後の内容と効力が生じる日を
 その日より前にお知らせする決まり（規約の「本規約の変更」の条）なので、ユーザーの指示なしに文面を変えない。
-詳細は [`src/features/terms/README.md`](src/features/terms/README.md) を参照。
+詳細は [`src/features/legal/README.md`](src/features/legal/README.md) を参照。
 
 ## バージョンアップ（必須）
 
@@ -103,7 +103,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
 - `domain/`：DB に触れない業務の規則。エンティティ・値オブジェクト・リポジトリの interface・入力の規則
   （`schema.ts`）・純粋な計算（`calculations.ts`）・表示名（`labels.ts`）を置く。ほかの層・DB・Next.js・React に依存しない。
 
-`shared`・`navigation`・`pwa`・`release-notes`・`help`・`terms` は業務の規則を持たないため、層に分けずに置く。
+`shared`・`navigation`・`pwa`・`release-notes`・`help`・`legal` は業務の規則を持たないため、層に分けずに置く。
 `src/db/schema`（テーブル定義・型・定数）は、どの層から import してもよい。
 
 ### エンティティ・値オブジェクト・リポジトリ

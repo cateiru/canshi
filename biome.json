@@ -56,7 +56,7 @@
         "src/features/navigation/**/*.tsx",
         "src/features/pwa/**/*.tsx",
         "src/features/help/**/*.tsx",
-        "src/features/terms/**/*.tsx",
+        "src/features/legal/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ],
