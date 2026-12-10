@@ -18,8 +18,9 @@ import {
   verifyIdToken,
 } from "./oidc";
 
-const CLIENT_ID = "access-client-id";
-const ISSUER = `https://canshi-test.cloudflareaccess.com/cdn-cgi/access/sso/oidc/${CLIENT_ID}`;
+const CLIENT_ID = "auth0-client-id";
+const AUTH0_DOMAIN = "canshi-test.jp.auth0.com";
+const ISSUER = `https://${AUTH0_DOMAIN}/`;
 const KID = "test-key-1";
 
 let privateKey: CryptoKey;
@@ -177,13 +178,13 @@ describe("buildAuthorizationUrl", () => {
   it("スコープはメールアドレスだけにし、state・nonce・PKCE を付ける", async () => {
     const loginState = createOidcLoginState("/");
     const url = await buildAuthorizationUrl({
-      authorizationEndpoint: `${ISSUER}/authorization`,
+      authorizationEndpoint: `${ISSUER}authorize`,
       clientId: CLIENT_ID,
       redirectUri: "https://canshi.example.com/login/callback",
       loginState,
     });
 
-    expect(url.origin + url.pathname).toBe(`${ISSUER}/authorization`);
+    expect(url.origin + url.pathname).toBe(`${ISSUER}authorize`);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: CLIENT_ID,
       redirect_uri: "https://canshi.example.com/login/callback",
@@ -207,25 +208,39 @@ describe("createCodeChallenge", () => {
 
 describe("getOidcConfig / requireOidcConfig", () => {
   const env = {
-    ACCESS_DISCOVERY_URL: `${ISSUER}/.well-known/openid-configuration`,
-    ACCESS_CLIENT_ID: CLIENT_ID,
-    ACCESS_CLIENT_SECRET: "secret",
+    AUTH0_DOMAIN,
+    AUTH0_CLIENT_ID: CLIENT_ID,
+    AUTH0_CLIENT_SECRET: "secret",
   };
 
-  it("すべて設定されていれば設定を返す", () => {
+  it("すべて設定されていれば、テナントのドメインから discovery の URL を作る", () => {
     expect(getOidcConfig(env)).toEqual({
-      discoveryUrl: env.ACCESS_DISCOVERY_URL,
+      discoveryUrl: `https://${AUTH0_DOMAIN}/.well-known/openid-configuration`,
       clientId: CLIENT_ID,
       clientSecret: "secret",
     });
   });
 
   it("どれかが未設定なら null にし、require ではエラーにする", () => {
-    const missing = { ...env, ACCESS_CLIENT_SECRET: undefined };
+    const missing = { ...env, AUTH0_CLIENT_SECRET: undefined };
 
     expect(getOidcConfig(missing)).toBeNull();
     expect(() => requireOidcConfig(missing)).toThrow(
-      "ログインの設定（ACCESS_DISCOVERY_URL・ACCESS_CLIENT_ID・ACCESS_CLIENT_SECRET）がありません",
+      "ログインの設定（AUTH0_DOMAIN・AUTH0_CLIENT_ID・AUTH0_CLIENT_SECRET）がありません",
     );
   });
+
+  it.each([
+    `https://${AUTH0_DOMAIN}`,
+    `${AUTH0_DOMAIN}/`,
+    `${AUTH0_DOMAIN}:8443`,
+    `evil.example.com/${AUTH0_DOMAIN}`,
+  ])(
+    "ドメインにスキーム・パス・ポートが付いていればエラーにする（%s）",
+    (domain) => {
+      expect(() => getOidcConfig({ ...env, AUTH0_DOMAIN: domain })).toThrow(
+        "AUTH0_DOMAIN にはドメインだけを設定してください",
+      );
+    },
+  );
 });

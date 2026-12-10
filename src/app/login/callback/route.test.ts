@@ -13,12 +13,15 @@ import { GET as callback } from "./route";
 const ORIGIN = "https://canshi.example.com";
 const USER_AGENT =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
-const CLIENT_ID = "access-client-id";
-const ISSUER = `https://team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/${CLIENT_ID}`;
+const CLIENT_ID = "auth0-client-id";
+const AUTH0_DOMAIN = "canshi-test.jp.auth0.com";
+const TENANT = `https://${AUTH0_DOMAIN}`;
+const ISSUER = `${TENANT}/`;
+const DISCOVERY_URL = `${TENANT}/.well-known/openid-configuration`;
 const env = {
-  ACCESS_DISCOVERY_URL: `${ISSUER}/.well-known/openid-configuration`,
-  ACCESS_CLIENT_ID: CLIENT_ID,
-  ACCESS_CLIENT_SECRET: "client-secret",
+  AUTH0_DOMAIN,
+  AUTH0_CLIENT_ID: CLIENT_ID,
+  AUTH0_CLIENT_SECRET: "client-secret",
 };
 
 vi.mock("@opennextjs/cloudflare", () => ({
@@ -51,20 +54,20 @@ beforeEach(() => {
   tokenRequests = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 
-  // Access の discovery・トークン・JWKS の各エンドポイント
+  // Auth0 の discovery・トークン・JWKS の各エンドポイント
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
-      if (url === env.ACCESS_DISCOVERY_URL) {
+      if (url === DISCOVERY_URL) {
         return Response.json({
           issuer: ISSUER,
-          authorization_endpoint: `${ISSUER}/authorization`,
-          token_endpoint: `${ISSUER}/token`,
-          jwks_uri: `${ISSUER}/jwks`,
+          authorization_endpoint: `${TENANT}/authorize`,
+          token_endpoint: `${TENANT}/oauth/token`,
+          jwks_uri: `${TENANT}/.well-known/jwks.json`,
         });
       }
-      if (url === `${ISSUER}/token`) {
+      if (url === `${TENANT}/oauth/token`) {
         tokenRequests.push(new URLSearchParams(String(init?.body)));
         const idToken = await new SignJWT(idTokenClaims)
           .setProtectedHeader({ alg: "RS256", kid: "k1" })
@@ -75,7 +78,7 @@ beforeEach(() => {
           .sign(privateKey);
         return Response.json({ id_token: idToken });
       }
-      if (url === `${ISSUER}/jwks`) {
+      if (url === `${TENANT}/.well-known/jwks.json`) {
         return Response.json({ keys: [publicJwk] });
       }
       return new Response("not found", { status: 404 });
@@ -83,7 +86,7 @@ beforeEach(() => {
   );
 });
 
-/** `/login/start` を開き、Access へのリダイレクト先と state の Cookie を返す */
+/** `/login/start` を開き、Auth0 へのリダイレクト先と state の Cookie を返す */
 async function startLogin(callbackUrl: string) {
   const response = await start(
     new NextRequest(
@@ -109,11 +112,11 @@ function callbackRequest(query: Record<string, string>, cookie?: string) {
 }
 
 describe("/login/start → /login/callback", () => {
-  it("Access でログインすると、メールアドレスでログインして元のページへ戻る", async () => {
+  it("Auth0 でログインすると、メールアドレスでログインして元のページへ戻る", async () => {
     const { authorizationUrl, stateCookie } = await startLogin("/cats?x=1");
 
     expect(authorizationUrl.origin + authorizationUrl.pathname).toBe(
-      `${ISSUER}/authorization`,
+      `${TENANT}/authorize`,
     );
     expect(authorizationUrl.searchParams.get("scope")).toBe("openid email");
     expect(authorizationUrl.searchParams.get("redirect_uri")).toBe(
@@ -186,7 +189,7 @@ describe("/login/start → /login/callback", () => {
     expect(loginWithEmail).not.toHaveBeenCalled();
   });
 
-  it("Access がエラーを返したらログインしない", async () => {
+  it("Auth0 がエラーを返したらログインしない", async () => {
     const { authorizationUrl, stateCookie } = await startLogin("/");
 
     const response = await callback(

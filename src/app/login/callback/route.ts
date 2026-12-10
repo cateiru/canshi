@@ -25,7 +25,7 @@ import { tourCookieOptions } from "@/features/tour/presentation/tourState";
 export const dynamic = "force-dynamic";
 
 /**
- * Cloudflare Access でログインしたあとの戻り先。認可コードを ID トークンに交換して
+ * Auth0 でログインしたあとの戻り先。認可コードを ID トークンに交換して
  * メールアドレスを確かめ、そのメールアドレスのユーザー（いなければ新しく作る）の
  * セッションを作る。失敗したときは `/login` に戻し、エラーを表示する
  */
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     return failed("state の Cookie がない、または期限切れです");
   }
   if (searchParams.get("error")) {
-    return failed(`Access がエラーを返しました: ${searchParams.get("error")}`);
+    return failed(`Auth0 がエラーを返しました: ${searchParams.get("error")}`);
   }
   const code = searchParams.get("code");
   if (!code || searchParams.get("state") !== loginState.state) {

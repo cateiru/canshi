@@ -2,9 +2,8 @@ import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
 
 /**
- * Cloudflare Access の SaaS OIDC アプリでログインするための処理（認可コードフロー + PKCE）。
- * issuer・各エンドポイント・JWKS は discovery ドキュメントから導出する。Access for SaaS のこれらの値は Team domain
- * 全体で共通ではなく、アプリ（Client ID）ごとに異なる
+ * Auth0 でログインするための処理（認可コードフロー + PKCE）。
+ * issuer・各エンドポイント・JWKS は、テナントのドメインの discovery ドキュメントから導出する
  */
 
 /** OIDC で要求するスコープ。個人情報をできるだけ持たないため、メールアドレスだけにする */
@@ -13,10 +12,10 @@ export const OIDC_SCOPE = "openid email";
 /** `/login/start` から `/login/callback` までの間、state・PKCE の値を保存する Cookie */
 export const OIDC_STATE_COOKIE_NAME = "canshi-oidc-state";
 
-/** state の Cookie の有効期間。Access でのログインに時間がかかっても間に合うようにする */
+/** state の Cookie の有効期間。Auth0 でのログイン（新規登録・メールの確認を含む）に時間がかかっても間に合うようにする */
 export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
 
-/** Access からの戻り先。`/login` 配下にして、middleware のログイン確認の対象外にする */
+/** Auth0 からの戻り先。`/login` 配下にして、middleware のログイン確認の対象外にする */
 export const OIDC_CALLBACK_PATH = "/login/callback";
 
 export type OidcConfig = {
@@ -27,20 +26,34 @@ export type OidcConfig = {
 
 type OidcEnv = Pick<
   CloudflareEnv,
-  "ACCESS_DISCOVERY_URL" | "ACCESS_CLIENT_ID" | "ACCESS_CLIENT_SECRET"
+  "AUTH0_DOMAIN" | "AUTH0_CLIENT_ID" | "AUTH0_CLIENT_SECRET"
 >;
+
+/**
+ * Auth0 のテナントのドメイン（`<テナント>.<地域>.auth0.com` やカスタムドメイン）から、
+ * discovery ドキュメントの URL を作る。スキームやパスを含む値は設定の誤りとしてエラーにする
+ */
+export function auth0DiscoveryUrl(domain: string) {
+  const url = new URL(`https://${domain}`);
+  if (url.host !== domain.toLowerCase() || url.port !== "") {
+    throw new Error(
+      `AUTH0_DOMAIN にはドメインだけを設定してください（スキーム・パスは付けない）: ${domain}`,
+    );
+  }
+  return new URL("/.well-known/openid-configuration", url).href;
+}
 
 /** OIDC の設定。どれか 1 つでも未設定なら null */
 export function getOidcConfig(env: OidcEnv): OidcConfig | null {
   const {
-    ACCESS_DISCOVERY_URL: discoveryUrl,
-    ACCESS_CLIENT_ID: clientId,
-    ACCESS_CLIENT_SECRET: clientSecret,
+    AUTH0_DOMAIN: domain,
+    AUTH0_CLIENT_ID: clientId,
+    AUTH0_CLIENT_SECRET: clientSecret,
   } = env;
-  if (!discoveryUrl || !clientId || !clientSecret) {
+  if (!domain || !clientId || !clientSecret) {
     return null;
   }
-  return { discoveryUrl, clientId, clientSecret };
+  return { discoveryUrl: auth0DiscoveryUrl(domain), clientId, clientSecret };
 }
 
 /** OIDC の設定を返す。未設定ならエラーにする（設定漏れのままログインできる状態にしない） */
@@ -48,7 +61,7 @@ export function requireOidcConfig(env: OidcEnv): OidcConfig {
   const config = getOidcConfig(env);
   if (!config) {
     throw new Error(
-      "ログインの設定（ACCESS_DISCOVERY_URL・ACCESS_CLIENT_ID・ACCESS_CLIENT_SECRET）がありません",
+      "ログインの設定（AUTH0_DOMAIN・AUTH0_CLIENT_ID・AUTH0_CLIENT_SECRET）がありません",
     );
   }
   return config;
@@ -69,7 +82,7 @@ const REQUIRED_DISCOVERY_FIELDS = [
 ] as const;
 
 // Worker のアイソレートが再利用される間は、同じ discovery URL への fetch を一度だけにする。
-// SaaS OIDC アプリのエンドポイントは作成後に変わらないため、TTL は設けない
+// テナントのエンドポイントは変わらないため、TTL は設けない
 const discoveryCache = new Map<string, Promise<OidcDiscoveryDocument>>();
 
 /** OIDC discovery ドキュメント（`.../.well-known/openid-configuration`）を取得する */
@@ -192,7 +205,7 @@ export function decodeOidcLoginState(
   }
 }
 
-/** Access の認可エンドポイントへの URL を組み立てる */
+/** Auth0 の認可エンドポイントへの URL を組み立てる */
 export async function buildAuthorizationUrl(params: {
   authorizationEndpoint: string;
   clientId: string;

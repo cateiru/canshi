@@ -60,7 +60,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         ) : null}
         {developmentLogin ? (
           // 開発環境（`next dev`）と Worker Previews（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）では
-          // Cloudflare Access を通さず、メールアドレスだけでログインする
+          // Auth0 を通さず、メールアドレスだけでログインする
           <form action={developmentLoginAction} className={styles.form}>
             <input type="hidden" name="callbackUrl" value={callbackUrl} />
             <FormField
