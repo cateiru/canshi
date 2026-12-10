@@ -37,6 +37,7 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
   そのポリシー（`canshi-access-policy`）は、Auth0 への切り替え（#646）を確かめたあとに削除する
 - タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
   `environment=production` か `preview`）
+- 管理する：Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る）
 - 確かめるだけ：Bot Fight Mode が無効であること（有効なら plan で警告が出る）
 - 管理しない：Worker 本体・カスタムドメイン・バインディング・Cron・シークレット（wrangler の設定と Workers Builds）、
   Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
@@ -45,6 +46,9 @@ OpenTofu で管理しているものをダッシュボードや Cloudflare CLI�
 apply で `infra/` の設定に戻る（タグだけは plan で差分にならず、apply でも戻らない）。変えるときは `infra/` を変えて
 apply する。バージョンの固定（2026-12 の HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・
 API トークン・state・タグの扱いは [`infra/README.md`](../infra/README.md) を参照。
+
+ログインに使う Auth0 の設定も、別のルートモジュールの [`infra/auth0/`](../infra/auth0/README.md) の OpenTofu で
+管理する（「ログイン（Auth0）」節の「Auth0 の設定」）。
 
 ## 環境変数・シークレット
 
@@ -277,8 +281,9 @@ wrangler secret put EMAIL_HASH_SALT
 
 #### Auth0 の設定
 
-テナントは `cateiru`（`cateiru.jp.auth0.com`、日本のリージョン）。Auth0 CLI（`auth0`）で作った
-（2026-12。OpenTofu での管理に移す予定）。
+テナントは `cateiru`（`cateiru.jp.auth0.com`、日本のリージョン、無料プラン）。Auth0 CLI（`auth0`）で作り（2026-12）、
+[`infra/auth0/`](../infra/auth0/README.md) の OpenTofu で管理している。変えるときはダッシュボードや Auth0 CLI ではなく
+`infra/auth0/` を変えて apply する（ダッシュボードで変えると、次の apply で戻る）。
 
 - テナント：表示名 `CANSHI`・ロゴ（`https://canshi.app/icons/icon-192.png`）・言語は日本語だけ（`enabled_locales`）、
   ログイン画面は New Universal Login で Identifier First
@@ -293,9 +298,12 @@ wrangler secret put EMAIL_HASH_SALT
   Auth0 CLI で作ったデータベースの接続（パスワード・パスキー）と Google の接続は、使ったユーザーがいないことを
   確かめて削除した（2026-12-10）
 - 攻撃の対策：ブルートフォースの対策と不審な IP の制限（既定で有効）
-- メール：ログインのコードのメールは Auth0 が送る。送信のサービスを設定するまでは
-  Auth0 の組み込みの送信（英語の文面・差出人は `no-reply@auth0user.net`・テナント全体で毎分 10 通まで・テスト用）で、
-  日本語のテンプレートは使われない。Cloudflare Email Service で `canshi.app` から送るように切り替える予定
+- 接続を使えるアプリケーションは `CANSHI` と `CANSHI (development)` だけ（Auth0 が最初に作る Default App は外す）
+- メール：ログインのコードと、ログインを止めたときの知らせのメールは Auth0 が、Cloudflare Email Service の SMTP から
+  `noreply@canshi.app` で送る。文面は日本語（`infra/auth0/templates/`）だが、文面の変更は無料プランの対象外で、
+  有料の機能を試せる期間が終わると英語の既定の文面になる見込み（#646 で了承した）。送信のサービスを設定するまでは
+  Auth0 の組み込みの送信（英語の文面・差出人は `no-reply@auth0user.net`・テナント全体で毎分 10 通まで・テスト用）に
+  なる（設定の手順は `infra/auth0/README.md` の「メールの送信」）
 
 Auth0 のアプリケーションの Callback URL は登録したホスト名でしか使えないため、Workers Builds のプレビュー URL
 では Auth0 でログインできない。プレビューでは代わりに開発用のログインを使う（「プレビュー（Worker Previews）」節）。

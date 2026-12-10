@@ -6,6 +6,8 @@ CANSHI が使う Cloudflare のリソースのうち、Worker のデプロイ（
 plan・apply は手元で行う。Cloudflare の API トークンは GitHub に置かず、CI（`.github/workflows/opentofu.yml`）では
 書式と構文だけを確かめる。
 
+ログインに使う Auth0 の設定は、別のルートモジュールの [`auth0/`](auth0/README.md) で管理する。
+
 Terraform（HashiCorp）の CLI では使わない（ロックファイルには OpenTofu のレジストリのプロバイダしか記録していないため、
 `terraform init -lockfile=readonly` は失敗する）。ファイル名（`.tf`・`terraform.tfvars`・`.terraform.lock.hcl`）は
 Terraform と同じだが、OpenTofu もこの名前で読む。
@@ -19,15 +21,19 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | Access のアプリケーション 4 つ（以前のログインの SaaS OIDC アプリ・管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている。以前のログインの SaaS OIDC アプリは、Auth0 への切り替え（#646）を確かめたあとに削除する） | `access.tf` |
 | Access の再利用可能なポリシー 2 つ（`canshi-access-policy`・`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
 | D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーは対象外。「タグ」節） | `tags.tf` |
+| Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る） | 管理する | `email.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
 | Worker（`canshi`・`canshi-admin`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く） | `main.tf` |
 | 共有の IdP・ポリシー（`Cloudflare account members`） | ID で参照するだけ（ほかのプロジェクトと共有している） | `variables.tf` |
 | Worker 本体・カスタムドメイン・その DNS レコード・バインディング・Cron・シークレット | 管理しない（wrangler の設定と Workers Builds が持つ。二重に管理すると衝突する） | - |
+| 送信ドメインの DNS レコード（MX・SPF・DKIM・DMARC） | 管理しない（Email Service が作って持つ。`auth0/README.md` の「メールの送信」） | - |
+| メールの送信に使う API トークン | 管理しない（ダッシュボードで作る。`auth0/README.md` の「メールの送信」） | - |
 | Workers Builds の設定（ビルドコマンド・Build watch paths など） | 管理しない（プロバイダにリソースがない。Cloudflare CLI の `cf builds` で操作する） | - |
 | Registrar・Zero Trust の組織・ゾーンの設定（既定値のまま） | 管理しない | - |
 
-`canshi.app` の DNS レコードは、Worker のカスタムドメインが作った読み取り専用のものだけで、ほかにはない（2026-12 時点）。
+`canshi.app` の DNS レコードは、Worker のカスタムドメインが作ったものと、Email Service が送信ドメインのために
+作ったもので、どれも手では作っていない（2026-12 時点）。
 
 ## 前提
 
@@ -68,6 +74,7 @@ Cloudflare の API トークンを環境変数 `CLOUDFLARE_API_TOKEN` で渡す�
 | Account | Workers R2 Storage（Edit） |
 | Account | Workers Scripts（Read） |
 | Account | Tag Write |
+| Account | Email Sending（Edit） |
 | Zone（`canshi.app` だけ） | Zone（Read） |
 | Zone（`canshi.app` だけ） | Bot Management（Read） |
 
@@ -112,6 +119,9 @@ Bot Fight Mode が有効になっていると、plan・apply で `bot_fight_mode
 state に取り込むだけになる。これ以外の差分が出たら apply しない。
 
 2026-12-10 に OpenTofu 1.13.10 で取り込んだ（`Apply complete! Resources: 10 imported, 0 added, 0 changed, 0 destroyed.`）。
+
+`email.tf`（送信ドメイン）を足したあとの最初の plan は `Plan: 1 to add, 0 to change, 0 to destroy.` になる。apply の
+あとの DNS レコードの確かめ方は `auth0/README.md` の「メールの送信」節を参照。
 
 変更のないときの plan は `No changes.` ではなく `Plan: 0 to add, 0 to change, 0 to destroy.` になる。Bot Fight Mode を
 確かめる `check` ブロックのデータソースが、毎回「apply のときに読む」（`will be read during apply`）と表示されるため。
