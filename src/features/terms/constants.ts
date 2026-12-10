@@ -10,3 +10,9 @@ export const TERMS_ENACTED_ON = "2026-12-10";
 
 /** 本サービスを終了するときに、前もってお知らせする日数（「本サービスの終了」の条） */
 export const SERVICE_TERMINATION_NOTICE_DAYS = 60;
+
+/**
+ * メールでのお問い合わせ先。ログインできないときや、アカウントを登録する前に使う
+ * （ログイン中はアプリのお問い合わせ（`/contact`）を使ってもらう）
+ */
+export const CONTACT_EMAIL = "canshi@cateiru.com";

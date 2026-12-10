@@ -1,7 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "@/features/auth/presentation/session";
-import { SERVICE_TERMINATION_NOTICE_DAYS } from "@/features/terms/constants";
+import {
+  CONTACT_EMAIL,
+  SERVICE_TERMINATION_NOTICE_DAYS,
+} from "@/features/terms/constants";
 import { TERMS_ARTICLES } from "@/features/terms/terms";
 import TermsPage from "./page";
 
@@ -65,6 +68,15 @@ describe("TermsPage", () => {
     expect(
       within(account).getByRole("link", { name: "お問い合わせ" }),
     ).toHaveAttribute("href", "/contact");
+  });
+
+  it("ログインできないときのメールでのお問い合わせ先を書く", async () => {
+    await renderPage();
+
+    const contact = screen.getByRole("region", { name: /（お問い合わせ）/ });
+    expect(
+      within(contact).getByRole("link", { name: CONTACT_EMAIL }),
+    ).toHaveAttribute("href", `mailto:${CONTACT_EMAIL}`);
   });
 
   it("制定日を表示する", async () => {

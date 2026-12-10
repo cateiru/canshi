@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { helpHref } from "@/features/help/topics";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
-import { SERVICE_TERMINATION_NOTICE_DAYS } from "./constants";
+import { CONTACT_EMAIL, SERVICE_TERMINATION_NOTICE_DAYS } from "./constants";
 import styles from "./TermsOfServiceView.module.css";
 
 /** 項（番号付きの段落）。号（箇条書き）を持つときは、その前の文を `lead` に、号を `items` に置く */
@@ -171,6 +171,13 @@ export const TERMS_ARTICLES: TermsArticle[] = [
         本サービスや本規約についてのお問い合わせは、本サービスの
         <InlineLink href={INQUIRIES_PATH}>お問い合わせ</InlineLink>
         から受け付けます。
+      </>,
+      <>
+        ログインできないときや、アカウントを登録する前のお問い合わせは、メール（
+        <a href={`mailto:${CONTACT_EMAIL}`} className={styles.inlineLink}>
+          {CONTACT_EMAIL}
+        </a>
+        ）で受け付けます。
       </>,
     ],
   },
