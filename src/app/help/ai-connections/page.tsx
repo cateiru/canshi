@@ -3,7 +3,7 @@ import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
-import { requestOrigin } from "@/features/help/requestOrigin";
+import { requestOrigin } from "@/features/shared/requestOrigin";
 import { getHelpTopic } from "@/features/help/topics";
 import { Surface } from "@/features/shared/Surface";
 
