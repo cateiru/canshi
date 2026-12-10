@@ -170,9 +170,9 @@ removed {
    ```
 
 3. CI の OpenTofu は、`.github/workflows/opentofu.yml` の `TOFU_VERSION`・`TOFU_SHA256` を変える。SHA-256 は
-   `tofu_<バージョン>_SHA256SUMS` の値を使い、その署名（`.gpgsig`）を OpenTofu の鍵
+   `tofu_<バージョン>_SHA256SUMS` の `linux_amd64.zip` の値を使い、その署名（`.gpgsig`）を OpenTofu の鍵
    （<https://get.opentofu.org/opentofu.asc>、フィンガープリント `E3E6 E43D 84CB 852E ADB0 051D 0C0A F313 E5FD 9F80`）で
    確かめる。2.x に上げるときは `versions.tf` の `required_version` も変える
-4. CI のアクション（`actions/checkout`）はコミットの SHA で固定している。Renovate が SHA を上げる PR を作っても
+4. CI のアクション（`actions/checkout`・`opentofu/setup-opentofu`）はコミットの SHA で固定している。Renovate が SHA を上げる PR を作っても
    自動ではマージされないので、中身を確かめてからマージする
 5. plan して、意図しない差分が出ないことを確かめる
