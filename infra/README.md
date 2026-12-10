@@ -123,6 +123,12 @@ state に取り込むだけになる。これ以外の差分が出たら apply �
 `email.tf`（送信ドメイン）を足したあとの最初の plan は `Plan: 1 to add, 0 to change, 0 to destroy.` になる。apply の
 あとの DNS レコードの確かめ方は `auth0/README.md` の「メールの送信」節を参照。
 
+送信ドメインを作るときは `preview_enabled = false` が反映されない。2026-12-10 に作ったとき、state には `false` と
+記録されたが、Cloudflare 側は `true` だった（Cloudflare のプロバイダ 5.29.0）。もう一度 plan すると
+`preview_enabled = true -> false` の `Plan: 0 to add, 1 to change, 0 to destroy.` が出て、apply すると `false` に
+なった。作り直したときは、2 回目の apply まで済ませ、`cf email-sending subdomains list --zone canshi.app` の
+`preview_enabled` が `false` であることを確かめる。
+
 変更のないときの plan は `No changes.` ではなく `Plan: 0 to add, 0 to change, 0 to destroy.` になる。Bot Fight Mode を
 確かめる `check` ブロックのデータソースが、毎回「apply のときに読む」（`will be read during apply`）と表示されるため。
 リソースの差分がこのデータソースだけなら、変更はない。

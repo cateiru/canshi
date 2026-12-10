@@ -8,6 +8,7 @@ resource "cloudflare_email_sending_subdomain" "main" {
   zone_id = data.cloudflare_zone.main.zone_id
   name    = var.zone_name
 
-  # 送ったメールの中身を Activity log に残さない（ログインのコードが入るため）
+  # 送ったメールの中身を Activity log に残さない（ログインのコードが入るため）。作るときには反映されず、
+  # 2 回目の apply で false になる（README.md の「初回の取り込み」）
   preview_enabled = false
 }
