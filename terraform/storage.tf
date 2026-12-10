@@ -1,5 +1,5 @@
 # D1 と R2。中身（データ・マイグレーション）は wrangler で扱い、ここでは入れ物だけを管理する。
-# データを失わないよう、Terraform からは削除できないようにする（prevent_destroy）。
+# データを失わないよう、OpenTofu からは削除できないようにする（prevent_destroy）。
 # 名前を変えると作り直しになるため、変えるときは新しいものを作ってデータを移す。
 
 resource "cloudflare_d1_database" "main" {
