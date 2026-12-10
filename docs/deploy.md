@@ -32,9 +32,9 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
 の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
 
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
-  アプリケーション 4 つ（以前のログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
-  Worker 単位の Access）と、CANSHI だけが使う再利用可能なポリシー 2 つ。以前のログインの SaaS OIDC アプリと
-  そのポリシー（`canshi-access-policy`）は、Auth0 への切り替え（#646）を確かめたあとに削除する
+  アプリケーション 3 つ（管理画面の Self-hosted アプリ・メインアプリと管理画面の Worker 単位の Access）と、
+  CANSHI だけが使う再利用可能なポリシー 1 つ。以前のログインの SaaS OIDC アプリとそのポリシー
+  （`canshi-access-policy`）は、Auth0 への切り替え（#646）のあとに削除した
 - タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
   `environment=production` か `preview`）
 - 管理する：Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る）
@@ -100,12 +100,12 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 
 **1. と 2. は、ホスト名を変える PR を `main` にマージする前に行う。**
 
-1. Auth0 の CANSHI のアプリケーション（「ログイン（Auth0）」節）の Allowed Callback URLs に、新しいホスト名の
-   `https://<ホスト名>/login/callback` を、Allowed Logout URLs に `https://<ホスト名>/login` を足す。
-   古い URL はまだ消さない。
+1. Auth0 の CANSHI のアプリケーション（「ログイン（Auth0）」節）の戻り先（Allowed Callback URLs・Allowed Logout URLs）に、
+   新しいホスト名の URL を足す。`infra/auth0` で、新しいホスト名を `app_hostname` に、古いホスト名を
+   `previous_app_hostnames` に入れて apply する（古い URL はまだ消さない）。
 2. 管理画面のホスト名を変えるときは、管理画面の Self-hosted アプリケーションで新しいホスト名も守る。
-   2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
-   `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`infra/README.md` の
+   2. は OpenTofu（`infra/`）で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古い管理画面のホスト名を
+   `previous_admin_hostnames` に入れて apply する（`infra/README.md` の
    「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
 3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
    作られ、古いカスタムドメインが外れたことを確かめる。
@@ -115,8 +115,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 5. 新しいゾーンの Bot Fight Mode がオフであることを確かめる（「MCP サーバー」節の「トラブルシューティング」。
    `cf bot-management get --zone <ゾーン>` の `fight_mode`。オンなら OpenTofu の plan でも警告が出る）。
 6. 「Cloudflare Access 設定」節と「管理画面」節の動作確認を行う。
-7. `previous_app_hostnames`・`previous_admin_hostnames` を空に戻して apply し、管理画面のアプリケーションの
-   古いホスト名を外す。Auth0 のアプリケーションからも古い URL を外す。
+7. `infra/` の `previous_admin_hostnames` と `infra/auth0` の `previous_app_hostnames` を空に戻して apply し、
+   管理画面のアプリケーションの古いホスト名と、Auth0 のアプリケーションの古い URL を外す。
 
 CANSHI の Access のアプリケーションは OpenTofu で管理している（「Cloudflare の構成の管理（OpenTofu）」節）。
 OpenTofu で管理していないもの（ほかのプロジェクトと共有しているポリシーなど）は、ダッシュボードのほか

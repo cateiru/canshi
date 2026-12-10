@@ -7,6 +7,9 @@ provider "auth0" {
 locals {
   app_origin = "https://${var.app_hostname}"
 
+  # ログインの戻り先を許すオリジン。ホスト名を移すあいだは、古いホスト名も残す（docs/deploy.md の「本番のドメイン」）
+  app_origins = [for hostname in distinct(concat([var.app_hostname], var.previous_app_hostnames)) : "https://${hostname}"]
+
   # 認証のメールの差出人。Cloudflare Email Service で送信ドメインにした var.email_domain のアドレスにする
   email_from_address = "noreply@${var.email_domain}"
 

@@ -23,18 +23,8 @@ import {
 }
 
 import {
-  to = cloudflare_zero_trust_access_policy.app_users
-  id = "${var.account_id}/94eb838d-1a4f-45f9-8a93-9a3f16035465"
-}
-
-import {
   to = cloudflare_zero_trust_access_policy.admin_preview
   id = "${var.account_id}/949169a0-ea8f-4ab6-99c5-e242da3ede2b"
-}
-
-import {
-  to = cloudflare_zero_trust_access_application.app_login
-  id = "accounts/${var.account_id}/1395a5fe-1d72-4323-9cac-512c0a92b9ac"
 }
 
 import {

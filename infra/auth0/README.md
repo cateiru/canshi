@@ -86,6 +86,8 @@ Auth0 の Management API の資格情報は、設定ファイルに書かずに�
 | `cloudflare_email_api_token` | 必須。メールの送信に使う Cloudflare の API トークン（「メールの送信」節） |
 
 テナントのドメイン・メインアプリのホスト名・差出人のドメインは、今の CANSHI の値を `variables.tf` の既定値にしている。
+メインアプリのホスト名を変えるときは、古いホスト名を `previous_app_hostnames` に入れて、移すあいだだけ
+ログインの戻り先に残す（`docs/deploy.md` の「ホスト名を変えるときの手順」）。
 
 ## 使い方
 

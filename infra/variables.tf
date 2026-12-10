@@ -27,12 +27,6 @@ variable "admin_hostname" {
   default     = null
 }
 
-variable "previous_app_hostnames" {
-  description = "ホスト名を移すあいだだけ、ログインの Redirect URL に残す古いメインアプリのホスト名"
-  type        = list(string)
-  default     = []
-}
-
 variable "previous_admin_hostnames" {
   description = "ホスト名を移すあいだだけ、管理画面の Access で守り続ける古い管理画面のホスト名"
   type        = list(string)
@@ -101,24 +95,6 @@ variable "account_members_idp_id" {
   description = "Cloudflare のアカウントのメンバーでログインする IdP（種類 cloudflare）の ID"
   type        = string
   default     = "70762499-22b8-4e90-b057-9894427c8f40"
-}
-
-variable "one_time_pin_idp_id" {
-  description = "メールで届くコードでログインする IdP（種類 onetimepin）の ID"
-  type        = string
-  default     = "cc03bc93-9656-48e3-b94a-294e42fd42aa"
-}
-
-variable "passkeys_idp_id" {
-  description = "パスキーでログインする IdP（種類 passkeys）の ID"
-  type        = string
-  default     = "e9c3d95d-4c54-44ca-9f09-a5e07c0e882c"
-}
-
-variable "app_user_emails" {
-  description = "メインアプリにログインできる人のメールアドレス（SaaS OIDC アプリのポリシー）"
-  type        = list(string)
-  sensitive   = true
 }
 
 variable "admin_preview_emails" {

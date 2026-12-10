@@ -42,11 +42,6 @@ locals {
       resource_id   = cloudflare_r2_bucket.preview_media.name
       environment   = "preview"
     }
-    access_app_login = {
-      resource_type = "access_application"
-      resource_id   = cloudflare_zero_trust_access_application.app_login.id
-      environment   = "production"
-    }
     access_admin = {
       resource_type = "access_application"
       resource_id   = cloudflare_zero_trust_access_application.admin.id

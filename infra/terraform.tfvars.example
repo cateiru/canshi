@@ -4,11 +4,6 @@
 # Cloudflare のアカウント ID
 account_id = ""
 
-# メインアプリにログインできる人（SaaS OIDC アプリのポリシー canshi-access-policy の Include）
-app_user_emails = [
-  "",
-]
-
 # 管理画面のプレビューの URL を開ける人（ポリシー Cloudflare Workers Preview URLs の Include）
 admin_preview_emails = [
   "",
