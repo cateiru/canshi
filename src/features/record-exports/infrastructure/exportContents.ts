@@ -26,6 +26,7 @@ import {
   waterRecords,
   weightRecords,
 } from "@/db/schema";
+import { memoRecordSortedAt } from "@/features/memo-records/infrastructure/queries";
 import type { CsvFile } from "../domain/csv";
 import {
   brushingCsvFile,
@@ -302,8 +303,8 @@ async function listMemoRows(db: Db, householdId: string) {
     db,
     memoRecords,
     householdId,
-    // 日付を残さないメモ（NULL）は最後に並べる
-    sql`${memoRecords.recordedAt} IS NULL, ${memoRecords.recordedAt}`,
+    // 画面の一覧と同じく、日付を残さないメモは作成日時で比べる（古い順）
+    memoRecordSortedAt,
   );
   // 画面と同じく、ラベルは作った順に並べる
   const labels = await db
