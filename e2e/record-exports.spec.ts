@@ -39,9 +39,11 @@ test("記録を選んで出力し、zip をダウンロード・削除できる"
     .getByRole("checkbox", { name: "体重記録", exact: true })
     .check({ force: true });
   await form.getByRole("button", { name: "出力する" }).click();
-  await expect(form.getByRole("status")).toHaveText(
-    "出力を始めました。完了すると、下の一覧からダウンロードできます。",
-  );
+  await expect(
+    page.getByText(
+      "出力を始めました。完了すると、下の一覧からダウンロードできます。",
+    ),
+  ).toBeVisible();
 
   // 処理中の間はページが 1 秒ごとに状態を確かめ、完了したら一覧を表示し直す
   const item = page

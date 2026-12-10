@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { TbFileExport } from "react-icons/tb";
-import { Alert, Button, Checkbox, FormGroup } from "@/components/ui";
+import { Alert, addToast, Button, Checkbox, FormGroup } from "@/components/ui";
 import {
   RECORD_EXPORT_TYPE_LABEL,
   RECORD_EXPORT_TYPES,
@@ -22,9 +22,21 @@ type RecordExportFormProps = {
 
 const initialState: RecordExportFormState = {};
 
-/** 出力する記録の種類と、写真・動画を含めるかを選んで出力を依頼するフォーム */
+/**
+ * 出力する記録の種類と、写真・動画を含めるかを選んで出力を依頼するフォーム。
+ * 依頼したことはトーストで知らせる
+ */
 export function RecordExportForm({ action, isRunning }: RecordExportFormProps) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(
+    async (prevState: RecordExportFormState, formData: FormData) => {
+      const result = await action(prevState, formData);
+      if (result.message) {
+        addToast({ title: result.message, color: "success" });
+      }
+      return result;
+    },
+    initialState,
+  );
   const [selectedTypes, setSelectedTypes] = useState<Set<RecordExportType>>(
     () => new Set(RECORD_EXPORT_TYPES),
   );
@@ -93,9 +105,6 @@ export function RecordExportForm({ action, isRunning }: RecordExportFormProps) {
         >
           {isPending ? "依頼中..." : isRunning ? "出力中..." : "出力する"}
         </Button>
-        <p role="status" className={styles.message}>
-          {isPending ? null : state.message}
-        </p>
       </div>
     </form>
   );
