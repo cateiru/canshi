@@ -285,6 +285,9 @@ wrangler secret put EMAIL_HASH_SALT
   Allowed Logout URLs は `https://canshi.app/login`、Grant Types は Authorization Code だけ、トークン
   エンドポイントの認証は `client_secret_post`。ID トークンは RS256 で、有効期限は 300 秒（ログインのときに
   検証するだけで保存しない）
+- アプリケーション `CANSHI (development)`：ローカル開発でログインを確かめるためのもの。設定は `CANSHI` と同じで、
+  Callback URL・Logout URL だけが `http://localhost:3000/login/callback`・`http://localhost:3000/login`。本番の
+  アプリケーションには `localhost` を登録しない
 - 接続（どれも新規登録できる）
   - `Username-Password-Authentication`（データベース）：メールアドレスとパスワード、パスキー。パスワードは
     Auth0 の既定（15 文字以上）。パスキーはパスワードの代わりにはならず、パスワードの設定も要る
@@ -305,6 +308,10 @@ Auth0 のアプリケーションの Callback URL は登録したホスト名で
 未設定なら開発用の SALT を使う。開発用のログインは本番ビルドでは使えない
 （`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
 `/dev/login-page` で確かめられる（VRT もこれを撮る）。
+
+ローカルで Auth0 でのログインを確かめるときは、`.dev.vars` に `CANSHI (development)` の値を `AUTH0_*` として入れ、
+dev サーバーを再起動する。Client Secret は `auth0 apps show <Client ID> --reveal-secrets --json` の
+`client_secret` で読める。確かめ終わったら消して再起動し、開発用のログインに戻す（e2e・VRT は開発用のログインが前提）。
 
 ### メールアドレスの保存への移行手順
 
