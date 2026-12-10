@@ -38,11 +38,12 @@
 画面の操作や記録の項目を変えたときは、ヘルプ（`/help/*`）の説明とスクリーンショットも合わせて
 更新すること。構成とスクリーンショットの撮り直し方は [`src/features/help/README.md`](src/features/help/README.md) を参照。
 
-## 利用規約の変更
+## 利用規約・プライバシーポリシーの変更
 
-利用規約（`/terms`）の文面は `src/features/legal/terms.tsx` にある。規約の変更は、変更後の内容と効力が生じる日を
-その日より前にお知らせする決まり（規約の「本規約の変更」の条）なので、ユーザーの指示なしに文面を変えない。
-詳細は [`src/features/legal/README.md`](src/features/legal/README.md) を参照。
+利用規約（`/terms`）とプライバシーポリシー（`/privacy`）の文面は `src/features/legal/terms.tsx`・`privacy.tsx` にある。
+変更は、変更後の内容と効力が生じる日をその日より前にお知らせする決まりなので、ユーザーの指示なしに文面を変えない。
+保存する情報や使う外部のサービス（アクセス解析など）を変えたときは、プライバシーポリシーと食い違わないかを確かめ、
+食い違うならユーザーに伝える。詳細は [`src/features/legal/README.md`](src/features/legal/README.md) を参照。
 
 ## バージョンアップ（必須）
 
