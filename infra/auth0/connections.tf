@@ -21,10 +21,8 @@ resource "auth0_connection" "email" {
     disable_signup         = false
     brute_force_protection = true
 
-    from     = local.email_from
-    subject  = "CANSHI のログインコード: {{ code }}"
-    syntax   = "liquid"
-    template = file("${path.module}/templates/email_code.html")
+    # メールの文面・件名・差出人は書かない。文面は Auth0 の既定（英語）になり、差出人はメールの送信の設定の
+    # default_from_address（email.tf）になる。無料プランでは文面を変えられない（README.md の「無料プランでできないこと」）
 
     # 6 桁・5 分
     totp {

@@ -9,8 +9,7 @@ locals {
 
   # 認証のメールの差出人。Cloudflare Email Service で送信ドメインにした var.email_domain のアドレスにする
   email_from_address = "noreply@${var.email_domain}"
-  email_from         = "CANSHI <${local.email_from_address}>"
 
-  # ログイン画面・メールに出すアイコン（メインアプリの PWA のアイコン）
+  # ログイン画面に出すアイコン（メインアプリの PWA のアイコン）
   logo_url = "${local.app_origin}/icons/icon-192.png"
 }
