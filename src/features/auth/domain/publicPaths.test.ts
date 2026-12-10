@@ -15,6 +15,8 @@ describe("isPublicPath", () => {
     "/help/feeding-modes",
     "/help/records/poop-records",
     "/settings/appearance",
+    // Auth0 でのログイン画面の開発用ページ（本番では 404）
+    "/dev/login-page",
     // API トークンで認証する
     "/api/v1",
     "/api/v1/cats/cat-1/timeline",
@@ -32,6 +34,9 @@ describe("isPublicPath", () => {
     "/settings",
     "/settings/account",
     "/settings/appearance-other",
+    "/dev",
+    "/dev/modals",
+    "/dev/login-page-other",
     "/api/auth/session",
     "/api/v10",
     "/api",

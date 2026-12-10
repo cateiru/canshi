@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * `/login` のログインボタンの送信先。state・nonce・PKCE の値を Cookie に保存し、
- * Cloudflare Access（SaaS OIDC アプリ）の認可エンドポイントへリダイレクトする。
- * Access でログインすると `/login/callback` に戻る
+ * Auth0 の認可エンドポイント（メールに届くコードでのログイン・新規登録の画面）へリダイレクトする。
+ * Auth0 でログインすると `/login/callback` に戻る
  */
 export async function GET(request: NextRequest) {
   const { env } = getCloudflareContext();
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     encodeOidcLoginState(loginState),
     {
       httpOnly: true,
-      // Access からの戻り（別サイトからのトップレベルの GET）でも Cookie を送るため Lax にする
+      // Auth0 からの戻り（別サイトからのトップレベルの GET）でも Cookie を送るため Lax にする
       sameSite: "lax",
       secure: process.env.NODE_ENV !== "development",
       path: OIDC_CALLBACK_PATH,

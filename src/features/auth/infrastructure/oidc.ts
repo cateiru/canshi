@@ -2,9 +2,8 @@ import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
 
 /**
- * Cloudflare Access の SaaS OIDC アプリでログインするための処理（認可コードフロー + PKCE）。
- * issuer・各エンドポイント・JWKS は discovery ドキュメントから導出する。Access for SaaS のこれらの値は Team domain
- * 全体で共通ではなく、アプリ（Client ID）ごとに異なる
+ * Auth0 でログインするための処理（認可コードフロー + PKCE）。
+ * issuer・各エンドポイント・JWKS は、テナントのドメインの discovery ドキュメントから導出する
  */
 
 /** OIDC で要求するスコープ。個人情報をできるだけ持たないため、メールアドレスだけにする */
@@ -13,13 +12,15 @@ export const OIDC_SCOPE = "openid email";
 /** `/login/start` から `/login/callback` までの間、state・PKCE の値を保存する Cookie */
 export const OIDC_STATE_COOKIE_NAME = "canshi-oidc-state";
 
-/** state の Cookie の有効期間。Access でのログインに時間がかかっても間に合うようにする */
+/** state の Cookie の有効期間。Auth0 でのログイン（新規登録・メールの確認を含む）に時間がかかっても間に合うようにする */
 export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
 
-/** Access からの戻り先。`/login` 配下にして、middleware のログイン確認の対象外にする */
+/** Auth0 からの戻り先。`/login` 配下にして、middleware のログイン確認の対象外にする */
 export const OIDC_CALLBACK_PATH = "/login/callback";
 
 export type OidcConfig = {
+  /** Auth0 のテナントのドメイン（`<テナント>.<地域>.auth0.com` など） */
+  domain: string;
   discoveryUrl: string;
   clientId: string;
   clientSecret: string;
@@ -27,20 +28,39 @@ export type OidcConfig = {
 
 type OidcEnv = Pick<
   CloudflareEnv,
-  "ACCESS_DISCOVERY_URL" | "ACCESS_CLIENT_ID" | "ACCESS_CLIENT_SECRET"
+  "AUTH0_DOMAIN" | "AUTH0_CLIENT_ID" | "AUTH0_CLIENT_SECRET"
 >;
+
+/**
+ * Auth0 のテナントのドメイン（`<テナント>.<地域>.auth0.com` やカスタムドメイン）から、
+ * discovery ドキュメントの URL を作る。スキームやパスを含む値は設定の誤りとしてエラーにする
+ */
+export function auth0DiscoveryUrl(domain: string) {
+  const url = new URL(`https://${domain}`);
+  if (url.host !== domain.toLowerCase() || url.port !== "") {
+    throw new Error(
+      `AUTH0_DOMAIN にはドメインだけを設定してください（スキーム・パスは付けない）: ${domain}`,
+    );
+  }
+  return new URL("/.well-known/openid-configuration", url).href;
+}
 
 /** OIDC の設定。どれか 1 つでも未設定なら null */
 export function getOidcConfig(env: OidcEnv): OidcConfig | null {
   const {
-    ACCESS_DISCOVERY_URL: discoveryUrl,
-    ACCESS_CLIENT_ID: clientId,
-    ACCESS_CLIENT_SECRET: clientSecret,
+    AUTH0_DOMAIN: domain,
+    AUTH0_CLIENT_ID: clientId,
+    AUTH0_CLIENT_SECRET: clientSecret,
   } = env;
-  if (!discoveryUrl || !clientId || !clientSecret) {
+  if (!domain || !clientId || !clientSecret) {
     return null;
   }
-  return { discoveryUrl, clientId, clientSecret };
+  return {
+    domain,
+    discoveryUrl: auth0DiscoveryUrl(domain),
+    clientId,
+    clientSecret,
+  };
 }
 
 /** OIDC の設定を返す。未設定ならエラーにする（設定漏れのままログインできる状態にしない） */
@@ -48,7 +68,7 @@ export function requireOidcConfig(env: OidcEnv): OidcConfig {
   const config = getOidcConfig(env);
   if (!config) {
     throw new Error(
-      "ログインの設定（ACCESS_DISCOVERY_URL・ACCESS_CLIENT_ID・ACCESS_CLIENT_SECRET）がありません",
+      "ログインの設定（AUTH0_DOMAIN・AUTH0_CLIENT_ID・AUTH0_CLIENT_SECRET）がありません",
     );
   }
   return config;
@@ -69,7 +89,7 @@ const REQUIRED_DISCOVERY_FIELDS = [
 ] as const;
 
 // Worker のアイソレートが再利用される間は、同じ discovery URL への fetch を一度だけにする。
-// SaaS OIDC アプリのエンドポイントは作成後に変わらないため、TTL は設けない
+// テナントのエンドポイントは変わらないため、TTL は設けない
 const discoveryCache = new Map<string, Promise<OidcDiscoveryDocument>>();
 
 /** OIDC discovery ドキュメント（`.../.well-known/openid-configuration`）を取得する */
@@ -192,7 +212,14 @@ export function decodeOidcLoginState(
   }
 }
 
-/** Access の認可エンドポイントへの URL を組み立てる */
+/**
+ * ログインに使う Auth0 の接続（メールに届くコードでログインする、パスワードレスの email 接続）の名前。
+ * ログインと新規登録は、どちらもこの接続の同じ画面で行う。Auth0 の設定は docs/deploy.md の
+ * 「ログイン（Auth0）」節を参照
+ */
+export const AUTH0_CONNECTION = "email";
+
+/** Auth0 の認可エンドポイントへの URL を組み立てる */
 export async function buildAuthorizationUrl(params: {
   authorizationEndpoint: string;
   clientId: string;
@@ -211,6 +238,8 @@ export async function buildAuthorizationUrl(params: {
     await createCodeChallenge(params.loginState.codeVerifier),
   );
   url.searchParams.set("code_challenge_method", "S256");
+  // 接続を指定して、Auth0 の接続を選ぶ画面を出さずにメールのコードの画面を直接開く
+  url.searchParams.set("connection", AUTH0_CONNECTION);
   return url;
 }
 
@@ -251,7 +280,22 @@ export async function exchangeAuthorizationCode(params: {
 }
 
 /**
- * ID トークンの署名・issuer・audience・有効期限・nonce を検証し、メールアドレスを返す。
+ * ID トークンのメールアドレスが確認されていない（`email_verified` が true でない）ときのエラー。
+ * 誰でも登録できるため、他人のメールアドレスで登録した人が、そのメールアドレスの CANSHI のユーザーとして
+ * ログインできないようにする
+ */
+export class UnverifiedEmailError extends Error {
+  constructor() {
+    super(
+      "ID トークンのメールアドレスが確認されていません（email_verified が true ではありません）",
+    );
+    this.name = "UnverifiedEmailError";
+  }
+}
+
+/**
+ * ID トークンの署名・issuer・audience・有効期限・nonce を検証し、確認済みのメールアドレスを返す。
+ * メールアドレスが確認されていなければ `UnverifiedEmailError` を投げる
  *
  * @param jwks テストでは鍵を直接渡す。省略時は discovery の `jwks_uri` から取得する
  */
@@ -268,7 +312,12 @@ export async function verifyIdToken(
   const { payload } = await jwtVerify(
     idToken,
     params.jwks ?? getRemoteJwks(params.jwksUri),
-    { issuer: params.issuer, audience: params.clientId },
+    {
+      issuer: params.issuer,
+      audience: params.clientId,
+      // Auth0 のアプリケーションは RS256 で署名する（docs/deploy.md の「ログイン（Auth0）」節）
+      algorithms: ["RS256"],
+    },
   );
   if (payload.nonce !== params.nonce) {
     throw new Error("ID トークンの nonce が一致しません");
@@ -276,5 +325,30 @@ export async function verifyIdToken(
   if (typeof payload.email !== "string" || !payload.email) {
     throw new Error("ID トークンに email クレームがありません");
   }
+  // メールのコードでログインした Auth0 のユーザーは、コードを入れた時点で true になる。メールアドレスで
+  // CANSHI のユーザーに結びつけるため、ほかの接続を足したときも確かめていないメールアドレスでは入れないようにする
+  if (payload.email_verified !== true) {
+    throw new UnverifiedEmailError();
+  }
   return { email: payload.email };
+}
+
+/**
+ * Auth0 のセッションを終わらせてから `returnTo` へ戻る URL（`/v2/logout`）。CANSHI からログアウトしても
+ * Auth0 のセッションが残っていると、次に「ログイン・新規登録」を押したときに同じアカウントで
+ * 自動的にログインしてしまい、別のアカウントに切り替えられないため、ログアウトのあとに開く。
+ *
+ * OIDC の `/oidc/logout` は ID トークン（`id_token_hint`）を渡さないと確認の画面を出すが、CANSHI は
+ * ID トークンを保存しないため、`client_id` と `returnTo` で戻れる `/v2/logout` を使う。`returnTo` は
+ * Auth0 のアプリケーションの Allowed Logout URLs に登録したものしか使えない
+ */
+export function buildAuth0LogoutUrl(params: {
+  domain: string;
+  clientId: string;
+  returnTo: string;
+}) {
+  const url = new URL("/v2/logout", new URL(auth0DiscoveryUrl(params.domain)));
+  url.searchParams.set("client_id", params.clientId);
+  url.searchParams.set("returnTo", params.returnTo);
+  return url;
 }

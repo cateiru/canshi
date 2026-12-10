@@ -16,9 +16,11 @@ const PUBLIC_PATH_PREFIXES = [
 /**
  * 未ログインでも見られるページ（そのパスと、その下のパス）。ヘルプはログイン前にも読めるようにする。
  * 見た目設定は端末ごとの cookie に保存するだけでアカウントに関係しないため、
- * ログイン画面の文字の大きさや配色もログイン前に変えられるようにする
+ * ログイン画面の文字の大きさや配色もログイン前に変えられるようにする。
+ * `/dev/login-page` は、Auth0 でのログイン画面をログインしていないときの見た目で確かめる開発用ページ
+ * （VRT・ヘルプの画像で撮る）。開発用ページは本番では 404 になる（`src/app/dev/layout.tsx`）
  */
-const PUBLIC_PAGE_PATHS = ["/help", "/settings/appearance"];
+const PUBLIC_PAGE_PATHS = ["/help", "/settings/appearance", "/dev/login-page"];
 
 /**
  * ログインのセッションではなくトークンで認証するパス（そのパスと、その下のパス）。

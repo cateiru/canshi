@@ -1,7 +1,7 @@
 # Cloudflare Access（Zero Trust）。考え方は docs/deploy.md の「Cloudflare Access 設定」節・「管理画面」節を参照。
 #
-# - メインアプリの本番ドメインは Access で守らず、SaaS OIDC アプリ（app_login）でログインする。
-#   そのポリシー（app_users）が「誰が CANSHI を使えるか」を決める
+# - メインアプリの本番ドメインは Access で守らない。ログインは Auth0 に移した（#646）。以前のログインの
+#   SaaS OIDC アプリ（app_login）とそのポリシー（app_users）は、切り替えを確かめたあとに削除する
 # - 管理画面はアプリの中で認証しないため、本番ドメインもプレビューも Access で管理者だけに絞る
 # - プレビューの URL は、開発用のログインで誰としてでもログインできるため Access で守る
 
@@ -39,8 +39,8 @@ resource "cloudflare_zero_trust_access_policy" "admin_preview" {
 # Client ID・Client secret も変わってログインできなくなり、管理画面の 2 つの AUD は監査ログの
 # ACCESS_AUD（docs/deploy.md の「管理画面の監査ログ」節）に入れているため、作り直さないようにする
 
-# メインアプリのログイン（SaaS の OIDC）。Client ID・Client secret・discovery URL は
-# Worker のシークレット（ACCESS_CLIENT_ID など）に設定している（docs/deploy.md の「ログイン（Cloudflare Access の OIDC）」節）。
+# 以前のメインアプリのログイン（SaaS の OIDC）。Auth0 に移したあとは使っていない（#646）。Client ID・Client secret・
+# discovery URL は、以前の Worker のシークレット（ACCESS_CLIENT_ID など）に設定していた。
 # Redirect URL には、本番のホスト名と、プレビューの URL を登録する（プレビューでは開発用のログインを使うが、
 # 今の登録を変えないよう残している）
 resource "cloudflare_zero_trust_access_application" "app_login" {

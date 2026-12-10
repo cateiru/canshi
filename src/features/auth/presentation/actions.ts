@@ -23,11 +23,12 @@ import {
   deleteUserSession,
   deleteUserSessions,
 } from "../infrastructure/sessions";
+import { pathAfterLogout } from "./logoutRedirect";
 import { requireUser } from "./session";
 
 /**
  * 開発環境（`next dev`）と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした
- * Worker Previews だけで使えるログイン。Cloudflare Access を通さず、入力した
+ * Worker Previews だけで使えるログイン。Auth0 を通さず、入力した
  * メールアドレスでログインする（e2e・VRT もこれを使う）。本番では
  * `isDevelopmentLoginEnabled` が false になるため、常にエラーになる
  */
@@ -65,7 +66,10 @@ export async function developmentLoginAction(
   redirect(callbackUrl);
 }
 
-/** セッションを DB から削除し、Cookie も消す。削除後は古い Cookie が残っても使えない */
+/**
+ * セッションを DB から削除し、Cookie も消す。削除後は古い Cookie が残っても使えない。
+ * Auth0 でログインする環境では、Auth0 のセッションも終わらせてから `/login` に戻る（`pathAfterLogout`）
+ */
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -74,7 +78,7 @@ export async function logoutAction(): Promise<void> {
   }
   cookieStore.delete(SESSION_COOKIE_NAME);
   cookieStore.delete(TOUR_COOKIE_NAME);
-  redirect("/login");
+  redirect(await pathAfterLogout());
 }
 
 /**
@@ -88,7 +92,7 @@ export async function logoutAllDevicesAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
   cookieStore.delete(TOUR_COOKIE_NAME);
-  redirect("/login");
+  redirect(await pathAfterLogout());
 }
 
 /**
@@ -107,7 +111,7 @@ export async function logoutSessionAction(sessionId: string): Promise<void> {
   if (isCurrent) {
     cookieStore.delete(SESSION_COOKIE_NAME);
     cookieStore.delete(TOUR_COOKIE_NAME);
-    redirect("/login");
+    redirect(await pathAfterLogout());
   }
   revalidatePath("/settings/account");
 }

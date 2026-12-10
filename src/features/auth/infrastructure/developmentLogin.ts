@@ -24,7 +24,7 @@ export function isDangerousDevelopmentLoginEnabled(
  * 次のどちらかのときだけ使う。
  *
  * - `next dev` で、かつ OIDC が未設定のとき。OIDC を設定すれば、開発環境でも
- *   Cloudflare Access でのログインを確認できる
+ *   Auth0 でのログインを確認できる
  * - `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` が `"true"` のとき（Worker Previews。
  *   プレビューは本番ビルドのため `process.env.NODE_ENV` では切り替えられない）
  *

@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../../shared/PageLayout.module.css";
 }
 
 .welcome {
@@ -46,6 +46,27 @@
   text-align: left;
 }
 
+.methods {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 360px;
+}
+
+.methodsDescription {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  /* 「ログインしま／す」のように語の途中で折り返さないよう、文節で折り返す（対応していないブラウザでは今までどおり） */
+  word-break: auto-phrase;
+}
+
+.methods .form {
+  margin-top: 0;
+}
+
 .field {
   align-self: stretch;
 }
@@ -53,6 +74,11 @@
 .button {
   min-height: 48px;
   min-width: 160px;
+}
+
+.methodButton {
+  width: 100%;
+  min-height: 48px;
 }
 
 .appearanceLink {

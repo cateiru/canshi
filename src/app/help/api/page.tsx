@@ -9,8 +9,8 @@ import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
-import { requestOrigin } from "@/features/help/requestOrigin";
 import { getHelpTopic } from "@/features/help/topics";
+import { requestOrigin } from "@/features/shared/requestOrigin";
 import { Surface } from "@/features/shared/Surface";
 import styles from "./page.module.css";
 

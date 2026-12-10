@@ -93,6 +93,24 @@ test.describe("ログインページ", () => {
     await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
+
+  // `next dev` では Auth0 を設定しないため、/login は開発用のログインになる。Auth0 でログインするときの
+  // ボタンとエラーの表示は、同じ中身を描く開発用ページ（src/app/dev/login-page）で撮る
+  for (const [name, query] of [
+    ["", ""],
+    ["メールアドレスの確認が済んでいないとき", "?error=unverified-email"],
+    ["ログインできなかったとき", "?error=1"],
+  ]) {
+    test(`ログインページ（Auth0${name ? `・${name}` : ""}）の見た目`, async ({
+      page,
+    }, testInfo) => {
+      await page.goto(`/dev/login-page${query}`);
+      await expect(
+        page.getByRole("button", { name: "ログイン・新規登録" }),
+      ).toBeVisible();
+      await takeSnapshot(page, testInfo);
+    });
+  }
 });
 
 // ヘルプの記事は、ログイン中だけ手順に自分の家・ねこの画面への導線を出す（上の「ヘルプ「…」の見た目」）。

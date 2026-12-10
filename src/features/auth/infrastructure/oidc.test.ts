@@ -8,6 +8,7 @@ import {
 } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  buildAuth0LogoutUrl,
   buildAuthorizationUrl,
   createCodeChallenge,
   createOidcLoginState,
@@ -15,11 +16,13 @@ import {
   encodeOidcLoginState,
   getOidcConfig,
   requireOidcConfig,
+  UnverifiedEmailError,
   verifyIdToken,
 } from "./oidc";
 
-const CLIENT_ID = "access-client-id";
-const ISSUER = `https://canshi-test.cloudflareaccess.com/cdn-cgi/access/sso/oidc/${CLIENT_ID}`;
+const CLIENT_ID = "auth0-client-id";
+const AUTH0_DOMAIN = "canshi-test.jp.auth0.com";
+const ISSUER = `https://${AUTH0_DOMAIN}/`;
 const KID = "test-key-1";
 
 let privateKey: CryptoKey;
@@ -58,6 +61,7 @@ describe("verifyIdToken", () => {
   it("署名・issuer・audience・nonce が正しければメールアドレスを返す", async () => {
     const token = await signIdToken({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-1",
     });
 
@@ -69,6 +73,7 @@ describe("verifyIdToken", () => {
   it("nonce が一致しなければ拒否する", async () => {
     const token = await signIdToken({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-other",
     });
 
@@ -77,8 +82,50 @@ describe("verifyIdToken", () => {
     );
   });
 
+  it.each([
+    ["false", false],
+    ["文字列の true", "true"],
+    ["クレームなし", undefined],
+  ])(
+    "メールアドレスが確認されていなければ拒否する（email_verified が %s）",
+    async (_, emailVerified) => {
+      const token = await signIdToken({
+        email: "owner@example.com",
+        email_verified: emailVerified,
+        nonce: "nonce-1",
+      });
+
+      await expect(
+        verifyIdToken(token, verifyParams("nonce-1")),
+      ).rejects.toBeInstanceOf(UnverifiedEmailError);
+    },
+  );
+
+  it("RS256 以外の署名は拒否する", async () => {
+    const secret = new TextEncoder().encode(
+      "shared-secret-for-hs256-test-1234",
+    );
+    const token = await new SignJWT({
+      email: "owner@example.com",
+      email_verified: true,
+      nonce: "nonce-1",
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(ISSUER)
+      .setAudience(CLIENT_ID)
+      .setExpirationTime("5m")
+      .sign(secret);
+
+    await expect(
+      verifyIdToken(token, {
+        ...verifyParams("nonce-1"),
+        jwks: async () => secret,
+      }),
+    ).rejects.toThrow();
+  });
+
   it("email クレームがなければ拒否する", async () => {
-    const token = await signIdToken({ nonce: "nonce-1" });
+    const token = await signIdToken({ email_verified: true, nonce: "nonce-1" });
 
     await expect(verifyIdToken(token, verifyParams("nonce-1"))).rejects.toThrow(
       "email",
@@ -87,11 +134,11 @@ describe("verifyIdToken", () => {
 
   it("別のアプリ（audience）や issuer 向けのトークンは拒否する", async () => {
     const otherAudience = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { audience: "other-client" },
     );
     const otherIssuer = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { issuer: "https://evil.example.com" },
     );
 
@@ -105,7 +152,7 @@ describe("verifyIdToken", () => {
 
   it("期限切れのトークンは拒否する", async () => {
     const token = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { expiresIn: "-1m" },
     );
 
@@ -118,6 +165,7 @@ describe("verifyIdToken", () => {
     const { privateKey: otherKey } = await generateKeyPair("RS256");
     const token = await new SignJWT({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-1",
     })
       .setProtectedHeader({ alg: "RS256", kid: KID })
@@ -174,16 +222,16 @@ describe("OIDC のログイン状態（Cookie）", () => {
 });
 
 describe("buildAuthorizationUrl", () => {
-  it("スコープはメールアドレスだけにし、state・nonce・PKCE を付ける", async () => {
+  it("メールのコードの接続を直接開き、スコープはメールアドレスだけにし、state・nonce・PKCE を付ける", async () => {
     const loginState = createOidcLoginState("/");
     const url = await buildAuthorizationUrl({
-      authorizationEndpoint: `${ISSUER}/authorization`,
+      authorizationEndpoint: `${ISSUER}authorize`,
       clientId: CLIENT_ID,
       redirectUri: "https://canshi.example.com/login/callback",
       loginState,
     });
 
-    expect(url.origin + url.pathname).toBe(`${ISSUER}/authorization`);
+    expect(url.origin + url.pathname).toBe(`${ISSUER}authorize`);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: CLIENT_ID,
       redirect_uri: "https://canshi.example.com/login/callback",
@@ -193,6 +241,7 @@ describe("buildAuthorizationUrl", () => {
       nonce: loginState.nonce,
       code_challenge: await createCodeChallenge(loginState.codeVerifier),
       code_challenge_method: "S256",
+      connection: "email",
     });
   });
 });
@@ -207,25 +256,56 @@ describe("createCodeChallenge", () => {
 
 describe("getOidcConfig / requireOidcConfig", () => {
   const env = {
-    ACCESS_DISCOVERY_URL: `${ISSUER}/.well-known/openid-configuration`,
-    ACCESS_CLIENT_ID: CLIENT_ID,
-    ACCESS_CLIENT_SECRET: "secret",
+    AUTH0_DOMAIN,
+    AUTH0_CLIENT_ID: CLIENT_ID,
+    AUTH0_CLIENT_SECRET: "secret",
   };
 
-  it("すべて設定されていれば設定を返す", () => {
+  it("すべて設定されていれば、テナントのドメインから discovery の URL を作る", () => {
     expect(getOidcConfig(env)).toEqual({
-      discoveryUrl: env.ACCESS_DISCOVERY_URL,
+      domain: AUTH0_DOMAIN,
+      discoveryUrl: `https://${AUTH0_DOMAIN}/.well-known/openid-configuration`,
       clientId: CLIENT_ID,
       clientSecret: "secret",
     });
   });
 
   it("どれかが未設定なら null にし、require ではエラーにする", () => {
-    const missing = { ...env, ACCESS_CLIENT_SECRET: undefined };
+    const missing = { ...env, AUTH0_CLIENT_SECRET: undefined };
 
     expect(getOidcConfig(missing)).toBeNull();
     expect(() => requireOidcConfig(missing)).toThrow(
-      "ログインの設定（ACCESS_DISCOVERY_URL・ACCESS_CLIENT_ID・ACCESS_CLIENT_SECRET）がありません",
+      "ログインの設定（AUTH0_DOMAIN・AUTH0_CLIENT_ID・AUTH0_CLIENT_SECRET）がありません",
     );
+  });
+
+  it.each([
+    `https://${AUTH0_DOMAIN}`,
+    `${AUTH0_DOMAIN}/`,
+    `${AUTH0_DOMAIN}:8443`,
+    `evil.example.com/${AUTH0_DOMAIN}`,
+  ])(
+    "ドメインにスキーム・パス・ポートが付いていればエラーにする（%s）",
+    (domain) => {
+      expect(() => getOidcConfig({ ...env, AUTH0_DOMAIN: domain })).toThrow(
+        "AUTH0_DOMAIN にはドメインだけを設定してください",
+      );
+    },
+  );
+});
+
+describe("buildAuth0LogoutUrl", () => {
+  it("Auth0 のテナントの /v2/logout に、client_id と戻り先を付ける", () => {
+    const url = buildAuth0LogoutUrl({
+      domain: AUTH0_DOMAIN,
+      clientId: CLIENT_ID,
+      returnTo: "https://canshi.example.com/login",
+    });
+
+    expect(url.origin + url.pathname).toBe(`https://${AUTH0_DOMAIN}/v2/logout`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: CLIENT_ID,
+      returnTo: "https://canshi.example.com/login",
+    });
   });
 });

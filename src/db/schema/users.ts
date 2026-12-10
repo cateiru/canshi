@@ -8,7 +8,7 @@ import {
 import { mediaAssets } from "./media-assets";
 
 /**
- * アプリの利用者。Cloudflare Access の OIDC でログインし、ID トークンのメールアドレス（`email`）で
+ * アプリの利用者。Auth0 でログインし、ID トークンの確認済みのメールアドレス（`email`）で
  * 同じユーザーかを判定する（`src/features/auth/infrastructure/users.ts`）。
  * メールアドレスは画面には表示せず、本人も変えられない（変更はお問い合わせで受け、
  * `pnpm user:link-email` で行う）
