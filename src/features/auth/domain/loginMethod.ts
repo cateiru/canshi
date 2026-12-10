@@ -4,7 +4,7 @@ export const LOGIN_METHOD_PARAM = "method";
 /**
  * ログイン画面のボタンで選ぶログイン方法。
  *
- * - `universal`: Auth0 のログイン画面（Google・パスキー・メールアドレスとパスワード、新規登録）
+ * - `universal`: Auth0 のログイン画面（メールアドレスとパスワード・パスキー、新規登録）
  * - `emailCode`: メールに届くコードでのログイン（Auth0 のパスワードレスの email 接続）
  *
  * Auth0 では、パスワード・パスキーと同じデータベース接続でメールのコードを使う機能が Early Access のため、

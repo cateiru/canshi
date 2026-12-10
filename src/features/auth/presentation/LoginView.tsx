@@ -69,7 +69,7 @@ export function LoginView({
         ) : (
           <div className={styles.methods}>
             <p className={styles.methodsDescription}>
-              Google・パスキー・メールアドレスとパスワードでログインできます。はじめての方も、ここから登録できます。
+              メールアドレスとパスワード・パスキーでログインできます。はじめての方も、ここから登録できます。
             </p>
             <form action="/login/start" method="get" className={styles.form}>
               <input type="hidden" name="callbackUrl" value={callbackUrl} />
