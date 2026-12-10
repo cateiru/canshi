@@ -16,7 +16,8 @@ export type FormGroupProps = Omit<
 
 /**
  * チェックボックス・ラジオの並びや、関連する入力欄のまとまり。
- * fieldset と見出し（legend）・補足説明・まとまり全体のエラーを持つ
+ * fieldset と見出し（legend）・補足説明・まとまり全体のエラーを持つ。
+ * 見出しはフォルダーの見出しのように、まとまりの面の左上から上へ出したタブとして描き、中身・補足説明・エラーは見出しの下（body）に置く
  */
 export function FormGroup({
   legend,
@@ -45,17 +46,19 @@ export function FormGroup({
       {...props}
     >
       <legend className={styles.legend}>{legend}</legend>
-      {children}
-      {description ? (
-        <p id={descriptionId} className={styles.description}>
-          {description}
-        </p>
-      ) : null}
-      {errorMessage ? (
-        <p id={errorId} className={styles.errorMessage} role="alert">
-          {errorMessage}
-        </p>
-      ) : null}
+      <div className={styles.body}>
+        {children}
+        {description ? (
+          <p id={descriptionId} className={styles.description}>
+            {description}
+          </p>
+        ) : null}
+        {errorMessage ? (
+          <p id={errorId} className={styles.errorMessage} role="alert">
+            {errorMessage}
+          </p>
+        ) : null}
+      </div>
     </fieldset>
   );
 }

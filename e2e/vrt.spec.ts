@@ -1116,6 +1116,20 @@ for (const { label, theme, contrast } of [
       await expect(page.getByText("+1", { exact: true })).toBeVisible();
       await takeSnapshot(page, testInfo);
     });
+
+    // 入力欄のまとまり（FormGroup）の見出しのタブと、コントラストを上げたときの縁取り
+    test(`記録の出力ページ（${label}）`, async ({ page }, testInfo) => {
+      await page.goto("/settings/households/vrt-household/record-exports");
+      await expect(
+        page.getByRole("group", { name: "出力する記録" }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "出力したファイル" })
+          .getByRole("article"),
+      ).toHaveCount(2);
+      await takeSnapshot(page, testInfo);
+    });
   });
 }
 
