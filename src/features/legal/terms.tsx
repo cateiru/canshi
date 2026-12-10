@@ -1,39 +1,14 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
 import { helpHref } from "@/features/help/topics";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { CONTACT_EMAIL, SERVICE_TERMINATION_NOTICE_DAYS } from "./constants";
-import styles from "./TermsOfServiceView.module.css";
-
-/** 項（番号付きの段落）。号（箇条書き）を持つときは、その前の文を `lead` に、号を `items` に置く */
-export type TermsClause =
-  | ReactNode
-  | {
-      lead: ReactNode;
-      items: ReactNode[];
-    };
-
-/** 条。見出しは「第 N 条（title）」と表示し、番号は並び順から付ける */
-export type TermsArticle = {
-  /** ページ内リンク（`/terms#<id>`）に使う、条を表す英語の ID */
-  id: string;
-  title: string;
-  clauses: TermsClause[];
-};
-
-function InlineLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className={styles.inlineLink}>
-      {children}
-    </Link>
-  );
-}
+import type { LegalSection } from "./document";
+import { InlineLink } from "./InlineLink";
 
 /** 前文 */
 export const TERMS_PREAMBLE =
   "この利用規約（以下「本規約」といいます）は、CANSHI（以下「本サービス」といいます）を利用するときの条件を定めるものです。本サービスを利用する方（以下「ユーザー」といいます）は、本規約をよく読み、同意したうえで本サービスを利用してください。";
 
-export const TERMS_ARTICLES: TermsArticle[] = [
+export const TERMS_ARTICLES: LegalSection[] = [
   {
     id: "agreement",
     title: "本規約への同意",
@@ -182,9 +157,9 @@ export const TERMS_ARTICLES: TermsArticle[] = [
       </>,
       <>
         ログインできないときや、アカウントを登録する前のお問い合わせは、メール（
-        <a href={`mailto:${CONTACT_EMAIL}`} className={styles.inlineLink}>
+        <InlineLink href={`mailto:${CONTACT_EMAIL}`}>
           {CONTACT_EMAIL}
-        </a>
+        </InlineLink>
         ）で受け付けます。
       </>,
     ],

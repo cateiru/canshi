@@ -1,10 +1,9 @@
+import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
-import {
-  sanitizeCallbackUrl,
-  withCallbackUrl,
-} from "@/features/auth/domain/callbackUrl";
-import { getCurrentUser } from "@/features/auth/presentation/session";
-import { TermsOfServiceView } from "@/features/legal/TermsOfServiceView";
+import { TERMS_ENACTED_ON } from "@/features/legal/constants";
+import { guestLoginHref } from "@/features/legal/guestLoginHref";
+import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
+import { TERMS_ARTICLES, TERMS_PREAMBLE } from "@/features/legal/terms";
 
 export const metadata: Metadata = {
   title: "利用規約",
@@ -20,18 +19,17 @@ type TermsPageProps = {
  * ログイン後の遷移先（`callbackUrl`）を引き継いでログイン画面へ戻れるようにする
  */
 export default async function TermsPage({ searchParams }: TermsPageProps) {
-  const [user, { callbackUrl }] = await Promise.all([
-    getCurrentUser(),
-    searchParams,
-  ]);
+  const { callbackUrl } = await searchParams;
 
   return (
-    <TermsOfServiceView
-      loginHref={
-        user
-          ? undefined
-          : withCallbackUrl("/login", sanitizeCallbackUrl(callbackUrl))
-      }
+    <LegalDocumentView
+      title="利用規約"
+      icon={TermsIcon}
+      preamble={TERMS_PREAMBLE}
+      sections={TERMS_ARTICLES}
+      numbering="article"
+      enactedOn={TERMS_ENACTED_ON}
+      loginHref={await guestLoginHref(callbackUrl)}
     />
   );
 }

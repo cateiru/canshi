@@ -1,14 +1,20 @@
-import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
+import type { ReactNode } from "react";
+import type { IconType } from "react-icons";
 import { Breadcrumb } from "@/components/ui";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { TERMS_ENACTED_ON } from "./constants";
-import styles from "./TermsOfServiceView.module.css";
-import { TERMS_ARTICLES, TERMS_PREAMBLE, type TermsClause } from "./terms";
+import {
+  formatLegalDate,
+  type LegalClause,
+  type LegalNumbering,
+  type LegalSection,
+  legalSectionHeading,
+} from "./document";
+import styles from "./LegalDocumentView.module.css";
 
 function hasItems(
-  clause: TermsClause,
-): clause is Extract<TermsClause, { items: unknown }> {
+  clause: LegalClause,
+): clause is Extract<LegalClause, { items: unknown }> {
   return (
     typeof clause === "object" &&
     clause !== null &&
@@ -17,7 +23,7 @@ function hasItems(
   );
 }
 
-function Clause({ clause }: { clause: TermsClause }) {
+function Clause({ clause }: { clause: LegalClause }) {
   if (!hasItems(clause)) {
     return <p>{clause}</p>;
   }
@@ -35,13 +41,16 @@ function Clause({ clause }: { clause: TermsClause }) {
   );
 }
 
-/** `2026-12-10` を「2026年12月10日」にする */
-function formatEnactedOn(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return `${year}年${month}月${day}日`;
-}
-
-type TermsOfServiceViewProps = {
+type LegalDocumentViewProps = {
+  /** ページの見出し（「利用規約」など）。パンくずにも使う */
+  title: string;
+  icon: IconType;
+  /** 見出しのすぐ下に出す前文 */
+  preamble: ReactNode;
+  sections: LegalSection[];
+  numbering: LegalNumbering;
+  /** 定めた日（`YYYY-MM-DD`）。末尾に「制定日」として出す */
+  enactedOn: string;
   /**
    * 未ログインで開いたときに、パンくずで戻るログイン画面の URL（ログイン後の遷移先を引き継いだもの）。
    * ログイン中は省略し、トップ・設定へ戻れるようにする
@@ -50,41 +59,49 @@ type TermsOfServiceViewProps = {
 };
 
 /**
- * 利用規約（`/terms`）の中身。新規登録の前にも読めるよう、ログインしていなくても見られる。
- * 条の番号は `TERMS_ARTICLES` の並び順から付ける
+ * 利用規約（`/terms`）・プライバシーポリシー（`/privacy`）の中身。新規登録の前にも読めるよう、
+ * ログインしていなくても見られる。条・節ごとに面に分け、番号は `sections` の並び順から付ける
  */
-export function TermsOfServiceView({ loginHref }: TermsOfServiceViewProps) {
+export function LegalDocumentView({
+  title,
+  icon,
+  preamble,
+  sections,
+  numbering,
+  enactedOn,
+  loginHref,
+}: LegalDocumentViewProps) {
   return (
     <main className={styles.main}>
       <Breadcrumb
         items={
           loginHref
             ? // 未ログインではトップ・設定を開けないため、ログイン画面へ戻れるようにする
-              [{ label: "ログイン", href: loginHref }, { label: "利用規約" }]
+              [{ label: "ログイン", href: loginHref }, { label: title }]
             : [
                 { label: "トップ", href: "/home" },
                 { label: "設定", href: "/settings" },
-                { label: "利用規約" },
+                { label: title },
               ]
         }
       />
 
-      <RecordPageHeading icon={TermsIcon}>利用規約</RecordPageHeading>
-      <p>{TERMS_PREAMBLE}</p>
+      <RecordPageHeading icon={icon}>{title}</RecordPageHeading>
+      <p>{preamble}</p>
 
-      {TERMS_ARTICLES.map((article, articleIndex) => (
+      {sections.map((section, index) => (
         <Surface
-          key={article.id}
-          id={article.id}
-          title={`第${articleIndex + 1}条（${article.title}）`}
-          titleId={`${article.id}-heading`}
+          key={section.id}
+          id={section.id}
+          title={legalSectionHeading(numbering, index, section.title)}
+          titleId={`${section.id}-heading`}
           gap="sm"
         >
-          {article.clauses.length === 1 ? (
-            <Clause clause={article.clauses[0]} />
+          {section.clauses.length === 1 ? (
+            <Clause clause={section.clauses[0]} />
           ) : (
             <ol className={styles.clauses}>
-              {article.clauses.map((clause, clauseIndex) => (
+              {section.clauses.map((clause, clauseIndex) => (
                 // 項は並び順が番号になる固定の文なので、位置をキーにする
                 // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
                 <li key={clauseIndex}>
@@ -98,9 +115,7 @@ export function TermsOfServiceView({ loginHref }: TermsOfServiceViewProps) {
 
       <p className={styles.enactedOn}>
         制定日：
-        <time dateTime={TERMS_ENACTED_ON}>
-          {formatEnactedOn(TERMS_ENACTED_ON)}
-        </time>
+        <time dateTime={enactedOn}>{formatLegalDate(enactedOn)}</time>
       </p>
     </main>
   );
