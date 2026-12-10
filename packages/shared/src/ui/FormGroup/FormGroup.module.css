@@ -26,6 +26,17 @@
   border: 0;
 }
 
+/*
+ * 強制カラー（Windows のハイコントラストなど）では影とグラデーションが消え、タブと面の縁取りが
+ * なくなるため、代わりに fieldset の枠で囲む。枠は見出しのところで途切れる
+ */
+@media (forced-colors: active) {
+  .group {
+    border: var(--border-width) solid CanvasText;
+    border-radius: var(--form-group-radius);
+  }
+}
+
 .legend {
   /* 面より上に描き、裾（::after）の z-index: -1 をタブの中に閉じ込める */
   position: relative;
