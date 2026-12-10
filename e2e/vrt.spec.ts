@@ -133,10 +133,20 @@ test.describe("ログインしていないときのヘルプ", () => {
   });
 });
 
-// 利用規約は新規登録の前に読めるよう、ログインしていなくても見られる。ログイン画面から開いたときの
-// 見た目（パンくずがログイン画面へ戻る）を撮る。ログイン中の見た目はパンくずだけが違う
+// 利用規約・プライバシーポリシーは新規登録の前に読めるよう、ログインしていなくても見られる。ログイン画面から
+// 開いたときの見た目（パンくずがログイン画面へ戻る）を撮る。ログイン中の見た目はパンくずだけが違う
 test.describe("ログインしていないときの利用規約", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("プライバシーポリシー（ログインしていないとき）の見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/privacy");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
 
   test("利用規約（ログインしていないとき）の見た目", async ({
     page,
