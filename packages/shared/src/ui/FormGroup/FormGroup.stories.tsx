@@ -37,7 +37,7 @@ export const Disabled: Story = {
   args: { isDisabled: true },
 };
 
-/** 見出しが折り返すほど長いとき。タブの右の裾が面の右上の角に掛からない */
+/** 見出しが折り返すほど長いとき。タブの裾が面の右上の角に掛からない */
 export const LongLegend: Story = {
   args: {
     legend:

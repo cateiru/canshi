@@ -1,28 +1,22 @@
 /*
  * チェックボックスの並びなど、関連する入力欄のまとまり。
- * 見出し（legend）をタブにして、まとまりの面の上端から少しだけ上へ出す。見出しの文字は面の中に入り、
- * タブの下の両端は、ブラウザのタブのように凹の角丸（裾）で面の上端へつなぐ。
+ * 見出し（legend）を、フォルダーの見出しのように面の左上から上へ出したタブにする。タブの左端は面の左端と
+ * 一続きの直線にし、タブの右肩は角丸、タブの右下は凹の角丸（裾）で面の上端へつなぐ。
  * コントラストを上げたときだけ、タブと面を 1 つの形として縁取る（枠線と違いレイアウトに影響しない）
  *
- * 見出しの高さ（文字の大きさ・折り返し）によらず、面の上端をタブの上端から一定の位置に置くため、
- * fieldset を 1 列の grid にし、面（::before）を見出しの行と中身の行にまたがらせて、見出しに重ねる。
- * fieldset に直接面を描くと、fieldset の枠は見出しの高さの中央を通るため、縁取りが見出しの文字を横切る
+ * fieldset に直接面を描くと、fieldset の枠は見出しの高さの中央を通るため、縁取りが見出しの文字を横切る。
+ * そこで fieldset は透明な 1 列の grid にし、見出しを 1 行目、面を描いた中身（.body）を 2 行目に置く
  */
 .group {
-  /* 面の角の丸み */
+  /* 面の角と、タブの左上の角の丸み */
   --form-group-radius: 16px;
-  /* タブが面の上端から上へ出る高さ */
-  --form-group-tab-rise: var(--space-3);
-  /*
-   * タブの上の角と、裾の凹の角の丸み。上へ出る高さの半分にし、上の角の丸みと裾の丸みを
-   * 途切れずにつなぐ
-   */
-  --form-group-tab-radius: calc(var(--form-group-tab-rise) / 2);
+  /* タブの右肩と、裾の凹の角の丸み */
+  --form-group-tab-radius: var(--radius-base);
   --form-group-bg: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
   --form-group-outline: var(--color-border-emphasis);
   /*
    * 裾を見出しの下端より下へ伸ばす量。端数の倍率で、タブの縁取りが見出しの下端の 1 行下へ
-   * はみ出して描かれる分を覆う
+   * はみ出して描かれる分と、タブの下にある面の上端の縁取りを覆う
    */
   --form-group-overlap: calc(var(--border-width) + 1px);
 
@@ -32,17 +26,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-/* 面。見出しの行の上端から --form-group-tab-rise だけ下げた位置から、中身の行の下端まで */
-.group::before {
-  content: "";
-  grid-row: 1 / span 2;
-  grid-column: 1;
-  margin-top: var(--form-group-tab-rise);
-  border-radius: var(--form-group-radius);
-  background: var(--form-group-bg);
-  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
 }
 
 /*
@@ -65,80 +48,82 @@
   grid-row: 1;
   grid-column: 1;
   justify-self: start;
-  /* 面より上に描き、裾（::after）の z-index: -1 をタブの中に閉じ込める */
+  /* 裾（::after）の z-index: -1 をタブの中に閉じ込める */
   position: relative;
   z-index: 1;
-  /*
-   * 左の裾が面の角の丸みの終わりから始まるよう、角の丸みと裾の分だけ右へずらす。
-   * 右も同じだけ空け、見出しが長くても右の裾が面の右上の角に掛からないようにする
-   */
-  margin-inline: calc(var(--form-group-radius) + var(--form-group-tab-radius));
-  padding: var(--space-1) var(--space-3) 0;
-  border-radius: var(--form-group-tab-radius) var(--form-group-tab-radius) 0 0;
+  /* 見出しが長くても、裾が面の右上の角の丸みに掛からないようにする */
+  margin: 0 calc(var(--form-group-radius) + var(--form-group-tab-radius)) 0 0;
+  /* 左右は中身（.body）と同じだけ空け、見出しと中身の左端をそろえる */
+  padding: var(--space-1) var(--space-4) 0;
+  border-radius: var(--form-group-radius) var(--form-group-tab-radius) 0 0;
   background: var(--form-group-bg);
-  /* 面の上端より下の縁取りは、裾（::after）が上から塗りつぶす */
+  /* 下端と、右の縁取りの裾に掛かる部分は、裾（::after）が上から塗りつぶす */
   box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
 
 /*
- * タブの付け根から下。左右の裾と、面の上端より下のタブをまとめて 1 枚で描き、タブの下にある
- * 面の上端の縁取りと、面の中に入ったタブの縁取りを塗りつぶす。z-index: -1 で、タブの背景・縁取りより上、
- * 見出しの文字より下に描く。
- * 裾の凹の角は、この 1 枚の左上・右上の角を中心とする円で抜く。縁取りの線（円の外側の --border-width）と
- * 塗りを別の層にし、普段（縁取りが透明）でも線の位置に隙間ができないようにする
+ * タブの下端の帯と右の裾。タブの下端の縁取りと、タブの下にある面の上端の縁取りを塗りつぶし、
+ * タブと面を 1 つの形にする。z-index: -1 で、タブの背景・縁取りより上、見出しの文字より下に描く。
+ * 裾の凹の角は、この帯の右上の角を中心とする円で抜く。縁取りの線（円の外側の --border-width）と
+ * 塗りを別の層にし、普段（縁取りが透明）でも線の位置に隙間ができないようにする。
+ * 左端の縁取りは、タブと面の継ぎ目で途切れないよう、帯にも描いて塗りはその内側から始める
  */
 .legend::after {
   --flare-in: calc(var(--form-group-tab-radius) - 0.5px);
   --flare-edge: calc(var(--form-group-tab-radius) + 0.5px);
   --flare-line-end: calc(var(--flare-in) + var(--border-width));
   --flare-out: calc(var(--flare-edge) + var(--border-width));
-  /* 裾 1 つ分の描く範囲。タブの縁取りの下の部分を確実に覆うよう、内側へ 1px 余分に取る */
+  /* 裾の描く範囲。タブの右の縁取りの下の部分を確実に覆うよう、内側へ 1px 余分に取る */
   --flare-width: calc(var(--form-group-tab-radius) + var(--border-width) + 1px);
-  --flare-line:
-    transparent var(--flare-in), var(--form-group-outline) var(--flare-edge),
-    var(--form-group-outline) var(--flare-line-end),
-    transparent var(--flare-out);
-  --flare-fill:
-    transparent var(--flare-in), var(--form-group-bg) var(--flare-edge);
 
   content: "";
   position: absolute;
   z-index: -1;
-  inset-inline: calc(-1 * var(--form-group-tab-radius));
-  /* 円の中心を、面の上端より裾の丸みの分だけ上に置く */
-  top: calc(var(--form-group-tab-rise) - var(--form-group-tab-radius));
+  left: 0;
+  right: calc(-1 * var(--form-group-tab-radius));
   bottom: calc(-1 * var(--form-group-overlap));
+  height: calc(var(--form-group-tab-radius) + var(--form-group-overlap));
   background-image:
-    radial-gradient(circle at 0 0, var(--flare-line)),
-    radial-gradient(circle at 100% 0, var(--flare-line)),
-    radial-gradient(circle at 0 0, var(--flare-fill)),
-    radial-gradient(circle at 100% 0, var(--flare-fill)),
+    radial-gradient(
+      circle at 100% 0,
+      transparent var(--flare-in),
+      var(--form-group-outline) var(--flare-edge),
+      var(--form-group-outline) var(--flare-line-end),
+      transparent var(--flare-out)
+    ),
+    linear-gradient(var(--form-group-outline), var(--form-group-outline)),
+    radial-gradient(
+      circle at 100% 0,
+      transparent var(--flare-in),
+      var(--form-group-bg) var(--flare-edge)
+    ),
     linear-gradient(var(--form-group-bg), var(--form-group-bg));
   background-position:
-    0 0,
     100% 0,
     0 0,
     100% 0,
-    50% 0;
+    var(--border-width) 0;
   background-size:
     var(--flare-width) 100%,
+    var(--border-width) 100%,
     var(--flare-width) 100%,
-    var(--flare-width) 100%,
-    var(--flare-width) 100%,
-    calc(100% - 2 * var(--form-group-tab-radius)) 100%;
+    calc(100% - var(--form-group-tab-radius) - var(--border-width)) 100%;
   background-repeat: no-repeat;
 }
 
-/* 中身。面（::before）の上の、見出しの次の行に置く */
+/* 中身。左上はタブとつなぐため角を丸めない */
 .body {
   grid-row: 2;
   grid-column: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: 0 var(--form-group-radius) var(--form-group-radius);
+  background: var(--form-group-bg);
+  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
 }
 
 .description {
