@@ -1,0 +1,78 @@
+# アプリケーション（OIDC のクライアント）。メインアプリのシークレット AUTH0_CLIENT_ID・AUTH0_CLIENT_SECRET は
+# 本番のアプリケーションのもの（docs/deploy.md の「ログイン（Auth0）」）。
+# 消すと Client ID・Client Secret が変わり、ログインできなくなるため、消せないようにしている。
+
+# 本番（https://canshi.app）
+resource "auth0_client" "app" {
+  name        = "CANSHI"
+  description = "CANSHI（${local.app_origin}）のログイン"
+  app_type    = "regular_web"
+  logo_uri    = local.logo_url
+
+  is_first_party  = true
+  oidc_conformant = true
+
+  # 認可コードフローだけを使う（src/features/auth/infrastructure/oidc.ts）。本番のアプリケーションには localhost を登録しない
+  grant_types         = ["authorization_code"]
+  callbacks           = ["${local.app_origin}/login/callback"]
+  allowed_logout_urls = ["${local.app_origin}/login"]
+  initiate_login_uri  = "${local.app_origin}/login"
+
+  organization_usage = "deny"
+
+  # ID トークンはログインのときに検証するだけで保存しない
+  jwt_configuration {
+    alg                 = "RS256"
+    lifetime_in_seconds = 300
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "auth0_client_credentials" "app" {
+  client_id = auth0_client.app.id
+
+  # メインアプリはトークンエンドポイントで Client Secret を本文で送る
+  authentication_method = "client_secret_post"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# ローカル開発（next dev）でログインを確かめるためのもの（docs/deploy.md の「ログイン（Auth0）」）
+resource "auth0_client" "app_development" {
+  name        = "CANSHI (development)"
+  description = "CANSHI のローカル開発（next dev）でのログインの確認用"
+  app_type    = "regular_web"
+  logo_uri    = local.logo_url
+
+  is_first_party  = true
+  oidc_conformant = true
+
+  grant_types         = ["authorization_code"]
+  callbacks           = ["${var.development_origin}/login/callback"]
+  allowed_logout_urls = ["${var.development_origin}/login"]
+
+  organization_usage = "deny"
+
+  jwt_configuration {
+    alg                 = "RS256"
+    lifetime_in_seconds = 300
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "auth0_client_credentials" "app_development" {
+  client_id             = auth0_client.app_development.id
+  authentication_method = "client_secret_post"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
