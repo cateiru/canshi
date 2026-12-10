@@ -287,6 +287,8 @@ wrangler secret put EMAIL_HASH_SALT
 
 - テナント：表示名 `CANSHI`・ロゴ（`https://canshi.app/icons/icon-192.png`）・言語は日本語だけ（`enabled_locales`）、
   ログイン画面は New Universal Login で Identifier First
+- ログイン画面の見た目：テーマで CANSHI のライトテーマの色・角丸・文字の大きさに合わせている（#799。テーマは
+  ダークテーマに切り替わらない。`infra/auth0/README.md` の「ログイン画面の見た目」）
 - アプリケーション `CANSHI`：Regular Web Application。Allowed Callback URLs は `https://canshi.app/login/callback`、
   Allowed Logout URLs は `https://canshi.app/login`、Grant Types は Authorization Code だけ、トークン
   エンドポイントの認証は `client_secret_post`。ID トークンは RS256 で、有効期限は 300 秒（ログインのときに
