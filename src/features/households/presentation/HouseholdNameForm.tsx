@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { type FormEvent, startTransition, useActionState } from "react";
 import { Alert, addToast, Button, FormField } from "@/components/ui";
 import type { HouseholdNameFormState } from "./actions";
 import styles from "./HouseholdNameForm.module.css";
@@ -35,8 +35,20 @@ export function HouseholdNameForm({
     initialState,
   );
 
+  // `<form action>` で送ると、React は送信後にフォームを reset する。react-aria の入力欄は
+  // reset でマウント時の値に戻そうとするため、保存した名前がページを開いたときの名前に
+  // 戻って見える（Issue #527 と同じ）。reset されないよう、送信は onSubmit で受けて
+  // action を自分で呼ぶ
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => {
+      formAction(formData);
+    });
+  };
+
   return (
-    <form action={formAction} className={styles.form}>
+    <form onSubmit={handleSubmit} className={styles.form}>
       {state.formError ? <Alert color="error">{state.formError}</Alert> : null}
       <div className={styles.row}>
         <FormField

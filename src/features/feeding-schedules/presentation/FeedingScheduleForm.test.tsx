@@ -73,4 +73,36 @@ describe("FeedingScheduleForm", () => {
     );
     expect(addToast).not.toHaveBeenCalled();
   });
+
+  // React は action で送ったフォームを送信後に reset し、react-aria の Checkbox は reset で
+  // マウント時の値に戻そうとする。保存した後も、選んだチェックのままにする（Issue #527 と同じ）
+  it("保存した後も、選んだチェックの状態のまま表示する", async () => {
+    const action = vi.fn(
+      async (
+        _state: FeedingScheduleFormState,
+        _formData: FormData,
+      ): Promise<FeedingScheduleFormState> => ({
+        message: "お知らせの設定を保存しました",
+      }),
+    );
+    render(<FeedingScheduleForm action={action} schedule={schedule} />);
+    const notifyAtTime = screen.getByRole("checkbox", {
+      name: "時間になったら通知する",
+    });
+    expect(notifyAtTime).not.toBeChecked();
+
+    fireEvent.click(notifyAtTime);
+    expect(notifyAtTime).toBeChecked();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    });
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0]?.[1].get("notifyAtTime")).toBe("on");
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled(),
+    );
+    expect(notifyAtTime).toBeChecked();
+  });
 });

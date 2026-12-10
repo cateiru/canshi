@@ -66,6 +66,10 @@ test("ごはんの時間を追加・変更・削除できる", async ({ page }) 
       .check({ force: true });
     await item.getByRole("button", { name: "保存する" }).click();
     await expect(page.getByText("お知らせの設定を保存しました")).toBeVisible();
+    // 保存した後も、チェックは保存した状態のまま表示する
+    await expect(
+      item.getByRole("checkbox", { name: "時間になったら通知する" }),
+    ).toBeChecked();
     await page.reload();
     await expect(
       item.getByRole("checkbox", { name: "時間になったら通知する" }),

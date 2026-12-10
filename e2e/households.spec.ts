@@ -32,6 +32,8 @@ test("家の名前を変えると、家の設定と猫一覧に反映される",
     await expect(
       page.getByRole("heading", { level: 1, name: newName }),
     ).toBeVisible();
+    // 保存した後も、入力欄は保存した名前のまま表示する
+    await expect(nameField).toHaveValue(newName);
 
     await page.goto("/cats");
     await expect(page.getByRole("button", { name: newName })).toBeVisible();

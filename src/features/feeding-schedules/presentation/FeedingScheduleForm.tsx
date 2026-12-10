@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { type FormEvent, startTransition, useActionState } from "react";
 import { TbDeviceFloppy, TbPlus } from "react-icons/tb";
 import { Alert, addToast, Button, Checkbox, Select } from "@/components/ui";
 import type { FeedingSchedule } from "@/db/schema";
@@ -29,7 +29,8 @@ const timeOptions = NOTIFY_TIME_OPTIONS.map((time) => ({
 
 /**
  * ごはんの時間の追加と、通知の設定の編集に使うフォーム。保存後も同じページにとどまり、
- * 保存したことをトーストで知らせる
+ * 保存したことをトーストで知らせる。追加したあとは、続けて追加できるよう入力を初期の値に戻し、
+ * 編集したあとは、保存したチェックの状態のまま表示する
  */
 export function FeedingScheduleForm({
   action,
@@ -47,8 +48,24 @@ export function FeedingScheduleForm({
   );
   const isNew = schedule == null;
 
+  // `<form action>` で送ると、React は送信後にフォームを reset する。react-aria の Checkbox は
+  // reset でマウント時の値に戻そうとするため、保存したチェックがページを開いたときの状態に
+  // 戻って見える（Issue #527）。編集では reset されないよう、送信は onSubmit で受けて
+  // action を自分で呼ぶ
+  const handleEditSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => {
+      formAction(formData);
+    });
+  };
+
   return (
-    <form action={formAction} className={styles.form}>
+    <form
+      action={isNew ? formAction : undefined}
+      onSubmit={isNew ? undefined : handleEditSubmit}
+      className={styles.form}
+    >
       {state.formError ? <Alert color="error">{state.formError}</Alert> : null}
       {isNew ? (
         <Select

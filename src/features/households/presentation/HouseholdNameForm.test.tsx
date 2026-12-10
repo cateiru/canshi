@@ -20,7 +20,7 @@ describe("HouseholdNameForm", () => {
     vi.mocked(addToast).mockClear();
   });
 
-  it("保存できたら、ボタンの下ではなくトーストで知らせる", async () => {
+  it("保存できたら、ボタンの下ではなくトーストで知らせ、入力した名前のまま表示する", async () => {
     const action = vi.fn(
       async (
         _state: HouseholdNameFormState,
@@ -45,6 +45,10 @@ describe("HouseholdNameForm", () => {
     );
     expect(action.mock.calls[0]?.[1].get("name")).toBe("あたらしい家");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled(),
+    );
+    expect(nameField).toHaveValue("あたらしい家");
   });
 
   it("保存できなかったときは、トーストを出さずに入力欄の下にエラーを表示する", async () => {
