@@ -15,6 +15,7 @@ describe("isPublicPath", () => {
     "/help/feeding-modes",
     "/help/records/poop-records",
     "/terms",
+    "/privacy",
     "/settings/appearance",
     // Auth0 でのログイン画面の開発用ページ（本番では 404）
     "/dev/login-page",
@@ -46,6 +47,7 @@ describe("isPublicPath", () => {
     "/media/asset-1",
     "/helper",
     "/terms-other",
+    "/privacy-other",
     "/calendars",
   ])("%s はログインが必要", (pathname) => {
     expect(isPublicPath(pathname)).toBe(false);
