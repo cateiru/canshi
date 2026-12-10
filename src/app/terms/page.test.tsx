@@ -55,6 +55,18 @@ describe("TermsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("退会はお問い合わせから申し出ると書き、お問い合わせへのリンクを出す", async () => {
+    await renderPage();
+
+    const account = screen.getByRole("region", { name: /（アカウント）/ });
+    expect(
+      within(account).getByText(/退会（アカウントの削除）できます/),
+    ).toBeInTheDocument();
+    expect(
+      within(account).getByRole("link", { name: "お問い合わせ" }),
+    ).toHaveAttribute("href", "/contact");
+  });
+
   it("制定日を表示する", async () => {
     await renderPage();
 
