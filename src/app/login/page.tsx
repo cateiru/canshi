@@ -9,6 +9,10 @@ import {
 } from "@/features/auth/domain/callbackUrl";
 import { LOGIN_ERROR } from "@/features/auth/domain/loginError";
 import {
+  LOGIN_METHOD,
+  LOGIN_METHOD_PARAM,
+} from "@/features/auth/domain/loginMethod";
+import {
   DEVELOPMENT_LOGIN_EMAIL,
   isDevelopmentLoginEnabled,
 } from "@/features/auth/infrastructure/developmentLogin";
@@ -82,12 +86,32 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </Button>
           </form>
         ) : (
-          <form action="/login/start" method="get" className={styles.form}>
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
-            <Button type="submit" variant="primary" className={styles.button}>
-              ログイン
-            </Button>
-          </form>
+          <div className={styles.methods}>
+            <p className={styles.methodsDescription}>
+              Google・パスキー・メールアドレスとパスワードでログインできます。はじめての方も、ここから登録できます。
+            </p>
+            <form action="/login/start" method="get" className={styles.form}>
+              <input type="hidden" name="callbackUrl" value={callbackUrl} />
+              <Button
+                type="submit"
+                variant="primary"
+                className={styles.methodButton}
+              >
+                ログイン・新規登録
+              </Button>
+            </form>
+            <form action="/login/start" method="get" className={styles.form}>
+              <input type="hidden" name="callbackUrl" value={callbackUrl} />
+              <input
+                type="hidden"
+                name={LOGIN_METHOD_PARAM}
+                value={LOGIN_METHOD.emailCode}
+              />
+              <Button type="submit" className={styles.methodButton}>
+                メールに届くコードでログイン
+              </Button>
+            </form>
+          </div>
         )}
         {/* 見た目設定はアカウントに関係しないため、ログイン前でも変えられる。
             見た目設定からログイン画面へ戻ってもログイン後の遷移先を失わないよう、callbackUrl を引き継ぐ */}

@@ -87,11 +87,13 @@ beforeEach(() => {
 });
 
 /** `/login/start` を開き、Auth0 へのリダイレクト先と state の Cookie を返す */
-async function startLogin(callbackUrl: string) {
+async function startLogin(callbackUrl: string, method?: string) {
+  const query = new URLSearchParams({ callbackUrl });
+  if (method) {
+    query.set("method", method);
+  }
   const response = await start(
-    new NextRequest(
-      `${ORIGIN}/login/start?callbackUrl=${encodeURIComponent(callbackUrl)}`,
-    ),
+    new NextRequest(`${ORIGIN}/login/start?${query}`),
   );
   expect(response.status).toBe(307);
   const authorizationUrl = new URL(response.headers.get("location") ?? "");
@@ -161,6 +163,14 @@ describe("/login/start → /login/callback", () => {
     expect(
       await createCodeChallenge(tokenRequest.get("code_verifier") ?? ""),
     ).toBe(authorizationUrl.searchParams.get("code_challenge"));
+  });
+
+  it("メールのコードを選ぶと、Auth0 のメールのコードの画面を直接開く", async () => {
+    const { authorizationUrl } = await startLogin("/", "email-code");
+    expect(authorizationUrl.searchParams.get("connection")).toBe("email");
+
+    const { authorizationUrl: universal } = await startLogin("/");
+    expect(universal.searchParams.has("connection")).toBe(false);
   });
 
   it("state が一致しなければログインせず、エラーを表示する", async () => {

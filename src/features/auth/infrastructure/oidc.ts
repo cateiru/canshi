@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
+import { LOGIN_METHOD, type LoginMethod } from "../domain/loginMethod";
 
 /**
  * Auth0 でログインするための処理（認可コードフロー + PKCE）。
@@ -205,12 +206,26 @@ export function decodeOidcLoginState(
   }
 }
 
+/**
+ * メールに届くコードでログインするときの Auth0 の接続（パスワードレスの email 接続）の名前。
+ * Auth0 の設定は docs/deploy.md の「ログイン（Auth0）」節を参照
+ */
+export const AUTH0_EMAIL_CODE_CONNECTION = "email";
+
+/** ログイン方法ごとに、`/authorize` の `connection` に渡す値。Auth0 のログイン画面で選ぶときは渡さない */
+function auth0ConnectionFor(method: LoginMethod): string | undefined {
+  return method === LOGIN_METHOD.emailCode
+    ? AUTH0_EMAIL_CODE_CONNECTION
+    : undefined;
+}
+
 /** Auth0 の認可エンドポイントへの URL を組み立てる */
 export async function buildAuthorizationUrl(params: {
   authorizationEndpoint: string;
   clientId: string;
   redirectUri: string;
   loginState: OidcLoginState;
+  method?: LoginMethod;
 }) {
   const url = new URL(params.authorizationEndpoint);
   url.searchParams.set("client_id", params.clientId);
@@ -224,6 +239,13 @@ export async function buildAuthorizationUrl(params: {
     await createCodeChallenge(params.loginState.codeVerifier),
   );
   url.searchParams.set("code_challenge_method", "S256");
+  // login_hint は渡さない（渡すと Auth0 のログイン画面にパスキーが出なくなる）
+  const connection = auth0ConnectionFor(
+    params.method ?? LOGIN_METHOD.universal,
+  );
+  if (connection) {
+    url.searchParams.set("connection", connection);
+  }
   return url;
 }
 
