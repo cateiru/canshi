@@ -1,24 +1,104 @@
 /*
  * チェックボックスの並びなど、関連する入力欄のまとまり。
- * コントラストを上げたときだけ輪郭を描く（枠線と違いレイアウトに影響しない）
+ * 見出し（legend）を、まとまりの面（.body）の上に載せたタブとして描く。タブの下の両端は、
+ * ブラウザのタブのように凹の角丸（裾）で面の上端へつなぐ。
+ * コントラストを上げたときだけ、タブと面を 1 つの形として縁取る（枠線と違いレイアウトに影響しない）
+ *
+ * fieldset そのものは背景を持たない入れ物にする。fieldset の枠は見出しの高さの中央を通るため、
+ * fieldset に面を描くと、縁取りが見出しの文字を横切ってしまう
  */
 .group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  /* 面の角の丸み */
+  --form-group-radius: 16px;
+  /* タブの上の角と、裾の凹の角の丸み */
+  --form-group-tab-radius: var(--radius-base);
+  --form-group-bg: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
+  --form-group-outline: var(--color-border-emphasis);
+  /*
+   * 裾を面の上端より下へ伸ばす量。面の上端の縁取り（太さ --border-width）を覆い、さらに端数の倍率で
+   * タブの縁取りが 1 行はみ出して描かれる分も覆う
+   */
+  --form-group-overlap: calc(var(--border-width) + 1px);
+
   min-width: 0;
   margin: 0;
-  padding: var(--space-4);
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-border-emphasis);
 }
 
 .legend {
-  padding-inline: var(--space-2);
+  /* 面より上に描き、裾（::after）の z-index: -1 をタブの中に閉じ込める */
+  position: relative;
+  z-index: 1;
+  /*
+   * 左の裾が面の角の丸みの終わりから始まるよう、角の丸みと裾の分だけ右へずらす。
+   * 右も同じだけ空け、見出しが長くても右の裾が面の右上の角に掛からないようにする
+   */
+  margin-inline: calc(var(--form-group-radius) + var(--form-group-tab-radius));
+  padding: var(--space-1) var(--space-3) 0;
+  border-radius: var(--form-group-tab-radius) var(--form-group-tab-radius) 0 0;
+  background: var(--form-group-bg);
+  /* 下の辺の縁取りは、裾（::after）が上から塗りつぶす */
+  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
+}
+
+/*
+ * タブの付け根。左右の裾と、その間（タブの真下）をまとめて 1 枚で描き、面の上端の縁取りと、
+ * タブの縁取りの下の部分を塗りつぶす。z-index: -1 で、タブの背景・縁取りより上、見出しの文字より下に描く。
+ * 裾の凹の角は、付け根の左上・右上の角を中心とする円で抜く。縁取りの線（円の外側の --border-width）と
+ * 塗りを別の層にし、普段（縁取りが透明）でも線の位置に隙間ができないようにする
+ */
+.legend::after {
+  --flare-in: calc(var(--form-group-tab-radius) - 0.5px);
+  --flare-edge: calc(var(--form-group-tab-radius) + 0.5px);
+  --flare-line-end: calc(var(--flare-in) + var(--border-width));
+  --flare-out: calc(var(--flare-edge) + var(--border-width));
+  /* 裾 1 つ分の描く範囲。タブの縁取りの下の部分を確実に覆うよう、内側へ 1px 余分に取る */
+  --flare-width: calc(var(--form-group-tab-radius) + var(--border-width) + 1px);
+  --flare-line:
+    transparent var(--flare-in), var(--form-group-outline) var(--flare-edge),
+    var(--form-group-outline) var(--flare-line-end),
+    transparent var(--flare-out);
+  --flare-fill:
+    transparent var(--flare-in), var(--form-group-bg) var(--flare-edge);
+
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: calc(-1 * var(--form-group-tab-radius));
+  bottom: calc(-1 * var(--form-group-overlap));
+  height: calc(var(--form-group-tab-radius) + var(--form-group-overlap));
+  background-image:
+    radial-gradient(circle at 0 0, var(--flare-line)),
+    radial-gradient(circle at 100% 0, var(--flare-line)),
+    radial-gradient(circle at 0 0, var(--flare-fill)),
+    radial-gradient(circle at 100% 0, var(--flare-fill)),
+    linear-gradient(var(--form-group-bg), var(--form-group-bg));
+  background-position:
+    0 0,
+    100% 0,
+    0 0,
+    100% 0,
+    50% 0;
+  background-size:
+    var(--flare-width) 100%,
+    var(--flare-width) 100%,
+    var(--flare-width) 100%,
+    var(--flare-width) 100%,
+    calc(100% - 2 * var(--form-group-tab-radius)) 100%;
+  background-repeat: no-repeat;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--form-group-radius);
+  background: var(--form-group-bg);
+  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
 }
 
 .description {
