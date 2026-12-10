@@ -14,8 +14,8 @@ resource "auth0_client" "app" {
 
   # 認可コードフローだけを使う（src/features/auth/infrastructure/oidc.ts）。本番のアプリケーションには localhost を登録しない
   grant_types         = ["authorization_code"]
-  callbacks           = ["${local.app_origin}/login/callback"]
-  allowed_logout_urls = ["${local.app_origin}/login"]
+  callbacks           = [for origin in local.app_origins : "${origin}/login/callback"]
+  allowed_logout_urls = [for origin in local.app_origins : "${origin}/login"]
   initiate_login_uri  = "${local.app_origin}/login"
 
   organization_usage = "deny"

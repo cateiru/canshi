@@ -10,6 +10,12 @@ variable "app_hostname" {
   default     = "canshi.app"
 }
 
+variable "previous_app_hostnames" {
+  description = "ホスト名を移すあいだだけ、ログインの戻り先（Callback URL・Logout URL）に残す古いメインアプリのホスト名"
+  type        = list(string)
+  default     = []
+}
+
 variable "development_origin" {
   description = "ローカル開発の dev サーバーのオリジン。ローカル開発用のアプリケーションの戻り先に使う"
   type        = string
