@@ -81,6 +81,21 @@
   min-height: 48px;
 }
 
+.agreement {
+  width: 100%;
+  max-width: 360px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  word-break: auto-phrase;
+}
+
+.termsLink {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .appearanceLink {
   margin-top: var(--space-2);
   color: var(--color-ink-muted);
