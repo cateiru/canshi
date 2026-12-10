@@ -6,8 +6,8 @@ CANSHI が使う Cloudflare のリソースのうち、Worker のデプロイ（
 plan・apply は手元で行う。Cloudflare の API トークンは GitHub に置かず、CI（`.github/workflows/opentofu.yml`）では
 書式と構文だけを確かめる。
 
-Terraform（HashiCorp）の CLI では使わない（`versions.tf` の `required_version` が OpenTofu のバージョンなので、
-`terraform init` は失敗する）。ディレクトリ名とファイル名（`.tf`・`terraform.tfvars`・`.terraform.lock.hcl`）は、
+Terraform（HashiCorp）の CLI では使わない（ロックファイルには OpenTofu のレジストリのプロバイダしか記録していないため、
+`terraform init -lockfile=readonly` は失敗する）。ディレクトリ名とファイル名（`.tf`・`terraform.tfvars`・`.terraform.lock.hcl`）は、
 OpenTofu でもそのまま読まれるため、Terraform のときの名前のままにしている。
 
 ## 管理するもの・しないもの
@@ -32,24 +32,28 @@ OpenTofu でもそのまま読まれるため、Terraform のときの名前の�
 
 ### OpenTofu のバージョン
 
-OpenTofu は `1.13.10`（2026-11-24 公開）、Cloudflare のプロバイダは `5.29.0`（2026-11-11 公開）に固定している
-（`versions.tf`）。2026-12-05（UTC）の [HashiCorp の GitHub リポジトリへのサプライチェーン攻撃](https://blog.flatt.tech/entry/hashicorp_repo_compromise)
-のように、正しく署名された偽のリリースが出回ることがあるため、新しいバージョンを自動で取り込まない。
-どちらもこの件より前に公開されたもの。
+OpenTofu は `1.13` 以降の 1.x を使う（`versions.tf` の `required_version`）。OpenTofu は 2026-12-05（UTC）の
+[HashiCorp の GitHub リポジトリへのサプライチェーン攻撃](https://blog.flatt.tech/entry/hashicorp_repo_compromise)の
+影響を受けていないため、1 つのバージョンには固定せず、手元ではパッケージマネージャーの更新に任せてよい
+（Arch Linux なら `extra` の `opentofu`）。CI は決めたバージョン（`.github/workflows/opentofu.yml` の `TOFU_VERSION`）を
+SHA-256 で照合して使う。
 
-- OpenTofu は 1.13.10 をそのまま使い続ける。Arch Linux の `opentofu` パッケージで入れたときは、更新で上がらないよう
-  `/etc/pacman.conf` の `IgnorePkg` に `opentofu` を足す。公式の zip を使うときは、CI と同じ SHA-256
-  （`.github/workflows/opentofu.yml` の `TOFU_SHA256`）で照合する
+Cloudflare のプロバイダは `5.29.0`（2026-11-11 公開。この件より前）に固定している。この件では HashiCorp のリリースの
+署名鍵などが流出したおそれがあり、正しく署名された偽のリリースが出回りうるため、新しいバージョンを自動で取り込まない。
+
 - プロバイダは `.terraform.lock.hcl` のハッシュで照合する。`init` には必ず `-lockfile=readonly` を付け、
   ハッシュが合わないときに失敗させる。ロックファイルは消したり作り直したりしない
-- Renovate は OpenTofu の設定を更新しない（`renovate.json` の `terraform`）
+- Renovate はプロバイダとロックファイルを更新しない（`renovate.json` の `terraform`）
 
 プロバイダは OpenTofu のレジストリ（`registry.opentofu.org/cloudflare/cloudflare`）から取得する。OpenTofu のレジストリは
-Terraform Registry と同じ GitHub のリリースの zip を配っている。ロックファイルには `linux_amd64`・`linux_arm64`・
-`darwin_amd64`・`darwin_arm64` のハッシュ（`h1:`）と、すべての配布物のハッシュ（`zh:`）が入っている。`zh:` は GitHub の
-[cloudflare/terraform-provider-cloudflare の v5.29.0](https://github.com/cloudflare/terraform-provider-cloudflare/releases/tag/v5.29.0)
-の `SHA256SUMS` と一致することを確かめた（2026-12-08）。4 つのプラットフォームの `zh:` は、OpenTofu のレジストリが返す
-SHA-256 とも一致する（2026-12-10）。
+Terraform Registry と同じ GitHub のリリースの zip を配っている。ロックファイルには、8 つのプラットフォーム
+（`linux`・`darwin`・`freebsd`・`windows` × `amd64`・`arm64`）のハッシュ（`h1:`）と、すべての配布物のハッシュ（`zh:`）が
+入っている。`h1:` は OpenTofu のレジストリが返す値で、`init` のときに自動的に足される。
+
+- `zh:` は GitHub の
+  [cloudflare/terraform-provider-cloudflare の v5.29.0](https://github.com/cloudflare/terraform-provider-cloudflare/releases/tag/v5.29.0)
+  の `SHA256SUMS` と一致することを確かめた（2026-12-08）。OpenTofu のレジストリが返す SHA-256 とも一致する（2026-12-10）
+- `h1:` は、GitHub のリリースの 8 つの zip の中身から計算した値と一致することを確かめた（2026-12-10）
 
 ### API トークン
 
@@ -158,22 +162,20 @@ removed {
 
 自動では上げない。上げるときは次を行い、PR で差分を確かめてからマージする。
 
-1. 上げる先のバージョンの公開日と、公式の発表（OpenTofu・プロバイダの GitHub のリリースとセキュリティアドバイザリ）を
-   確かめる。HashiCorp の件は、公式の発表
-   （[HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)）で
-   調査と鍵の入れ替えが終わったことを確かめるまで、2026-12-05 より後に公開されたプロバイダは使わない
+1. プロバイダは、上げる先のバージョンの公開日と、公式の発表（プロバイダの GitHub のリリース、HashiCorp の
+   [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)）を
+   確かめる。HashiCorp の件の調査と鍵の入れ替えが終わったことを確かめるまで、2026-12-05 より後に公開されたものは使わない
 2. プロバイダは `versions.tf` の `version` を変え、`.terraform.lock.hcl` を消さずに次で更新する。増えた `zh:` が
    GitHub のリリースの `SHA256SUMS` と一致することを確かめる
 
    ```sh
    tofu init -upgrade
-   tofu providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_amd64 -platform=darwin_arm64
    ```
 
-3. OpenTofu は `versions.tf` の `required_version` と、`.github/workflows/opentofu.yml` の `TOFU_VERSION`・
-   `TOFU_SHA256` を変える。SHA-256 は `tofu_<バージョン>_SHA256SUMS` の値を使い、その署名（`.gpgsig`）を OpenTofu の鍵
+3. CI の OpenTofu は、`.github/workflows/opentofu.yml` の `TOFU_VERSION`・`TOFU_SHA256` を変える。SHA-256 は
+   `tofu_<バージョン>_SHA256SUMS` の値を使い、その署名（`.gpgsig`）を OpenTofu の鍵
    （<https://get.opentofu.org/opentofu.asc>、フィンガープリント `E3E6 E43D 84CB 852E ADB0 051D 0C0A F313 E5FD 9F80`）で
-   確かめる。手元の OpenTofu も同じバージョンにする
+   確かめる。2.x に上げるときは `versions.tf` の `required_version` も変える
 4. CI のアクション（`actions/checkout`）はコミットの SHA で固定している。Renovate が SHA を上げる PR を作っても
    自動ではマージされないので、中身を確かめてからマージする
 5. plan して、意図しない差分が出ないことを確かめる

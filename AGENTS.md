@@ -72,7 +72,7 @@
 
 Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access のアプリケーションとポリシー）は `terraform/` の
 OpenTofu で管理する（Terraform の CLI は使わない）。これらを変えるときはダッシュボードや Cloudflare CLI ではなく
-`terraform/` を変え、apply はユーザーが手元で行う。OpenTofu とプロバイダのバージョンは、2026-12 の HashiCorp の
+`terraform/` を変え、apply はユーザーが手元で行う。プロバイダのバージョンは、2026-12 の HashiCorp の
 GitHub リポジトリへのサプライチェーン攻撃を受けて固定しているため、勝手に上げない・`.terraform.lock.hcl` を
 作り直さない（[`terraform/README.md`](terraform/README.md)）。
 
