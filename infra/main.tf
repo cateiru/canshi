@@ -23,8 +23,7 @@ data "cloudflare_zone" "main" {
   }
 }
 
-# Worker は wrangler（Workers Builds）がデプロイする。Access で守るプレビューの Worker の ID と、
-# プレビューの URL（<プレビュー名>-<Worker 名>.<サブドメイン>.workers.dev）を引くために読む
+# Worker は wrangler（Workers Builds）がデプロイする。Access で守るプレビューの Worker の ID を引くために読む
 data "cloudflare_workers" "all" {
   account_id = var.account_id
 }
