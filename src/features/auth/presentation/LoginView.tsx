@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Alert, Button, FormField } from "@/components/ui";
-import { TERMS_PATH } from "@/features/legal/constants";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { withCallbackUrl } from "../domain/callbackUrl";
 import { LOGIN_ERROR } from "../domain/loginError";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../infrastructure/developmentLogin";
@@ -84,12 +84,19 @@ export function LoginView({
         )}
         <p className={styles.agreement}>
           ログイン・新規登録すると、
-          {/* 見た目設定と同じく、利用規約からログイン画面へ戻っても遷移先を失わないようにする */}
+          {/* 見た目設定と同じく、利用規約・プライバシーポリシーからログイン画面へ戻っても遷移先を失わないようにする */}
           <Link
             href={withCallbackUrl(TERMS_PATH, callbackUrl)}
             className={styles.termsLink}
           >
             利用規約
+          </Link>
+          と
+          <Link
+            href={withCallbackUrl(PRIVACY_PATH, callbackUrl)}
+            className={styles.termsLink}
+          >
+            プライバシーポリシー
           </Link>
           に同意したものとみなします。
         </p>
