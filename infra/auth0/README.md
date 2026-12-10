@@ -72,7 +72,8 @@ Auth0 の Management API の資格情報は、設定ファイルに書かずに�
 ### 変数
 
 公開リポジトリに書かない値は、環境変数（`TF_VAR_<変数名>`）で渡す。`terraform.tfvars` に書く場合は、
-`terraform.tfvars.example` を写して作る（Git の管理外）。
+`terraform.tfvars.example` を写して作る（Git の管理外）。同じ変数を両方に書くと `terraform.tfvars` の値が使われるため、
+環境変数で渡す変数は `terraform.tfvars` に書かない（空の文字列も書かない）。
 
 | 変数 | 内容 |
 | --- | --- |

@@ -2,8 +2,9 @@
 # 秘密の値は、ここに書かずに環境変数（TF_VAR_cloudflare_email_api_token・TF_VAR_google_client_secret）で渡してもよい。
 # 値の調べ方は README.md の「変数」を参照。
 
-# メールの送信に使う Cloudflare の API トークン（Email Sending（Edit）だけを持つもの）
-cloudflare_email_api_token = ""
+# メールの送信に使う Cloudflare の API トークン（Email Sending（Edit）だけを持つもの）。
+# terraform.tfvars の値は環境変数（TF_VAR_*）より優先されるため、環境変数で渡すときはコメントのままにする
+# cloudflare_email_api_token = ""
 
 # Google の本番用の OAuth クライアント。未設定（null）なら Auth0 の開発用のキーになる
 # google_client_id = ""
