@@ -1,34 +1,53 @@
 /*
  * チェックボックスの並びなど、関連する入力欄のまとまり。
- * 見出し（legend）を、まとまりの面（.body）の上に載せたタブとして描く。タブの下の両端は、
- * ブラウザのタブのように凹の角丸（裾）で面の上端へつなぐ。
+ * 見出し（legend）をタブにして、まとまりの面の上端から少しだけ上へ出す。見出しの文字は面の中に入り、
+ * タブの下の両端は、ブラウザのタブのように凹の角丸（裾）で面の上端へつなぐ。
  * コントラストを上げたときだけ、タブと面を 1 つの形として縁取る（枠線と違いレイアウトに影響しない）
  *
- * fieldset そのものは背景を持たない入れ物にする。fieldset の枠は見出しの高さの中央を通るため、
- * fieldset に面を描くと、縁取りが見出しの文字を横切ってしまう
+ * 見出しの高さ（文字の大きさ・折り返し）によらず、面の上端をタブの上端から一定の位置に置くため、
+ * fieldset を 1 列の grid にし、面（::before）を見出しの行と中身の行にまたがらせて、見出しに重ねる。
+ * fieldset に直接面を描くと、fieldset の枠は見出しの高さの中央を通るため、縁取りが見出しの文字を横切る
  */
 .group {
   /* 面の角の丸み */
   --form-group-radius: 16px;
-  /* タブの上の角と、裾の凹の角の丸み */
-  --form-group-tab-radius: var(--radius-base);
+  /* タブが面の上端から上へ出る高さ */
+  --form-group-tab-rise: var(--space-3);
+  /*
+   * タブの上の角と、裾の凹の角の丸み。上へ出る高さの半分にし、上の角の丸みと裾の丸みを
+   * 途切れずにつなぐ
+   */
+  --form-group-tab-radius: calc(var(--form-group-tab-rise) / 2);
   --form-group-bg: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
   --form-group-outline: var(--color-border-emphasis);
   /*
-   * 裾を面の上端より下へ伸ばす量。面の上端の縁取り（太さ --border-width）を覆い、さらに端数の倍率で
-   * タブの縁取りが 1 行はみ出して描かれる分も覆う
+   * 裾を見出しの下端より下へ伸ばす量。端数の倍率で、タブの縁取りが見出しの下端の 1 行下へ
+   * はみ出して描かれる分を覆う
    */
   --form-group-overlap: calc(var(--border-width) + 1px);
 
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
+/* 面。見出しの行の上端から --form-group-tab-rise だけ下げた位置から、中身の行の下端まで */
+.group::before {
+  content: "";
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  margin-top: var(--form-group-tab-rise);
+  border-radius: var(--form-group-radius);
+  background: var(--form-group-bg);
+  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
+}
+
 /*
  * 強制カラー（Windows のハイコントラストなど）では影とグラデーションが消え、タブと面の縁取りが
- * なくなるため、代わりに fieldset の枠で囲む。枠は見出しのところで途切れる
+ * なくなるため、代わりに fieldset の枠で囲む
  */
 @media (forced-colors: active) {
   .group {
@@ -38,6 +57,14 @@
 }
 
 .legend {
+  /*
+   * float を付けると、fieldset の枠の上に載せる特別な配置（rendered legend）から外れ、grid の
+   * 1 つ目の行に置ける（grid の中では float そのものは効かない）。fieldset の名前になる働きは変わらない
+   */
+  float: inline-start;
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
   /* 面より上に描き、裾（::after）の z-index: -1 をタブの中に閉じ込める */
   position: relative;
   z-index: 1;
@@ -49,16 +76,17 @@
   padding: var(--space-1) var(--space-3) 0;
   border-radius: var(--form-group-tab-radius) var(--form-group-tab-radius) 0 0;
   background: var(--form-group-bg);
-  /* 下の辺の縁取りは、裾（::after）が上から塗りつぶす */
+  /* 面の上端より下の縁取りは、裾（::after）が上から塗りつぶす */
   box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
 
 /*
- * タブの付け根。左右の裾と、その間（タブの真下）をまとめて 1 枚で描き、面の上端の縁取りと、
- * タブの縁取りの下の部分を塗りつぶす。z-index: -1 で、タブの背景・縁取りより上、見出しの文字より下に描く。
- * 裾の凹の角は、付け根の左上・右上の角を中心とする円で抜く。縁取りの線（円の外側の --border-width）と
+ * タブの付け根から下。左右の裾と、面の上端より下のタブをまとめて 1 枚で描き、タブの下にある
+ * 面の上端の縁取りと、面の中に入ったタブの縁取りを塗りつぶす。z-index: -1 で、タブの背景・縁取りより上、
+ * 見出しの文字より下に描く。
+ * 裾の凹の角は、この 1 枚の左上・右上の角を中心とする円で抜く。縁取りの線（円の外側の --border-width）と
  * 塗りを別の層にし、普段（縁取りが透明）でも線の位置に隙間ができないようにする
  */
 .legend::after {
@@ -79,8 +107,9 @@
   position: absolute;
   z-index: -1;
   inset-inline: calc(-1 * var(--form-group-tab-radius));
+  /* 円の中心を、面の上端より裾の丸みの分だけ上に置く */
+  top: calc(var(--form-group-tab-rise) - var(--form-group-tab-radius));
   bottom: calc(-1 * var(--form-group-overlap));
-  height: calc(var(--form-group-tab-radius) + var(--form-group-overlap));
   background-image:
     radial-gradient(circle at 0 0, var(--flare-line)),
     radial-gradient(circle at 100% 0, var(--flare-line)),
@@ -102,14 +131,14 @@
   background-repeat: no-repeat;
 }
 
+/* 中身。面（::before）の上の、見出しの次の行に置く */
 .body {
+  grid-row: 2;
+  grid-column: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--form-group-radius);
-  background: var(--form-group-bg);
-  box-shadow: inset 0 0 0 var(--border-width) var(--form-group-outline);
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
 .description {
