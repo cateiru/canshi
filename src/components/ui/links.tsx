@@ -20,6 +20,7 @@ import {
   Pagination as SharedPagination,
 } from "@canshi/shared/ui";
 import NextLink from "next/link";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { version } from "../../../package.json";
 
 const Link: LinkComponent = NextLink;
@@ -52,7 +53,20 @@ export function MonthNav(props: MonthNavProps) {
   return <SharedMonthNav linkComponent={Link} {...props} />;
 }
 
+/** どのページからも開けるよう、フッターに並べるリンク */
+const FOOTER_LINKS = [
+  { label: "利用規約", href: TERMS_PATH },
+  { label: "プライバシーポリシー", href: PRIVACY_PATH },
+];
+
 /** バージョンはこのアプリの `package.json` の `version` を表示する */
 export function Footer(props: Omit<FooterProps, "version">) {
-  return <SharedFooter linkComponent={Link} version={version} {...props} />;
+  return (
+    <SharedFooter
+      linkComponent={Link}
+      version={version}
+      links={FOOTER_LINKS}
+      {...props}
+    />
+  );
 }
