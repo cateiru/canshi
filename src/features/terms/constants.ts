@@ -1,0 +1,12 @@
+/** 利用規約のページの URL。ログインしていなくても見られる（`src/features/auth/domain/publicPaths.ts`） */
+export const TERMS_PATH = "/terms";
+
+/**
+ * 利用規約を定めた日（`YYYY-MM-DD`）。ページの末尾に制定日として表示する。
+ * 規約を変えるときは、変更の効力が生じる日を前もってお知らせし（「本規約の変更」の条）、
+ * 改定した日も表示する
+ */
+export const TERMS_ENACTED_ON = "2026-12-10";
+
+/** 本サービスを終了するときに、前もってお知らせする日数（「本サービスの終了」の条） */
+export const SERVICE_TERMINATION_NOTICE_DAYS = 60;

@@ -1,0 +1,97 @@
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getCurrentUser } from "@/features/auth/presentation/session";
+import { SERVICE_TERMINATION_NOTICE_DAYS } from "@/features/terms/constants";
+import { TERMS_ARTICLES } from "@/features/terms/terms";
+import TermsPage from "./page";
+
+vi.mock("@/features/auth/presentation/session", () => ({
+  getCurrentUser: vi.fn(),
+}));
+
+type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
+
+async function renderPage(callbackUrl?: string) {
+  render(await TermsPage({ searchParams: Promise.resolve({ callbackUrl }) }));
+}
+
+function breadcrumbLinks() {
+  return within(
+    screen.getByRole("navigation", { name: "パンくずリスト" }),
+  ).getAllByRole("link");
+}
+
+describe("TermsPage", () => {
+  beforeEach(() => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+  });
+
+  it("条を並び順に番号を付けて表示する", async () => {
+    await renderPage();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "利用規約" }),
+    ).toBeInTheDocument();
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(headings).toEqual(
+      TERMS_ARTICLES.map(
+        (article, index) => `第${index + 1}条（${article.title}）`,
+      ),
+    );
+  });
+
+  it("本サービスを終了するときの予告の日数を書く", async () => {
+    await renderPage();
+
+    const termination = screen.getByRole("region", {
+      name: /本サービスの終了/,
+    });
+    expect(
+      within(termination).getByText(
+        new RegExp(`終了する日の ${SERVICE_TERMINATION_NOTICE_DAYS} 日前まで`),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("制定日を表示する", async () => {
+    await renderPage();
+
+    expect(screen.getByText(/制定日/)).toHaveTextContent(
+      /制定日：\d{4}年\d{1,2}月\d{1,2}日/,
+    );
+  });
+
+  it("未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れる", async () => {
+    await renderPage("/cats");
+
+    const links = breadcrumbLinks();
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent("ログイン");
+    expect(links[0]).toHaveAttribute("href", "/login?callbackUrl=%2Fcats");
+  });
+
+  it("未ログインで外部の遷移先を渡されても、ログイン画面へは既定の遷移先で戻る", async () => {
+    await renderPage("https://example.com");
+
+    expect(breadcrumbLinks()[0]).toHaveAttribute("href", "/login");
+  });
+
+  it("ログイン中は、トップ・設定へ戻れる", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: "user-1",
+    } as NonNullable<CurrentUser>);
+    await renderPage();
+
+    expect(
+      breadcrumbLinks().map((link) => [
+        link.textContent,
+        link.getAttribute("href"),
+      ]),
+    ).toEqual([
+      ["トップ", "/home"],
+      ["設定", "/settings"],
+    ]);
+  });
+});
