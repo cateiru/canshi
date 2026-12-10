@@ -267,6 +267,15 @@ async function seedRecords() {
       catId: "tama",
       recordedAt: null,
       content: "日付なし",
+      // 日本時間の 06/05 11:00 に作ったメモ。日付あり（06/05 10:00）より後に並ぶ
+      createdAt: new Date("2026-06-05T02:00:00Z"),
+    },
+    {
+      id: "memo-undated-old",
+      catId: "tama",
+      recordedAt: null,
+      content: "前に作った日付なし",
+      createdAt: new Date("2026-06-01T00:00:00Z"),
     },
   ]);
   await db.insert(memoLabels).values([
@@ -501,7 +510,7 @@ describe("runRecordExport", () => {
     );
   });
 
-  it("ごはんの明細は表示順に並べ、家の支出は関連するねこの名前を添える。日付のないメモは最後に並べる", async () => {
+  it("ごはんの明細は表示順に並べ、家の支出は関連するねこの名前を添える。日付のないメモは作成日時で比べて古い順に並べる", async () => {
     const id = await requestExport(["feeding", "expense", "memo"]);
     await runRecordExport(id, env);
 
@@ -514,6 +523,7 @@ describe("runRecordExport", () => {
       "expense-1,2026-06-01,ご飯,2000,たま、くろ,,",
     ]);
     expect(csvOf(id, "memo_records.csv").split("\r\n").slice(1, -1)).toEqual([
+      "memo-undated-old,たま,,,前に作った日付なし",
       "memo-dated,たま,2026-06-05 10:00,お手入れ、大事,日付あり",
       "memo-undated,たま,,,日付なし",
     ]);
