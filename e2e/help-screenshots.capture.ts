@@ -283,22 +283,13 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   test.setTimeout(15 * 60 * 1000);
   await mkdir(OUTPUT_DIR, { recursive: true });
 
-  // ログイン前の、ログイン画面から見た目設定への導線
-  await page.goto("/login");
+  // ログイン前の、ログイン画面から見た目設定への導線。撮影の環境（next dev）の /login は開発用のログインに
+  // なるため、本番と同じ Auth0 のボタンで描く開発用ページ（src/app/dev/login-page）を撮る
+  await page.goto("/dev/login-page");
   const appearanceLink = page.getByRole("link", {
     name: "見た目設定（文字の大きさ・配色）",
   });
   await expect(appearanceLink).toBeVisible();
-  // 撮影は開発用のログイン（メールアドレスの入力欄）で行うため、本番と同じく
-  // 「ログイン」ボタンだけが見えるように入力欄を隠して撮る
-  await page.getByLabel("メールアドレス（開発用）").evaluate((input) => {
-    // フォームの直下にある、入力欄のまとまり（ラベルを含む）を隠す
-    let field: Element = input;
-    while (field.parentElement && field.parentElement.tagName !== "FORM") {
-      field = field.parentElement;
-    }
-    (field as HTMLElement).style.display = "none";
-  });
   await highlight(appearanceLink);
   await capture(page, "login-appearance-link");
 
