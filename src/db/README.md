@@ -121,7 +121,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 通知設定の「テスト通知を送る」は、ユーザー自身の購読へのテスト通知を `push_test_requests` に予約し、
     次のスケジュール実行で送って行を削除する（`src/features/push/infrastructure/sendTestPush.ts`）。予約は購読ごとに 1 件
     （`subscription_id` が一意）で、通知（`notifications`）は作らない
-- ログインは Cloudflare Access の OIDC で行い、ID トークンのメールアドレスだけを受け取る。メールアドレスは
+- ログインは Auth0 で行い、ID トークンの確認済みのメールアドレスだけを受け取る。メールアドレスは
   正規化して `users.email`（一意）に保存し、同じユーザーかどうかもこの値で判定する
   （`src/features/auth/domain/email.ts`・`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に
   表示せず、本人も変えられない（変更はお問い合わせで受け、`pnpm user:link-email` で設定する）

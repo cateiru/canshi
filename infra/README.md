@@ -16,7 +16,7 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | --- | --- | --- |
 | D1（`canshi-db`・`canshi-preview-db`） | 管理する（削除できないようにしている） | `storage.tf` |
 | R2（`canshi-media`・`canshi-media-preview`） | 管理する（削除できないようにしている） | `storage.tf` |
-| Access のアプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている） | `access.tf` |
+| Access のアプリケーション 4 つ（以前のログインの SaaS OIDC アプリ・管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている。以前のログインの SaaS OIDC アプリは、Auth0 への切り替え（#646）を確かめたあとに削除する） | `access.tf` |
 | Access の再利用可能なポリシー 2 つ（`canshi-access-policy`・`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
 | D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーは対象外。「タグ」節） | `tags.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |

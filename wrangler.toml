@@ -15,7 +15,7 @@ preview_urls = true
 # 本番公開ホスト名。`wrangler deploy` は、ここに書いたカスタムドメインだけをこの Worker に付け、
 # それ以外のカスタムドメインは外す（ダッシュボードで付けたものも外れる）。管理画面
 # （`packages/admin/wrangler.jsonc`、admin.canshi.app）とは別ホスト名にする。
-# ホスト名を変えるときは、先に Access の SaaS OIDC アプリの Redirect URL を足しておく
+# ホスト名を変えるときは、先に Auth0 のアプリケーションの Callback URL・Logout URL を足しておく
 # （`docs/deploy.md` の「本番のドメイン」節）
 routes = [{ pattern = "canshi.app", custom_domain = true }]
 # 本番はカスタムドメインだけで公開し、workers.dev は作らない（`routes` があるときの既定値も
@@ -115,7 +115,7 @@ deleted_classes = ["CanshiMcp"]
 [previews]
 
 [previews.vars]
-# Cloudflare Access（OIDC）を通さず、メールアドレスの入力だけでログインできるようにする
+# Auth0 を通さず、メールアドレスの入力だけでログインできるようにする
 # （`src/features/auth/infrastructure/developmentLogin.ts`）。プレビューの URL は Workers 全体の
 # Access で保護し、D1・R2 は本番と分けているため、プレビューに限って有効にする。
 # 本番のドメインは Access で保護していないため、トップレベルの `[vars]` には決して書かない

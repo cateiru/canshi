@@ -11,9 +11,9 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 - バックグラウンド処理：Cloudflare Workflows（定期通知のスケジュール実行・記録の出力）
 - 外部アクセス制御：Cloudflare Access（プレビュー URL と管理画面。メインアプリの本番ドメインは
   Access で保護せず、アプリのログインで利用者を制限する）
-- アプリ内のログイン・認可：Cloudflare Access の SaaS OIDC アプリでログインし、D1 に保存する
+- アプリ内のログイン・認可：Auth0 でログインし（誰でも登録できる）、D1 に保存する
   ログインセッション（Cookie にはセッショントークンだけを保存）で認可する。
-  ユーザーは所属する「家」の猫だけを参照できる。メールアドレス・パスワードでのログインは持たない
+  ユーザーは所属する「家」の猫だけを参照できる。パスワードなどの認証情報は Auth0 が持ち、CANSHI には保存しない
 
 ## 必要な Cloudflare リソース
 
@@ -32,8 +32,9 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
 の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
 
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
-  アプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
-  Worker 単位の Access）と、CANSHI だけが使う再利用可能なポリシー 2 つ
+  アプリケーション 4 つ（以前のログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
+  Worker 単位の Access）と、CANSHI だけが使う再利用可能なポリシー 2 つ。以前のログインの SaaS OIDC アプリと
+  そのポリシー（`canshi-access-policy`）は、Auth0 への切り替え（#646）を確かめたあとに削除する
 - タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
   `environment=production` か `preview`）
 - 確かめるだけ：Bot Fight Mode が無効であること（有効なら plan で警告が出る）
@@ -50,8 +51,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 `docs/plans/01_project_setup.md` で用意する `.env.example` を基準に、本番用の値を Cloudflare のシークレット管理（`wrangler secret put` 等）で設定する。
 
 - D1・R2 のバインディング名（`wrangler.toml` で定義）
-- ログイン（OIDC）の設定と、メールアドレスをハッシュにする SALT（「ログインと家」節の
-  「ログイン（Cloudflare Access の OIDC）」を参照）
+- ログイン（Auth0）の設定と、メールアドレスをハッシュにする SALT（「ログインと家」節の
+  「ログイン（Auth0）」を参照）
 - OpenAI API キー（第3段階の AI 機能実装時に追加）
 
 ## デプロイ手順
@@ -95,10 +96,11 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 
 **1. と 2. は、ホスト名を変える PR を `main` にマージする前に行う。**
 
-1. メインアプリの SaaS OIDC アプリ（「ログイン（Cloudflare Access の OIDC）」節）の Redirect URL に、
-   新しいホスト名の `https://<ホスト名>/login/callback` を足す。古い Redirect URL はまだ消さない。
+1. Auth0 の CANSHI のアプリケーション（「ログイン（Auth0）」節）の Allowed Callback URLs に、新しいホスト名の
+   `https://<ホスト名>/login/callback` を、Allowed Logout URLs に `https://<ホスト名>/login` を足す。
+   古い URL はまだ消さない。
 2. 管理画面のホスト名を変えるときは、管理画面の Self-hosted アプリケーションで新しいホスト名も守る。
-   この 1. と 2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
+   2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
    `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`infra/README.md` の
    「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
 3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
@@ -109,9 +111,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 5. 新しいゾーンの Bot Fight Mode がオフであることを確かめる（「MCP サーバー」節の「トラブルシューティング」。
    `cf bot-management get --zone <ゾーン>` の `fight_mode`。オンなら OpenTofu の plan でも警告が出る）。
 6. 「Cloudflare Access 設定」節と「管理画面」節の動作確認を行う。
-7. `previous_app_hostnames`・`previous_admin_hostnames` を空に戻して apply し、古い Redirect URL と、管理画面の
-   アプリケーションの古いホスト名を外す（SaaS OIDC アプリの `logo_url`・`saas_app.app_launcher_url` は、1. の apply で
-   新しいホスト名に変わっている）。
+7. `previous_app_hostnames`・`previous_admin_hostnames` を空に戻して apply し、管理画面のアプリケーションの
+   古いホスト名を外す。Auth0 のアプリケーションからも古い URL を外す。
 
 CANSHI の Access のアプリケーションは OpenTofu で管理している（「Cloudflare の構成の管理（OpenTofu）」節）。
 OpenTofu で管理していないもの（ほかのプロジェクトと共有しているポリシーなど）は、ダッシュボードのほか
@@ -132,7 +133,7 @@ Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`
 
 - D1 はプレビュー専用の `canshi-preview-db`、R2 はプレビュー専用の `canshi-media-preview` を使う。
   本番のデータには触れない。すべてのブランチのプレビューで同じ DB・バケットを共有する
-- `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN = "true"`（`[previews.vars]`）で、Cloudflare Access（OIDC）を
+- `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN = "true"`（`[previews.vars]`）で、Auth0 を
   通さない開発用のログイン（メールアドレスを入力するだけでログインする）を有効にする。
   `EMAIL_HASH_SALT` が未設定なら開発用の SALT を使う（`src/features/auth/infrastructure/developmentLogin.ts`。
   SALT は `email` を持たない以前のユーザーを探すときだけ使う）
@@ -148,7 +149,7 @@ Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`
   本番の Workflow を共有することになるため、バインドしていない
   - 記録の出力は、Workflow がないときはリクエストの後（`waitUntil`）に同じ処理を実行する。時間の上限があるため、
     写真・動画の多い出力はプレビューでは終わらないことがある（1 時間たつと失敗として表示される）
-- シークレット（VAPID 鍵・OIDC の設定）は設定していない。Push の送信は自動的にスキップされる
+- シークレット（VAPID 鍵・Auth0 の設定）は設定していない。Push の送信は自動的にスキップされる
 - `assets`・`compatibility_*`・`observability` はトップレベルの値がプレビューにも使われる
 
 ### プレビュー用 D1 のマイグレーション
@@ -211,13 +212,28 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
-### ログイン（Cloudflare Access の OIDC）
+### ログイン（Auth0）
 
-`/login` のログインボタンは `/login/start` から Cloudflare Access の SaaS OIDC アプリへ
-リダイレクトし、Access でログインすると `/login/callback` に戻る（認可コードフロー + PKCE、
-`src/features/auth/infrastructure/oidc.ts`）。メールアドレス・パスワードでのログインは持たない。
+`/login` のボタンは `/login/start` から Auth0 の認可エンドポイントへリダイレクトし、Auth0 でログインすると
+`/login/callback` に戻る（認可コードフロー + PKCE、`src/features/auth/infrastructure/oidc.ts`）。誰でも登録できる
+（#646。以前は Cloudflare Access の SaaS OIDC アプリで、Access のポリシーで許可したメールアドレスだけがログインできた）。
 
-- 要求するスコープは `openid email` だけで、ID トークンからはメールアドレスだけを使う
+- 「ログイン・新規登録」は Auth0 のログイン画面（Universal Login）を開く。Google・パスキー・メールアドレスと
+  パスワードでログインでき、新規登録もここからできる。パスキーが出なくなるため、`login_hint` は渡さない
+- 「メールに届くコードでログイン」は、`/authorize` に `connection=email` を付けて、パスワードレスの email 接続を
+  直接開く（`src/features/auth/domain/loginMethod.ts`）。Auth0 では、パスワード・パスキーと同じデータベース接続で
+  メールのコードを使う機能が Early Access で、2026-12 時点のテナントでは有効にできない（`OTP authentication methods
+  feature is not supported for this connection`）ため、接続を分けている
+- 要求するスコープは `openid email` だけで、ID トークンからはメールアドレスと `email_verified` だけを使う。
+  ID トークンは RS256 で署名されたものだけを受け付ける
+- **ID トークンの `email_verified` が `true` でなければログインさせない。** 誰でも登録できるため、他人のメール
+  アドレスで登録した人が、そのメールアドレスの CANSHI のユーザーとしてログインするのを防ぐ。メールアドレスと
+  パスワードで登録したときは、確認のメールのリンクを開くまで `false` になり、`/login?error=unverified-email` で
+  確認を促す
+- CANSHI のユーザーはメールアドレスで結びつける。Google・パスワード（パスキー）・メールのコードは Auth0 では別々の
+  ユーザー（`sub`）になるが、確認済みのメールアドレスが同じなら同じ CANSHI のユーザーになる。そのため、
+  メールアドレスがほかの人の手に渡ると、前の持ち主が当時に作った Google アカウントなどで入れる余地が残る
+  （#646 で、`sub` で結びつける方式と比べて了承した）
 - メールアドレスは正規化（前後の空白を除いて小文字に）して `users.email` に保存し、同じユーザーかどうかも
   この値で判定する（`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に表示せず、
   本人も変えられない。変更はお問い合わせで受け、`pnpm user:link-email` で設定する（「メールアドレスの変更」節）
@@ -231,46 +247,64 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
   ハッシュが一致しなくなり、まだログインしていないユーザーが別の新しいユーザーになる。ハッシュの
   パラメータ（`EMAIL_HASH_PARAMS`）も同じ
 
-設定する値（いずれも `wrangler secret put` で設定する。`ACCESS_DISCOVERY_URL` は機密情報では
+- この端末でログアウトすると、Auth0 の `/v2/logout` を通して `/login` に戻る
+  （`src/features/auth/presentation/logoutRedirect.ts`）。Auth0 のセッションが残ると、次に「ログイン・新規登録」を
+  押したときに同じアカウントで自動的にログインし、別のアカウントに切り替えられないため。`/oidc/logout` は
+  ID トークンを渡さないと確認の画面を出し、CANSHI は ID トークンを保存しないため使わない
+
+設定する値（いずれも `wrangler secret put` で設定する。`AUTH0_DOMAIN`・`AUTH0_CLIENT_ID` は機密情報では
 ないが、`wrangler.toml` の `[vars]` にない値はデプロイのたびに消えるため、シークレットにする）:
 
 | 名前 | 内容 |
 | --- | --- |
-| `ACCESS_DISCOVERY_URL` | SaaS OIDC アプリの OIDC discovery URL（`.../.well-known/openid-configuration`） |
-| `ACCESS_CLIENT_ID` | SaaS OIDC アプリの Client ID |
-| `ACCESS_CLIENT_SECRET` | SaaS OIDC アプリの Client secret |
+| `AUTH0_DOMAIN` | Auth0 のテナントのドメイン（`cateiru.jp.auth0.com`。スキーム・パスは付けない） |
+| `AUTH0_CLIENT_ID` | Auth0 のアプリケーション `CANSHI` の Client ID |
+| `AUTH0_CLIENT_SECRET` | Auth0 のアプリケーション `CANSHI` の Client Secret |
 | `EMAIL_HASH_SALT` | メールアドレスのハッシュに使う SALT（16 文字以上。`email` を持たない以前のユーザーを探すときだけ使う。移行が済んだら削除する） |
 
 ```sh
-wrangler secret put ACCESS_DISCOVERY_URL
-wrangler secret put ACCESS_CLIENT_ID
-wrangler secret put ACCESS_CLIENT_SECRET
+wrangler secret put AUTH0_DOMAIN
+wrangler secret put AUTH0_CLIENT_ID
+wrangler secret put AUTH0_CLIENT_SECRET
 wrangler secret put EMAIL_HASH_SALT
 ```
 
-`ACCESS_*` のどれかが未設定の本番環境では、ログインボタンを押すとエラーになる（ログインせずに
-使える状態にはならない）。
+`AUTH0_*` のどれかが未設定の本番環境では、ログインボタンを押すとエラーになる（ログインせずに
+使える状態にはならない）。`wrangler secret put` は今のコードで新しい版をデプロイするため、設定したあとは
+デプロイされた版が main のビルドのものかを確かめる（`wrangler versions view <版の ID> --json` の
+`.resources.script.etag`）。
 
-SaaS OIDC アプリの作成（作成済みのアプリは `infra/access.tf` の `app_login` で管理している）:
+#### Auth0 の設定
 
-1. Zero Trust の Access controls > Applications で **SaaS** アプリケーションを追加し、
-   認証プロトコルに **OIDC** を選ぶ。
-2. Redirect URL に `https://canshi.app/login/callback` を登録する。スコープは `openid` と
-   `email` だけにする。PKCE を有効にする。
-3. メインアプリの利用者を許可するポリシーを付ける（Workers 全体の Access と同じポリシーでよい）。
-   メインアプリの本番ドメインは Access で保護していないため、このポリシーが「誰が CANSHI を
-   使えるか」を決める（「Cloudflare Access 設定」節）。
-4. 表示された Client ID・Client secret・OIDC discovery URL を、上の手順でシークレットに設定する。
+テナントは `cateiru`（`cateiru.jp.auth0.com`、日本のリージョン）。Auth0 CLI（`auth0`）で作った
+（2026-12。OpenTofu での管理に移す予定）。
 
-Redirect URL は登録したホスト名でしか使えないため、Workers Builds のプレビュー URL
-では OIDC でログインできない。プレビューでは代わりに開発用のログインを使う（「プレビュー（Worker Previews）」節）。
+- テナント：表示名 `CANSHI`・ロゴ（`https://canshi.app/icons/icon-192.png`）・言語は日本語だけ（`enabled_locales`）、
+  ログイン画面は New Universal Login で Identifier First
+- アプリケーション `CANSHI`：Regular Web Application。Allowed Callback URLs は `https://canshi.app/login/callback`、
+  Allowed Logout URLs は `https://canshi.app/login`、Grant Types は Authorization Code だけ、トークン
+  エンドポイントの認証は `client_secret_post`。ID トークンは RS256 で、有効期限は 300 秒（ログインのときに
+  検証するだけで保存しない）
+- 接続（どれも新規登録できる）
+  - `Username-Password-Authentication`（データベース）：メールアドレスとパスワード、パスキー。パスワードは
+    Auth0 の既定（15 文字以上）。パスキーはパスワードの代わりにはならず、パスワードの設定も要る
+  - `google-oauth2`：Google。本番用の OAuth クライアント（Google Cloud）を設定するまでは Auth0 の開発用キーで、
+    ログイン画面に「開発キー」の警告が出る
+  - `email`（パスワードレス）：メールに届く 6 桁のコード。有効期限は 5 分
+- 攻撃の対策：ブルートフォースの対策と不審な IP の制限（既定で有効）、漏えいしたパスワードの検出
+  （新規登録とパスワードの変更で拒否する）
+- メール：確認・パスワードの再設定・ログインのコードのメールは Auth0 が送る。送信のサービスを設定するまでは
+  Auth0 の組み込みの送信（英語の文面・差出人は `no-reply@auth0user.net`・テナント全体で毎分 10 通まで・テスト用）で、
+  日本語のテンプレートは使われない。Cloudflare Email Service で `canshi.app` から送るように切り替える予定
 
-ローカル開発（`next dev`）では、`ACCESS_*` が未設定なら `/login` が開発用のログイン（Access を
+Auth0 のアプリケーションの Callback URL は登録したホスト名でしか使えないため、Workers Builds のプレビュー URL
+では Auth0 でログインできない。プレビューでは代わりに開発用のログインを使う（「プレビュー（Worker Previews）」節）。
+
+ローカル開発（`next dev`）では、`AUTH0_*` が未設定なら `/login` が開発用のログイン（Auth0 を
 通さず、入力したメールアドレスでログインする）になる。e2e・VRT もこれを使う。`EMAIL_HASH_SALT` が
-未設定なら開発用の SALT を使う。`.dev.vars` に
-`ACCESS_*` を設定すれば、ローカルでも Access でのログインを確認できる（Redirect URL に
-`http://localhost:3000/login/callback` を追加する）。開発用のログインは本番ビルドでは使えない
-（`src/features/auth/infrastructure/developmentLogin.ts`）。
+未設定なら開発用の SALT を使う。開発用のログインは本番ビルドでは使えない
+（`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
+`/dev/login-page` で確かめられる（VRT もこれを撮る）。
 
 ### メールアドレスの保存への移行手順
 
@@ -397,10 +431,10 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 
 Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保護する設定を `All traffic` として設定済み（2026-09 時点）。この設定により、既存・新規 Worker の本番 URL とプレビュー URL へのリクエストは、Worker が実行される前に Access で評価される。
 
-メインアプリ（Worker 名 `canshi`）は、Worker 単位の Access の対象をプレビューだけ（**Previews only**。Zero Trust では `canshi - Cloudflare Workers`、destination が `preview_worker`）にして、本番のカスタムドメイン（`canshi.app`）を Access の対象から外している（2026-11 に確認）。本番ドメインでの利用者の制限は、アプリのログイン（Access の SaaS OIDC アプリ。「ログインと家」節を参照）で行う。
+メインアプリ（Worker 名 `canshi`）は、Worker 単位の Access の対象をプレビューだけ（**Previews only**。Zero Trust では `canshi - Cloudflare Workers`、destination が `preview_worker`）にして、本番のカスタムドメイン（`canshi.app`）を Access の対象から外している（2026-11 に確認）。本番ドメインでは、アプリのログイン（Auth0。「ログインと家」節を参照）で利用者を確かめる。
 
 - `src/middleware.ts` が、`src/features/auth/domain/publicPaths.ts` に挙げたパス（`/login`、PWA の manifest・アイコンなど）以外のすべてのリクエストで、D1 のログインセッションを確認する
-- ログインできるのは、SaaS OIDC アプリのポリシーで許可された人だけになる。初めてログインしたメールアドレスではユーザーが作られるため、このポリシーが「誰が CANSHI を使えるか」を決める
+- 本番は誰でも登録できる（Auth0 で確認したメールアドレスがあればユーザーが作られる）。以前は Access の SaaS OIDC アプリのポリシー（`canshi-access-policy`）で利用者を絞っていた
 - プレビュー URL は、引き続き Workers 全体の Access で保護する。プレビューは本番とは別の D1・R2 を使うが、開発用のログイン（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）で誰としてでもログインできるため、Access で利用者を絞る必要がある（「プレビュー（Worker Previews）」節）
 - `workers.dev` は無効にしている
 
@@ -413,28 +447,21 @@ Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保�
 3. Workers 全体の Access に適用されているポリシーが、意図したユーザーまたはグループだけを許可していることを確認する。
 4. Workers & Pages から CANSHI の Worker を開き、Access の対象から外しているのが本番のカスタムドメインだけであること、プレビュー URL が保護されていること、`workers.dev` が無効であることを確認する。
 5. Zero Trust の Access controls > Applications で、CANSHI のホスト名・パスに対する、意図しない公開設定や Bypass ポリシーがないことを確認する。
-6. メインアプリの SaaS OIDC アプリのポリシーが、メインアプリの利用者だけを許可していることを確認する。
 
 Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全体の順に具体的なものが優先される。Workers 全体を保護していても、より具体的な設定で公開するとその経路が保護されないため、設定変更時は手順 4・5 も確認する。
 
-### 許可ユーザーの追加・削除
+### 利用者を止めるとき
 
-1. メインアプリの SaaS OIDC アプリに適用しているポリシー（`canshi-access-policy`）は OpenTofu で管理している。
-   `infra/terraform.tfvars` の `app_user_emails` を変える。
-2. `tofu plan` で、`cloudflare_zero_trust_access_policy.app_users` だけが変わることを確かめる（メールアドレスは
-   plan に表示されない）。
-3. `tofu apply` で反映する。
-4. 利用者を削除したときは、管理画面（`admin.canshi.app`）でそのユーザーを「すべての端末からログアウト」させる。ポリシーから外しても、ログイン済みのセッションは有効期限まで使えるためである。
-5. 次の動作確認を実施する。
-
-許可対象の具体的なメールアドレスやグループは機密性のある運用情報として扱い、リポジトリには記載しない。
+本番は誰でも登録できるため、許可するユーザーの一覧は持たない。特定の利用者を止めるときは、Auth0 でその
+メールアドレスのユーザーをブロックし（Google・パスワード・メールのコードはそれぞれ別のユーザーなので、すべて）、
+管理画面（`admin.canshi.app`）でそのユーザーを「すべての端末からログアウト」させる。ブロックしていない
+ログイン方法で新しく登録すると、同じメールアドレスの CANSHI のユーザーとしてまたログインできる点に注意する。
 
 ### 動作確認
 
 - ログアウト状態で本番のカスタムドメインを開き、Access の画面ではなく CANSHI のログイン画面（`/login`）が表示されることを確認する
-- 許可対象外のアカウントで `/login` からログインし、Access の拒否画面が表示されてログインできないことを確認する
 - ログアウト状態または許可対象外のアカウントでプレビュー URL を開き、Access のログイン画面または拒否画面が表示されることを確認する
-- 許可対象のアカウントでログインし、CANSHI を利用できることを確認する
+- 本番の `/login` から Auth0 でログインし、CANSHI を利用できることを確認する
 - Worker や公開経路を追加したとき、および Access ポリシーを変更したときは再確認する
 
 詳細は [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) と [Access policies](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) を参照する。
@@ -613,7 +640,7 @@ import して D1 を読み書きするため、メインアプリのマイグレ
 1. 「ログの転送（Mackerel）」節の初回の設定手順で、`canshi-log-forwarder` をデプロイし、`MACKEREL_API_KEY` を
    設定する。管理画面の `wrangler.jsonc` の `tail_consumers` がこの Worker を指すため、**先に行わないと管理画面の
    デプロイが失敗する**。
-2. 操作した人を読むためのシークレットを `canshi-admin` に設定する（`ACCESS_DISCOVERY_URL` と同じく機密情報では
+2. 操作した人を読むためのシークレットを `canshi-admin` に設定する（`AUTH0_DOMAIN` と同じく機密情報では
    ないが、`wrangler.jsonc` の `vars` にない値はデプロイのたびに消えるため、シークレットにする）。
 
    | 名前 | 内容 |
