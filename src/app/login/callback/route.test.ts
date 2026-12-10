@@ -128,6 +128,7 @@ describe("/login/start → /login/callback", () => {
 
     idTokenClaims = {
       email: "Owner@Example.com",
+      email_verified: true,
       nonce: authorizationUrl.searchParams.get("nonce"),
     };
     const response = await callback(
@@ -211,7 +212,11 @@ describe("/login/start → /login/callback", () => {
   it("ID トークンの nonce が一致しなければログインしない", async () => {
     const { authorizationUrl, stateCookie } = await startLogin("/");
 
-    idTokenClaims = { email: "owner@example.com", nonce: "other-nonce" };
+    idTokenClaims = {
+      email: "owner@example.com",
+      email_verified: true,
+      nonce: "other-nonce",
+    };
     const response = await callback(
       callbackRequest(
         {
@@ -225,6 +230,31 @@ describe("/login/start → /login/callback", () => {
     expect(response.headers.get("location")).toBe(
       `${ORIGIN}/login?error=1&callbackUrl=%2F`,
     );
+    expect(loginWithEmail).not.toHaveBeenCalled();
+  });
+
+  it("メールアドレスが確認されていなければログインせず、確認を促す", async () => {
+    const { authorizationUrl, stateCookie } = await startLogin("/cats");
+
+    idTokenClaims = {
+      email: "owner@example.com",
+      email_verified: false,
+      nonce: authorizationUrl.searchParams.get("nonce"),
+    };
+    const response = await callback(
+      callbackRequest(
+        {
+          code: "auth-code",
+          state: authorizationUrl.searchParams.get("state") ?? "",
+        },
+        stateCookie?.value,
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      `${ORIGIN}/login?error=unverified-email&callbackUrl=%2Fcats`,
+    );
+    expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
     expect(loginWithEmail).not.toHaveBeenCalled();
   });
 });

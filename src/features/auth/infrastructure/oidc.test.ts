@@ -15,6 +15,7 @@ import {
   encodeOidcLoginState,
   getOidcConfig,
   requireOidcConfig,
+  UnverifiedEmailError,
   verifyIdToken,
 } from "./oidc";
 
@@ -59,6 +60,7 @@ describe("verifyIdToken", () => {
   it("署名・issuer・audience・nonce が正しければメールアドレスを返す", async () => {
     const token = await signIdToken({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-1",
     });
 
@@ -70,6 +72,7 @@ describe("verifyIdToken", () => {
   it("nonce が一致しなければ拒否する", async () => {
     const token = await signIdToken({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-other",
     });
 
@@ -78,8 +81,50 @@ describe("verifyIdToken", () => {
     );
   });
 
+  it.each([
+    ["false", false],
+    ["文字列の true", "true"],
+    ["クレームなし", undefined],
+  ])(
+    "メールアドレスが確認されていなければ拒否する（email_verified が %s）",
+    async (_, emailVerified) => {
+      const token = await signIdToken({
+        email: "owner@example.com",
+        email_verified: emailVerified,
+        nonce: "nonce-1",
+      });
+
+      await expect(
+        verifyIdToken(token, verifyParams("nonce-1")),
+      ).rejects.toBeInstanceOf(UnverifiedEmailError);
+    },
+  );
+
+  it("RS256 以外の署名は拒否する", async () => {
+    const secret = new TextEncoder().encode(
+      "shared-secret-for-hs256-test-1234",
+    );
+    const token = await new SignJWT({
+      email: "owner@example.com",
+      email_verified: true,
+      nonce: "nonce-1",
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(ISSUER)
+      .setAudience(CLIENT_ID)
+      .setExpirationTime("5m")
+      .sign(secret);
+
+    await expect(
+      verifyIdToken(token, {
+        ...verifyParams("nonce-1"),
+        jwks: async () => secret,
+      }),
+    ).rejects.toThrow();
+  });
+
   it("email クレームがなければ拒否する", async () => {
-    const token = await signIdToken({ nonce: "nonce-1" });
+    const token = await signIdToken({ email_verified: true, nonce: "nonce-1" });
 
     await expect(verifyIdToken(token, verifyParams("nonce-1"))).rejects.toThrow(
       "email",
@@ -88,11 +133,11 @@ describe("verifyIdToken", () => {
 
   it("別のアプリ（audience）や issuer 向けのトークンは拒否する", async () => {
     const otherAudience = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { audience: "other-client" },
     );
     const otherIssuer = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { issuer: "https://evil.example.com" },
     );
 
@@ -106,7 +151,7 @@ describe("verifyIdToken", () => {
 
   it("期限切れのトークンは拒否する", async () => {
     const token = await signIdToken(
-      { email: "owner@example.com", nonce: "nonce-1" },
+      { email: "owner@example.com", email_verified: true, nonce: "nonce-1" },
       { expiresIn: "-1m" },
     );
 
@@ -119,6 +164,7 @@ describe("verifyIdToken", () => {
     const { privateKey: otherKey } = await generateKeyPair("RS256");
     const token = await new SignJWT({
       email: "owner@example.com",
+      email_verified: true,
       nonce: "nonce-1",
     })
       .setProtectedHeader({ alg: "RS256", kid: KID })

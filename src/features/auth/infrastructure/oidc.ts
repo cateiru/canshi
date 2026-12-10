@@ -264,7 +264,22 @@ export async function exchangeAuthorizationCode(params: {
 }
 
 /**
- * ID トークンの署名・issuer・audience・有効期限・nonce を検証し、メールアドレスを返す。
+ * ID トークンのメールアドレスが確認されていない（`email_verified` が true でない）ときのエラー。
+ * 誰でも登録できるため、他人のメールアドレスで登録した人が、そのメールアドレスの CANSHI のユーザーとして
+ * ログインできないようにする
+ */
+export class UnverifiedEmailError extends Error {
+  constructor() {
+    super(
+      "ID トークンのメールアドレスが確認されていません（email_verified が true ではありません）",
+    );
+    this.name = "UnverifiedEmailError";
+  }
+}
+
+/**
+ * ID トークンの署名・issuer・audience・有効期限・nonce を検証し、確認済みのメールアドレスを返す。
+ * メールアドレスが確認されていなければ `UnverifiedEmailError` を投げる
  *
  * @param jwks テストでは鍵を直接渡す。省略時は discovery の `jwks_uri` から取得する
  */
@@ -281,13 +296,22 @@ export async function verifyIdToken(
   const { payload } = await jwtVerify(
     idToken,
     params.jwks ?? getRemoteJwks(params.jwksUri),
-    { issuer: params.issuer, audience: params.clientId },
+    {
+      issuer: params.issuer,
+      audience: params.clientId,
+      // Auth0 のアプリケーションは RS256 で署名する（docs/deploy.md の「ログイン（Auth0）」節）
+      algorithms: ["RS256"],
+    },
   );
   if (payload.nonce !== params.nonce) {
     throw new Error("ID トークンの nonce が一致しません");
   }
   if (typeof payload.email !== "string" || !payload.email) {
     throw new Error("ID トークンに email クレームがありません");
+  }
+  // メールアドレスとパスワードでの登録では、確認のメールのリンクを開くまで false になる
+  if (payload.email_verified !== true) {
+    throw new UnverifiedEmailError();
   }
   return { email: payload.email };
 }

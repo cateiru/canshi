@@ -7,6 +7,7 @@ import {
   sanitizeCallbackUrl,
   withCallbackUrl,
 } from "@/features/auth/domain/callbackUrl";
+import { LOGIN_ERROR } from "@/features/auth/domain/loginError";
 import {
   DEVELOPMENT_LOGIN_EMAIL,
   isDevelopmentLoginEnabled,
@@ -53,7 +54,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <p className={styles.description}>
           記録を見るにはログインしてください。
         </p>
-        {error ? (
+        {error === LOGIN_ERROR.unverifiedEmail ? (
+          <Alert color="warning" className={styles.alert}>
+            メールアドレスの確認が済んでいません。CANSHI
+            から届いたメールのリンクを開いて確認してから、もう一度ログインしてください。
+          </Alert>
+        ) : error ? (
           <Alert color="error" className={styles.alert}>
             ログインできませんでした。もう一度お試しください。
           </Alert>

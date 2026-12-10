@@ -2,6 +2,10 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
 import { loginWithEmail } from "@/features/auth/application/login";
 import {
+  LOGIN_ERROR,
+  type LoginErrorCode,
+} from "@/features/auth/domain/loginError";
+import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from "@/features/auth/domain/sessionToken";
@@ -12,6 +16,7 @@ import {
   OIDC_CALLBACK_PATH,
   OIDC_STATE_COOKIE_NAME,
   requireOidcConfig,
+  UnverifiedEmailError,
   verifyIdToken,
 } from "@/features/auth/infrastructure/oidc";
 import {
@@ -36,10 +41,14 @@ export async function GET(request: NextRequest) {
     request.cookies.get(OIDC_STATE_COOKIE_NAME)?.value,
   );
 
-  const failed = (reason: string, error?: unknown) => {
+  const failed = (
+    reason: string,
+    error?: unknown,
+    loginError: LoginErrorCode = LOGIN_ERROR.failed,
+  ) => {
     console.error(`ログインに失敗しました: ${reason}`, error ?? "");
     const url = new URL("/login", origin);
-    url.searchParams.set("error", "1");
+    url.searchParams.set("error", loginError);
     if (loginState) {
       url.searchParams.set("callbackUrl", loginState.callbackUrl);
     }
@@ -81,6 +90,13 @@ export async function GET(request: NextRequest) {
       nonce: loginState.nonce,
     }));
   } catch (error) {
+    if (error instanceof UnverifiedEmailError) {
+      return failed(
+        "メールアドレスが確認されていません",
+        undefined,
+        LOGIN_ERROR.unverifiedEmail,
+      );
+    }
     return failed("ID トークンを取得・検証できませんでした", error);
   }
 
