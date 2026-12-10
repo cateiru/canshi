@@ -1025,6 +1025,20 @@ export function TermsIcon(props: RecordIconProps) {
   );
 }
 
+/** プライバシーポリシー（個人情報を守る盾と鍵穴） */
+export function PrivacyIcon(props: RecordIconProps) {
+  const shield =
+    "M12 2.5 19.5 5.5v6c0 4.75-3.25 8.5-7.5 10-4.25-1.5-7.5-5.25-7.5-10v-6Z";
+
+  return (
+    <RecordIcon {...props} fills={<path fill="#b2d3aa" d={shield} />}>
+      <path d={shield} />
+      <path d="M13.75 10a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0Z" />
+      <path d="M12 11.75V15" />
+    </RecordIcon>
+  );
+}
+
 export function AddToHomeScreenIcon(props: RecordIconProps) {
   const phone =
     "M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2Z";
