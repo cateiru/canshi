@@ -1,6 +1,10 @@
 import { helpHref } from "@/features/help/topics";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
-import { CONTACT_EMAIL, SERVICE_TERMINATION_NOTICE_DAYS } from "./constants";
+import {
+  CONTACT_EMAIL,
+  PRIVACY_PATH,
+  SERVICE_TERMINATION_NOTICE_DAYS,
+} from "./constants";
 import type { LegalSection } from "./document";
 import { InlineLink } from "./InlineLink";
 
@@ -43,6 +47,17 @@ export const TERMS_ARTICLES: LegalSection[] = [
       "家に登録したねこの記録など、家で共有する内容は、その家のメンバー全員が見たり編集したりできます。家に招待する相手は、ユーザー自身が選んでください。",
       "ユーザーが AI のアプリなどの外部のサービスと本サービスを接続したときや、API・カレンダーの購読 URL を使ったときは、ユーザーが許可した範囲の記録した内容を、その外部のサービスに渡します。外部のサービスでの扱いは、そのサービスの規約などに従います。",
       "運営者は、お問い合わせへの対応、不具合の調査、本規約に違反する行為の確認のために必要な範囲で、ユーザーの情報や記録した内容を確認することがあります。",
+    ],
+  },
+  {
+    id: "privacy",
+    title: "個人情報の取り扱い",
+    clauses: [
+      <>
+        運営者は、ユーザーの個人情報を、別に定める
+        <InlineLink href={PRIVACY_PATH}>プライバシーポリシー</InlineLink>
+        に従って取り扱います。
+      </>,
     ],
   },
   {
