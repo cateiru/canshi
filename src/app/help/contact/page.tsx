@@ -10,7 +10,7 @@ import { MAX_AWAITING_INQUIRIES } from "@/features/inquiries/domain/inquiry";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/features/inquiries/domain/schema";
 import { Surface } from "@/features/shared/Surface";
-import { TERMS_PATH } from "@/features/terms/constants";
+import { CONTACT_EMAIL, TERMS_PATH } from "@/features/terms/constants";
 
 const SLUG = "contact";
 
@@ -65,6 +65,13 @@ export default function ContactHelpPage() {
           <li>
             返信を待っているお問い合わせが {MAX_AWAITING_INQUIRIES}
             件あるときは、新しく送れません。返信が届いてから送るか、待っているお問い合わせに続きを書き足してください。
+          </li>
+          <li>
+            ログインできないときは、メール（
+            <a href={`mailto:${CONTACT_EMAIL}`} className={styles.inlineLink}>
+              {CONTACT_EMAIL}
+            </a>
+            ）でお問い合わせください。
           </li>
         </ul>
       </Surface>
