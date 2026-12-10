@@ -34,14 +34,16 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
   アプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
   Worker 単位の Access）と、CANSHI だけが使う再利用可能なポリシー 2 つ
+- タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
+  `environment=production` か `preview`）
 - 確かめるだけ：Bot Fight Mode が無効であること（有効なら plan で警告が出る）
 - 管理しない：Worker 本体・カスタムドメイン・バインディング・Cron・シークレット（wrangler の設定と Workers Builds）、
   Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
 
 OpenTofu で管理しているものをダッシュボードや Cloudflare CLI（`cf`）で変えると、次の plan で差分として出て、
-apply で `infra/` の設定に戻る。変えるときは `infra/` を変えて apply する。バージョンの固定（2026-12 の
-HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・API トークン・state の扱いは
-[`infra/README.md`](../infra/README.md) を参照。
+apply で `infra/` の設定に戻る（タグだけは plan で差分にならず、apply でも戻らない）。変えるときは `infra/` を変えて
+apply する。バージョンの固定（2026-12 の HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・
+API トークン・state・タグの扱いは [`infra/README.md`](../infra/README.md) を参照。
 
 ## 環境変数・シークレット
 

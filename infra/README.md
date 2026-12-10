@@ -18,6 +18,7 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | R2（`canshi-media`・`canshi-media-preview`） | 管理する（削除できないようにしている） | `storage.tf` |
 | Access のアプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている） | `access.tf` |
 | Access の再利用可能なポリシー 2 つ（`canshi-access-policy`・`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
+| D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーは対象外。「タグ」節） | `tags.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
 | Worker（`canshi`・`canshi-admin`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く） | `main.tf` |
@@ -66,10 +67,16 @@ Cloudflare の API トークンを環境変数 `CLOUDFLARE_API_TOKEN` で渡す�
 | Account | D1（Edit） |
 | Account | Workers R2 Storage（Edit） |
 | Account | Workers Scripts（Read） |
+| Account | Tag Write |
 | Zone（`canshi.app` だけ） | Zone（Read） |
 | Zone（`canshi.app` だけ） | Bot Management（Read） |
 
-plan だけなら、Edit を Read にしたトークンでよい。トークンは使い終わったら消すか、短い有効期限を付ける。
+plan だけなら、Edit を Read に、Tag Write を Tag Read にしたトークンでよい（タグの API は apply のときにしか呼ばない）。
+トークンは使い終わったら消すか、短い有効期限を付ける。
+
+### curl
+
+タグは curl で API を呼んで付ける（「タグ」節）。`--fail-with-body` を使うため、curl 7.76 以降を使う。
 
 ### 変数
 
@@ -121,6 +128,48 @@ state はこのディレクトリの `terraform.tfstate`（Git の管理外。Op
 
 ## 運用
 
+### タグ
+
+OpenTofu で管理しているリソースのうち、Cloudflare の
+[Resource Tagging](https://developers.cloudflare.com/resource-tagging/)（2026-12 時点で公開ベータ）に対応しているもの
+（D1・R2・Access のアプリケーション）に、次のタグを付けている（`tags.tf`）。Access の再利用可能なポリシーは
+Resource Tagging の対象外のため付けていない。
+
+| キー | 値 |
+| --- | --- |
+| `managed-by` | `opentofu` |
+| `service` | `canshi` |
+| `environment` | Worker Previews 用の D1・R2 と、プレビューの URL を守る Access のアプリケーションは `preview`、ほかは `production` |
+
+キーには空白を使えないため、`managed by` ではなく `managed-by` にしている。Access のアプリケーションの `tags`
+（変数 `access_tag` の `canshi`）は、Access のタグという別の機能で、これとは関係がない。
+
+プロバイダにタグのリソースがないため、`terraform_data` を作るときに `local-exec` で API
+（`PUT /accounts/{account_id}/tags`）を curl で呼んでいる。そのため、ほかのリソースとは扱いが違う。
+
+- タグ・対象を変えると、その `terraform_data` が作り直しになり、apply でタグを丸ごと置き換える。ダッシュボードで
+  足したタグも消えるため、タグを足すときも `tags.tf` に書く
+- ダッシュボードや API でタグを変えても、plan では差分にならず、apply でも戻らない
+- PUT が失敗すると、その `terraform_data` が tainted になり、次の apply で付け直す
+- 対象から外しても（`tagged_resources` から消しても）、Cloudflare のタグは残る（「管理をやめる・消すとき」）
+
+`tags.tf` を足したあとの最初の plan は `Plan: 8 to add, 0 to change, 0 to destroy.`（`terraform_data` の 8 つ）になる。
+apply のあとは、Tag Read の権限のあるトークンで、`managed-by=opentofu` の付いたリソースの一覧を確かめる。
+`tags.tf` の 8 つのリソースが、それぞれのタグで出ればよい。
+
+```sh
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
+  curl -sS -H @- "https://api.cloudflare.com/client/v4/accounts/<アカウント ID>/tags/resources?tag=managed-by=opentofu"
+```
+
+1 つずつ確かめるときは `cf account-tags get --resource-type d1_database --resource-id <D1 の ID>` を使う
+（R2 の `resource-id` はバケットの名前、Access のアプリケーションはその ID）。ずれていたら、そのリソースの
+`terraform_data` を作り直して付け直す（`resource_tags` のキーは `tags.tf` の `tagged_resources` のもの）。
+
+```sh
+tofu apply -replace='terraform_data.resource_tags["d1_main"]'
+```
+
 ### ドメイン（ホスト名）を変えるとき
 
 ホスト名は `zone_name`（ゾーン）・`app_hostname`（メインアプリ）・`admin_hostname`（管理画面）で変えられる。
@@ -150,6 +199,13 @@ removed {
     destroy = false
   }
 }
+```
+
+そのリソースを `tags.tf` の `tagged_resources` からも消す。Cloudflare のタグ（`managed-by=opentofu` など）は残るため、
+手で外す（Tag Write の権限が要る）。
+
+```sh
+cf account-tags delete --resource-type r2_bucket --resource-id canshi-media-preview
 ```
 
 ### 別の環境に作るとき
