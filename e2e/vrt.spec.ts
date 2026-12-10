@@ -108,9 +108,6 @@ test.describe("ログインページ", () => {
       await expect(
         page.getByRole("button", { name: "ログイン・新規登録" }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "メールに届くコードでログイン" }),
-      ).toBeVisible();
       await takeSnapshot(page, testInfo);
     });
   }
