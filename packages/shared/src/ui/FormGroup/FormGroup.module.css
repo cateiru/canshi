@@ -10,8 +10,11 @@
 .group {
   /* 面の角と、タブの左上の角の丸み */
   --form-group-radius: 16px;
-  /* タブの右肩と、裾の凹の角の丸み */
-  --form-group-tab-radius: var(--radius-base);
+  /*
+   * タブの右肩と、付け根の凹の角（裾）の丸み。2 つを合わせて 1 行の見出しのタブの高さ（約 30px）に
+   * 収まる大きさにし、右肩と裾の曲線が重ならないようにする
+   */
+  --form-group-tab-radius: 12px;
   --form-group-bg: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
   --form-group-outline: var(--color-border-emphasis);
   /*
