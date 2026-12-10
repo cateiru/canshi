@@ -64,6 +64,27 @@ test("未ログインでもログイン画面から見た目設定を開いて�
   await expect(page).toHaveURL(/\/notifications$/);
 });
 
+test("未ログインでもログイン画面から利用規約を開け、ログイン後は元のページへ戻る", async ({
+  page,
+}) => {
+  await page.goto("/notifications");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
+  await page.getByRole("link", { name: "利用規約", exact: true }).click();
+  await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "利用規約" }),
+  ).toBeVisible();
+
+  // パンくずからログイン画面へ戻っても、ログイン後の遷移先は失われない
+  await page
+    .getByRole("navigation", { name: "パンくずリスト" })
+    .getByRole("link", { name: "ログイン" })
+    .click();
+  await expect(page).toHaveURL("/login?callbackUrl=%2Fnotifications");
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+});
+
 test("DB にないセッションの Cookie ではログインしたことにならない", async ({
   page,
   baseURL,

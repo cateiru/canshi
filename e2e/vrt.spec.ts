@@ -133,6 +133,22 @@ test.describe("ログインしていないときのヘルプ", () => {
   });
 });
 
+// 利用規約は新規登録の前に読めるよう、ログインしていなくても見られる。ログイン画面から開いたときの
+// 見た目（パンくずがログイン画面へ戻る）を撮る。ログイン中の見た目はパンくずだけが違う
+test.describe("ログインしていないときの利用規約", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("利用規約（ログインしていないとき）の見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/terms");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "利用規約" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
 test("ホームページの見た目", async ({ page }, testInfo) => {
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: "CANSHI" })).toBeVisible();
