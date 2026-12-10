@@ -14,15 +14,19 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 | テナントの表示名・ロゴ・言語 | 管理する（書いた項目だけ。ほかは Auth0 の既定値のまま） | `tenant.tf` |
 | ログイン画面の流れ（New Universal Login・Identifier First） | 管理する | `tenant.tf` |
 | アプリケーション `CANSHI`（本番）・`CANSHI (development)`（ローカル開発）と、トークンエンドポイントの認証方式 | 管理する（消せないようにしている） | `clients.tf` |
-| 接続 2 つ（`Username-Password-Authentication`・`email`）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
+| 接続（`email`。メールに届くコード）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
 | メールの送信（Cloudflare Email Service の SMTP）とメールの文面 | 管理する | `email.tf`・`templates/` |
 | Client Secret | 管理しない（Auth0 が作る。取り込むと state に入る） | - |
 | 攻撃の対策（ブルートフォースの対策・疑わしい IP の制限） | 管理しない（Auth0 の既定値で有効） | - |
 | Auth0 が最初に作る Default App・ユーザー・ログ | 管理しない | - |
 
 接続を使えるアプリケーションは、`CANSHI` と `CANSHI (development)` の 2 つだけにしている（Default App は外す）。
-Google などのソーシャルログインは使わない。本番用の OAuth クライアントを管理する手間を避けるため（#646）。
-Auth0 CLI で作った Google の接続（`google-oauth2`）は、使ったユーザーがいないことを確かめて Auth0 CLI で削除した（2026-12-10）。
+
+ログインの方法はメールに届くコードだけにしている（#646。理由は [`docs/deploy.md`](../../docs/deploy.md) の
+「ログイン（Auth0）」節）。Auth0 CLI で作ったデータベースの接続（`Username-Password-Authentication`。パスワード・
+パスキー）と Google の接続（`google-oauth2`）は、使ったユーザーがいないことを確かめて Auth0 CLI で削除した
+（2026-12-10）。データベースの接続で使うメールアドレスの確認・パスワードの再設定の文面は Auth0 に残っているが、
+使われないため管理しない。漏えいしたパスワードの検出も、Auth0 CLI で無効に戻した。
 
 ## 無料プランでできないこと
 
@@ -33,8 +37,6 @@ Auth0 CLI で作った Google の接続（`google-oauth2`）は、使ったユ�
 - メールの文面の変更（料金表の「Email Workflow」）：期間が終わると、`templates/` の日本語の文面とメールのコードの
   文面は使われず、Auth0 の既定の英語の文面になる見込み。そのあとの apply で文面の更新が拒否されたら、
   文面のリソース（`auth0_email_template`）は `removed` ブロックで管理から外す
-- 漏えいしたパスワードの検出（「Basic Breached Password Detection」。Professional から）：OpenTofu では管理しない。
-  Auth0 CLI で有効にしてあるが、期間が終わると効かなくなる見込み
 
 自前の SMTP（Cloudflare Email Service）から送ることが無料プランでできるかは、料金表からは読み取れない。
 期間が終わったら、テスト送信で確かめ直す（「メールの送信」節）。
@@ -98,17 +100,15 @@ tofu apply
 Auth0 CLI で作った既存のリソースは、`imports.tf` の `import` ブロックで state に取り込む。先に「メールの送信」節の
 1〜3 を済ませておく。
 
-初回の plan は `Plan: 12 to import, 2 to add, 4 to change, 0 to destroy.` になる（2026-12-10 に確かめた）。
+初回の plan は `Plan: 8 to import, 2 to add, 1 to change, 0 to destroy.` になる（2026-12-10 に確かめた）。
 取り込み以外の差分は次のとおりで、これ以外の差分が出たら apply しない。
 
 - 追加：メールの送信の設定（`auth0_email_provider.this`）と、ログインを止めたときの知らせの文面
   （`auth0_email_template.blocked_account`。今まで作っていなかったため、取り込めずに新しく作る）
-- 変更：メールのコードの接続の差出人（`root@auth0.com` から `noreply@canshi.app` へ）と、メールアドレスの確認・
-  パスワードの再設定の文面の差出人
-- 変更：データベースの接続から Default App を外す
+- 変更：メールのコードの接続の差出人（`root@auth0.com` から `noreply@canshi.app` へ）
 
-データベースの接続・アプリケーションには差分が出ない。とくにデータベースの接続は、更新すると `options` を
-まるごと送り直すため、パスワードの規則（最小 15 文字など）を変えるときは差分をよく確かめる。
+テナント・アプリケーション・接続を使えるアプリケーションには差分が出ない。接続は、更新すると `options` を
+まるごと送り直すため、接続の設定を変えるときは差分をよく確かめる。
 
 ### state
 
@@ -120,7 +120,7 @@ state はこのディレクトリの `terraform.tfstate`（Git の管理外）�
 
 ## メールの送信
 
-Auth0 は、メールアドレスの確認・パスワードの再設定・ログインのコード・ログインを止めたときの知らせのメールを、
+Auth0 は、ログインのコードと、ログインを止めたときの知らせのメールを、
 Cloudflare Email Service（Email Sending）の SMTP から `noreply@canshi.app` で送る。Auth0 の組み込みの送信は
 テスト用（英語の文面・差出人は `no-reply@auth0user.net`・毎分 10 通まで）で、日本語の文面も使われない。
 
@@ -173,8 +173,8 @@ openssl s_client -connect smtp.mx.cloudflare.net:465 -servername smtp.mx.cloudfl
 5. Auth0 のダッシュボードの「Branding → Email Provider」の「Send Test Email」でテスト送信し、届いたメールの差出人が
    `noreply@canshi.app` で、メールのヘッダーで SPF・DKIM・DMARC が `pass` になっていることを確かめる
 6. ローカル開発のアプリケーション（`CANSHI (development)`。`docs/deploy.md` の「ログイン（Auth0）」）で、自分のメール
-   アドレスを使って、メールアドレスとパスワードでの新規登録と確認のメール、パスワードの再設定、メールのコードでの
-   ログインを通しで試す。文面が日本語になっていることも確かめる。試したユーザーは Auth0 と CANSHI の両方から消す
+   アドレスを使って、メールのコードでの新規登録とログインを通しで試す。文面が日本語になっていることも確かめる。
+   試したユーザーは Auth0 と CANSHI の両方から消す
 
 トークンを入れ替えるときは、新しいトークンを作って apply し、テスト送信で確かめてから古いトークンを消す。
 
