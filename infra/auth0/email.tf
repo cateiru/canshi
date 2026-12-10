@@ -1,4 +1,4 @@
-# 認証のメール（メールアドレスの確認・パスワードの再設定・ログインのコードなど）は、Auth0 が
+# 認証のメール（ログインのコード・ログインを止めたときの知らせ）は、Auth0 が
 # Cloudflare Email Service の SMTP から送る。送信ドメインは ../email.tf で作る（README.md の「メールの送信」）
 resource "auth0_email_provider" "this" {
   name                 = "smtp"
@@ -14,35 +14,10 @@ resource "auth0_email_provider" "this" {
   }
 }
 
-# メールの文面。Auth0 の既定（英語）の代わりに使う。本文は templates/ の HTML
+# メールの文面。Auth0 の既定（英語）の代わりに使う。本文は templates/ の HTML。ログインのコードの文面は
+# 接続の設定（connections.tf）に書く
 
-# 新規登録のあとのメールアドレスの確認。確認が済むまでメインアプリにはログインできない（ID トークンの email_verified）
-resource "auth0_email_template" "verify_email" {
-  template                = "verify_email"
-  enabled                 = true
-  from                    = local.email_from
-  subject                 = "CANSHI のメールアドレスの確認"
-  syntax                  = "liquid"
-  body                    = file("${path.module}/templates/verify_email.html")
-  url_lifetime_in_seconds = 432000 # 5 日
-
-  depends_on = [auth0_email_provider.this]
-}
-
-# パスワードの再設定
-resource "auth0_email_template" "reset_email" {
-  template                = "reset_email"
-  enabled                 = true
-  from                    = local.email_from
-  subject                 = "CANSHI のパスワードの再設定"
-  syntax                  = "liquid"
-  body                    = file("${path.module}/templates/reset_email.html")
-  url_lifetime_in_seconds = 86400 # 24 時間
-
-  depends_on = [auth0_email_provider.this]
-}
-
-# パスワードを何度も間違えてログインを止めたときの知らせ（ブルートフォースの対策の user_notification）
+# 何度も失敗したログインを止めたときの知らせ（ブルートフォースの対策の user_notification）
 resource "auth0_email_template" "blocked_account" {
   template = "blocked_account"
   enabled  = true

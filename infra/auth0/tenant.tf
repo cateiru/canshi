@@ -10,8 +10,7 @@ resource "auth0_tenant" "this" {
 
 # ログイン画面（Universal Login）の流れ
 resource "auth0_prompt" "this" {
-  # 新しい Universal Login で、先にメールアドレスだけを聞く（Identifier First）。パスキーは、この画面の
-  # 「パスキーを使用して続行する」から使う
+  # 新しい Universal Login で、先にメールアドレスだけを聞く（Identifier First）
   universal_login_experience = "new"
   identifier_first           = true
 }

@@ -33,16 +33,6 @@ import {
 }
 
 import {
-  to = auth0_connection.database
-  id = "con_w0aXqK93VfCCIesI"
-}
-
-import {
-  to = auth0_connection_clients.database
-  id = "con_w0aXqK93VfCCIesI"
-}
-
-import {
   to = auth0_connection.email
   id = "con_E0b2jtZwxIXaFfrO"
 }
@@ -50,14 +40,4 @@ import {
 import {
   to = auth0_connection_clients.email
   id = "con_E0b2jtZwxIXaFfrO"
-}
-
-import {
-  to = auth0_email_template.verify_email
-  id = "verify_email"
-}
-
-import {
-  to = auth0_email_template.reset_email
-  id = "reset_email"
 }
