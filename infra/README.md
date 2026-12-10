@@ -101,10 +101,14 @@ Bot Fight Mode が有効になっていると、plan・apply で `bot_fight_mode
 ### 初回の取り込み
 
 既存のリソースは `imports.tf` の `import` ブロックで state に取り込む。初回の plan は
-`Plan: 10 to import, 0 to add, 0 to change, 0 to destroy.` になる（2026-12-10 に OpenTofu 1.13.10 で確認）。
-apply しても Cloudflare 側は何も変わらず、state に取り込むだけになる。
+`Plan: 10 to import, 0 to add, 0 to change, 0 to destroy.` になる。apply しても Cloudflare 側は何も変わらず、
+state に取り込むだけになる。これ以外の差分が出たら apply しない。
 
-これ以外の差分が出たら apply しない。apply のあとにもう一度 plan して、`No changes.` になることを確かめる。
+2026-12-10 に OpenTofu 1.13.10 で取り込んだ（`Apply complete! Resources: 10 imported, 0 added, 0 changed, 0 destroyed.`）。
+
+変更のないときの plan は `No changes.` ではなく `Plan: 0 to add, 0 to change, 0 to destroy.` になる。Bot Fight Mode を
+確かめる `check` ブロックのデータソースが、毎回「apply のときに読む」（`will be read during apply`）と表示されるため。
+リソースの差分がこのデータソースだけなら、変更はない。
 
 ### state
 
