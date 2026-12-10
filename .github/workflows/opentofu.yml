@@ -1,7 +1,7 @@
 name: OpenTofu
 
-# infra/ の書式と構文だけを確かめる。Cloudflare の API トークンは GitHub に置かず、
-# plan・apply は手元で行う（infra/README.md）。
+# infra/（Cloudflare）と infra/auth0/（Auth0）の書式と構文だけを確かめる。Cloudflare の API トークン・Auth0 の
+# 資格情報は GitHub に置かず、plan・apply は手元で行う（infra/README.md・infra/auth0/README.md）。
 #
 # 結果が変わらないよう、決めたバージョンの OpenTofu を setup-opentofu で入れ、zip を SHA-256 で照合する。
 # アクションはタグではなくコミットの SHA で固定する。
@@ -55,4 +55,13 @@ jobs:
         run: tofu init -backend=false -lockfile=readonly -input=false
 
       - name: Validate
+        run: tofu validate
+
+      # Auth0 の構成は別のルートモジュール（infra/auth0/README.md）
+      - name: Init (auth0)
+        working-directory: infra/auth0
+        run: tofu init -backend=false -lockfile=readonly -input=false
+
+      - name: Validate (auth0)
+        working-directory: infra/auth0
         run: tofu validate
