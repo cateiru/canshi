@@ -20,6 +20,8 @@ export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
 export const OIDC_CALLBACK_PATH = "/login/callback";
 
 export type OidcConfig = {
+  /** Auth0 のテナントのドメイン（`<テナント>.<地域>.auth0.com` など） */
+  domain: string;
   discoveryUrl: string;
   clientId: string;
   clientSecret: string;
@@ -54,7 +56,12 @@ export function getOidcConfig(env: OidcEnv): OidcConfig | null {
   if (!domain || !clientId || !clientSecret) {
     return null;
   }
-  return { discoveryUrl: auth0DiscoveryUrl(domain), clientId, clientSecret };
+  return {
+    domain,
+    discoveryUrl: auth0DiscoveryUrl(domain),
+    clientId,
+    clientSecret,
+  };
 }
 
 /** OIDC の設定を返す。未設定ならエラーにする（設定漏れのままログインできる状態にしない） */
@@ -336,4 +343,24 @@ export async function verifyIdToken(
     throw new UnverifiedEmailError();
   }
   return { email: payload.email };
+}
+
+/**
+ * Auth0 のセッションを終わらせてから `returnTo` へ戻る URL（`/v2/logout`）。CANSHI からログアウトしても
+ * Auth0 のセッションが残っていると、次に「ログイン・新規登録」を押したときに同じアカウントで
+ * 自動的にログインしてしまい、別のアカウントに切り替えられないため、ログアウトのあとに開く。
+ *
+ * OIDC の `/oidc/logout` は ID トークン（`id_token_hint`）を渡さないと確認の画面を出すが、CANSHI は
+ * ID トークンを保存しないため、`client_id` と `returnTo` で戻れる `/v2/logout` を使う。`returnTo` は
+ * Auth0 のアプリケーションの Allowed Logout URLs に登録したものしか使えない
+ */
+export function buildAuth0LogoutUrl(params: {
+  domain: string;
+  clientId: string;
+  returnTo: string;
+}) {
+  const url = new URL("/v2/logout", new URL(auth0DiscoveryUrl(params.domain)));
+  url.searchParams.set("client_id", params.clientId);
+  url.searchParams.set("returnTo", params.returnTo);
+  return url;
 }

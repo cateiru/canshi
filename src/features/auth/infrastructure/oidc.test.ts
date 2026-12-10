@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { LOGIN_METHOD, type LoginMethod } from "../domain/loginMethod";
 import {
   AUTH0_EMAIL_CODE_CONNECTION,
+  buildAuth0LogoutUrl,
   buildAuthorizationUrl,
   createCodeChallenge,
   createOidcLoginState,
@@ -289,6 +290,7 @@ describe("getOidcConfig / requireOidcConfig", () => {
 
   it("すべて設定されていれば、テナントのドメインから discovery の URL を作る", () => {
     expect(getOidcConfig(env)).toEqual({
+      domain: AUTH0_DOMAIN,
       discoveryUrl: `https://${AUTH0_DOMAIN}/.well-known/openid-configuration`,
       clientId: CLIENT_ID,
       clientSecret: "secret",
@@ -317,4 +319,20 @@ describe("getOidcConfig / requireOidcConfig", () => {
       );
     },
   );
+});
+
+describe("buildAuth0LogoutUrl", () => {
+  it("Auth0 のテナントの /v2/logout に、client_id と戻り先を付ける", () => {
+    const url = buildAuth0LogoutUrl({
+      domain: AUTH0_DOMAIN,
+      clientId: CLIENT_ID,
+      returnTo: "https://canshi.example.com/login",
+    });
+
+    expect(url.origin + url.pathname).toBe(`https://${AUTH0_DOMAIN}/v2/logout`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: CLIENT_ID,
+      returnTo: "https://canshi.example.com/login",
+    });
+  });
 });
