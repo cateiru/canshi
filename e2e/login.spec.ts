@@ -292,21 +292,28 @@ test("別のメールアドレスでログインすると、別のユーザー�
   ).toHaveCount(0);
 });
 
-test("フッターから、ログインしていなくても利用規約・プライバシーポリシーを開ける", async ({
+test("フッターから、ログインしていなくても利用規約・プライバシーポリシーを開け、ログイン後の遷移先も失われない", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("/notifications");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
   const footerNav = page.getByRole("navigation", { name: "フッター" });
 
   await footerNav.getByRole("link", { name: "利用規約" }).click();
-  await expect(page).toHaveURL("/terms");
+  await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
   await expect(
     page.getByRole("heading", { level: 1, name: "利用規約" }),
   ).toBeVisible();
 
   await footerNav.getByRole("link", { name: "プライバシーポリシー" }).click();
-  await expect(page).toHaveURL("/privacy");
+  await expect(page).toHaveURL("/privacy?callbackUrl=%2Fnotifications");
   await expect(
     page.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
   ).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "パンくずリスト" })
+    .getByRole("link", { name: "ログイン" })
+    .click();
+  await expect(page).toHaveURL("/login?callbackUrl=%2Fnotifications");
 });

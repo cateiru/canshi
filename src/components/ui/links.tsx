@@ -7,6 +7,7 @@ import {
   type FooterProps,
   type IconButtonLinkProps,
   type LinkComponent,
+  type LinkProps,
   type MonthNavProps,
   type NavCardProps,
   type PaginationProps,
@@ -21,6 +22,7 @@ import {
 } from "@canshi/shared/ui";
 import NextLink from "next/link";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
+import { LegalDocumentLink } from "@/features/legal/LegalDocumentLink";
 import { version } from "../../../package.json";
 
 const Link: LinkComponent = NextLink;
@@ -59,11 +61,22 @@ const FOOTER_LINKS = [
   { label: "プライバシーポリシー", href: PRIVACY_PATH },
 ];
 
+/**
+ * フッターのリンク。利用規約・プライバシーポリシーへは、ログイン画面から開いたときのログイン後の
+ * 遷移先（`callbackUrl`）を引き継ぐ（ログイン画面の同意の文のリンクと同じ）
+ */
+function FooterLink(props: LinkProps) {
+  if (props.href === TERMS_PATH || props.href === PRIVACY_PATH) {
+    return <LegalDocumentLink {...props} />;
+  }
+  return <Link {...props} />;
+}
+
 /** バージョンはこのアプリの `package.json` の `version` を表示する */
 export function Footer(props: Omit<FooterProps, "version">) {
   return (
     <SharedFooter
-      linkComponent={Link}
+      linkComponent={FooterLink}
       version={version}
       links={FOOTER_LINKS}
       {...props}
