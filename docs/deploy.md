@@ -26,10 +26,10 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 - Cloudflare Workers 全体の Access 設定と許可ポリシー（プレビュー URL の保護に使う）
 - Cloudflare Workflows（定期通知が実装される第2段階以降で必要）
 
-## Cloudflare の構成の管理（Terraform）
+## Cloudflare の構成の管理（OpenTofu）
 
 Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudflare のリソースは、[`terraform/`](../terraform/README.md)
-の Terraform で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
+の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
 
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
   アプリケーション 4 つ（ログインの SaaS OIDC アプリ・管理画面の Self-hosted アプリ・メインアプリと管理画面の
@@ -38,9 +38,9 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
 - 管理しない：Worker 本体・カスタムドメイン・バインディング・Cron・シークレット（wrangler の設定と Workers Builds）、
   Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
 
-Terraform で管理しているものをダッシュボードや Cloudflare CLI（`cf`）で変えると、次の plan で差分として出て、
-apply で Terraform の設定に戻る。変えるときは `terraform/` を変えて apply する。バージョンの固定（2026-12 の
-HashiCorp の GitHub リポジトリへのサプライチェーン攻撃への対策）・API トークン・state の扱いは
+OpenTofu で管理しているものをダッシュボードや Cloudflare CLI（`cf`）で変えると、次の plan で差分として出て、
+apply で `terraform/` の設定に戻る。変えるときは `terraform/` を変えて apply する。バージョンの固定（2026-12 の
+HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けた対策）・API トークン・state の扱いは
 [`terraform/README.md`](../terraform/README.md) を参照。
 
 ## 環境変数・シークレット
@@ -96,7 +96,7 @@ HashiCorp の GitHub リポジトリへのサプライチェーン攻撃への�
 1. メインアプリの SaaS OIDC アプリ（「ログイン（Cloudflare Access の OIDC）」節）の Redirect URL に、
    新しいホスト名の `https://<ホスト名>/login/callback` を足す。古い Redirect URL はまだ消さない。
 2. 管理画面のホスト名を変えるときは、管理画面の Self-hosted アプリケーションで新しいホスト名も守る。
-   この 1. と 2. は Terraform で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
+   この 1. と 2. は OpenTofu で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古いホスト名を
    `previous_app_hostnames`・`previous_admin_hostnames` に入れて apply する（`terraform/README.md` の
    「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
 3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
@@ -105,14 +105,14 @@ HashiCorp の GitHub リポジトリへのサプライチェーン攻撃への�
    ホスト名が含まれていないことを確かめる（「Cloudflare Access 設定」節）。2026-11 時点の
    `canshi - Cloudflare Workers` の対象は `preview_worker` だけで、本番のカスタムドメインは対象外。
 5. 新しいゾーンの Bot Fight Mode がオフであることを確かめる（「MCP サーバー」節の「トラブルシューティング」。
-   `cf bot-management get --zone <ゾーン>` の `fight_mode`。オンなら Terraform の plan でも警告が出る）。
+   `cf bot-management get --zone <ゾーン>` の `fight_mode`。オンなら OpenTofu の plan でも警告が出る）。
 6. 「Cloudflare Access 設定」節と「管理画面」節の動作確認を行う。
 7. `previous_app_hostnames`・`previous_admin_hostnames` を空に戻して apply し、古い Redirect URL と、管理画面の
    アプリケーションの古いホスト名を外す（SaaS OIDC アプリの `logo_url`・`saas_app.app_launcher_url` は、1. の apply で
    新しいホスト名に変わっている）。
 
-CANSHI の Access のアプリケーションは Terraform で管理している（「Cloudflare の構成の管理（Terraform）」節）。
-Terraform で管理していないもの（ほかのプロジェクトと共有しているポリシーなど）は、ダッシュボードのほか
+CANSHI の Access のアプリケーションは OpenTofu で管理している（「Cloudflare の構成の管理（OpenTofu）」節）。
+OpenTofu で管理していないもの（ほかのプロジェクトと共有しているポリシーなど）は、ダッシュボードのほか
 Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`・`create`・`update`・`delete`）でも操作できる。
 `update` は PUT で、送らなかった項目は消えるため、`get` の結果から変える項目だけを書き換えた本文を
 `--body` で送る（`policies` は `[{ "id": ..., "precedence": ... }]` の形にする）。先に `--dry-run` で
@@ -417,11 +417,11 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 
 ### 許可ユーザーの追加・削除
 
-1. メインアプリの SaaS OIDC アプリに適用しているポリシー（`canshi-access-policy`）は Terraform で管理している。
+1. メインアプリの SaaS OIDC アプリに適用しているポリシー（`canshi-access-policy`）は OpenTofu で管理している。
    `terraform/terraform.tfvars` の `app_user_emails` を変える。
-2. `terraform plan` で、`cloudflare_zero_trust_access_policy.app_users` だけが変わることを確かめる（メールアドレスは
+2. `tofu plan` で、`cloudflare_zero_trust_access_policy.app_users` だけが変わることを確かめる（メールアドレスは
    plan に表示されない）。
-3. `terraform apply` で反映する。
+3. `tofu apply` で反映する。
 4. 利用者を削除したときは、管理画面（`admin.canshi.app`）でそのユーザーを「すべての端末からログアウト」させる。ポリシーから外しても、ログイン済みのセッションは有効期限まで使えるためである。
 5. 次の動作確認を実施する。
 

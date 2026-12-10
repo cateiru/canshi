@@ -70,10 +70,11 @@
 適用のタイミング（マージ前に適用してよいか）を PR 本文に書くこと。
 詳細は [`docs/deploy.md`](docs/deploy.md) の「デプロイ手順」を参照。
 
-Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access のアプリケーションとポリシー）は `terraform/` で
-管理する。これらを変えるときはダッシュボードや Cloudflare CLI ではなく `terraform/` を変え、apply はユーザーが手元で行う。
-Terraform とプロバイダのバージョンは、2026-12 の HashiCorp の GitHub リポジトリへのサプライチェーン攻撃を受けて
-固定しているため、勝手に上げない・`.terraform.lock.hcl` を作り直さない（[`terraform/README.md`](terraform/README.md)）。
+Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access のアプリケーションとポリシー）は `terraform/` の
+OpenTofu で管理する（Terraform の CLI は使わない）。これらを変えるときはダッシュボードや Cloudflare CLI ではなく
+`terraform/` を変え、apply はユーザーが手元で行う。OpenTofu とプロバイダのバージョンは、2026-12 の HashiCorp の
+GitHub リポジトリへのサプライチェーン攻撃を受けて固定しているため、勝手に上げない・`.terraform.lock.hcl` を
+作り直さない（[`terraform/README.md`](terraform/README.md)）。
 
 ## コードレビュー
 
