@@ -40,3 +40,12 @@
 .muted {
   opacity: 0.6;
 }
+
+/* 作者のサイトへのリンク（cateiru）は、文の一部として下線を出さず、マウスを重ねたときだけ出す */
+.plainLink {
+  text-decoration: none;
+}
+
+.plainLink:hover {
+  text-decoration: underline;
+}
