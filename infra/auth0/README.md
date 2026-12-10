@@ -13,6 +13,9 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 | --- | --- | --- |
 | テナントの表示名・ロゴ・言語 | 管理する（書いた項目だけ。ほかは Auth0 の既定値のまま） | `tenant.tf` |
 | ログイン画面の流れ（New Universal Login・Identifier First） | 管理する | `tenant.tf` |
+| ログイン画面の見た目（テーマ。色・角丸・文字の大きさ・ロゴ） | 管理する（「ログイン画面の見た目」） | `branding.tf` |
+| ログイン画面の文言 | 管理しない（Auth0 の既定の日本語のまま。「ログイン画面の見た目」） | - |
+| ブランディングの設定（Branding → Universal Login の色・ロゴ。`auth0_branding`） | 管理しない（テーマで同じ項目を決めるため。以前に入れた値（主の色 `#2e3142`・背景 `#ffffff`・ロゴ）が残っている） | - |
 | アプリケーション `CANSHI`（本番）・`CANSHI (development)`（ローカル開発）と、トークンエンドポイントの認証方式 | 管理する（消せないようにしている） | `clients.tf` |
 | 接続（`email`。メールに届くコード）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
 | メールの送信（Cloudflare Email Service の SMTP） | 管理する | `email.tf` |
@@ -28,6 +31,32 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 パスキー）と Google の接続（`google-oauth2`）は、使ったユーザーがいないことを確かめて Auth0 CLI で削除した
 （2026-12-10）。データベースの接続で使うメールアドレスの確認・パスワードの再設定の文面は Auth0 に残っているが、
 使われないため管理しない。漏えいしたパスワードの検出も、Auth0 CLI で無効に戻した。
+
+## ログイン画面の見た目
+
+ログイン画面（Universal Login）の見た目は、テーマ（`branding.tf`）で CANSHI のデザインに合わせている（#799）。
+テーマ（Management API の `/api/v2/branding/themes`）は無料プランでも使える（2025-02 の
+[Auth0 Community での Auth0 の回答](https://community.auth0.com/t/terraform-getting-payment-required-for-auth0-branding/182598)）。
+テーマはテナントで 1 つで、`CANSHI` と `CANSHI (development)` の両方のログイン画面に効く。
+
+- 色は、CANSHI のライトテーマのデザイントークン（`packages/shared/src/styles/tokens.css`）と、CANSHI のログイン画面の
+  面の色（`src/features/auth/presentation/LoginView.module.css` の `.welcome`）を 16 進数で書き写している
+  （`branding.tf` の `canshi_colors`）。`color-mix` で作る色は、白の背景に混ぜた値にしている。書き写した値が
+  トークンと合っていることは `src/styles/auth0BrandingTheme.test.ts` で確かめている。トークンを変えてこのテストが
+  落ちたら、`branding.tf` を直して apply する
+- ボタンは濃い地に白い文字、フォーカス・入力欄を選んだときの枠とリンクはオレンジ（`--color-accent-strong`）、
+  角丸は 8px（`--radius-base`）、ログインの面は角丸 16px で影を付けない
+- テーマはライト・ダークを切り替えられない。端末がダークテーマでも、ログイン画面はライトテーマの色で出る
+- 文字は、CANSHI と同じく Web フォントを使わず、端末の文字で出す（テーマの `font_url` を指定しない）
+- 文言（「ようこそ」など）は変えていない。Auth0 の既定の日本語（`tenant.tf` の `enabled_locales`）のまま
+
+ページの HTML を書いて CSS も足せるページテンプレートは、テナントにカスタムドメインが要るため
+使っていない（[Auth0 のドキュメント](https://auth0.com/docs/customize/login-pages/universal-login/customize-templates)）。
+無料プランでもカスタムドメインは 1 つ使えるが、クレジットカードの確認が要り、ログインのドメイン（メインアプリの
+`AUTH0_DOMAIN`）も変わる。
+
+テーマを変えたら、apply のあとにログイン画面を開いて確かめる。`CANSHI (development)` のアプリケーションで開けば、
+本番のアプリケーションを使わずに確かめられる（ローカル開発で Auth0 を使う手順は `docs/deploy.md` の「ログイン（Auth0）」）。
 
 ## 無料プランでできないこと
 
@@ -109,6 +138,10 @@ Auth0 CLI で作った既存のリソースは、`imports.tf` の `import` ブ�
 初回の plan は `Plan: 8 to import, 1 to add, 0 to change, 0 to destroy.` になる（2026-12-10 に確かめた）。
 取り込み以外の差分は、メールの送信の設定（`auth0_email_provider.this`）の追加だけで、これ以外の差分が出たら
 apply しない。
+
+テーマ（`branding.tf`）を足したあとの最初の plan は `Plan: 1 to add, 0 to change, 0 to destroy.`
+（`auth0_branding_theme.this` の追加）になる。state を失って取り込み直すときは、テーマも `import` ブロックで
+取り込む（ID は `auth0 api get branding/themes/default` の `themeId`）。
 
 テナント・アプリケーション・接続・接続を使えるアプリケーションには差分が出ない。接続は、更新すると `options` を
 まるごと送り直すため、接続の設定を変えるときは差分をよく確かめる。
