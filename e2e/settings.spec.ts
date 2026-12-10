@@ -27,6 +27,7 @@ for (const viewport of [
       { name: "お問い合わせ", path: "/contact" },
       { name: "更新情報", path: "/release-notes" },
       { name: "利用規約", path: "/terms" },
+      { name: "プライバシーポリシー", path: "/privacy" },
     ]) {
       await page
         .getByRole("navigation", { name: "設定メニュー" })
