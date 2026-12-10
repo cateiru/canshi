@@ -2,7 +2,7 @@
 
 import { startTransition, useRef } from "react";
 import { TbPlus } from "react-icons/tb";
-import { Button, DropdownMenu } from "@/components/ui";
+import { addToast, Button, DropdownMenu } from "@/components/ui";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import styles from "./AddCatalogFoodProductButton.module.css";
 import type { AddCatalogFoodProductState } from "./actions";
@@ -28,7 +28,8 @@ const initialState: AddCatalogFoodProductState = {};
 
 /**
  * 共通のごはん商品を家に追加するボタン。内容量の候補が複数あるときはメニューを開き、
- * 選んだ内容量で追加する。追加できると家のごはん商品一覧へ移動する
+ * 選んだ内容量で追加する。追加できると家のごはん商品一覧へ移動し、追加できなかったときは
+ * 理由をトーストで知らせる
  */
 export function AddCatalogFoodProductButton({
   action,
@@ -39,8 +40,14 @@ export function AddCatalogFoodProductButton({
 }: AddCatalogFoodProductButtonProps) {
   // 追加できたら家のごはん商品一覧へ移動する。検索ページを履歴に残さないよう、直前の履歴が
   // 一覧なら戻る（ほかのフォームの保存後と同じ）
-  const [state, formAction, isPending] = useSubmitActionState(
-    action,
+  const [, formAction, isPending] = useSubmitActionState(
+    async (prevState: AddCatalogFoodProductState, formData: FormData) => {
+      const result = await action(prevState, formData);
+      if (result.error) {
+        addToast({ title: result.error, color: "error" });
+      }
+      return result;
+    },
     initialState,
   );
   const formRef = useRef<HTMLFormElement>(null);
@@ -88,11 +95,6 @@ export function AddCatalogFoodProductButton({
           </Button>
         </>
       )}
-      {state.error ? (
-        <p className={styles.errorMessage} role="alert">
-          {state.error}
-        </p>
-      ) : null}
     </form>
   );
 }

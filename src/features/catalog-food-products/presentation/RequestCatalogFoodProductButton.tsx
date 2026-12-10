@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { TbSend } from "react-icons/tb";
-import { Button } from "@/components/ui";
+import { addToast, Button } from "@/components/ui";
 import type { RequestCatalogFoodProductState } from "./actions";
 import styles from "./RequestCatalogFoodProductButton.module.css";
 
@@ -19,20 +19,36 @@ type RequestCatalogFoodProductButtonProps = {
 
 /**
  * 共通のごはん商品の検索で見つからなかったときに、その検索条件で商品の追加をリクエストする
- * ボタン。リクエストした後（すでにリクエストしていたときも）は、ボタンの代わりに案内を表示する
+ * ボタン。リクエストの結果（リクエストしたこと・できなかった理由）はトーストで知らせる。
+ * リクエストした後（すでにリクエストしていたときも）は、ボタンの代わりに案内を表示する
  */
 export function RequestCatalogFoodProductButton({
   action,
   searchQuery,
   isRequested,
 }: RequestCatalogFoodProductButtonProps) {
-  const [state, formAction, isPending] = useActionState(action, {
-    isRequested,
-  });
+  const [state, formAction, isPending] = useActionState(
+    async (
+      prevState: RequestCatalogFoodProductState,
+      formData: FormData,
+    ): Promise<RequestCatalogFoodProductState> => {
+      const result = await action(prevState, formData);
+      if (result.error) {
+        addToast({ title: result.error, color: "error" });
+      } else if (result.isRequested) {
+        addToast({
+          title: "共通のごはん商品への追加をリクエストしました",
+          color: "success",
+        });
+      }
+      return result;
+    },
+    { isRequested },
+  );
 
   if (state.isRequested) {
     return (
-      <p role="status" className={styles.requested}>
+      <p className={styles.requested}>
         この条件でリクエスト済みです。共通のごはん商品に追加されたら、通知でお知らせします。
       </p>
     );
@@ -52,11 +68,6 @@ export function RequestCatalogFoodProductButton({
       >
         {isPending ? "リクエスト中..." : "この条件でリクエストする"}
       </Button>
-      {state.error ? (
-        <p className={styles.errorMessage} role="alert">
-          {state.error}
-        </p>
-      ) : null}
     </form>
   );
 }
