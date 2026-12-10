@@ -18,8 +18,8 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | --- | --- | --- |
 | D1（`canshi-db`・`canshi-preview-db`） | 管理する（削除できないようにしている） | `storage.tf` |
 | R2（`canshi-media`・`canshi-media-preview`） | 管理する（削除できないようにしている） | `storage.tf` |
-| Access のアプリケーション 4 つ（以前のログインの SaaS OIDC アプリ・管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている。以前のログインの SaaS OIDC アプリは、Auth0 への切り替え（#646）を確かめたあとに削除する） | `access.tf` |
-| Access の再利用可能なポリシー 2 つ（`canshi-access-policy`・`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
+| Access のアプリケーション 3 つ（管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている） | `access.tf` |
+| Access の再利用可能なポリシー 1 つ（`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
 | D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーと Email Service の送信ドメインは対象外。「タグ」節） | `tags.tf` |
 | Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る） | 管理する | `email.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
@@ -93,8 +93,7 @@ plan だけなら、Edit を Read に、Tag Write を Tag Read にしたトー�
 | 変数 | 調べ方 |
 | --- | --- |
 | `account_id` | ダッシュボードの URL か、`cf auth whoami` の `accounts[].id` |
-| `app_user_emails` | Zero Trust の Access controls → Policies → `canshi-access-policy` の Include |
-| `admin_preview_emails` | 同じく `Cloudflare Workers Preview URLs` の Include |
+| `admin_preview_emails` | Zero Trust の Access controls → Policies → `Cloudflare Workers Preview URLs` の Include |
 
 ドメイン・Worker・D1・R2 の名前、共有の IdP・ポリシーの ID は、今の CANSHI の値を `variables.tf` の既定値にしている。
 変えるときは `terraform.tfvars` で上書きする。
@@ -172,9 +171,9 @@ Email Service の送信ドメイン（`email.tf`）は、Resource Tagging の対
 - PUT が失敗すると、その `terraform_data` が tainted になり、次の apply で付け直す
 - 対象から外しても（`tagged_resources` から消しても）、Cloudflare のタグは残る（「管理をやめる・消すとき」）
 
-`tags.tf` を足したあとの最初の plan は `Plan: 8 to add, 0 to change, 0 to destroy.`（`terraform_data` の 8 つ）になる。
+`tags.tf` を足したときの最初の plan は `Plan: 8 to add, 0 to change, 0 to destroy.`（そのときの `terraform_data` の 8 つ）だった。
 apply のあとは、Tag Read の権限のあるトークンで、`managed-by=opentofu` の付いたリソースの一覧を確かめる。
-`tags.tf` の 8 つのリソースが、それぞれのタグで出ればよい。
+`tags.tf` の `tagged_resources` のリソース（今は 7 つ）が、それぞれのタグで出ればよい。
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
@@ -196,9 +195,10 @@ tofu apply -replace='terraform_data.resource_tags["d1_main"]'
 あるため、そちらも変える。順番は `docs/deploy.md` の「本番のドメイン」節の「ホスト名を変えるときの手順」に従い、
 Access の設定は OpenTofu で行う。
 
-1. `terraform.tfvars` で新しいホスト名を指定し、古いホスト名を `previous_app_hostnames`・`previous_admin_hostnames` に
-   入れて apply する。ログインの Redirect URL に新旧の両方が入り、管理画面の Access のアプリケーションが新旧の
-   両方のホスト名を守る（同じアプリケーションなので AUD は変わらず、監査ログの `ACCESS_AUD` はそのままでよい）
+1. `terraform.tfvars` で新しいホスト名を指定し、古い管理画面のホスト名を `previous_admin_hostnames` に入れて apply する。
+   管理画面の Access のアプリケーションが新旧の両方のホスト名を守る（同じアプリケーションなので AUD は変わらず、
+   監査ログの `ACCESS_AUD` はそのままでよい）。ログインの戻り先は `infra/auth0` の `app_hostname`・
+   `previous_app_hostnames` で変える（`docs/deploy.md` の手順）
 2. wrangler の設定の `routes` を変える PR をマージし、カスタムドメインが付け替わったことを確かめる
 3. `docs/deploy.md` の手順の動作確認を行い、`previous_*` を空に戻して apply する
 
