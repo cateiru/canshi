@@ -30,7 +30,7 @@ import {
 export type HouseholdNameFormState = {
   fieldErrors?: HouseholdNameFormFieldErrors;
   formError?: string;
-  /** 保存に成功したときに、フォームの下に表示するメッセージ */
+  /** 保存に成功したときに、トーストで知らせるメッセージ */
   message?: string;
 };
 
