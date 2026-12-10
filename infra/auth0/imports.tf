@@ -43,16 +43,6 @@ import {
 }
 
 import {
-  to = auth0_connection.google
-  id = "con_vbDQTtauB318cadi"
-}
-
-import {
-  to = auth0_connection_clients.google
-  id = "con_vbDQTtauB318cadi"
-}
-
-import {
   to = auth0_connection.email
   id = "con_E0b2jtZwxIXaFfrO"
 }

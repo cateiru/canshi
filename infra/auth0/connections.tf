@@ -1,4 +1,5 @@
-# ログインの方法（接続）。どれもだれでも新規登録できる。
+# ログインの方法（接続）。どれもだれでも新規登録できる。Google などのソーシャルログインは使わない
+# （本番用の OAuth クライアントを管理する手間を避けるため。#646）。
 # 接続を消すと、その接続のユーザーも Auth0 から消えるため、消せないようにしている。
 
 locals {
@@ -45,32 +46,6 @@ resource "auth0_connection" "database" {
 resource "auth0_connection_clients" "database" {
   connection_id   = auth0_connection.database.id
   enabled_clients = local.canshi_client_ids
-}
-
-# Google
-resource "auth0_connection" "google" {
-  name     = "google-oauth2"
-  strategy = "google-oauth2"
-
-  options {
-    # google_client_id が null なら Auth0 の開発用のキーになる（ローカル開発のアプリケーションだけで使う）
-    client_id = var.google_client_id
-    scopes    = ["email", "profile"]
-  }
-
-  options_client_secret_wo         = var.google_client_secret
-  options_client_secret_wo_version = var.google_client_id == null ? null : var.google_client_secret_version
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-# 本番のアプリケーションでは、本番用の OAuth クライアント（google_client_id）を設定するまで使わない。
-# Auth0 の開発用のキーは本番では使えない（ログイン画面に警告が出て、ほかの制限もある）
-resource "auth0_connection_clients" "google" {
-  connection_id   = auth0_connection.google.id
-  enabled_clients = var.google_client_id == null ? [auth0_client.app_development.id] : local.canshi_client_ids
 }
 
 # メールに届くコード（パスワードレス）。ログイン画面の「メールに届くコードでログイン」が

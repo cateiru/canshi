@@ -27,23 +27,3 @@ variable "cloudflare_email_api_token" {
   type        = string
   sensitive   = true
 }
-
-variable "google_client_id" {
-  description = "Google のログインに使う OAuth クライアントの ID。null なら Auth0 の開発用のキーを使い、本番のアプリケーションでは Google でログインできない"
-  type        = string
-  default     = null
-}
-
-variable "google_client_secret" {
-  description = "google_client_id の OAuth クライアントのシークレット。書き込み専用で、state には残らない"
-  type        = string
-  default     = null
-  sensitive   = true
-  ephemeral   = true
-}
-
-variable "google_client_secret_version" {
-  description = "google_client_secret を Auth0 へ送り直すときに 1 つ上げる番号（書き込み専用の値は、この番号が変わったときだけ送られる）"
-  type        = number
-  default     = 1
-}
