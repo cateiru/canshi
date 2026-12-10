@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../../shared/PageLayout.module.css";
 }
 
 .welcome {
@@ -77,6 +77,11 @@
 .methodButton {
   width: 100%;
   min-height: 48px;
+}
+
+/* 補助のボタン（secondary）の背景はカード（.welcome）と同じ色で文字だけに見えるため、地の色にする */
+.methods .subMethodButton {
+  background-color: var(--color-bg);
 }
 
 .appearanceLink {

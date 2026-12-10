@@ -5,6 +5,7 @@ import {
   TbConfetti,
   TbError404,
   TbIcons,
+  TbLogin,
   TbNews,
   TbScale,
   TbUpload,
@@ -64,6 +65,13 @@ export const DEV_PAGES: readonly DevPage[] = [
     description:
       "うんち記録のグラフを、固定の今日・記録で表示します。VRT で撮るページです。",
     icon: TbChartDots,
+  },
+  {
+    slug: "login-page",
+    title: "ログイン画面（Auth0）",
+    description:
+      "Auth0 でログインするときのログイン画面を、開発用のログインに切り替えずに表示します。VRT で撮るページです。",
+    icon: TbLogin,
   },
   {
     slug: "error-page",
