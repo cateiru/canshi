@@ -72,7 +72,9 @@ describe("MemoLabelFormModal", () => {
     await screen.findByText("同じ名前のラベルがあります");
     fireEvent.change(input, { target: { value: "動物病院" } });
     expect(screen.queryByText("同じ名前のラベルがあります")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "追加する" }));
+    // await の後のエラーの表示は、送信中の表示が戻るより先に描画されることがあるため、
+    // ボタンが戻るのを待ってから押す
+    fireEvent.click(await screen.findByRole("button", { name: "追加する" }));
 
     await waitFor(() =>
       expect(action).toHaveBeenLastCalledWith({ name: "動物病院" }),
@@ -89,7 +91,9 @@ describe("MemoLabelFormModal", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "追加する" }));
     await screen.findByText("同じ名前のラベルがあります");
-    fireEvent.click(screen.getByRole("button", { name: "追加する" }));
+    // await の後のエラーの表示は、送信中の表示が戻るより先に描画されることがあるため、
+    // ボタンが戻るのを待ってから押す
+    fireEvent.click(await screen.findByRole("button", { name: "追加する" }));
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
   });
