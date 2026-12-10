@@ -59,6 +59,8 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
   text-align: left;
+  /* 「ログインしま／す」のように語の途中で折り返さないよう、文節で折り返す（対応していないブラウザでは今までどおり） */
+  word-break: auto-phrase;
 }
 
 .methods .form {
@@ -77,11 +79,6 @@
 .methodButton {
   width: 100%;
   min-height: 48px;
-}
-
-/* 補助のボタン（secondary）の背景はカード（.welcome）と同じ色で文字だけに見えるため、地の色にする */
-.methods .subMethodButton {
-  background-color: var(--color-bg);
 }
 
 .appearanceLink {

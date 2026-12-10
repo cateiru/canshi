@@ -7,9 +7,7 @@ import {
   SignJWT,
 } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { LOGIN_METHOD, type LoginMethod } from "../domain/loginMethod";
 import {
-  AUTH0_EMAIL_CODE_CONNECTION,
   buildAuth0LogoutUrl,
   buildAuthorizationUrl,
   createCodeChallenge,
@@ -224,7 +222,7 @@ describe("OIDC のログイン状態（Cookie）", () => {
 });
 
 describe("buildAuthorizationUrl", () => {
-  it("スコープはメールアドレスだけにし、state・nonce・PKCE を付ける", async () => {
+  it("メールのコードの接続を直接開き、スコープはメールアドレスだけにし、state・nonce・PKCE を付ける", async () => {
     const loginState = createOidcLoginState("/");
     const url = await buildAuthorizationUrl({
       authorizationEndpoint: `${ISSUER}authorize`,
@@ -243,33 +241,8 @@ describe("buildAuthorizationUrl", () => {
       nonce: loginState.nonce,
       code_challenge: await createCodeChallenge(loginState.codeVerifier),
       code_challenge_method: "S256",
+      connection: "email",
     });
-  });
-});
-
-describe("buildAuthorizationUrl のログイン方法", () => {
-  const build = (method?: LoginMethod) =>
-    buildAuthorizationUrl({
-      authorizationEndpoint: `${ISSUER}authorize`,
-      clientId: CLIENT_ID,
-      redirectUri: "https://canshi.example.com/login/callback",
-      loginState: createOidcLoginState("/"),
-      method,
-    });
-
-  it("メールのコードでは、パスワードレスの email 接続を直接開く", async () => {
-    const url = await build(LOGIN_METHOD.emailCode);
-
-    expect(url.searchParams.get("connection")).toBe(
-      AUTH0_EMAIL_CODE_CONNECTION,
-    );
-  });
-
-  it("Auth0 のログイン画面では接続を指定せず、login_hint も付けない", async () => {
-    for (const url of [await build(LOGIN_METHOD.universal), await build()]) {
-      expect(url.searchParams.has("connection")).toBe(false);
-      expect(url.searchParams.has("login_hint")).toBe(false);
-    }
   });
 });
 

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Alert, Button, FormField } from "@/components/ui";
 import { withCallbackUrl } from "../domain/callbackUrl";
 import { LOGIN_ERROR } from "../domain/loginError";
-import { LOGIN_METHOD, LOGIN_METHOD_PARAM } from "../domain/loginMethod";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../infrastructure/developmentLogin";
 import { developmentLoginAction } from "./actions";
 import styles from "./LoginView.module.css";
@@ -41,8 +40,7 @@ export function LoginView({
         </p>
         {error === LOGIN_ERROR.unverifiedEmail ? (
           <Alert color="warning" className={styles.alert}>
-            メールアドレスの確認が済んでいません。CANSHI
-            から届いたメールのリンクを開いて確認してから、もう一度ログインしてください。
+            メールアドレスの確認が済んでいないため、ログインできませんでした。もう一度ログインしてください。
           </Alert>
         ) : error ? (
           <Alert color="error" className={styles.alert}>
@@ -69,7 +67,7 @@ export function LoginView({
         ) : (
           <div className={styles.methods}>
             <p className={styles.methodsDescription}>
-              メールアドレスとパスワード・パスキーでログインできます。はじめての方も、ここから登録できます。
+              メールに届くコードでログインします。はじめての方も、同じ手順で登録できます。
             </p>
             <form action="/login/start" method="get" className={styles.form}>
               <input type="hidden" name="callbackUrl" value={callbackUrl} />
@@ -79,20 +77,6 @@ export function LoginView({
                 className={styles.methodButton}
               >
                 ログイン・新規登録
-              </Button>
-            </form>
-            <form action="/login/start" method="get" className={styles.form}>
-              <input type="hidden" name="callbackUrl" value={callbackUrl} />
-              <input
-                type="hidden"
-                name={LOGIN_METHOD_PARAM}
-                value={LOGIN_METHOD.emailCode}
-              />
-              <Button
-                type="submit"
-                className={`${styles.methodButton} ${styles.subMethodButton}`}
-              >
-                メールに届くコードでログイン
               </Button>
             </form>
           </div>

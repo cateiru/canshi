@@ -1,10 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
 import {
-  LOGIN_METHOD_PARAM,
-  parseLoginMethod,
-} from "@/features/auth/domain/loginMethod";
-import {
   buildAuthorizationUrl,
   createOidcLoginState,
   encodeOidcLoginState,
@@ -19,8 +15,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * `/login` のログインボタンの送信先。state・nonce・PKCE の値を Cookie に保存し、
- * Auth0 の認可エンドポイントへリダイレクトする。`?method=email-code` なら、メールに届くコードでの
- * ログインを直接開く（`src/features/auth/domain/loginMethod.ts`）。
+ * Auth0 の認可エンドポイント（メールに届くコードでのログイン・新規登録の画面）へリダイレクトする。
  * Auth0 でログインすると `/login/callback` に戻る
  */
 export async function GET(request: NextRequest) {
@@ -36,9 +31,6 @@ export async function GET(request: NextRequest) {
     clientId: config.clientId,
     redirectUri: new URL(OIDC_CALLBACK_PATH, request.nextUrl.origin).href,
     loginState,
-    method: parseLoginMethod(
-      request.nextUrl.searchParams.get(LOGIN_METHOD_PARAM),
-    ),
   });
 
   const response = NextResponse.redirect(authorizationUrl);

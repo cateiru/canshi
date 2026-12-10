@@ -1,6 +1,5 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
-import { LOGIN_METHOD, type LoginMethod } from "../domain/loginMethod";
 
 /**
  * Auth0 でログインするための処理（認可コードフロー + PKCE）。
@@ -214,17 +213,11 @@ export function decodeOidcLoginState(
 }
 
 /**
- * メールに届くコードでログインするときの Auth0 の接続（パスワードレスの email 接続）の名前。
- * Auth0 の設定は docs/deploy.md の「ログイン（Auth0）」節を参照
+ * ログインに使う Auth0 の接続（メールに届くコードでログインする、パスワードレスの email 接続）の名前。
+ * ログインと新規登録は、どちらもこの接続の同じ画面で行う。Auth0 の設定は docs/deploy.md の
+ * 「ログイン（Auth0）」節を参照
  */
-export const AUTH0_EMAIL_CODE_CONNECTION = "email";
-
-/** ログイン方法ごとに、`/authorize` の `connection` に渡す値。Auth0 のログイン画面で選ぶときは渡さない */
-function auth0ConnectionFor(method: LoginMethod): string | undefined {
-  return method === LOGIN_METHOD.emailCode
-    ? AUTH0_EMAIL_CODE_CONNECTION
-    : undefined;
-}
+export const AUTH0_CONNECTION = "email";
 
 /** Auth0 の認可エンドポイントへの URL を組み立てる */
 export async function buildAuthorizationUrl(params: {
@@ -232,7 +225,6 @@ export async function buildAuthorizationUrl(params: {
   clientId: string;
   redirectUri: string;
   loginState: OidcLoginState;
-  method?: LoginMethod;
 }) {
   const url = new URL(params.authorizationEndpoint);
   url.searchParams.set("client_id", params.clientId);
@@ -246,13 +238,8 @@ export async function buildAuthorizationUrl(params: {
     await createCodeChallenge(params.loginState.codeVerifier),
   );
   url.searchParams.set("code_challenge_method", "S256");
-  // login_hint は渡さない（渡すと Auth0 のログイン画面にパスキーが出なくなる）
-  const connection = auth0ConnectionFor(
-    params.method ?? LOGIN_METHOD.universal,
-  );
-  if (connection) {
-    url.searchParams.set("connection", connection);
-  }
+  // 接続を指定して、Auth0 の接続を選ぶ画面を出さずにメールのコードの画面を直接開く
+  url.searchParams.set("connection", AUTH0_CONNECTION);
   return url;
 }
 
@@ -338,7 +325,8 @@ export async function verifyIdToken(
   if (typeof payload.email !== "string" || !payload.email) {
     throw new Error("ID トークンに email クレームがありません");
   }
-  // メールアドレスとパスワードでの登録では、確認のメールのリンクを開くまで false になる
+  // メールのコードでログインした Auth0 のユーザーは、コードを入れた時点で true になる。メールアドレスで
+  // CANSHI のユーザーに結びつけるため、ほかの接続を足したときも確かめていないメールアドレスでは入れないようにする
   if (payload.email_verified !== true) {
     throw new UnverifiedEmailError();
   }
