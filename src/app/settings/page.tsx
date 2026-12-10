@@ -7,9 +7,11 @@ import {
   InquiryIcon,
   NotificationSettingsIcon,
   ReleaseNotesIcon,
+  TermsIcon,
 } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
+import { TERMS_PATH } from "@/features/terms/constants";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -70,6 +72,12 @@ const settings = [
     description: "アプリの新機能や改善内容を確認します。",
     icon: ReleaseNotesIcon,
   },
+  {
+    href: TERMS_PATH,
+    title: "利用規約",
+    description: "CANSHI を利用するときの決まりを確認します。",
+    icon: TermsIcon,
+  },
 ];
 
 export default function SettingsPage() {
@@ -80,7 +88,7 @@ export default function SettingsPage() {
       />
       <h1>設定</h1>
       <p>
-        アカウントや家、通知、見た目の設定、外部接続、アプリのヘルプ・お問い合わせと更新情報を確認できます。
+        アカウントや家、通知、見た目の設定、外部接続、アプリのヘルプ・お問い合わせと更新情報、利用規約を確認できます。
       </p>
 
       <nav aria-label="設定メニュー">
