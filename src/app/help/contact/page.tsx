@@ -9,8 +9,8 @@ import { getHelpTopic, helpHref } from "@/features/help/topics";
 import { MAX_AWAITING_INQUIRIES } from "@/features/inquiries/domain/inquiry";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/features/inquiries/domain/schema";
-import { Surface } from "@/features/shared/Surface";
 import { CONTACT_EMAIL, TERMS_PATH } from "@/features/legal/constants";
+import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "contact";
 
