@@ -1,7 +1,7 @@
 import householdInvitation from "../../../../public/images/help/household-invitation.webp";
-import notificationSettings from "../../../../public/images/help/notification-settings.webp";
 import recordFeeding from "../../../../public/images/help/record-feeding.webp";
-import timeline from "../../../../public/images/help/timeline.webp";
+import notifications from "../assets/screenshots/notifications.webp";
+import weightChart from "../assets/screenshots/weight-chart.webp";
 import styles from "./Features.module.css";
 import { PhoneScreenshot, type Screenshot } from "./PhoneScreenshot";
 import { Section } from "./Section";
@@ -11,6 +11,8 @@ type Feature = {
   description: string;
   image: Screenshot;
   alt: string;
+  /** 画像の見せ方（PhoneScreenshot の frame）。省略すると端末の枠に入れる */
+  frame?: "phone" | "card";
 };
 
 const FEATURES: Feature[] = [
@@ -32,15 +34,16 @@ const FEATURES: Feature[] = [
     title: "カレンダーとグラフで振り返る",
     description:
       "記録はカレンダーで日ごとに見返せます。体重やごはんの量の移り変わりはグラフで確かめられ、体調の変化に気づきやすくなります。",
-    image: timeline,
-    alt: "タイムラインの画面。カレンダーの日付に、その日の記録のアイコンが並んでいる",
+    image: weightChart,
+    alt: "体重の記録の画面。半年ほどのあいだに体重が増えていく様子が、折れ線のグラフで表示されている",
   },
   {
     title: "お知らせで忘れない",
     description:
       "ごはんの時間や誕生日、シャンプー・体重測定・掃除の時期をお知らせします。端末の通知をオンにすると、アプリを開いていないときも届きます。",
-    image: notificationSettings,
-    alt: "通知設定の画面。お知らせが届く時間の案内と、この端末で通知を受け取るチェックボックスが並んでいる",
+    image: notifications,
+    alt: "スマートフォンに届いた CANSHI の通知。お水の交換の時期と、ごはんの時間を知らせている",
+    frame: "card",
   },
 ];
 
@@ -63,6 +66,7 @@ export function Features() {
             <PhoneScreenshot
               image={feature.image}
               alt={feature.alt}
+              frame={feature.frame}
               className={styles.screenshot}
             />
           </li>

@@ -1,5 +1,5 @@
 import { ButtonLink } from "@canshi/shared/ui";
-import catDetail from "../../../../public/images/help/cat-detail.webp";
+import timelineCalendar from "../assets/screenshots/timeline-calendar.webp";
 import { appUrl } from "../site";
 import styles from "./Hero.module.css";
 import { PhoneScreenshot } from "./PhoneScreenshot";
@@ -33,8 +33,8 @@ export function Hero() {
           </div>
         </div>
         <PhoneScreenshot
-          image={catDetail}
-          alt="CANSHI のねこの画面。名前・プロフィールと、タイムラインなどの記録への入り口が並んでいる"
+          image={timelineCalendar}
+          alt="CANSHI のタイムラインのカレンダー。日付ごとに、その日のごはん・うんち・体重などの記録がアイコンで並んでいる"
           priority
           className={styles.screenshot}
         />
