@@ -212,7 +212,7 @@ catalogs:
       version: 4.13.24
     jose:
       specifier: ^6.2.12
-      version: 6.3.0
+      version: 6.3.1
     jsdom:
       specifier: ^31.0.0
       version: 31.0.1
@@ -298,7 +298,7 @@ importers:
         version: 4.13.24
       jose:
         specifier: 'catalog:'
-        version: 6.3.0
+        version: 6.3.1
       next:
         specifier: 16.4.5
         version: 16.4.5(@babel/core@8.0.6)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -401,7 +401,7 @@ importers:
         version: 4.13.24
       jose:
         specifier: 'catalog:'
-        version: 6.3.0
+        version: 6.3.1
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -4704,8 +4704,8 @@ packages:
   jackspeak@3.4.3:
     resolution: {integrity: sha512-OGlZQpz2yfahA/Rd1Y8Cd9SIEsqvXkLVoSw/cgwhnhFMDbsQFeZYoJJ7bIZBS9BcamUW96asq/npPWugM+RQBw==}
 
-  jose@6.3.0:
-    resolution: {integrity: sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   jpeg-js@0.4.4:
     resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
@@ -8254,7 +8254,7 @@ snapshots:
       cross-spawn: 7.0.6
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
-      jose: 6.3.0
+      jose: 6.3.1
       pkce-challenge: 5.0.1
       zod: 4.6.7
 
@@ -10813,7 +10813,7 @@ snapshots:
     optionalDependencies:
       '@pkgjs/parseargs': 0.11.0
 
-  jose@6.3.0: {}
+  jose@6.3.1: {}
 
   jpeg-js@0.4.4: {}
 
