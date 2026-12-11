@@ -147,6 +147,11 @@ export default function ContactHelpPage() {
             終えたお問い合わせは、返信を待っているお問い合わせ（
             {MAX_AWAITING_INQUIRIES}件まで）に数えません。
           </li>
+          <li>
+            対応が終わったお問い合わせは、CANSHI
+            が解決済み・クローズにすることもあります。そのときは、やりとりの最後に「CANSHI
+            が解決済みにしました」のように表示します。
+          </li>
         </ul>
       </Surface>
 
