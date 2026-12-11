@@ -13,6 +13,7 @@ import type {
   AdminUser,
   AdminUserDetail,
   CatalogFoodProduct,
+  InquiryClosedStatus,
   InquiryDetail,
   InquirySummary,
   McpProvider,
@@ -86,10 +87,12 @@ export interface CatalogFoodProductInvalidResponse {
 export type InquirySummaryJson = Json<InquirySummary>;
 
 export interface InquiriesResponse {
-  /** 返信を待っているお問い合わせ（待っている時間の長い順） */
+  /** やりとりを続けていて、返信を待っているお問い合わせ（待っている時間の長い順） */
   awaiting: InquirySummaryJson[];
-  /** 返信したお問い合わせ（最後のメッセージの新しい順） */
+  /** やりとりを続けていて、返信したお問い合わせ（最後のメッセージの新しい順） */
   replied: InquirySummaryJson[];
+  /** 解決済み・クローズにしたお問い合わせ（終えた日時の新しい順） */
+  closed: InquirySummaryJson[];
 }
 
 export type InquiryDetailJson = Json<InquiryDetail>;
@@ -107,6 +110,27 @@ export interface ReplyToInquiryRequest {
 /** お問い合わせに返信した結果。同じ `messageId` で送り直したときは `already-replied` */
 export interface ReplyToInquiryResponse {
   result: "replied" | "already-replied";
+}
+
+/**
+ * 解決済み・クローズのお問い合わせに返信しようとしたときの応答（409）。同じ 409 の、返信の ID の
+ * 重なりと見分けられるよう `code` を付ける
+ */
+export interface InquiryClosedErrorResponse extends ErrorResponse {
+  code: "inquiry-closed";
+}
+
+/** お問い合わせを解決済み・クローズにする */
+export interface CloseInquiryRequest {
+  status: InquiryClosedStatus;
+}
+
+/**
+ * お問い合わせを終えた結果。同じ状態ですでに終えていたときは `already-closed`。
+ * 別の状態で終えていたときは 409（`ErrorResponse`）
+ */
+export interface CloseInquiryResponse {
+  result: "closed" | "already-closed";
 }
 
 export type McpProviderJson = Json<McpProvider>;

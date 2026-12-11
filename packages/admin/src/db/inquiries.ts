@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { insertWhere } from "../../../../src/db/conditionalInsert";
 import {
+  CLOSED_INQUIRY_LIST_LIMIT,
+  type InquiryClosedStatus,
   type InquiryDetail,
   type InquirySummary,
   REPLIED_INQUIRY_LIST_LIMIT,
@@ -16,7 +18,10 @@ import { inquiries, inquiryMessages, notifications, users } from "./schema";
  */
 
 export type { InquiryDetail, InquirySummary } from "../models";
-export { REPLIED_INQUIRY_LIST_LIMIT } from "../models";
+export {
+  CLOSED_INQUIRY_LIST_LIMIT,
+  REPLIED_INQUIRY_LIST_LIMIT,
+} from "../models";
 
 /** 一覧に出す、最初のメッセージ（お問い合わせの内容）の文字数 */
 const SUMMARY_LENGTH = 200;
@@ -47,6 +52,9 @@ function selectInquiries(db: AdminDb) {
       )`,
       lastMessageSender: inquiries.lastMessageSender,
       lastMessageAt: inquiries.lastMessageAt,
+      status: inquiries.status,
+      closedAt: inquiries.closedAt,
+      closedBy: inquiries.closedBy,
       createdAt: inquiries.createdAt,
     })
     .from(inquiries)
@@ -54,23 +62,33 @@ function selectInquiries(db: AdminDb) {
 }
 
 /**
- * お問い合わせの一覧。返信を待っているもの（最後のメッセージをユーザーが送ったもの）は待っている
- * 時間の長い順にすべて、返信したものは最後のメッセージの新しい順に `REPLIED_INQUIRY_LIST_LIMIT` 件まで返す
+ * お問い合わせの一覧。やりとりを続けているもののうち、返信を待っているもの（最後のメッセージをユーザーが
+ * 送ったもの）は待っている時間の長い順にすべて、返信したものは最後のメッセージの新しい順に
+ * `REPLIED_INQUIRY_LIST_LIMIT` 件まで返す。解決済み・クローズにしたものは、終えた日時の新しい順に
+ * `CLOSED_INQUIRY_LIST_LIMIT` 件まで返す。読んでいる間に状態が変わっても 1 件が 2 つの一覧に重ならないよう、
+ * 3 つを 1 つの batch で読む
  */
 export async function listInquiries(db: AdminDb): Promise<{
   awaiting: InquirySummary[];
   replied: InquirySummary[];
+  closed: InquirySummary[];
 }> {
-  const [awaiting, replied] = await Promise.all([
+  const open = (sender: "user" | "admin") =>
+    and(eq(inquiries.status, "open"), eq(inquiries.lastMessageSender, sender));
+  const [awaiting, replied, closed] = await db.batch([
     selectInquiries(db)
-      .where(eq(inquiries.lastMessageSender, "user"))
+      .where(open("user"))
       .orderBy(asc(inquiries.lastMessageAt), asc(INQUIRY_ROWID)),
     selectInquiries(db)
-      .where(eq(inquiries.lastMessageSender, "admin"))
+      .where(open("admin"))
       .orderBy(desc(inquiries.lastMessageAt), desc(INQUIRY_ROWID))
       .limit(REPLIED_INQUIRY_LIST_LIMIT),
+    selectInquiries(db)
+      .where(ne(inquiries.status, "open"))
+      .orderBy(desc(inquiries.closedAt), desc(INQUIRY_ROWID))
+      .limit(CLOSED_INQUIRY_LIST_LIMIT),
   ]);
-  return { awaiting, replied };
+  return { awaiting, replied, closed };
 }
 
 /** お問い合わせと、そのメッセージ（送った順）。見つからなければ null */
@@ -86,6 +104,9 @@ export async function getInquiry(
         userName: users.name,
         lastMessageSender: inquiries.lastMessageSender,
         lastMessageAt: inquiries.lastMessageAt,
+        status: inquiries.status,
+        closedAt: inquiries.closedAt,
+        closedBy: inquiries.closedBy,
         createdAt: inquiries.createdAt,
       })
       .from(inquiries)
@@ -264,4 +285,42 @@ export async function replyToInquiry(
   }
   // ID が使われていないのに追加できなかったのは、お問い合わせを終えていたため
   return "closed";
+}
+
+export type CloseInquiryResult =
+  | { result: "closed" }
+  | { result: "already-closed"; current: InquiryClosedStatus }
+  | { result: "not-found" };
+
+/**
+ * お問い合わせを運営として解決済み・クローズにする。やりとりを続けているお問い合わせだけを変え、
+ * 状態の確認は UPDATE の文の中で行う（ユーザーが同時に終えたら、先に書き込んだほうの状態になる）。
+ * すでに終えていれば変えずに、今の状態を返す（`already-closed`）。
+ *
+ * ユーザーがまだ読んでいない返信の通知は、返信してすぐ終えても届くよう、完了にしない。
+ * 終えたことは通知しない
+ */
+export async function closeInquiry(
+  db: AdminDb,
+  inquiryId: string,
+  status: InquiryClosedStatus,
+): Promise<CloseInquiryResult> {
+  const [closed, [inquiry]] = await db.batch([
+    db
+      .update(inquiries)
+      .set({ status, closedAt: sql`(unixepoch())`, closedBy: "admin" })
+      .where(and(eq(inquiries.id, inquiryId), eq(inquiries.status, "open")))
+      .returning({ id: inquiries.id }),
+    db
+      .select({ status: inquiries.status })
+      .from(inquiries)
+      .where(eq(inquiries.id, inquiryId)),
+  ]);
+  if (closed.length > 0) {
+    return { result: "closed" };
+  }
+  if (!inquiry || inquiry.status === "open") {
+    return { result: "not-found" };
+  }
+  return { result: "already-closed", current: inquiry.status };
 }

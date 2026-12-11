@@ -430,5 +430,56 @@ describe("監査ログ", () => {
       ]);
       expect(JSON.stringify(records)).not.toContain("確認しました");
     });
+
+    it("お問い合わせを終える操作は、状態と結果（ほかの操作で先に終えられていたかも）を残す", async () => {
+      await env.DB.prepare(
+        `INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at)
+        VALUES ('inquiry-1', 'user-3', 'user', ?1, ?1)`,
+      )
+        .bind(BASE_TIME)
+        .run();
+      for (const status of ["resolved", "resolved", "closed"]) {
+        await request("POST", "/api/inquiries/inquiry-1/close", {
+          json: { status },
+        });
+      }
+      await request("POST", "/api/inquiries/inquiry-1/close", {
+        json: { status: "open" },
+      });
+
+      expect(
+        auditRecords().map(({ action, target, details, status }) => ({
+          action,
+          target,
+          details,
+          status,
+        })),
+      ).toEqual([
+        {
+          action: "inquiry.close",
+          target: { inquiryId: "inquiry-1" },
+          details: { status: "resolved", result: "closed" },
+          status: 200,
+        },
+        {
+          action: "inquiry.close",
+          target: { inquiryId: "inquiry-1" },
+          details: { status: "resolved", result: "already-closed" },
+          status: 200,
+        },
+        {
+          action: "inquiry.close",
+          target: { inquiryId: "inquiry-1" },
+          details: { status: "closed", result: "conflict" },
+          status: 409,
+        },
+        {
+          action: "inquiry.close",
+          target: { inquiryId: "inquiry-1" },
+          details: {},
+          status: 400,
+        },
+      ]);
+    });
   });
 });
