@@ -10,6 +10,10 @@ type Question = {
 
 const QUESTIONS: Question[] = [
   {
+    question: "費用はかかりますか？",
+    answer: "いいえ。CANSHI は無料で使えます。",
+  },
+  {
     question: "アプリのインストールは必要ですか？",
     answer:
       "いいえ。スマートフォンやパソコンのブラウザで使えます。ホーム画面に追加すると、アプリのように開けます。",
