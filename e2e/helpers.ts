@@ -18,7 +18,7 @@ export async function fillAndKeep(locator: Locator, value: string) {
  * ボタンを押し、ダイアログなど押して出るもの（`opened`）が見えるまで押し直す。
  * react-aria の Button は onPress で開くため、`page.goto` の直後のハイドレーション前に押すと何も起こらない。
  * CI が遅いときに開かないまま落ちることがあるため（#829）、押してから `timeout` だけ待っても見えなければ押し直す。
- * 押したあと処理中でボタンが隠れる・名前が変わるあいだは、押さずに待つ
+ * 押したあと処理中でボタンが隠れる・名前が変わるあいだは押さず、押せない（無効など）ときも待ち続けずにやり直す
  */
 export async function pressUntilVisible(
   trigger: Locator,
@@ -27,7 +27,7 @@ export async function pressUntilVisible(
 ) {
   await expect(async () => {
     if (!(await opened.isVisible()) && (await trigger.isVisible())) {
-      await trigger.click();
+      await trigger.click({ timeout });
     }
     await expect(opened).toBeVisible({ timeout });
   }).toPass();
