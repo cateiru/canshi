@@ -1427,7 +1427,11 @@ test("メモリーへ移すダイアログの見た目", async ({ page }, testIn
   // 日付の初期値は実行日のため、固定の日付にしてから撮る（送信はしない）
   const date = dialog.getByLabel("メモリーへ移す日");
   await date.fill("2024-06-20");
-  await date.blur();
+  // 日付の欄のフォーカスを外す。blur() だとフォーカスがダイアログの外（body）へ出るため、ダイアログが
+  // 1 フレーム遅れて日付の欄へフォーカスを戻し、撮るのがその前か後かで枠の表示が変わる。開いたときと
+  // 同じくダイアログそのものにフォーカスを移せば、フォーカスはダイアログの中にとどまる
+  await dialog.focus();
+  await expect(date).not.toBeFocused();
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
@@ -1841,6 +1845,12 @@ test("服薬予定一覧（服薬歴を開いたケース）の見た目", async
   await expect(
     page.getByRole("heading", { name: "VRT点眼薬", level: 3 }),
   ).toBeVisible();
+  // 服薬歴を開くボタンは画面の下にあり、押すとページがスクロールする。このページでは、スクロールした
+  // まま撮るとフッターの mask がスクロールした分だけ上にずれ、隠したいバージョンの表記が写ってしまう
+  // ため、先頭へ戻してから撮る（ずれるかどうかはページの高さによって変わり、ずれないページもある）
+  await page.evaluate(() =>
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" }),
+  );
   // クリックしたままだと見出しにホバーの背景が付くかどうかが実行ごとに変わるため、マウスを外す
   await page.mouse.move(0, 0);
   await takeSnapshot(page, testInfo);
