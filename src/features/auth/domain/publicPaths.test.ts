@@ -5,6 +5,8 @@ describe("isPublicPath", () => {
   it.each([
     "/login",
     "/login?callbackUrl=%2Fcats",
+    "/robots.txt",
+    "/sitemap.xml",
     "/manifest.webmanifest",
     "/sw.js",
     "/offline",
