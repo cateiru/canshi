@@ -10,7 +10,6 @@ export function Hero() {
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.inner}>
         <div className={styles.text}>
-          <p className={styles.eyebrow}>愛猫の記録アプリ</p>
           <h1 id="hero-title" className={styles.title}>
             愛猫の毎日を、
             <wbr />

@@ -21,12 +21,6 @@
   align-self: stretch;
 }
 
-.eyebrow {
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-accent-strong);
-}
-
 .title {
   /* 「、」の後ろだけで折り返して 2 行に収まるよう、画面の幅に合わせて大きさを変える（幅 320px で 24px） */
   font-size: clamp(24px, 7.5vw, 44px);
