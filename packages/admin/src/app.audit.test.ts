@@ -386,36 +386,6 @@ describe("監査ログ", () => {
       ]);
     });
 
-    it("リクエストの完了は、2 回目でも 2xx になるため結果を残す", async () => {
-      await env.DB.prepare(
-        `INSERT INTO catalog_food_product_requests (id, user_id, search_query, label, created_at)
-        VALUES ('request-1', 'user-3', 'q=a', 'キーワード：a', unixepoch())`,
-      ).run();
-      await request("POST", "/api/food-product-requests/request-1/complete");
-      await request("POST", "/api/food-product-requests/request-1/complete");
-      expect(
-        auditRecords().map(({ action, target, details, status }) => ({
-          action,
-          target,
-          details,
-          status,
-        })),
-      ).toEqual([
-        {
-          action: "catalog_food_product_request.complete",
-          target: { requestId: "request-1" },
-          details: { result: "completed" },
-          status: 200,
-        },
-        {
-          action: "catalog_food_product_request.complete",
-          target: { requestId: "request-1" },
-          details: { result: "already-completed" },
-          status: 200,
-        },
-      ]);
-    });
-
     it("お問い合わせへの返信は、メッセージの ID と結果を残し、本文は残さない", async () => {
       await env.DB.prepare(
         `INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at)

@@ -166,20 +166,6 @@ export interface CatalogFoodProduct extends CatalogFoodProductValues {
   updatedAt: Date;
 }
 
-/** 完了にしたリクエストを一覧に表示する件数の上限 */
-export const COMPLETED_REQUEST_LIST_LIMIT = 50;
-
-export interface CatalogFoodProductRequest {
-  id: string;
-  userName: string;
-  /** 検索ページの URL のクエリ（`q=...&textureType=...`） */
-  searchQuery: string;
-  /** 検索条件の要約（リクエストしたときにメインアプリが作ったもの） */
-  label: string;
-  createdAt: Date;
-  completedAt: Date | null;
-}
-
 /**
  * お問い合わせのメッセージの長さの上限。メインアプリの `INQUIRY_MESSAGE_MAX_LENGTH`
  * （`src/features/inquiries/domain/schema.ts`）と揃える

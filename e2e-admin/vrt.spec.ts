@@ -8,7 +8,7 @@ import { expect, takeSnapshot, test } from "../e2e/vrt-snapshot";
 // （CI の vrt-admin ジョブでは自動的に実行される）。ローカルの D1 に e2e などで作った
 // データが残っていると、その分も一覧に表示される。
 //
-// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・リクエストの完了など）はデータを変えてしまうため実行せず、
+// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信など）はデータを変えてしまうため実行せず、
 // 結果の表示は、書き込みのあとに移動する URL のクエリで再現する（packages/admin/src/client/App.tsx）。
 // 画面は React の SPA で、データは開いてから API で読み込むため、読み込み中の表示（aria-busy）が
 // 消えるのを待ってから撮る
@@ -34,7 +34,6 @@ const PAGES: { title: string; path: string; heading?: string }[] = [
   },
   { title: "共通のごはん商品", path: "/food-products" },
   { title: "共通のごはん商品を登録する", path: "/food-products/new" },
-  { title: "共通のごはん商品のリクエスト", path: "/food-product-requests" },
   {
     title: "お問い合わせの一覧ページ",
     path: "/inquiries",
@@ -156,19 +155,6 @@ test("共通のごはん商品を検索した結果の見た目", async ({ page 
     `/food-products?manufacturer=${encodeURIComponent("VRTフーズ")}&q=${encodeURIComponent("まぐろ")}`,
   );
   await expect(page.getByText("2 件中 1 件")).toBeVisible();
-  await takeSnapshot(page, testInfo);
-});
-
-test("共通のごはん商品のリクエストを完了にした結果の見た目", async ({
-  page,
-}, testInfo) => {
-  await open(
-    page,
-    "/food-product-requests?completion=completed&request=vrt-request-done",
-  );
-  await expect(page.getByRole("status")).toContainText(
-    "のリクエストを完了にし、VRT招待者 に通知しました。",
-  );
   await takeSnapshot(page, testInfo);
 });
 

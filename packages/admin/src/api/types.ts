@@ -13,7 +13,6 @@ import type {
   AdminUser,
   AdminUserDetail,
   CatalogFoodProduct,
-  CatalogFoodProductRequest,
   InquiryDetail,
   InquirySummary,
   McpProvider,
@@ -84,13 +83,6 @@ export interface CatalogFoodProductInvalidResponse {
   input?: CatalogFoodProductInput;
 }
 
-export type CatalogFoodProductRequestJson = Json<CatalogFoodProductRequest>;
-
-export interface CatalogFoodProductRequestsResponse {
-  open: CatalogFoodProductRequestJson[];
-  completed: CatalogFoodProductRequestJson[];
-}
-
 export type InquirySummaryJson = Json<InquirySummary>;
 
 export interface InquiriesResponse {
@@ -126,11 +118,6 @@ export interface McpProvidersResponse {
 
 /** 権限の変更・メンバーの追加と削除の結果。失敗したときは 400 で返す */
 export type ChangeResponse = { ok: true } | { ok: false; error: string };
-
-/** リクエストを完了にした結果 */
-export interface CompleteRequestResponse {
-  result: "completed" | "already-completed";
-}
 
 /** エラーの応答（404 など） */
 export interface ErrorResponse {
