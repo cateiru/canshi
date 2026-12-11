@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // CANSHI の紹介ページ（LP）。メインアプリ（canshi）とは別の Worker で、Worker のコード（main）を持たず、
+  // `astro build` で書き出した dist/ を静的アセットとして配信するだけにする（package.json の deploy・preview は
+  // 先にビルドする）。静的アセットへのリクエストでは Worker は動かない
+  "name": "canshi-lp",
+  "compatibility_date": "2026-09-06",
+
+  "assets": {
+    "directory": "./dist",
+    // `/foo/` は dist/foo/index.html を返し、`/foo/index.html`・`/foo` は `/foo/` へリダイレクトする。
+    // Astro の既定の出力（build.format: "directory"）に合わせる
+    "html_handling": "auto-trailing-slash",
+    // 静的アセットにないパスは dist/404.html を 404 で返す（src/pages/404.astro）
+    "not_found_handling": "404-page"
+  },
+
+  // 本番はカスタムドメインで公開する（routes は本文がそろった時点で足す。packages/lp/README.md）。
+  // workers.dev は作らない。Worker Previews（main 以外のブランチで Workers Builds が実行する
+  // `wrangler preview`）の workers.dev の URL だけを有効にする。`preview_urls` は `wrangler deploy`
+  // （本番のデプロイ）のときだけ反映される。プレビュー・バージョンの URL は、アカウントの Workers 全体の
+  // Access で保護している（docs/deploy.md の「Cloudflare Access 設定」節）
+  "workers_dev": false,
+  "preview_urls": true,
+
+  // Worker Previews の設定。`wrangler preview` はこのブロックがないと失敗する。LP はバインディングを
+  // 持たないため空にする（assets・compatibility_* はトップレベルの値がプレビューにも使われる）
+  "previews": {}
+}
