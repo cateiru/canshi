@@ -804,9 +804,10 @@ Access の対象から外す（「Cloudflare Access 設定」節）。
      どちらも `packages/lp/package.json` の scripts で、`astro build` もこの中で実行するため、ビルドコマンドに足す
      必要はない。`run` を省くと `pnpm deploy` が pnpm 組み込みのコマンドとして扱われて失敗するため、必ず付ける
    - Build watch paths の Include：`packages/lp/*`・`packages/shared/*`・`src/app/opengraph-image.png`・
-     `src/app/opengraph-image.alt.txt`・`public/icons/*`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`。
-     `packages/shared/*` はデザイントークンと UI 部品、`src/app/opengraph-image.*`・`public/icons/*` は LP が
-     取り込むメインアプリの OG 画像とアイコン。ルートの `package.json` は PR ごとにバージョンを上げるため含めない
+     `src/app/opengraph-image.alt.txt`・`public/icons/*`・`public/images/help/*`・`pnpm-lock.yaml`・
+     `pnpm-workspace.yaml`。`packages/shared/*` はデザイントークンと UI 部品、`src/app/opengraph-image.*`・
+     `public/icons/*`・`public/images/help/*` は LP が取り込むメインアプリの OG 画像・アイコン・ヘルプの
+     スクリーンショット。ルートの `package.json` は PR ごとにバージョンを上げるため含めない
    - ダッシュボードの Previews Base には本番の設定をインポートしない
 2. 最初のビルドのログで、依存が pnpm で入り、`astro build` のあとにデプロイされたことを確かめる。
 3. LP を変えたブランチのプレビューの URL（ビルドのログに出る）を開き、Access のログイン画面のあとに LP が
