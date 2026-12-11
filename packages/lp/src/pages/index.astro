@@ -1,0 +1,27 @@
+---
+import { Hero } from "../components/Hero";
+import { SiteFooter } from "../components/SiteFooter";
+import { SiteHeader } from "../components/SiteHeader";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  serializeStructuredData,
+  websiteStructuredData,
+} from "../seo/structuredData";
+
+const title = "CANSHI（キャンシ）｜愛猫の毎日を家族で記録するアプリ";
+const description =
+  "CANSHI（キャンシ）は、ごはん・うんち・体重・通院など、愛猫の毎日の様子を記録して家族で共有できる Web アプリです。カレンダーやグラフで体調の変化を振り返れます。";
+---
+
+<BaseLayout title={title} description={description} path="/">
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={serializeStructuredData(websiteStructuredData())}
+  />
+  <SiteHeader />
+  <main>
+    <Hero />
+  </main>
+  <SiteFooter />
+</BaseLayout>
