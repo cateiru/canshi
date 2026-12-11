@@ -148,22 +148,20 @@ export const HOUSEHOLD_OPERATION_GROUPS: {
 ];
 
 /**
- * 外部接続に許可するかを選べる、共通のごはん商品（`catalog_food_products`）と、そのリクエスト
- * （`catalog_food_product_requests`）の操作。共通のごはん商品はすべての家のユーザーが検索・追加に
- * 使い、リクエストにはすべてのユーザーの検索条件が含まれるため、アプリ全体の権限が admin の
- * ユーザーだけが許可できる。家ごとの操作と同じく、許可したものだけを行える
+ * 外部接続に許可するかを選べる、共通のごはん商品（`catalog_food_products`）の操作。共通のごはん商品は
+ * すべての家のユーザーが検索・追加に使うため、アプリ全体の権限が admin のユーザーだけが許可できる。
+ * 家ごとの操作と同じく、許可したものだけを行える。以前のリクエストの操作（`catalogFoodProductRequest:*`）を
+ * 許可したまま保存された接続もあるが、読むときにここにない操作は除く
  */
 export const CATALOG_OPERATIONS = [
   "catalogFoodProduct:read",
   "catalogFoodProduct:create",
   "catalogFoodProduct:update",
-  "catalogFoodProductRequest:read",
-  "catalogFoodProductRequest:complete",
 ] as const;
 
 export type CatalogOperation = (typeof CATALOG_OPERATIONS)[number];
 
-/** 設定画面・同意画面に表示する、共通のごはん商品とそのリクエストの操作 */
+/** 設定画面・同意画面に表示する、共通のごはん商品の操作 */
 export const CATALOG_OPERATION_GROUPS: {
   label: string;
   /** 共通のごはん商品の枠の中で、行の見出しに使う短い名前 */
@@ -177,14 +175,6 @@ export const CATALOG_OPERATION_GROUPS: {
       { operation: "catalogFoodProduct:read", label: "読む" },
       { operation: "catalogFoodProduct:create", label: "追加" },
       { operation: "catalogFoodProduct:update", label: "編集" },
-    ],
-  },
-  {
-    label: "共通のごはん商品のリクエスト",
-    shortLabel: "リクエスト",
-    operations: [
-      { operation: "catalogFoodProductRequest:read", label: "読む" },
-      { operation: "catalogFoodProductRequest:complete", label: "完了" },
     ],
   },
 ];

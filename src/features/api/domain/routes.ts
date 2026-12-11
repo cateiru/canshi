@@ -230,18 +230,6 @@ export const API_ROUTE_GROUPS: ApiRouteGroup[] = [
         "update_catalog_food_product",
         "共通のごはん商品を編集",
       ),
-      get(
-        "/catalog-food-product-requests",
-        "list_catalog_food_product_requests",
-        "共通のごはん商品のリクエストの一覧を取得",
-      ),
-      {
-        method: "POST",
-        path: "/catalog-food-product-requests/{id}/complete",
-        operation: "complete_catalog_food_product_request",
-        successStatus: 200,
-        summary: "共通のごはん商品のリクエストを完了にする",
-      },
     ],
   },
 ];
