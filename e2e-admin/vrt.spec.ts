@@ -8,7 +8,7 @@ import { expect, takeSnapshot, test } from "../e2e/vrt-snapshot";
 // （CI の vrt-admin ジョブでは自動的に実行される）。ローカルの D1 に e2e などで作った
 // データが残っていると、その分も一覧に表示される。
 //
-// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信など）はデータを変えてしまうため実行せず、
+// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信と解決済みにする操作など）はデータを変えてしまうため実行せず、
 // 結果の表示は、書き込みのあとに移動する URL のクエリで再現する（packages/admin/src/client/App.tsx）。
 // 画面は React の SPA で、データは開いてから API で読み込むため、読み込み中の表示（aria-busy）が
 // 消えるのを待ってから撮る
@@ -39,10 +39,16 @@ const PAGES: { title: string; path: string; heading?: string }[] = [
     path: "/inquiries",
     heading: "お問い合わせ",
   },
-  // ユーザーと運営のやりとり、返信のフォーム、返信後の通知を表示する
+  // ユーザーと運営のやりとり、返信のフォーム、解決済み・クローズにする操作、返信後の通知を表示する
   {
     title: "お問い合わせの詳細ページ",
     path: "/inquiries/vrt-inquiry-replied?reply=replied",
+    heading: "お問い合わせの詳細",
+  },
+  // ユーザーが解決済みにしたお問い合わせ。終えた日時を表示し、返信のフォームと終える操作を出さない
+  {
+    title: "解決済みのお問い合わせの詳細ページ",
+    path: "/inquiries/vrt-inquiry-resolved",
     heading: "お問い合わせの詳細",
   },
   // シードの ChatGPT との接続と、アイコンを設定していないプロバイダー（agent.example.com）との接続を表示する
@@ -170,5 +176,24 @@ test("共通のごはん商品を削除する前の確認の見た目", async ({
   await expect(page.getByRole("dialog")).toContainText(
     "VRTまぐろパウチ を削除しますか？",
   );
+  await takeSnapshot(page, testInfo);
+});
+
+test("お問い合わせを解決済みにする前の確認の見た目", async ({
+  page,
+}, testInfo) => {
+  await open(page, "/inquiries/vrt-inquiry-replied");
+  // 確認ダイアログを開くだけで、解決済みにはしない
+  await page.getByRole("button", { name: "解決済みにする" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "このお問い合わせを解決済みにしますか？",
+  );
+  await takeSnapshot(page, testInfo);
+});
+
+test("お問い合わせを解決済みにした結果の見た目", async ({ page }, testInfo) => {
+  // 書き込みのあとに移動する URL のクエリで、結果の表示を再現する
+  await open(page, "/inquiries/vrt-inquiry-resolved?close=resolved");
+  await expect(page.getByRole("status")).toHaveText("解決済みにしました。");
   await takeSnapshot(page, testInfo);
 });
