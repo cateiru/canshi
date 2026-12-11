@@ -85,6 +85,27 @@ describe("トップページ（index.html）", () => {
       url: "https://about.canshi.app/",
     });
   });
+
+  it("画像に代替テキストと大きさを付け、最初の画面のスクリーンショットだけを先に読み込む", () => {
+    const html = readOutput("index.html");
+    const images = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
+
+    expect(images.length).toBeGreaterThan(1);
+    for (const image of images) {
+      // 装飾の画像（ロゴ）は alt="" にする
+      expect(image, image).toMatch(/\salt="/);
+      // レイアウトがずれないよう、読み込む前から大きさを決める
+      expect(image, image).toMatch(/\swidth="\d+"/);
+      expect(image, image).toMatch(/\sheight="\d+"/);
+    }
+    const screenshots = images.filter((image) => image.includes(".webp"));
+    expect(
+      screenshots.filter((image) => /fetchpriority="high"/i.test(image)),
+    ).toHaveLength(1);
+    expect(
+      screenshots.filter((image) => image.includes('loading="lazy"')),
+    ).toHaveLength(screenshots.length - 1);
+  });
 });
 
 describe("404 のページ（404.html）", () => {
