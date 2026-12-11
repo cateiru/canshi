@@ -2,12 +2,19 @@ import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import { TbMailOff } from "react-icons/tb";
 import {
+  Alert,
   Breadcrumb,
   Heading,
   Pagination,
   RecordEmptyState,
 } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
+import {
+  CATALOG_REQUEST_CONTACT_PARAM,
+  catalogRequestInquiryBody,
+  parseCatalogRequestContactParam,
+  toCatalogSearchQuery,
+} from "@/features/catalog-food-products/domain/catalogRequest";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { listInquiriesForUser } from "@/features/inquiries/infrastructure/queries";
 import { createInquiryAction } from "@/features/inquiries/presentation/actions";
@@ -29,20 +36,33 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 type ContactPageProps = {
-  searchParams: Promise<{ page?: string | string[] }>;
+  // 一覧のページ（`page`）と、共通のごはん商品のリクエストの検索条件（`CATALOG_REQUEST_CONTACT_PARAM`）
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 /**
  * お問い合わせのページ。新しくお問い合わせするフォームと、これまでのお問い合わせの一覧を表示する。
- * 内容を書く欄だけを置き、メールアドレスなどは聞かない（ログイン中のユーザーのお問い合わせにする）
+ * 内容を書く欄だけを置き、メールアドレスなどは聞かない（ログイン中のユーザーのお問い合わせにする）。
+ * 共通のごはん商品の検索から開いたときは、リクエストの本文を検索条件から作って入れておく
  */
 export default async function ContactPage({ searchParams }: ContactPageProps) {
-  const { page: pageParam } = await searchParams;
+  const params = await searchParams;
   const user = await requireUser();
+  const catalogRequest = parseCatalogRequestContactParam(
+    params[CATALOG_REQUEST_CONTACT_PARAM],
+  );
+  const defaultBody = catalogRequest
+    ? catalogRequestInquiryBody(catalogRequest)
+    : undefined;
+  // これまでのお問い合わせのページを移っても、リクエストの本文（書き足した内容）が消えないよう、
+  // 検索条件を引き継ぐ
+  const pageParams = catalogRequest
+    ? { [CATALOG_REQUEST_CONTACT_PARAM]: toCatalogSearchQuery(catalogRequest) }
+    : undefined;
   const inquiries = await listInquiriesForUser(user.id);
   const { items, page, totalPages } = paginate(
     inquiries,
-    parsePageParam(pageParam),
+    parsePageParam(params.page),
   );
 
   return (
@@ -68,7 +88,17 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         titleId="new-inquiry-heading"
         gap="md"
       >
-        <InquiryCreateForm action={createInquiryAction} />
+        {catalogRequest ? (
+          <Alert>
+            共通のごはん商品の検索で見つからなかった条件を、お問い合わせ内容に入れました。そのまま「送信する」を押すと、追加をリクエストできます。
+          </Alert>
+        ) : null}
+        <InquiryCreateForm
+          // 別の条件のリクエストを開き直したときに、入力欄を作り直す
+          key={defaultBody}
+          action={createInquiryAction}
+          defaultBody={defaultBody}
+        />
       </Surface>
 
       <section aria-labelledby="inquiries-heading" className={styles.section}>
@@ -85,7 +115,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         <Pagination
           page={page}
           totalPages={totalPages}
-          getHref={(target) => buildPageHref(INQUIRIES_PATH, target)}
+          getHref={(target) =>
+            buildPageHref(INQUIRIES_PATH, target, pageParams)
+          }
         />
       </section>
     </main>
