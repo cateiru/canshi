@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { openCatRegistration, pressUntilVisible } from "./helpers";
 
 async function registerMedication(
   page: Page,
@@ -68,7 +68,11 @@ test("服薬予定を服薬歴に移したり戻したりできる", async ({ pa
 
   // 後片付け（猫の削除）
   await page.goto(`/cats/${catId}`);
-  await page.getByRole("button", { name: "削除する" }).click();
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }),
+    page.getByRole("dialog"),
+  );
   await page.getByRole("dialog").getByRole("textbox").fill(catName);
   await page
     .getByRole("dialog")
