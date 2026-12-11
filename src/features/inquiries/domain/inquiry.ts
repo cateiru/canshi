@@ -43,3 +43,43 @@ export function isAwaitingReply(
 ): boolean {
   return !isInquiryClosed(inquiry) && inquiry.lastMessageSender === "user";
 }
+
+/**
+ * 画面に出すお問い合わせの状態。終えたお問い合わせは終えた状態（解決済み・クローズ）、やりとりを
+ * 続けているお問い合わせは、最後のメッセージを送った側から返信待ち・返信ありを決める
+ */
+export type InquiryDisplayStatus = "awaiting" | "replied" | InquiryClosedStatus;
+
+export function inquiryDisplayStatus(
+  inquiry: Pick<Inquiry, "status" | "lastMessageSender">,
+): InquiryDisplayStatus {
+  if (inquiry.status !== "open") {
+    return inquiry.status;
+  }
+  return inquiry.lastMessageSender === "user" ? "awaiting" : "replied";
+}
+
+/** お問い合わせを終えたこと（状態・終えた側・日時）。会話の末尾に出す */
+export type InquiryClosure = {
+  status: InquiryClosedStatus;
+  closedBy: InquiryMessageSender;
+  closedAt: Date;
+};
+
+/** 終えたお問い合わせなら、終えたこと。やりとりを続けているあいだは null */
+export function inquiryClosure(
+  inquiry: Pick<Inquiry, "status" | "closedBy" | "closedAt">,
+): InquiryClosure | null {
+  if (
+    inquiry.status === "open" ||
+    inquiry.closedBy == null ||
+    inquiry.closedAt == null
+  ) {
+    return null;
+  }
+  return {
+    status: inquiry.status,
+    closedBy: inquiry.closedBy,
+    closedAt: inquiry.closedAt,
+  };
+}
