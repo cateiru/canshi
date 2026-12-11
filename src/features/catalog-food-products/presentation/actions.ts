@@ -11,11 +11,8 @@ import {
 } from "@/features/media/infrastructure/storage";
 import type { SubmitRedirect } from "@/features/navigation/types";
 import { addCatalogFoodProductToHousehold } from "../application/mutations";
-import { createCatalogFoodProductRequest } from "../application/requests";
-import { MAX_OPEN_CATALOG_REQUESTS } from "../domain/catalogRequest";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import { parsePackageSizeValue } from "../domain/packageSizes";
-import { parseCatalogSearchParams } from "../domain/search";
 import {
   getCatalogFoodProduct,
   listAddedCatalogFoodProductIds,
@@ -121,39 +118,4 @@ export async function addCatalogFoodProductAction(
   }
 
   return { redirectTo: returnTo };
-}
-
-export type RequestCatalogFoodProductState = {
-  /** リクエストできた（同じ条件のリクエストがすでにあったときも含む） */
-  isRequested?: boolean;
-  error?: string;
-};
-
-/**
- * 検索して見つからなかった共通のごはん商品を、フォームの `searchQuery`（検索ページの URL の
- * クエリ）の検索条件でリクエストする。条件は検索ページと同じ規則で読み直して正規化する
- */
-export async function requestCatalogFoodProductAction(
-  _prevState: RequestCatalogFoodProductState,
-  formData: FormData,
-): Promise<RequestCatalogFoodProductState> {
-  const user = await requireUser();
-  const searchQuery = formData.get("searchQuery");
-  const criteria = parseCatalogSearchParams(
-    Object.fromEntries(
-      new URLSearchParams(typeof searchQuery === "string" ? searchQuery : ""),
-    ),
-  );
-  const result = await createCatalogFoodProductRequest(user.id, criteria);
-  switch (result) {
-    case "created":
-    case "already-requested":
-      return { isRequested: true };
-    case "no-criteria":
-      return { error: "検索条件を入力してから、リクエストしてください" };
-    case "limit-reached":
-      return {
-        error: `対応を待っているリクエストが${MAX_OPEN_CATALOG_REQUESTS}件あります。対応が終わってから、もう一度リクエストしてください`,
-      };
-  }
 }

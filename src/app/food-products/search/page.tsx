@@ -1,12 +1,12 @@
 import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import type { Metadata } from "next";
+import { TbChevronRight } from "react-icons/tb";
 import { Badge, Breadcrumb, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
-import { hasOpenCatalogFoodProductRequest } from "@/features/catalog-food-products/application/requests";
 import {
+  catalogRequestContactHref,
   hasCatalogSearchCriteria,
-  toCatalogSearchQuery,
 } from "@/features/catalog-food-products/domain/catalogRequest";
 import {
   catalogPackageSizes,
@@ -24,12 +24,8 @@ import {
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";
 import { AddCatalogFoodProductButton } from "@/features/catalog-food-products/presentation/AddCatalogFoodProductButton";
-import {
-  addCatalogFoodProductAction,
-  requestCatalogFoodProductAction,
-} from "@/features/catalog-food-products/presentation/actions";
+import { addCatalogFoodProductAction } from "@/features/catalog-food-products/presentation/actions";
 import { CatalogSearchForm } from "@/features/catalog-food-products/presentation/CatalogSearchForm";
-import { RequestCatalogFoodProductButton } from "@/features/catalog-food-products/presentation/RequestCatalogFoodProductButton";
 import {
   formatFoodProductTarget,
   kcalPer100Unit,
@@ -109,12 +105,9 @@ export default async function SearchFoodProductsPage({
   const imageUrls = await listCatalogFoodProductImageUrls(
     items.map((item) => item.id),
   );
-  // 条件を指定して見つからなかったときは、その条件で共通のごはん商品をリクエストできる
+  // 条件を指定して見つからなかったときは、その条件で共通のごはん商品をお問い合わせからリクエストできる
   // （条件なしで見つからないのは、共通のごはん商品が 1 件もないときだけなのでリクエストさせない）
   const canRequest = items.length === 0 && hasCatalogSearchCriteria(criteria);
-  const isRequested = canRequest
-    ? await hasOpenCatalogFoodProductRequest(user.id, criteria)
-    : false;
 
   return (
     <main className={listStyles.main}>
@@ -177,13 +170,18 @@ export default async function SearchFoodProductsPage({
               </ReplaceNavigation>
             </div>
             {canRequest ? (
-              <RequestCatalogFoodProductButton
-                // 条件を変えて検索し直したときに、リクエストの状態を作り直す
-                key={toCatalogSearchQuery(criteria)}
-                action={requestCatalogFoodProductAction}
-                searchQuery={toCatalogSearchQuery(criteria)}
-                isRequested={isRequested}
-              />
+              <div className={styles.request}>
+                <p>
+                  見つからない商品は、お問い合わせから共通のごはん商品への追加をリクエストできます。検索した条件を入れたお問い合わせの画面が開くので、そのまま送信してください。
+                </p>
+                <ButtonLink
+                  href={catalogRequestContactHref(criteria)}
+                  variant="secondary"
+                  rightIcon={TbChevronRight}
+                >
+                  お問い合わせからリクエストする
+                </ButtonLink>
+              </div>
             ) : null}
           </Surface>
         ) : (
