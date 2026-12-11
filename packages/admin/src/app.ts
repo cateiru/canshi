@@ -3,12 +3,10 @@ import { secureHeaders } from "hono/secure-headers";
 import type { JWTVerifyGetKey } from "jose";
 import type {
   CatalogFoodProductInvalidResponse,
-  CatalogFoodProductRequestsResponse,
   CatalogFoodProductResponse,
   CatalogFoodProductSavedResponse,
   CatalogFoodProductsResponse,
   ChangeResponse,
-  CompleteRequestResponse,
   ErrorResponse,
   HouseholdDetailResponse,
   HouseholdsResponse,
@@ -43,10 +41,6 @@ import {
 } from "./catalog/form";
 import { type CheckedImage, checkCatalogImage } from "./catalog/image";
 import { resolveStorageLimitBytes } from "./catalog/storage";
-import {
-  completeCatalogFoodProductRequest,
-  listCatalogFoodProductRequests,
-} from "./db/catalogFoodProductRequests";
 import {
   createCatalogFoodProduct,
   deleteCatalogFoodProduct,
@@ -353,26 +347,6 @@ function createApi() {
       return notFound(c);
     }
     return c.body(object.body, 200, { "Content-Type": image.mimeType });
-  });
-
-  api.get("/food-product-requests", async (c) => {
-    const { open, completed } = await listCatalogFoodProductRequests(c.var.db);
-    return c.json<CatalogFoodProductRequestsResponse>({
-      open: toJson(open),
-      completed: toJson(completed),
-    });
-  });
-
-  // リクエストを完了にし、リクエストしたユーザーに通知する
-  api.post("/food-product-requests/:requestId/complete", async (c) => {
-    const requestId = c.req.param("requestId");
-    audit(c, "catalog_food_product_request.complete", { requestId });
-    const result = await completeCatalogFoodProductRequest(c.var.db, requestId);
-    updateAudit(c, { details: { result } });
-    if (result === "not-found") {
-      return notFound(c, "リクエストが見つかりませんでした");
-    }
-    return c.json<CompleteRequestResponse>({ result });
   });
 
   api.get("/inquiries", async (c) => {

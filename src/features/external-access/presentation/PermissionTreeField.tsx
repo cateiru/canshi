@@ -348,7 +348,7 @@ export function PermissionTreeField({
             共通のごはん商品
           </span>
           <p className={styles.catalogNote}>
-            管理者だけが選べます。すべての家で検索・追加に使う商品と、商品のリクエストを、
+            管理者だけが選べます。すべての家で検索・追加に使う商品を、
             {subject}から扱えるようにします。
           </p>
           {CATALOG_OPERATION_GROUPS.map((group) => (

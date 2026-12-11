@@ -5,7 +5,6 @@ import {
 } from "../../../src/features/inquiries/domain/inquiryNotification";
 import type {
   CatalogFoodProductJson,
-  CatalogFoodProductRequestsResponse,
   CatalogFoodProductsResponse,
   HouseholdDetailResponse,
   HouseholdsResponse,
@@ -937,118 +936,6 @@ describe("共通のごはん商品", () => {
     );
     expect(response.status).toBe(403);
     expect(await listProducts()).toEqual([]);
-  });
-});
-
-describe("共通のごはん商品のリクエスト", () => {
-  async function insertRequest(
-    id: string,
-    userId: string,
-    label: string,
-    completedAt: number | null = null,
-  ) {
-    await env.DB.prepare(
-      `INSERT INTO catalog_food_product_requests
-        (id, user_id, search_query, label, completed_at, created_at)
-      VALUES (?1, ?2, ?3, ?4, ?5, unixepoch())`,
-    )
-      .bind(id, userId, "q=%E3%81%BE%E3%81%90%E3%82%8D", label, completedAt)
-      .run();
-  }
-
-  async function listNotifications() {
-    const { results } = await env.DB.prepare(
-      "SELECT cat_id, household_id, user_id, kind, reference_id, dedupe_key, title, body, url, status FROM notifications",
-    ).all();
-    return results;
-  }
-
-  it("対応を待っているリクエストと完了にしたリクエストを分けて返す", async () => {
-    await insertRequest("request-1", "user-2", "キーワード：<b>まぐろ</b>");
-    await insertRequest("request-2", "user-3", "キーワード：かつお", 1);
-
-    const body = await getJson<CatalogFoodProductRequestsResponse>(
-      "/api/food-product-requests",
-    );
-    expect(body.open).toEqual([
-      expect.objectContaining({
-        id: "request-1",
-        label: "キーワード：<b>まぐろ</b>",
-        userName: "<script>alert(1)</script>",
-        completedAt: null,
-      }),
-    ]);
-    expect(body.completed).toEqual([
-      expect.objectContaining({ id: "request-2", label: "キーワード：かつお" }),
-    ]);
-  });
-
-  it("リクエストがなければ空の一覧を返す", async () => {
-    expect(
-      await getJson<CatalogFoodProductRequestsResponse>(
-        "/api/food-product-requests",
-      ),
-    ).toEqual({ open: [], completed: [] });
-  });
-
-  it("完了にすると、リクエストしたユーザーだけに通知を作る", async () => {
-    await insertRequest("request-1", "user-3", "キーワード：まぐろ");
-
-    const response = await send(
-      "POST",
-      "/api/food-product-requests/request-1/complete",
-    );
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ result: "completed" });
-    expect(await listNotifications()).toEqual([
-      {
-        cat_id: null,
-        household_id: null,
-        user_id: "user-3",
-        kind: "catalog_request_completed",
-        reference_id: "request-1",
-        dedupe_key: "catalog_request_completed:request-1",
-        // メインアプリの `catalogRequestCompletedMessage` と同じ文言・URL
-        title: "共通のごはん商品のリクエストに対応しました",
-        body: "リクエストした検索条件（キーワード：まぐろ）に対応しました。もう一度検索してみてください",
-        url: "/food-products/search?q=%E3%81%BE%E3%81%90%E3%82%8D",
-        status: "pending",
-      },
-    ]);
-
-    const { open } = await getJson<CatalogFoodProductRequestsResponse>(
-      "/api/food-product-requests",
-    );
-    expect(open).toEqual([]);
-  });
-
-  it("完了にしたリクエストをもう一度完了にしても、通知を重ねて作らない", async () => {
-    await insertRequest("request-1", "user-3", "キーワード：まぐろ");
-
-    await send("POST", "/api/food-product-requests/request-1/complete");
-    const response = await send(
-      "POST",
-      "/api/food-product-requests/request-1/complete",
-    );
-    expect(await response.json()).toEqual({ result: "already-completed" });
-    expect(await listNotifications()).toHaveLength(1);
-  });
-
-  it("存在しないリクエストは 404 にし、ほかのオリジンからの送信は断る", async () => {
-    expect(
-      (await send("POST", "/api/food-product-requests/missing/complete"))
-        .status,
-    ).toBe(404);
-
-    await insertRequest("request-1", "user-3", "キーワード：まぐろ");
-    const response = await send(
-      "POST",
-      "/api/food-product-requests/request-1/complete",
-      undefined,
-      EVIL_ORIGIN,
-    );
-    expect(response.status).toBe(403);
-    expect(await listNotifications()).toEqual([]);
   });
 });
 

@@ -8,11 +8,6 @@ const NAV_ITEMS = [
   { key: "/users", href: "/users", label: "ユーザー" },
   { key: "/households", href: "/households", label: "家" },
   { key: "/food-products", href: "/food-products", label: "共通のごはん商品" },
-  {
-    key: "/food-product-requests",
-    href: "/food-product-requests",
-    label: "リクエスト",
-  },
   { key: "/inquiries", href: "/inquiries", label: "お問い合わせ" },
   { key: "/ai-connections", href: "/ai-connections", label: "AIとの接続" },
 ] as const;
