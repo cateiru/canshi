@@ -13,7 +13,7 @@ import { users } from "./users";
 
 /**
  * 生成された通知。猫についての通知は `cat_id`、家についての通知（猫を問わないもの）は
- * `household_id`、ユーザーについての通知（共通のごはん商品のリクエストの完了・お問い合わせへの返信など、
+ * `household_id`、ユーザーについての通知（お問い合わせへの返信など、
  * 本人だけに届けるもの）は `user_id` を持ち、どれか 1 つだけを必ず持つ（`notifications_target_check`）。
  * `cat_id` を持つが記録テーブルではなく、タイムライン（`14`）の対象外（`src/db/README.md` 参照）。`dedupe_key` の UNIQUE 制約により、同じ判定結果からの
  * 二重生成を防ぐ（`src/features/notifications/infrastructure/notificationGenerationRepository.ts` が `onConflictDoNothing` で insert する）
@@ -32,7 +32,6 @@ export const notifications = sqliteTable(
     userId: text("user_id").references(() => users.id),
     kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
     // cleaning_due の場合は cleaning_targets.id、symptom_ongoing の場合は symptoms.id、
-    // catalog_request_completed の場合は catalog_food_product_requests.id、
     // inquiry_replied の場合は inquiries.id を持つ。それ以外は null
     referenceId: text("reference_id"),
     dedupeKey: text("dedupe_key").notNull().unique(),

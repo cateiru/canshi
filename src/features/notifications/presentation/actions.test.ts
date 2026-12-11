@@ -148,11 +148,11 @@ describe("ユーザーについての通知", () => {
       .insert(notifications)
       .values({
         userId,
-        kind: "catalog_request_completed",
+        kind: "inquiry_replied",
         dedupeKey: `dedupe-${crypto.randomUUID()}`,
-        title: "共通のごはん商品のリクエストに対応しました",
-        body: "もう一度検索してみてください",
-        url: "/food-products/search?q=a",
+        title: "お問い合わせに返信がありました",
+        body: "ご連絡ありがとうございます",
+        url: "/contact/inquiry-1",
         dueAt: new Date(),
       })
       .returning();

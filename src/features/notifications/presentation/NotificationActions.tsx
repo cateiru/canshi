@@ -82,20 +82,6 @@ export function NotificationActions({
     );
   }
 
-  if (kind === "catalog_request_completed") {
-    return (
-      <div className={styles.actions}>
-        <Button
-          variant="primary"
-          isDisabled={isPending}
-          onPress={() => run(() => markNotificationDoneAction(notificationId))}
-        >
-          完了にする
-        </Button>
-      </div>
-    );
-  }
-
   if (kind === "inquiry_replied") {
     return (
       <div className={styles.actions}>
