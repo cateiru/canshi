@@ -33,6 +33,10 @@ export function InquiryReplyForm({ action }: InquiryReplyFormProps) {
         setBody("");
         addToast({ title: "送信しました", color: "success" });
       }
+      if (result.closed && result.formError != null) {
+        // 開いている間に運営が終えていた。ページを表示し直すとこのフォームはなくなるため、トーストで伝える
+        addToast({ title: result.formError, color: "error" });
+      }
       return result;
     },
     initialState,

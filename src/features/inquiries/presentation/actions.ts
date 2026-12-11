@@ -5,11 +5,17 @@ import { requireUser } from "@/features/auth/presentation/session";
 import type { SubmitRedirect } from "@/features/navigation/types";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
-import { addInquiryMessage, createInquiry } from "../application/mutations";
+import {
+  addInquiryMessage,
+  closeInquiry,
+  createInquiry,
+} from "../application/mutations";
+import { INQUIRY_CLOSED_STATUSES } from "../domain/inquiry";
 import { INQUIRIES_PATH, inquiryPath } from "../domain/inquiryNotification";
 import {
   AWAITING_INQUIRIES_LIMIT_MESSAGE,
   CLOSED_INQUIRY_MESSAGE,
+  INQUIRY_STATUS_LABEL,
 } from "../domain/labels";
 import {
   type InquiryMessageFormFieldErrors,
@@ -53,6 +59,11 @@ export async function createInquiryAction(
 export type InquiryReplyFormState = {
   fieldErrors?: InquiryMessageFormFieldErrors;
   formError?: string;
+  /**
+   * お問い合わせが解決済み・クローズで送れなかったとき true。ページを表示し直すとフォームがなくなるため、
+   * フォームは理由をトーストで伝える
+   */
+  closed?: boolean;
   /** 送れた回数。フォームは増えたときに入力欄を空にする */
   sentCount?: number;
 };
@@ -97,6 +108,7 @@ export async function sendInquiryReplyAction(
     revalidatePath(INQUIRIES_PATH);
     return {
       formError: CLOSED_INQUIRY_MESSAGE,
+      closed: true,
       sentCount: prevState.sentCount,
     };
   }
@@ -105,4 +117,37 @@ export async function sendInquiryReplyAction(
   revalidatePath(inquiryPath(inquiryId));
   revalidatePath(INQUIRIES_PATH);
   return { sentCount: (prevState.sentCount ?? 0) + 1 };
+}
+
+export type CloseInquiryActionResult = { error?: string };
+
+/**
+ * お問い合わせを、お問い合わせたユーザーとして解決済み・クローズにする。終えた後は戻せない。
+ * 同じ状態への送り直しは成功として扱い、運営が先に別の状態で終えていたら、そのことを伝える
+ */
+export async function closeInquiryAction(
+  inquiryId: string,
+  status: unknown,
+): Promise<CloseInquiryActionResult> {
+  const user = await requireUser();
+  const closedStatus = INQUIRY_CLOSED_STATUSES.find(
+    (candidate) => candidate === status,
+  );
+  if (!closedStatus) {
+    return { error: "お問い合わせの状態が正しくありません" };
+  }
+
+  const result = await closeInquiry(inquiryId, user.id, closedStatus);
+  if (result.status === "not-found") {
+    return { error: "お問い合わせが見つかりませんでした" };
+  }
+  // 終えたことを会話のページ・一覧の状態に出し、返信の通知を完了にしたためヘッダーのバッジも表示し直す
+  revalidatePath(inquiryPath(inquiryId));
+  revalidatePath(INQUIRIES_PATH);
+  if (result.status === "already-closed" && result.current !== closedStatus) {
+    return {
+      error: `このお問い合わせは、すでに${INQUIRY_STATUS_LABEL[result.current]}になっています`,
+    };
+  }
+  return {};
 }

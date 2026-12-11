@@ -28,9 +28,8 @@ vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
   isRateLimited,
 }));
 
-const { createInquiryAction, sendInquiryReplyAction } = await import(
-  "./actions"
-);
+const { closeInquiryAction, createInquiryAction, sendInquiryReplyAction } =
+  await import("./actions");
 const { MAX_AWAITING_INQUIRIES } = await import("../domain/inquiry");
 
 beforeEach(async () => {
@@ -196,6 +195,7 @@ describe("sendInquiryReplyAction", () => {
     ).toEqual({
       formError:
         "解決済み・クローズにしたお問い合わせには、続きを送れません。別のご用件は、新しくお問い合わせしてください。",
+      closed: true,
       sentCount: 2,
     });
     expect(await db.select().from(inquiryMessages)).toHaveLength(0);
@@ -295,5 +295,70 @@ describe("createInquiryAction", () => {
 
     expect(result.formError).toMatch(/1 分ほど待ってから/);
     expect(await db.select().from(inquiryMessages)).toHaveLength(0);
+  });
+});
+
+describe("closeInquiryAction", () => {
+  it("解決済みにして、会話のページと一覧を表示し直す", async () => {
+    await db.insert(notifications).values(repliedNotification("n-1"));
+
+    expect(await closeInquiryAction("inquiry-1", "resolved")).toEqual({});
+
+    const [inquiry] = await db
+      .select()
+      .from(inquiries)
+      .where(eq(inquiries.id, "inquiry-1"));
+    expect(inquiry).toMatchObject({ status: "resolved", closedBy: "user" });
+    expect(await statusOf("n-1")).toBe("done");
+    expect(revalidatePath).toHaveBeenCalledWith("/contact/inquiry-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/contact");
+  });
+
+  it("同じ状態への送り直しは成功として扱う", async () => {
+    await closeInquiryAction("inquiry-1", "closed");
+
+    expect(await closeInquiryAction("inquiry-1", "closed")).toEqual({});
+  });
+
+  it("運営が先に別の状態で終えていたら、そのことを伝える", async () => {
+    await db
+      .update(inquiries)
+      .set({ status: "resolved", closedAt: new Date(), closedBy: "admin" })
+      .where(eq(inquiries.id, "inquiry-1"));
+
+    expect(await closeInquiryAction("inquiry-1", "closed")).toEqual({
+      error: "このお問い合わせは、すでに解決済みになっています",
+    });
+    const [inquiry] = await db
+      .select()
+      .from(inquiries)
+      .where(eq(inquiries.id, "inquiry-1"));
+    expect(inquiry).toMatchObject({ status: "resolved", closedBy: "admin" });
+    expect(revalidatePath).toHaveBeenCalledWith("/contact/inquiry-1");
+  });
+
+  it("ほかのユーザーのお問い合わせは終えない", async () => {
+    expect(await closeInquiryAction("inquiry-other", "resolved")).toEqual({
+      error: "お問い合わせが見つかりませんでした",
+    });
+    const [inquiry] = await db
+      .select()
+      .from(inquiries)
+      .where(eq(inquiries.id, "inquiry-other"));
+    expect(inquiry.status).toBe("open");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("状態が正しくなければ終えない", async () => {
+    for (const status of ["open", "", null, "RESOLVED"]) {
+      expect(await closeInquiryAction("inquiry-1", status)).toEqual({
+        error: "お問い合わせの状態が正しくありません",
+      });
+    }
+    const [inquiry] = await db
+      .select()
+      .from(inquiries)
+      .where(eq(inquiries.id, "inquiry-1"));
+    expect(inquiry.status).toBe("open");
   });
 });
