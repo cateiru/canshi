@@ -33,7 +33,7 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
 の OpenTofu で管理する。plan・apply は手元で行い、CI では書式と構文だけを確かめる。
 
 - 管理する：D1（`canshi-db`・`canshi-preview-db`）、R2（`canshi-media`・`canshi-media-preview`）、Access の
-  アプリケーション 3 つ（管理画面の Self-hosted アプリ・メインアプリと管理画面の Worker 単位の Access）と、
+  アプリケーション 4 つ（管理画面の Self-hosted アプリ・メインアプリと管理画面と LP の Worker 単位の Access）と、
   CANSHI だけが使う再利用可能なポリシー 1 つ。以前のログインの SaaS OIDC アプリとそのポリシー
   （`canshi-access-policy`）は、Auth0 への切り替え（#646）のあとに削除した
 - タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
@@ -88,6 +88,7 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 | --- | --- | --- |
 | メインアプリ（Worker 名 `canshi`） | `canshi.app` | `wrangler.toml` の `routes` |
 | 管理画面（Worker 名 `canshi-admin`） | `admin.canshi.app` | `packages/admin/wrangler.jsonc` の `routes` |
+| LP（Worker 名 `canshi-lp`） | `about.canshi.app` | `packages/lp/wrangler.jsonc` の `routes`（`packages/lp/src/site.ts` の `SITE_URL` と揃える） |
 
 どちらも `custom_domain` として設定し、`wrangler deploy`（Workers Builds の本番のデプロイ）のときに
 カスタムドメインが作られる。`wrangler deploy` は設定に書いたカスタムドメインだけを Worker に付け、
@@ -455,6 +456,10 @@ Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保�
 - プレビュー URL は、引き続き Workers 全体の Access で保護する。プレビューは本番とは別の D1・R2 を使うが、開発用のログイン（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）で誰としてでもログインできるため、Access で利用者を絞る必要がある（「プレビュー（Worker Previews）」節）
 - `workers.dev` は無効にしている
 
+LP（Worker 名 `canshi-lp`）も同じく、Worker 単位の Access の対象をプレビューだけ（Zero Trust では `canshi-lp (preview)`、
+`infra/access.tf` の `lp_preview`）にして、本番のカスタムドメイン（`about.canshi.app`）を誰でも開けるようにしている。
+LP は誰でも見られる紹介ページで、ログインも D1 も持たない。
+
 アプリケーション内で `Cf-Access-Jwt-Assertion` を検証する処理や、そのための Team ドメイン・Audience タグの環境変数は持たない。
 
 ### 設定の確認
@@ -782,12 +787,11 @@ CANSHI の紹介ページ（LP）を、メインアプリ・管理画面とは�
 `canshi-lp`）として用意している。Astro で書き出した HTML を静的アセットとして配信するだけで、Worker のコードも
 バインディング（D1・R2 など）も持たない。構成は [`packages/lp/README.md`](../packages/lp/README.md) を参照。
 
-公開するホスト名は `about.canshi.app` の予定。カスタムドメインは、ページの中身がそろった時点で
-`packages/lp/wrangler.jsonc` の `routes` に足す。それまでは本番のデプロイをしても公開の URL を持たず、
-Worker Previews の URL・バージョンの URL（workers.dev。アカウントの Workers 全体の Access で保護）だけで確かめる。
-Workers 全体の Access（All traffic）は新しい Worker のカスタムドメインにもかかるため、公開するときは、メインアプリと
-同じく Worker 単位の Access を Previews only にして（`infra/` の OpenTofu で管理する）、カスタムドメインを
-Access の対象から外す（「Cloudflare Access 設定」節）。
+公開するホスト名は `about.canshi.app`（`packages/lp/wrangler.jsonc` の `routes` の `custom_domain`）。
+Workers 全体の Access（All traffic）は新しい Worker のカスタムドメインにもかかるため、メインアプリと同じく
+Worker 単位の Access を Previews only にして（`infra/access.tf` の `lp_preview`）、カスタムドメインを Access の
+対象から外している（「Cloudflare Access 設定」節）。プレビュー・バージョンの URL（workers.dev）は、この Access で
+CANSHI のアカウントのメンバーだけに見せる。
 
 ### 初回の設定手順
 
@@ -812,6 +816,27 @@ Access の対象から外す（「Cloudflare Access 設定」節）。
 2. 最初のビルドのログで、依存が pnpm で入り、`astro build` のあとにデプロイされたことを確かめる。
 3. LP を変えたブランチのプレビューの URL（ビルドのログに出る）を開き、Access のログイン画面のあとに LP が
    表示されることを確かめる。
+
+### 公開の手順
+
+カスタムドメイン（`routes`）を足した変更を `main` にマージすると、Workers Builds の `wrangler deploy` で
+`about.canshi.app` のカスタムドメイン（DNS レコードと証明書）が作られる。**1. と 2. は、そのマージの前に行う。**
+先にマージしても、Worker 単位の Access がなければ Workers 全体の Access で守られたままになる（誰も開けないだけで、
+公開前の中身が見えることはない）。
+
+1. `about.canshi.app` の DNS レコードがまだないことを確かめる（あるとカスタムドメインを作れない）。
+2. 「初回の設定手順」で Worker `canshi-lp` を作ったあとで、`infra/` で `tofu apply` し、LP の Worker 単位の Access
+   （`canshi-lp (preview)`）とそのタグを作る（`infra/README.md`。Worker がないと plan が失敗する）。
+   Workers & Pages → `canshi-lp` → Access で、対象がプレビューだけ（Previews only）になっていることを確かめる。
+3. カスタムドメインを足した変更を `main` にマージし、`canshi-lp` のビルドが成功したことを確かめる。
+4. ログインしていないブラウザ（シークレットウィンドウなど）で `https://about.canshi.app/` を開き、Access の画面を
+   経ずに LP が表示されることを確かめる。存在しないパス（`/nope` など）が 404 のページを返すこと、
+   `curl -sI https://about.canshi.app/` で Content-Security-Policy などのヘッダーが付いていることも確かめる。
+5. ログインしていないブラウザで LP を変えたブランチのプレビューの URL を開き、Access のログイン画面が出ることを
+   確かめる。
+6. （任意）[Google Search Console](https://search.google.com/search-console) に `https://about.canshi.app/` を登録し、
+   `https://about.canshi.app/sitemap.xml` を送信する。所有権の確認に HTML ファイルを使うときは、そのファイルを
+   `packages/lp/public/` に置いてデプロイする。
 
 メインアプリ（`canshi`）の Workers Builds の Build watch paths の Exclude に `packages/lp/*` を入れると、
 LP だけを変えた PR でメインアプリのビルドが走らなくなる（任意）。

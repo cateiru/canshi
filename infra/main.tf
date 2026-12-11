@@ -12,6 +12,7 @@ locals {
   workers_by_name = { for worker in data.cloudflare_workers.all.result : worker.name => worker }
   app_worker      = local.workers_by_name[var.app_worker_name]
   admin_worker    = local.workers_by_name[var.admin_worker_name]
+  lp_worker       = local.workers_by_name[var.lp_worker_name]
 }
 
 # --- 参照するだけのもの（ここでは作らない・変えない） ---

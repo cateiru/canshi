@@ -57,6 +57,11 @@ locals {
       resource_id   = cloudflare_zero_trust_access_application.admin_preview.id
       environment   = "preview"
     }
+    access_lp_preview = {
+      resource_type = "access_application"
+      resource_id   = cloudflare_zero_trust_access_application.lp_preview.id
+      environment   = "preview"
+    }
   }
 }
 
