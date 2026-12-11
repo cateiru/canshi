@@ -4,7 +4,12 @@ import {
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
 } from "@/features/food-products/domain/labels";
-import { type CatalogSearchCriteria, hasAdvancedCriteria } from "./search";
+import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
+import {
+  type CatalogSearchCriteria,
+  hasAdvancedCriteria,
+  parseCatalogSearchParams,
+} from "./search";
 
 /**
  * 共通のごはん商品のリクエスト（エンティティ）。ユーザーが検索で見つからなかった条件を送り、
@@ -27,9 +32,9 @@ export function hasCatalogSearchCriteria(
 
 /**
  * 検索条件を、検索ページ（`/food-products/search`）の URL のクエリにする。項目の順番を
- * 固定し、未指定の条件は含めないため、同じ条件は同じ文字列になる（リクエストの重複の判定に使う）。
- * 管理画面の完了の処理（`packages/admin/src/db/catalogFoodProductRequests.ts`）は、保存した
- * この文字列から通知の URL を作る
+ * 固定し、未指定の条件は含めないため、同じ条件は同じ文字列になる。お問い合わせでリクエストする
+ * ページの URL（`catalogRequestContactHref`）にも使う。管理画面の完了の処理
+ * （`packages/admin/src/db/catalogFoodProductRequests.ts`）は、以前に保存したこの文字列から通知の URL を作る
  */
 export function toCatalogSearchQuery(criteria: CatalogSearchCriteria): string {
   const params = new URLSearchParams();
@@ -51,10 +56,8 @@ export function toCatalogSearchQuery(criteria: CatalogSearchCriteria): string {
   return params.toString();
 }
 
-/** 検索条件の要約。管理画面・通知・MCP にリクエストの内容として表示する */
-export function formatCatalogSearchCriteria(
-  criteria: CatalogSearchCriteria,
-): string {
+/** 指定した検索条件を、検索フォームの項目名を付けて、フォームの項目の順に並べる */
+function catalogSearchCriteriaParts(criteria: CatalogSearchCriteria): string[] {
   const parts: string[] = [];
   if (criteria.keywords.length > 0) {
     parts.push(`キーワード：${criteria.keywords.join(" ")}`);
@@ -74,7 +77,63 @@ export function formatCatalogSearchCriteria(
   if (criteria.targetBreed) {
     parts.push(`対象の猫種：${criteria.targetBreed}`);
   }
-  return parts.join("、");
+  return parts;
+}
+
+/** 検索条件の要約。管理画面・通知・MCP にリクエストの内容として表示する */
+export function formatCatalogSearchCriteria(
+  criteria: CatalogSearchCriteria,
+): string {
+  return catalogSearchCriteriaParts(criteria).join("、");
+}
+
+/**
+ * お問い合わせのページ（`/contact`）で、共通のごはん商品のリクエストの本文を入れるためのクエリの名前。
+ * 値は検索条件（`toCatalogSearchQuery`）で、ページは本文を条件から作り直す（本文そのものは受け取らない）
+ */
+export const CATALOG_REQUEST_CONTACT_PARAM = "catalogRequest";
+
+/**
+ * 検索して見つからなかった共通のごはん商品を、お問い合わせからリクエストするページの URL。
+ * 開くと、検索条件を書いたお問い合わせの本文が入っている
+ */
+export function catalogRequestContactHref(
+  criteria: CatalogSearchCriteria,
+): string {
+  const params = new URLSearchParams({
+    [CATALOG_REQUEST_CONTACT_PARAM]: toCatalogSearchQuery(criteria),
+  });
+  return `${INQUIRIES_PATH}?${params}`;
+}
+
+/**
+ * お問い合わせのページのクエリ（`CATALOG_REQUEST_CONTACT_PARAM`）から、リクエストする検索条件を読む。
+ * 検索ページと同じ規則で読み直し、条件が 1 つもなければ null
+ */
+export function parseCatalogRequestContactParam(
+  value: string | string[] | undefined,
+): CatalogSearchCriteria | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const criteria = parseCatalogSearchParams(
+    Object.fromEntries(new URLSearchParams(value)),
+  );
+  return hasCatalogSearchCriteria(criteria) ? criteria : null;
+}
+
+/**
+ * 共通のごはん商品をリクエストするお問い合わせの本文。ユーザーはそのまま送ればよいよう、
+ * 追加してほしいことと検索した条件（1 行に 1 つ）を書く
+ */
+export function catalogRequestInquiryBody(
+  criteria: CatalogSearchCriteria,
+): string {
+  return [
+    "共通のごはん商品に、次の条件で検索して見つからなかった商品を追加してください。",
+    "",
+    ...catalogSearchCriteriaParts(criteria),
+  ].join("\n");
 }
 
 /**
