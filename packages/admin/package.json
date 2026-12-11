@@ -40,5 +40,5 @@
     "vitest": "catalog:",
     "wrangler": "catalog:"
   },
-  "packageManager": "pnpm@12.27.0"
+  "packageManager": "pnpm@12.28.0"
 }
