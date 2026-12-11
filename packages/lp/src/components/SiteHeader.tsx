@@ -21,7 +21,9 @@ export function SiteHeader({ showSectionLinks = false }: SiteHeaderProps) {
       <div className={styles.inner}>
         <a href="/" className={styles.brand}>
           <img src={iconUrl} width={32} height={32} alt="" />
-          <span>CANSHI</span>
+          <span className={styles.name}>
+            <span className={styles.tagline}>愛猫の記録アプリ</span> CANSHI
+          </span>
         </a>
         <div className={styles.end}>
           {showSectionLinks ? (
