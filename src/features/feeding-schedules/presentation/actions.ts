@@ -17,7 +17,7 @@ import {
 export type FeedingScheduleFormState = {
   fieldErrors?: FeedingScheduleFormFieldErrors;
   formError?: string;
-  /** 保存に成功したときに、フォームの下に表示するメッセージ */
+  /** 保存に成功したときに、トーストで知らせるメッセージ */
   message?: string;
 };
 
@@ -77,7 +77,7 @@ export async function updateFeedingScheduleNotifyAction(
   }
 
   revalidatePath(feedingSchedulesPath(householdId));
-  return { message: "保存しました" };
+  return { message: "お知らせの設定を保存しました" };
 }
 
 /** ごはんの時間を削除する */

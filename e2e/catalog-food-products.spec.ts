@@ -193,15 +193,14 @@ test("見つからなかった条件で共通のごはん商品をリクエス�
     page.getByRole("heading", { name: "見つかりませんでした" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "この条件でリクエストする" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "この条件でリクエスト済みです",
-  );
+  await expect(
+    page.getByText("共通のごはん商品への追加をリクエストしました"),
+  ).toBeVisible();
+  await expect(page.getByText(/この条件でリクエスト済みです/)).toBeVisible();
 
   // 開き直しても、同じ条件ではリクエスト済みと表示する
   await page.reload();
-  await expect(page.getByRole("status")).toContainText(
-    "この条件でリクエスト済みです",
-  );
+  await expect(page.getByText(/この条件でリクエスト済みです/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "この条件でリクエストする" }),
   ).toHaveCount(0);

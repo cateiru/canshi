@@ -1,11 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { addToast } from "@/components/ui";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
 import type { AddCatalogFoodProductState } from "./actions";
 
 // useSubmitActionState・DropdownMenu が使う App Router のフックをテスト用に差し替える
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+}));
+
+vi.mock("@/components/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui")>()),
+  addToast: vi.fn(),
 }));
 
 function createAction() {
@@ -18,6 +24,10 @@ function createAction() {
 }
 
 describe("AddCatalogFoodProductButton", () => {
+  afterEach(() => {
+    vi.mocked(addToast).mockClear();
+  });
+
   it("内容量の候補が複数あるときは、メニューで選んだ内容量で追加する", async () => {
     const action = createAction();
     render(
@@ -64,7 +74,7 @@ describe("AddCatalogFoodProductButton", () => {
     expect(action.mock.calls[0][1].get("packageSize")).toBe("[1500,null]");
   });
 
-  it("追加できなかったときはエラーを表示する", async () => {
+  it("追加できなかったときは、ボタンの下ではなくトーストで理由を知らせる", async () => {
     const action = vi.fn(
       async (): Promise<AddCatalogFoodProductState> => ({
         error: "内容量を選び直してください",
@@ -88,8 +98,12 @@ describe("AddCatalogFoodProductButton", () => {
     );
     fireEvent.click(screen.getByRole("menuitem", { name: "14g/本" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "内容量を選び直してください",
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith({
+        title: "内容量を選び直してください",
+        color: "error",
+      }),
     );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

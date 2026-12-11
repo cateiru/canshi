@@ -23,7 +23,7 @@ import { recordExportsPath } from "./paths";
 export type RecordExportFormState = {
   fieldErrors?: RecordExportFormFieldErrors;
   formError?: string;
-  /** 依頼を受け付けたときに、フォームの下に表示するメッセージ */
+  /** 依頼を受け付けたときに、トーストで知らせるメッセージ */
   message?: string;
 };
 

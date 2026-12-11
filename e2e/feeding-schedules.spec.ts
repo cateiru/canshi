@@ -44,9 +44,7 @@ test("ごはんの時間を追加・変更・削除できる", async ({ page }) 
       .getByRole("checkbox", { name: "時間になったら通知する" })
       .uncheck({ force: true });
     await addSection.getByRole("button", { name: "追加する" }).click();
-    await expect(addSection.getByRole("status")).toHaveText(
-      `${TIME}を追加しました`,
-    );
+    await expect(page.getByText(`${TIME}を追加しました`)).toBeVisible();
 
     await expect(item).toBeVisible();
     await expect(
@@ -67,7 +65,11 @@ test("ごはんの時間を追加・変更・削除できる", async ({ page }) 
       .getByRole("checkbox", { name: "時間になったら通知する" })
       .check({ force: true });
     await item.getByRole("button", { name: "保存する" }).click();
-    await expect(item.getByRole("status")).toHaveText("保存しました");
+    await expect(page.getByText("お知らせの設定を保存しました")).toBeVisible();
+    // 保存した後も、チェックは保存した状態のまま表示する
+    await expect(
+      item.getByRole("checkbox", { name: "時間になったら通知する" }),
+    ).toBeChecked();
     await page.reload();
     await expect(
       item.getByRole("checkbox", { name: "時間になったら通知する" }),

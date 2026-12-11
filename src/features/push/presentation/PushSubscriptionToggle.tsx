@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { TbSend } from "react-icons/tb";
-import { Alert, Button, Checkbox } from "@/components/ui";
+import { Alert, addToast, Button, Checkbox } from "@/components/ui";
 import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./PushSubscriptionToggle.module.css";
 import {
@@ -54,6 +54,11 @@ function subscriptionToPayload(subscription: PushSubscription) {
   };
 }
 
+/** 通知の設定やテスト通知の予約に失敗したことを、トーストで知らせる */
+function showError(message: string) {
+  addToast({ title: message, color: "error" });
+}
+
 /**
  * この端末の Push 購読を登録・解除するトグル。`Notification.permission` と
  * PWA としての起動状態（`display-mode: standalone`）を見て、iOS Safari から
@@ -63,12 +68,7 @@ export function PushSubscriptionToggle() {
   const [supportState, setSupportState] = useState<SupportState>("checking");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isTestPending, setIsTestPending] = useState(false);
-  // テスト通知が届く予定の時刻（この端末の時計での HH:MM）
-  const [testScheduledTime, setTestScheduledTime] = useState<string | null>(
-    null,
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -111,8 +111,6 @@ export function PushSubscriptionToggle() {
     if (!VAPID_PUBLIC_KEY) {
       return;
     }
-    setError(null);
-    setTestScheduledTime(null);
     setIsPending(true);
     try {
       const registration = await navigator.serviceWorker.ready;
@@ -120,7 +118,7 @@ export function PushSubscriptionToggle() {
       if (nextEnabled) {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          setError(
+          showError(
             "通知が許可されませんでした。ブラウザの設定から通知を許可してください",
           );
           return;
@@ -133,7 +131,7 @@ export function PushSubscriptionToggle() {
           subscriptionToPayload(subscription),
         );
         if (result.error) {
-          setError(result.error);
+          showError(result.error);
           return;
         }
         setIsSubscribed(true);
@@ -144,41 +142,44 @@ export function PushSubscriptionToggle() {
           await subscription.unsubscribe();
           const result = await unsubscribeFromPushAction(endpoint);
           if (result.error) {
-            setError(result.error);
+            showError(result.error);
             return;
           }
         }
         setIsSubscribed(false);
       }
     } catch {
-      setError("通知の設定に失敗しました");
+      showError("通知の設定に失敗しました");
     } finally {
       setIsPending(false);
     }
   }
 
   async function handleTestPush() {
-    setError(null);
-    setTestScheduledTime(null);
     setIsTestPending(true);
     try {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
         setIsSubscribed(false);
-        setError(
+        showError(
           "この端末の通知の登録が見つかりませんでした。通知をオンにしてください",
         );
         return;
       }
       const result = await requestTestPushAction(subscription.endpoint);
       if ("error" in result) {
-        setError(result.error);
+        showError(result.error);
         return;
       }
-      setTestScheduledTime(getLocalNowParts(new Date(result.scheduledAt)).time);
+      // 届く予定の時刻は、この端末の時計での HH:MM で知らせる
+      const scheduledTime = getLocalNowParts(new Date(result.scheduledAt)).time;
+      addToast({
+        title: `テスト通知を予約しました。${scheduledTime}ごろにこの端末へ届きます（数分遅れることがあります）。`,
+        color: "success",
+      });
     } catch {
-      setError("テスト通知の予約に失敗しました");
+      showError("テスト通知の予約に失敗しました");
     } finally {
       setIsTestPending(false);
     }
@@ -240,13 +241,6 @@ export function PushSubscriptionToggle() {
           </Button>
         </div>
       ) : null}
-      {testScheduledTime ? (
-        <Alert color="success" role="status">
-          テスト通知を予約しました。{testScheduledTime}
-          ごろにこの端末へ届きます（数分遅れることがあります）。
-        </Alert>
-      ) : null}
-      {error ? <Alert color="error">{error}</Alert> : null}
     </div>
   );
 }

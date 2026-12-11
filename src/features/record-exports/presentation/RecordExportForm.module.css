@@ -22,16 +22,3 @@
   display: flex;
   flex-direction: column;
 }
-
-/*
- * 依頼の結果を読み上げる領域は常に置いておき、文言があるときだけボタンとの間を空ける
- * （gap にすると、空のときもボタンの下に余白ができる）
- */
-.message {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-.message:not(:empty) {
-  margin-top: var(--space-3);
-}

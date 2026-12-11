@@ -28,10 +28,12 @@ test("家の名前を変えると、家の設定と猫一覧に反映される",
   try {
     await nameField.fill(newName);
     await page.getByRole("button", { name: "保存する" }).click();
-    await expect(page.getByRole("status")).toHaveText("家の名前を保存しました");
+    await expect(page.getByText("家の名前を保存しました")).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: newName }),
     ).toBeVisible();
+    // 保存した後も、入力欄は保存した名前のまま表示する
+    await expect(nameField).toHaveValue(newName);
 
     await page.goto("/cats");
     await expect(page.getByRole("button", { name: newName })).toBeVisible();
@@ -41,7 +43,7 @@ test("家の名前を変えると、家の設定と猫一覧に反映される",
     await page.getByRole("link").filter({ hasText: newName }).click();
     await page.getByRole("textbox", { name: "家の名前" }).fill(originalName);
     await page.getByRole("button", { name: "保存する" }).click();
-    await expect(page.getByRole("status")).toHaveText("家の名前を保存しました");
+    await expect(page.getByText("家の名前を保存しました")).toBeVisible();
   }
 });
 
