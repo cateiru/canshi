@@ -1,0 +1,61 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.item {
+  background-color: var(--color-bg);
+  border-radius: 16px;
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  list-style: none;
+  cursor: pointer;
+}
+
+/* Safari の既定の三角を消す */
+.question::-webkit-details-marker {
+  display: none;
+}
+
+/* 開閉の目印。閉じているときは下向き、開いているときは上向きの矢印 */
+.question::after {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  content: "";
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform var(--transition-base);
+}
+
+.item[open] .question::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.question:focus-visible {
+  border-radius: 16px;
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.answer {
+  padding: 0 var(--space-6) var(--space-4);
+}
+
+.link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

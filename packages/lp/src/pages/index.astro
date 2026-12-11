@@ -1,5 +1,11 @@
 ---
+import { CallToAction } from "../components/CallToAction";
+import { Faq } from "../components/Faq";
+import { Connections, Conveniences } from "../components/FeatureCards";
+import { Features } from "../components/Features";
+import { GettingStarted } from "../components/GettingStarted";
 import { Hero } from "../components/Hero";
+import { RecordTypes } from "../components/RecordTypes";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -19,9 +25,16 @@ const description =
     type="application/ld+json"
     set:html={serializeStructuredData(websiteStructuredData())}
   />
-  <SiteHeader />
+  <SiteHeader showSectionLinks />
   <main>
     <Hero />
+    <RecordTypes />
+    <Features />
+    <Connections />
+    <Conveniences />
+    <GettingStarted />
+    <Faq />
+    <CallToAction />
   </main>
   <SiteFooter />
 </BaseLayout>
