@@ -1202,6 +1202,99 @@ describe("お問い合わせ", () => {
     expect(await listNotifications()).toEqual([]);
   });
 
+  /** お問い合わせを解決済み・クローズにする（メインアプリでユーザーが終えたものとして） */
+  async function closeInquiry(
+    inquiryId: string,
+    status: "resolved" | "closed",
+  ) {
+    await env.DB.prepare(
+      "UPDATE inquiries SET status = ?1, closed_at = ?2, closed_by = 'user' WHERE id = ?3",
+    )
+      .bind(status, BASE_TIME + 1000, inquiryId)
+      .run();
+  }
+
+  it("解決済み・クローズにしたお問い合わせには返信せず、409 にする", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    await insertInquiry("inquiry-2", "user-3", [
+      { sender: "user", body: "別のお問い合わせ", at: 0 },
+    ]);
+    await closeInquiry("inquiry-1", "resolved");
+    await closeInquiry("inquiry-2", "closed");
+
+    for (const inquiryId of ["inquiry-1", "inquiry-2"]) {
+      const response = await send(
+        "POST",
+        `/api/inquiries/${inquiryId}/replies`,
+        { messageId: crypto.randomUUID(), body: "返信" },
+      );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        error:
+          "このお問い合わせは解決済み・クローズになっているため、返信できません。",
+      });
+      expect(await countMessages(inquiryId)).toBe(1);
+      expect(await lastMessageSender(inquiryId)).toBe("user");
+    }
+    expect(await listNotifications()).toEqual([]);
+  });
+
+  it("終える前に送った返信は、送り直しても already-replied にし、通知を変えない", async () => {
+    await insertInquiry("inquiry-1", "user-3", [
+      { sender: "user", body: "最初", at: 0 },
+    ]);
+    await insertInquiry("inquiry-2", "user-3", [
+      { sender: "user", body: "別のお問い合わせ", at: 0 },
+    ]);
+    const payload = { messageId: MESSAGE_ID, body: "返信" };
+    await send("POST", "/api/inquiries/inquiry-1/replies", payload);
+    await send("POST", "/api/inquiries/inquiry-2/replies", {
+      messageId: OTHER_MESSAGE_ID,
+      body: "別の返信",
+    });
+    // ユーザーが通知を完了にしてから終えた後に、運営が送り直す
+    await env.DB.prepare("UPDATE notifications SET status = 'done'").run();
+    await closeInquiry("inquiry-1", "resolved");
+    // 終えた後の送り直しで、ほかの通知を完了にしないことも確かめる
+    await env.DB.prepare(
+      "UPDATE notifications SET status = 'pending' WHERE reference_id = 'inquiry-2'",
+    ).run();
+    await env.DB.prepare(
+      "INSERT INTO notifications (id, user_id, kind, reference_id, dedupe_key, title, body, url, due_at, status) VALUES ('notification-manual', 'user-3', 'inquiry_replied', 'inquiry-1', 'inquiry_replied:manual', 'お問い合わせに返信がありました', '別の通知', '/contact/inquiry-1', ?1, 'pending')",
+    )
+      .bind(BASE_TIME)
+      .run();
+
+    const response = await send(
+      "POST",
+      "/api/inquiries/inquiry-1/replies",
+      payload,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ result: "already-replied" });
+    expect(await countMessages("inquiry-1")).toBe(2);
+    expect(
+      (await listNotifications()).map((row) => [row.body, row.status]),
+    ).toEqual([
+      ["返信", "done"],
+      ["別の返信", "pending"],
+      ["別の通知", "pending"],
+    ]);
+
+    // 終えたお問い合わせで、ID を別の内容に使うと 409（ID の重なり）にする
+    const conflict = await send("POST", "/api/inquiries/inquiry-1/replies", {
+      messageId: MESSAGE_ID,
+      body: "別の内容",
+    });
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({
+      error:
+        "同じ ID で別の内容の返信が送られています。もう一度送ってください。",
+    });
+  });
+
   it("古い返信を送り直しても、後から送った返信の通知は完了にしない", async () => {
     await insertInquiry("inquiry-1", "user-3", [
       { sender: "user", body: "最初", at: 0 },

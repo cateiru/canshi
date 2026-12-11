@@ -394,6 +394,15 @@ function createApi() {
         409,
       );
     }
+    if (result === "closed") {
+      return c.json<ErrorResponse>(
+        {
+          error:
+            "このお問い合わせは解決済み・クローズになっているため、返信できません。",
+        },
+        409,
+      );
+    }
     return c.json<ReplyToInquiryResponse>(
       { result },
       result === "replied" ? 201 : 200,

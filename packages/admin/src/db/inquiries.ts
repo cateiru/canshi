@@ -134,15 +134,18 @@ export type ReplyToInquiryResult =
   | "replied"
   | "already-replied"
   | "conflict"
+  | "closed"
   | "not-found";
 
 /**
  * お問い合わせに運営として返信し、お問い合わせたユーザーへの通知（`inquiry_replied`）を作る。
  * 本文は前後の空白を除いた値を受け取る。同じ ID で同じ返信を送り直しても、
  * メッセージと通知は 1 件にする（`already-replied`）。ID が別のメッセージに使われていれば
- * `conflict` を返す。
+ * `conflict` を返す。お問い合わせが解決済み・クローズなら、新しい返信は追加せずに `closed` を返す
+ * （終える前に送った返信の送り直しは `already-replied`）。
  *
- * 次をすべて同じ batch で行う。追加以外の処理は、同じ返信があるときだけ行う。
+ * 次をすべて同じ batch で行う。どの処理も、お問い合わせがまだやりとりを続けている（`open`）ときだけ行い、
+ * 追加以外の処理は、同じ返信があるときだけ行う。
  * - メッセージの追加（ID が重なったら何もしない）
  * - お問い合わせの最後のメッセージの更新（追加したメッセージが会話の最後のときだけ。送り直しのあいだに
  *   ユーザーが続きを送っていても、返信待ちを取り消さない）
@@ -190,19 +193,31 @@ export async function replyToInquiry(
         OR (${inquiryMessages.createdAt} = ${replyCreatedAt} AND ${MESSAGE_ROWID} > ${replyRowid})
       )
   )`;
+  // 確認してから書き込むまでの間に終えられても返信を残さないよう、状態は書き込みの文の中で確かめる
+  const openInquiry = sql`EXISTS (
+    SELECT 1 FROM ${inquiries}
+    WHERE ${inquiries.id} = ${inquiryId} AND ${inquiries.status} = 'open'
+  )`;
   const [added] = await db.batch([
     insertWhere(
       db,
       inquiryMessages,
       { id: messageId, inquiryId, sender: "admin", body },
-      sql`EXISTS (SELECT 1 FROM ${inquiries} WHERE ${inquiries.id} = ${inquiryId})`,
+      openInquiry,
     )
       .onConflictDoNothing()
       .returning({ id: inquiryMessages.id }),
     db
       .update(inquiries)
       .set({ lastMessageSender: "admin", lastMessageAt: replyCreatedAt })
-      .where(and(eq(inquiries.id, inquiryId), replyExists, noLaterMessage())),
+      .where(
+        and(
+          eq(inquiries.id, inquiryId),
+          eq(inquiries.status, "open"),
+          replyExists,
+          noLaterMessage(),
+        ),
+      ),
     db
       .update(notifications)
       .set({ status: "done", updatedAt: new Date() })
@@ -213,6 +228,7 @@ export async function replyToInquiry(
           eq(notifications.userId, inquiry.userId),
           inArray(notifications.status, ["pending", "snoozed"]),
           ne(notifications.dedupeKey, dedupeKey),
+          openInquiry,
           replyExists,
           noLaterMessage("admin"),
         ),
@@ -231,15 +247,21 @@ export async function replyToInquiry(
         dueAt: new Date(),
         status: "pending",
       },
-      replyExists,
+      and(openInquiry, replyExists),
     ).onConflictDoNothing({ target: notifications.dedupeKey }),
   ]);
   if (added.length > 0) {
     return "replied";
   }
-  const [existingReply] = await db
-    .select({ id: inquiryMessages.id })
+  const [existingMessage] = await db
+    .select({
+      sameReply: sql<number>`${sameReply}`.mapWith(Boolean),
+    })
     .from(inquiryMessages)
-    .where(sameReply);
-  return existingReply ? "already-replied" : "conflict";
+    .where(eq(inquiryMessages.id, messageId));
+  if (existingMessage) {
+    return existingMessage.sameReply ? "already-replied" : "conflict";
+  }
+  // ID が使われていないのに追加できなかったのは、お問い合わせを終えていたため
+  return "closed";
 }
