@@ -18,13 +18,13 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | --- | --- | --- |
 | D1（`canshi-db`・`canshi-preview-db`） | 管理する（削除できないようにしている） | `storage.tf` |
 | R2（`canshi-media`・`canshi-media-preview`） | 管理する（削除できないようにしている） | `storage.tf` |
-| Access のアプリケーション 3 つ（管理画面・2 つのプレビュー） | 管理する（作り直せないようにしている） | `access.tf` |
+| Access のアプリケーション 4 つ（管理画面・3 つのプレビュー（メインアプリ・管理画面・LP）） | 管理する（作り直せないようにしている） | `access.tf` |
 | Access の再利用可能なポリシー 1 つ（`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
 | D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーと Email Service の送信ドメインは対象外。「タグ」節） | `tags.tf` |
 | Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る） | 管理する | `email.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
-| Worker（`canshi`・`canshi-admin`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く） | `main.tf` |
+| Worker（`canshi`・`canshi-admin`・`canshi-lp`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く。ない Worker があると plan が失敗する） | `main.tf` |
 | 共有の IdP・ポリシー（`Cloudflare account members`） | ID で参照するだけ（ほかのプロジェクトと共有している） | `variables.tf` |
 | Worker 本体・カスタムドメイン・その DNS レコード・バインディング・Cron・シークレット | 管理しない（wrangler の設定と Workers Builds が持つ。二重に管理すると衝突する） | - |
 | 送信ドメインの DNS レコード（MX・SPF・DKIM・DMARC） | 管理しない（Email Service が作って持つ。`auth0/README.md` の「メールの送信」） | - |
@@ -173,7 +173,7 @@ Email Service の送信ドメイン（`email.tf`）は、Resource Tagging の対
 
 `tags.tf` を足したときの最初の plan は `Plan: 8 to add, 0 to change, 0 to destroy.`（そのときの `terraform_data` の 8 つ）だった。
 apply のあとは、Tag Read の権限のあるトークンで、`managed-by=opentofu` の付いたリソースの一覧を確かめる。
-`tags.tf` の `tagged_resources` のリソース（今は 7 つ）が、それぞれのタグで出ればよい。
+`tags.tf` の `tagged_resources` のリソース（今は 8 つ）が、それぞれのタグで出ればよい。
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
