@@ -20,6 +20,8 @@ export function Hero() {
             CANSHI（キャンシ）は、ごはん・うんち・体重・通院など、ねこの毎日の様子を記録する
             Web
             アプリです。記録は家族で共有でき、カレンダーやグラフでいつでも振り返れます。
+            <br />
+            スマートフォンやパソコンのブラウザで使えます。メールアドレスだけで登録できます。
           </p>
           <div className={styles.actions}>
             <ButtonLink href={appUrl("/login")} variant="primary">
@@ -29,9 +31,6 @@ export function Hero() {
               使い方を見る
             </ButtonLink>
           </div>
-          <p className={styles.note}>
-            スマートフォンやパソコンのブラウザで使えます。メールアドレスだけで登録できます。
-          </p>
         </div>
         <PhoneScreenshot
           image={catDetail}

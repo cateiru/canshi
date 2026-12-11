@@ -36,16 +36,16 @@
 .lead {
   max-width: 40em;
   font-size: var(--text-md);
+  /* 「振り返れま／す。」のように語の途中や最後の 1〜2 文字だけで折り返さないよう、文節で折り返す
+     （auto-phrase は Chromium のみ。ほかのブラウザでは通常の折り返しになる） */
+  word-break: auto-phrase;
+  text-wrap: pretty;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-.note {
-  color: var(--color-ink-muted);
 }
 
 .screenshot {
