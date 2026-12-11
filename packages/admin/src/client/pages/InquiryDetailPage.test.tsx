@@ -9,6 +9,19 @@ import { currentLocation, renderApp, stubApi } from "../test/render";
 
 const DETAIL_PATH = "/inquiries/inquiry-1";
 const REPLIES_PATH = `${DETAIL_PATH}/replies`;
+const CLOSE_PATH = `${DETAIL_PATH}/close`;
+
+/** ユーザーが解決済みにしたお問い合わせ */
+const RESOLVED_DETAIL = (
+  closedBy: "user" | "admin" = "user",
+): InquiryDetailResponse => ({
+  inquiry: {
+    ...INQUIRY_DETAIL.inquiry,
+    status: "resolved",
+    closedAt: "2026-10-03T00:00:00.000Z",
+    closedBy,
+  },
+});
 
 const INQUIRY_DETAIL: InquiryDetailResponse = {
   inquiry: {
@@ -17,6 +30,9 @@ const INQUIRY_DETAIL: InquiryDetailResponse = {
     userName: "たろう",
     lastMessageSender: "admin",
     lastMessageAt: "2026-10-02T00:00:00.000Z",
+    status: "open",
+    closedAt: null,
+    closedBy: null,
     createdAt: "2026-10-01T00:00:00.000Z",
     messages: [
       {
@@ -220,5 +236,124 @@ describe("お問い合わせの詳細", () => {
     );
     expect(requests.map(({ body }) => body)).toEqual(["返信 A", "返信 B"]);
     expect(requests[1].messageId).not.toBe(requests[0].messageId);
+  });
+
+  it("解決済み・クローズにしたお問い合わせは、終えた日時を表示し、返信と終える操作を出さない", async () => {
+    stubApi({ [`GET ${DETAIL_PATH}`]: RESOLVED_DETAIL() });
+    await renderApp(DETAIL_PATH);
+
+    expect(screen.getByText("解決済み")).toBeInTheDocument();
+    expect(
+      screen.getByText("2026/10/03 09:00（ユーザーが終えた）"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("このお問い合わせは解決済みのため、返信できません。"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "返信の内容" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("確認してから解決済みにし、結果を表示して読み込み直す", async () => {
+    let sent: unknown = null;
+    stubApi({
+      [`GET ${DETAIL_PATH}`]: () => ({
+        status: 200,
+        body: sent ? RESOLVED_DETAIL("admin") : INQUIRY_DETAIL,
+      }),
+      [`POST ${CLOSE_PATH}`]: (init) => {
+        sent = JSON.parse(String(init?.body));
+        return { status: 200, body: { result: "closed" } };
+      },
+    });
+    await renderApp(DETAIL_PATH);
+
+    fireEvent.click(screen.getByRole("button", { name: "解決済みにする" }));
+    const dialog = screen.getByRole("dialog", { name: "解決済みにする" });
+    expect(dialog).toHaveTextContent("元に戻せません");
+    expect(sent).toBeNull();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "解決済みにする" }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "解決済みにしました。",
+    );
+    expect(sent).toEqual({ status: "resolved" });
+    expect(currentLocation()).toBe(`${DETAIL_PATH}?close=resolved`);
+    expect(
+      await screen.findByText("2026/10/03 09:00（運営が終えた）"),
+    ).toBeInTheDocument();
+  });
+
+  it("ほかの操作で先に終えられていたら、そのことを表示して今の状態を読み込み直す", async () => {
+    let closed = false;
+    stubApi({
+      [`GET ${DETAIL_PATH}`]: () => ({
+        status: 200,
+        body: closed ? RESOLVED_DETAIL() : INQUIRY_DETAIL,
+      }),
+      [`POST ${CLOSE_PATH}`]: () => {
+        closed = true;
+        return {
+          status: 409,
+          body: { error: "このお問い合わせは、すでに解決済みになっています。" },
+        };
+      },
+    });
+    await renderApp(DETAIL_PATH);
+
+    fireEvent.click(screen.getByRole("button", { name: "クローズする" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "クローズする" })).getByRole(
+        "button",
+        { name: "クローズする" },
+      ),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "ほかの操作で先に終えられていたため、状態を変えませんでした。",
+    );
+    expect(currentLocation()).toBe(`${DETAIL_PATH}?close=conflict`);
+    expect(
+      await screen.findByText(
+        "このお問い合わせは解決済みのため、返信できません。",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("返信を送る前にユーザーが終えていたら、送れなかったことを表示して読み込み直す", async () => {
+    let closed = false;
+    stubApi({
+      [`GET ${DETAIL_PATH}`]: () => ({
+        status: 200,
+        body: closed ? RESOLVED_DETAIL() : INQUIRY_DETAIL,
+      }),
+      [`POST ${REPLIES_PATH}`]: () => {
+        closed = true;
+        return {
+          status: 409,
+          body: {
+            error:
+              "このお問い合わせは解決済み・クローズになっているため、返信できません。",
+            code: "inquiry-closed",
+          },
+        };
+      },
+    });
+    await renderApp(DETAIL_PATH);
+    fireEvent.change(screen.getByRole("textbox", { name: "返信の内容" }), {
+      target: { value: "返信" },
+    });
+    screen.getByRole("button", { name: "返信する" }).click();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "このお問い合わせは解決済み・クローズになっていたため、返信を送れませんでした。",
+    );
+    expect(currentLocation()).toBe(`${DETAIL_PATH}?reply=closed`);
+    expect(
+      await screen.findByText(
+        "このお問い合わせは解決済みのため、返信できません。",
+      ),
+    ).toBeInTheDocument();
   });
 });
