@@ -15,11 +15,14 @@
     "not_found_handling": "404-page"
   },
 
-  // 本番はカスタムドメインで公開する（routes は本文がそろった時点で足す。packages/lp/README.md）。
+  // 本番の公開ホスト名（src/site.ts の SITE_URL と揃える）。Workers 全体の Access（All traffic）は
+  // カスタムドメインにもかかるため、この Worker の Access を Previews only にして（infra/access.tf の
+  // lp_preview）、カスタムドメインを誰でも開けるようにする（docs/deploy.md の「LP」節）
+  "routes": [{ "pattern": "about.canshi.app", "custom_domain": true }],
   // workers.dev は作らない。Worker Previews（main 以外のブランチで Workers Builds が実行する
   // `wrangler preview`）の workers.dev の URL だけを有効にする。`preview_urls` は `wrangler deploy`
-  // （本番のデプロイ）のときだけ反映される。プレビュー・バージョンの URL は、アカウントの Workers 全体の
-  // Access で保護している（docs/deploy.md の「Cloudflare Access 設定」節）
+  // （本番のデプロイ）のときだけ反映される。プレビュー・バージョンの URL は、上の Worker 単位の Access で
+  // CANSHI のアカウントのメンバーだけに見せる
   "workers_dev": false,
   "preview_urls": true,
 
