@@ -63,6 +63,16 @@ export default function ContactHelpPage() {
         />
         <ul className={styles.points}>
           <li>
+            共通のごはん商品にない商品の追加も、お問い合わせでリクエストできます。共通のごはん商品を検索して見つからないときに「お問い合わせからリクエストする」を押すと、検索した条件が入った状態でお問い合わせの画面が開きます（
+            <Link
+              href={helpHref("household-food")}
+              className={styles.inlineLink}
+            >
+              家のごはんの設定方法
+            </Link>
+            ）。
+          </li>
+          <li>
             返信を待っているお問い合わせが {MAX_AWAITING_INQUIRIES}
             件あるときは、新しく送れません。返信が届いてから送るか、待っているお問い合わせに続きを書き足してください。
           </li>
