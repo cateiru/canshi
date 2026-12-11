@@ -27,7 +27,7 @@ export function Hero() {
             <ButtonLink href={appUrl("/login")} variant="primary">
               無料ではじめる
             </ButtonLink>
-            <ButtonLink href={appUrl("/help")} variant="secondary">
+            <ButtonLink href={appUrl("/help")} variant="ghost">
               使い方を見る
             </ButtonLink>
           </div>
