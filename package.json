@@ -25,6 +25,8 @@
     "vrt:admin:reg": "reg-suit run --config regconfig.admin.json",
     "vrt:shared": "pnpm --filter @canshi/shared build-storybook && playwright test --config=playwright.shared-vrt.config.ts",
     "vrt:shared:reg": "reg-suit run --config regconfig.shared.json",
+    "vrt:lp": "pnpm --filter @canshi/lp build && playwright test --config=playwright.lp-vrt.config.ts",
+    "vrt:lp:reg": "reg-suit run --config regconfig.lp.json",
     "help:screenshots": "playwright test --config=playwright.help-screenshots.config.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

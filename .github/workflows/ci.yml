@@ -647,3 +647,164 @@ jobs:
           id: shared-storybook
           recreate: true
           message: ${{ steps.storybook-comment.outputs.message }}
+
+  # LP（packages/lp）の VRT（vrt-lp）を実行するかを決める。main への push では、reg-suit
+  # (reg-keygen-git-hash-plugin) が PR のマージベースのコミットのスナップショットと比較するため、
+  # どのコミットにもベースラインがあるよう毎回実行する。PR では LP の見た目に関わるファイルを
+  # 変えたときだけ実行する
+  lp-changes:
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: read
+    outputs:
+      lp: ${{ steps.filter.outputs.lp }}
+    steps:
+      - name: Detect changes that affect the landing page
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          FILES_JQ: >-
+            .[] | if .filename == "package.json" and .patch != null
+            and ([.patch | split("\n")[] | select(test("^[-+]"))]
+            | length > 0 and all(test("^[-+]\\s*\"version\":")))
+            then empty else .filename end
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            echo "lp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
+          # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・
+          # 依存関係（Astro・Playwright など）・このワークフロー
+          PATTERN='^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/ci\.yml$|\.github/actions/)'
+          # admin-changes と同じく、一覧を先に受け取ってから探す（SIGPIPE で一致なしと判定されないように）。
+          # version だけを上げた package.json を除くのも admin-changes と同じ
+          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq "${FILES_JQ}")"
+          if grep -qE "$PATTERN" <<<"$FILES"; then
+            echo "lp=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "lp=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # LP（packages/lp）の VRT。LP をビルドして astro preview で配信し、トップページと 404 のページを
+  # PC とスマートフォンの幅で撮る（e2e-lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
+  # VRT とは別に比較する
+  vrt-lp:
+    needs: lp-changes
+    if: ${{ needs.lp-changes.outputs.lp == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # regconfig.lp.json の pathPrefix と揃える。ほかの VRT と同じコミットのスナップショットを
+      # 上書きし合わないよう、別の場所にする。180 日後に消すには、public-storage-cdk の
+      # AUTO_EXPIRE_PREFIXES にこのプレフィックス（canshi/vrt-lp/）を入れる（vrt ジョブを参照）
+      S3_PATH_PREFIX: canshi/vrt-lp
+      REPORT_DOMAIN: storage.cateiru.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      # LP のビルドも含む（package.json の vrt:lp）
+      - name: Run Playwright tests for LP VRT
+        run: pnpm vrt:lp
+
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm vrt:lp:reg
+
+      # 比較結果は regconfig.lp.json の workingDir（.reg-lp）に出力される
+      - name: Build VRT summary comment
+        id: vrt-summary
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg-lp/out.json)
+          NEW=$(jq '.newItems | length' .reg-lp/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg-lp/out.json)
+          PASSED=$(jq '.passedItems | length' .reg-lp/out.json)
+
+          {
+            echo "## LP（packages/lp）の VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったページ"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg-lp/out.json
+            fi
+          } > vrt-lp-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-lp-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # ほかの VRT のコメントを recreate で消さないよう、別の id にする
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-lp-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-lp-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the landing page. See the report URL in the PR comment or job summary posted above."
+          exit 1

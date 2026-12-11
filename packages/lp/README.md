@@ -76,6 +76,28 @@ pnpm test        # vitest run（src/build.test.ts はビルドして HTML・画�
 
 `_headers` と 404 の応答を含めて確かめるときは、ビルドしてから `pnpm exec wrangler dev` で配信する。
 
+## VRT
+
+ページを Playwright で撮り、reg-suit で前のコミットと比べる（ビジュアルリグレッションテスト）。テストは
+リポジトリルートの `e2e-lp/vrt.spec.ts`、設定は `playwright.lp-vrt.config.ts` と `regconfig.lp.json` にある。
+
+- ビルドした `dist/` を `astro preview` で配信して撮る。本番の配信と違い `_headers` の CSP は付かない
+- トップページ（よくある質問の答えを開いた状態も）と 404 のページを、PC（1280px）とスマートフォン（390px）の
+  幅で撮る。ページや見た目の出し分けを足したら、ここにも足す
+- 画面の例は遅延読み込みのため、撮る前にすべての画像を読み込ませる
+- フッターは撮るたびに変わるものを出さないため、マスクせずに撮る
+
+CI の `vrt-lp` ジョブは、main への push では毎回（どのコミットにも比較のもとになるスナップショットが
+あるように）、PR では LP・共通のパッケージ・LP が取り込むアイコンとヘルプのスクリーンショット・依存関係を
+変えたときに実行する。結果は `canshi/vrt-lp/<コミット>/` に置き、PR にコメントする。
+
+ローカルではリポジトリルートで次のように実行する（LP をビルドしてから撮る）。撮った画像は
+`vrt-screenshots/lp/actual/` に書き出す。
+
+```bash
+pnpm vrt:lp
+```
+
 ## デプロイ
 
 メインアプリ・管理画面と同じく、Cloudflare 側の GitHub App（Workers Builds）でデプロイする。
