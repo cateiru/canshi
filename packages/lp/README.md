@@ -1,0 +1,80 @@
+# @canshi/lp
+
+CANSHI の紹介ページ（LP）。メインアプリ（`canshi`）・管理画面（`canshi-admin`）とは別の
+Cloudflare Workers（Worker 名 `canshi-lp`）として配信する。公開するホスト名は `about.canshi.app` の予定
+（`src/site.ts` の `SITE_URL`）。カスタムドメインは、ページの中身がそろった時点で `wrangler.jsonc` の
+`routes` に足す。それまでは本番のデプロイをしても公開の URL を持たない（[デプロイ](#デプロイ)）。
+
+## 構成
+
+[Astro](https://astro.build/) の静的出力（SSG）で、ページを HTML に書き出して配信する。検索エンジンが
+JavaScript を実行しなくても中身を読めるようにし、表示も速くするため。
+
+- ページの中身は React のコンポーネント（`src/components/*.tsx`・CSS Modules）で書き、`@canshi/shared` の
+  tokens.css・UI 部品（`ButtonLink` など）・記録のアイコンをそのまま使う。Astro の `client:*` の
+  ディレクティブを付けず、ビルド時に HTML にするだけにして、**ページから JavaScript を読み込まない**
+  （`src/build.test.ts` で確かめる）。動きが必要になっても、まず CSS で済ませる
+- `.astro` は、`<head>` を持つレイアウト（`src/layouts/BaseLayout.astro`）と、ページ（`src/pages/*.astro`）の
+  薄い入れ物だけにする。Biome は `.astro` の先頭のスクリプト（frontmatter）しか見ず、テンプレートの中で使う
+  import・変数を「使っていない」と誤って判定するため、`biome.json` の overrides で `.astro` だけ
+  `noUnusedImports`・`noUnusedVariables` を外している
+  （[Biome の対応状況](https://biomejs.dev/internals/language-support/#html-super-languages-support)）
+- OG 画像（`src/app/opengraph-image.png`）とアイコン（`public/icons/`）は、メインアプリのファイルを
+  Vite で取り込み、ハッシュ付きの名前で `dist/_astro/` に書き出す（二重に持たない）
+- ライトテーマ・標準のコントラスト・標準の文字サイズに固定する（`<html data-theme="light">`）
+- アクセス解析は入れない
+
+| パス | 内容 |
+| --- | --- |
+| `src/site.ts` | LP の公開 URL・アプリの URL などの定数 |
+| `src/layouts/BaseLayout.astro` | `<html>`・`<head>`（タイトル・説明・canonical・OG・Twitter のカード・アイコン） |
+| `src/pages/index.astro` | トップページ（`/`） |
+| `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`） |
+| `src/pages/robots.txt.ts`・`sitemap.xml.ts` | `robots.txt`・`sitemap.xml`（ビルド時に書き出す） |
+| `src/seo/structuredData.ts` | JSON-LD（`WebSite`） |
+| `src/components/` | ページの中身（React のコンポーネント） |
+| `public/_headers` | 静的アセットのレスポンスヘッダー（Content-Security-Policy・キャッシュ） |
+
+## SEO
+
+- すべてのページに、タイトル・説明（`meta description`）・OG・Twitter のカードを出す。検索結果に出す
+  ページには自己参照の canonical を、404 には `noindex` を出す
+- トップページには、検索結果に出すサイト名を伝える JSON-LD の `WebSite` だけを置く。`FAQPage` は Google の
+  リッチリザルトが終了しており、`SoftwareApplication` はリッチリザルトに価格と評価が必要なため置かない
+- ページを足したら、`src/pages/sitemap.xml.ts` の `PAGE_PATHS` にも足す
+- アプリへのリンク（はじめる・ヘルプ・利用規約など）は、`https://canshi.app` の絶対 URL にする（`appUrl()`）
+
+## 配信（Workers の静的アセット）
+
+`wrangler.jsonc` は Worker のコード（`main`）を持たず、`dist/` を静的アセットとして配信するだけにする。
+
+- `html_handling: "auto-trailing-slash"`：`/foo/` で `dist/foo/index.html` を返し、`/index.html` などは
+  リダイレクトする
+- `not_found_handling: "404-page"`：静的アセットにないパスは `dist/404.html` を 404 で返す
+- `public/_headers`（`dist/_headers` に書き出す）：すべてのレスポンスに Content-Security-Policy などを付け、
+  ハッシュ付きの `/_astro/*` だけを長くキャッシュする。CSP でスクリプトの実行とインラインのスタイルを
+  禁止するため、`astro.config.ts` で CSS を `<style>` に埋め込まず、画像も data: の URL にしない
+- `previews: {}`：`wrangler preview`（Worker Previews）は、このブロックがないと失敗する
+
+## 開発コマンド
+
+リポジトリルートから `pnpm --filter @canshi/lp <script>` で実行するか、このディレクトリで直接実行する。
+
+```bash
+pnpm dev         # astro dev（http://localhost:4321）
+pnpm build       # astro build（dist/ に書き出す）
+pnpm typecheck   # astro check（.astro と TypeScript の型チェック）
+pnpm test        # vitest run（src/build.test.ts はビルドして HTML を確かめる）
+```
+
+`_headers` と 404 の応答を含めて確かめるときは、ビルドしてから `pnpm exec wrangler dev` で配信する。
+
+## デプロイ
+
+メインアプリ・管理画面と同じく、Cloudflare 側の GitHub App（Workers Builds）でデプロイする。
+初回の設定は [`docs/deploy.md`](../../docs/deploy.md) の「LP」節を参照。
+
+- `pnpm run deploy`：`astro build` のあと `wrangler deploy`（本番）
+- `pnpm run preview`：`astro build` のあと `wrangler preview --ignore-base-config`（Worker Previews）
+
+`run` を省くと pnpm 組み込みの `pnpm deploy` として扱われて失敗するため、必ず付ける。

@@ -70,7 +70,7 @@
 メインアプリは、Cloudflare 側の GitHub App（Workers Builds）で自動的にデプロイされる。
 `main` にマージされるとデプロイがトリガーされるため、手動で `wrangler deploy` する必要はない。
 管理画面（`packages/admin`）も同じく Workers Builds で、管理画面に関わるファイルが変わったときだけ
-自動でデプロイされる（`main` 以外のブランチではプレビューが作られる）。
+自動でデプロイされる（`main` 以外のブランチではプレビューが作られる）。紹介ページ（LP、`packages/lp`）も同じ。
 
 本番 D1 のマイグレーションは自動では適用されず、`pnpm db:migrate:remote` を手動で実行したときだけ
 適用される。マイグレーションを含む PR は、マージと同時に新しいコードがデプロイされることを前提に、
@@ -163,7 +163,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 - 開発コマンド・ディレクトリ構成は [`README.md`](README.md) を参照。
 - DB 設計規約は [`src/db/README.md`](src/db/README.md) を参照。
-- メインアプリ・管理画面（`packages/admin`）・今後の LP などで共通の実装（デザイントークン・UI コンポーネント）は
+- メインアプリ・管理画面（`packages/admin`）・LP（`packages/lp`）などで共通の実装（デザイントークン・UI コンポーネント）は
   `packages/shared`（`@canshi/shared`）に置く。Next.js・Hono などに依存しないものだけを置き、リンク・ページ移動は
   props（`linkComponent`・`navigate`）で差し込む。メインアプリの画面は今までどおり `@/components/ui`（`next/link` を
   差し込んだもの）から import する。詳細は [`packages/shared/README.md`](packages/shared/README.md) を参照。

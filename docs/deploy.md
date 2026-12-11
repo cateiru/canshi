@@ -19,6 +19,7 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 
 - Workers（アプリ本体）
 - Workers（管理画面、`packages/admin`）と、管理者だけを許可する Access の Self-hosted アプリケーション
+- Workers（LP、`packages/lp`。静的アセットだけで、バインディングを持たない）
 - D1 データベース（本番・ステージング用に分離するかは要検討）
 - R2 バケット
   - メディア（写真・動画）用バケット（非公開）
@@ -66,6 +67,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
   GitHub Actions からはデプロイしない
 - 管理画面（`packages/admin`）も同じく Workers Builds で、管理画面に関わるファイルが変わったときだけ
   自動でデプロイされる（「管理画面の自動デプロイとプレビュー」節）
+- LP（`packages/lp`）も同じく Workers Builds で、LP に関わるファイルが変わったときだけ自動でデプロイされる
+  （「LP」節）
 - 本番 D1 のマイグレーションは自動では適用されない（Workers Builds のブランチのプレビューも適用しない）。
   `pnpm db:migrate:remote`（`wrangler d1 migrations apply DB --remote`）を手動で実行したときだけ適用される
   - マージと同時に新しいコードがデプロイされるため、新しい列・テーブルを使うコードを含む PR では、
@@ -772,6 +775,50 @@ GitHub Actions からはデプロイしない。`canshi-admin` の Worker を同
 Workers Builds を使わずにデプロイするときは、`main` のきれいな作業ツリーで
 `pnpm --filter @canshi/admin run deploy` を実行する。`run` を省くと pnpm 組み込みの `pnpm deploy` として
 扱われ、`ERR_PNPM_INVALID_DEPLOY_TARGET` で失敗する。
+
+## LP
+
+CANSHI の紹介ページ（LP）を、メインアプリ・管理画面とは別の Cloudflare Workers（`packages/lp/`、Worker 名
+`canshi-lp`）として用意している。Astro で書き出した HTML を静的アセットとして配信するだけで、Worker のコードも
+バインディング（D1・R2 など）も持たない。構成は [`packages/lp/README.md`](../packages/lp/README.md) を参照。
+
+公開するホスト名は `about.canshi.app` の予定。カスタムドメインは、ページの中身がそろった時点で
+`packages/lp/wrangler.jsonc` の `routes` に足す。それまでは本番のデプロイをしても公開の URL を持たず、
+Worker Previews の URL・バージョンの URL（workers.dev。アカウントの Workers 全体の Access で保護）だけで確かめる。
+Workers 全体の Access（All traffic）は新しい Worker のカスタムドメインにもかかるため、公開するときは、メインアプリと
+同じく Worker 単位の Access を Previews only にして（`infra/` の OpenTofu で管理する）、カスタムドメインを
+Access の対象から外す（「Cloudflare Access 設定」節）。
+
+### 初回の設定手順
+
+1. Workers & Pages → Create → Import a repository で、GitHub の `cateiru/canshi` から Worker `canshi-lp` を作る
+   （管理画面の「管理画面の自動デプロイとプレビュー」節の 2. と同じく、作ったあとの値は Cloudflare CLI（`cf`）の
+   `cf builds workers get <Worker のタグ>` で確かめられる）。
+   - Production branch：`main`
+   - Root directory：`packages/lp`
+   - Build variables：`SKIP_DEPENDENCY_INSTALL` を `true`（依存は次のビルドコマンドで入れる）
+   - Build command：`pnpm install --frozen-lockfile`（ワークスペース全体の依存が入る）
+   - Deploy command：`pnpm run deploy`（`astro build && wrangler deploy`）
+   - Non-production branch deploy command：`pnpm run preview`（`astro build && wrangler preview --ignore-base-config`）
+     （Worker Previews への切り替えを求められたら切り替える。**切り替えは元に戻せない**）。
+     どちらも `packages/lp/package.json` の scripts で、`astro build` もこの中で実行するため、ビルドコマンドに足す
+     必要はない。`run` を省くと `pnpm deploy` が pnpm 組み込みのコマンドとして扱われて失敗するため、必ず付ける
+   - Build watch paths の Include：`packages/lp/*`・`packages/shared/*`・`src/app/opengraph-image.png`・
+     `src/app/opengraph-image.alt.txt`・`public/icons/*`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`。
+     `packages/shared/*` はデザイントークンと UI 部品、`src/app/opengraph-image.*`・`public/icons/*` は LP が
+     取り込むメインアプリの OG 画像とアイコン。ルートの `package.json` は PR ごとにバージョンを上げるため含めない
+   - ダッシュボードの Previews Base には本番の設定をインポートしない
+2. 最初のビルドのログで、依存が pnpm で入り、`astro build` のあとにデプロイされたことを確かめる。
+3. LP を変えたブランチのプレビューの URL（ビルドのログに出る）を開き、Access のログイン画面のあとに LP が
+   表示されることを確かめる。
+
+メインアプリ（`canshi`）の Workers Builds の Build watch paths の Exclude に `packages/lp/*` を入れると、
+LP だけを変えた PR でメインアプリのビルドが走らなくなる（任意）。
+
+### 手動でデプロイするとき
+
+Workers Builds を使わずにデプロイするときは、`main` のきれいな作業ツリーで
+`pnpm --filter @canshi/lp run deploy` を実行する。
 
 ## ログの転送（Mackerel）
 
