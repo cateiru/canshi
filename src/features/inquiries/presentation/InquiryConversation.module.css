@@ -29,3 +29,21 @@
   margin-top: var(--space-2);
   white-space: pre-wrap;
 }
+
+/* 会話を終えたことは、メッセージと見分けられるよう、カードにせず控えめな文字で中央に出す */
+.closure {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.closureIcon {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  font-size: var(--text-md);
+}

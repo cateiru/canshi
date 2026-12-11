@@ -7,10 +7,12 @@ import type {
   CatalogFoodProductSavedResponse,
   CatalogFoodProductsResponse,
   ChangeResponse,
+  CloseInquiryResponse,
   ErrorResponse,
   HouseholdDetailResponse,
   HouseholdsResponse,
   InquiriesResponse,
+  InquiryClosedErrorResponse,
   InquiryDetailResponse,
   Json,
   McpProvidersResponse,
@@ -51,7 +53,12 @@ import {
   updateCatalogFoodProduct,
 } from "./db/catalogFoodProducts";
 import { type AdminDb, createAdminDb } from "./db/client";
-import { getInquiry, listInquiries, replyToInquiry } from "./db/inquiries";
+import {
+  closeInquiry,
+  getInquiry,
+  listInquiries,
+  replyToInquiry,
+} from "./db/inquiries";
 import { listMcpProviders } from "./db/mcpConnections";
 import {
   addHouseholdMember,
@@ -65,7 +72,9 @@ import {
   removeHouseholdMember,
   updateUserRole,
 } from "./db/queries";
+import { parseCloseInquiry } from "./inquiries/close";
 import { parseInquiryReply } from "./inquiries/reply";
+import { INQUIRY_CLOSED_STATUS_LABEL } from "./models";
 
 type AppEnv = {
   Bindings: Env;
@@ -350,10 +359,11 @@ function createApi() {
   });
 
   api.get("/inquiries", async (c) => {
-    const { awaiting, replied } = await listInquiries(c.var.db);
+    const { awaiting, replied, closed } = await listInquiries(c.var.db);
     return c.json<InquiriesResponse>({
       awaiting: toJson(awaiting),
       replied: toJson(replied),
+      closed: toJson(closed),
     });
   });
 
@@ -394,10 +404,56 @@ function createApi() {
         409,
       );
     }
+    if (result === "closed") {
+      return c.json<InquiryClosedErrorResponse>(
+        {
+          error:
+            "このお問い合わせは解決済み・クローズになっているため、返信できません。",
+          code: "inquiry-closed",
+        },
+        409,
+      );
+    }
     return c.json<ReplyToInquiryResponse>(
       { result },
       result === "replied" ? 201 : 200,
     );
+  });
+
+  // お問い合わせを運営として解決済み・クローズにする。終えた後は戻せない
+  api.post("/inquiries/:inquiryId/close", async (c) => {
+    const inquiryId = c.req.param("inquiryId");
+    audit(c, "inquiry.close", { inquiryId });
+    const status = parseCloseInquiry(await c.req.json().catch(() => null));
+    if (!status) {
+      return c.json<ErrorResponse>(
+        { error: "お問い合わせの状態が正しくありません" },
+        400,
+      );
+    }
+    updateAudit(c, { details: { status } });
+    const closed = await closeInquiry(c.var.db, inquiryId, status);
+    // 別の状態で先に終えられていたとき（ユーザーが終えた・ほかの管理者が終えた）は、変えずに 409 にする
+    const current =
+      closed.result === "already-closed" && closed.current !== status
+        ? closed.current
+        : null;
+    // 実際に変えたか（closed）、同じ操作の送り直しか、ほかの操作で先に終えられていたか
+    updateAudit(c, {
+      details: { result: current ? "conflict" : closed.result },
+    });
+    if (closed.result === "not-found") {
+      return notFound(c, "お問い合わせが見つかりませんでした");
+    }
+    if (current) {
+      return c.json<ErrorResponse>(
+        {
+          error: `このお問い合わせは、すでに${INQUIRY_CLOSED_STATUS_LABEL[current]}になっています。`,
+        },
+        409,
+      );
+    }
+    return c.json<CloseInquiryResponse>({ result: closed.result });
   });
 
   // AI のアプリ（MCP クライアント）のプロバイダーごとの接続の件数

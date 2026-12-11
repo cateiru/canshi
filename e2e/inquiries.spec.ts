@@ -162,6 +162,68 @@ async function replyFromNotification(
   ).toHaveCount(0, { timeout: 40_000 });
 }
 
+test("お問い合わせを解決済みにすると、続きを送れなくなり、返信の通知も完了になる", async ({
+  page,
+}) => {
+  const suffix = Date.now().toString(36);
+  const inquiryId = `e2e-inquiry-close-${suffix}`;
+  const reply = `E2E の返信 ${suffix}`;
+
+  await executeSql(
+    `INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at)
+      SELECT '${inquiryId}', id, 'admin', unixepoch(), unixepoch() FROM users WHERE email = '${DEVELOPMENT_LOGIN_EMAIL}';
+    INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+    VALUES
+      ('${inquiryId}-1', '${inquiryId}', 'user', 'E2E のお問い合わせ ${suffix}', unixepoch() - 60),
+      ('${inquiryId}-2', '${inquiryId}', 'admin', '${reply}', unixepoch());
+    INSERT INTO notifications (id, user_id, kind, reference_id, dedupe_key, title, body, url, due_at, status)
+      SELECT '${inquiryId}-notification', user_id, 'inquiry_replied', id, 'inquiry_replied:${inquiryId}-2',
+        'お問い合わせに返信がありました', '${reply}', '/contact/${inquiryId}', unixepoch(), 'pending'
+      FROM inquiries WHERE id = '${inquiryId}'`,
+  );
+
+  try {
+    await page.goto(`/contact/${inquiryId}`);
+    await expect(page.getByText("返信あり", { exact: true })).toBeVisible({
+      timeout: 40_000,
+    });
+    await page.getByRole("button", { name: "解決済みにする" }).click();
+    const dialog = page.getByRole("dialog", { name: "解決済みにしますか？" });
+    await dialog.getByRole("button", { name: "解決済みにする" }).click();
+
+    await expect(page.getByText("解決済み", { exact: true })).toBeVisible();
+    await expect(page.getByText(/あなたが解決済みにしました$/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "続きは送れません" }),
+    ).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "続きの内容" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("button", { name: "クローズする" }),
+    ).toHaveCount(0);
+
+    // 一覧でも解決済みにする
+    await page.goto("/contact");
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: `E2E のお問い合わせ ${suffix}` }),
+    ).toContainText("解決済み");
+
+    // 返信の通知は対応済みになる
+    await page.goto("/notifications");
+    await expect(
+      page.getByRole("heading", { name: "通知センター", exact: true }),
+    ).toBeVisible({ timeout: 40_000 });
+    await expect(
+      page.getByRole("listitem").filter({ hasText: reply }),
+    ).toHaveCount(0, { timeout: 40_000 });
+  } finally {
+    await deleteInquiry(inquiryId);
+  }
+});
+
 // 本人のお問い合わせでなければ、見つからないものと同じく 404 にする（持ち主の確認は単体テストで確かめる）
 test("見つからないお問い合わせの会話は 404 にする", async ({ page }) => {
   const response = await page.goto("/contact/e2e-inquiry-not-found");

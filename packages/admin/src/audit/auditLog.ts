@@ -20,7 +20,8 @@ export type AuditAction =
   | "catalog_food_product.create"
   | "catalog_food_product.update"
   | "catalog_food_product.delete"
-  | "inquiry.reply";
+  | "inquiry.reply"
+  | "inquiry.close";
 
 /** 操作の対象の ID */
 export type AuditTarget = {

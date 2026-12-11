@@ -48,6 +48,7 @@ export const HELP_SCREENSHOT_NAMES = [
   "calendar-feed-issued",
   "contact-new",
   "inquiry-conversation",
+  "inquiry-close",
   "install-banner-ios",
   "install-banner-android",
 ] as const;

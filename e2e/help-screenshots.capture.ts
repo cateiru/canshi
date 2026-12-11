@@ -231,7 +231,8 @@ async function captureInvitationAsInvitee(
 }
 
 /**
- * お問い合わせ。新しく送るフォームを撮って送り、運営の返信を入れてから会話のページを撮る。
+ * お問い合わせ。新しく送るフォームを撮って送り、運営の返信を入れてから会話のページと、会話を終える
+ * 操作を撮る。
  * 返信は管理画面（別の Worker）から送るため、ローカルの D1 に直接書き込む
  */
 async function captureInquiry(page: Page) {
@@ -277,6 +278,23 @@ async function captureInquiry(page: Page) {
   await scrollToTop(page.getByRole("heading", { name: "やりとり" }));
   await highlight(page.getByRole("textbox", { name: "続きの内容" }));
   await capture(page, "inquiry-conversation");
+
+  // 会話を終える操作。撮った後に解決済みにして、ほかの撮影や次回の撮影で返信待ちに数えないようにする
+  await page.reload();
+  await scrollToTop(
+    page.getByRole("heading", { name: "お問い合わせを終える" }),
+  );
+  const resolveButton = page.getByRole("button", { name: "解決済みにする" });
+  await highlight(resolveButton);
+  await capture(page, "inquiry-close");
+  await resolveButton.click();
+  await page
+    .getByRole("dialog", { name: "解決済みにしますか？" })
+    .getByRole("button", { name: "解決済みにする" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "続きは送れません" }),
+  ).toBeVisible();
 }
 
 test("ヘルプのスクリーンショットを撮る", async ({ page, browser }) => {

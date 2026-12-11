@@ -1,9 +1,16 @@
-import { MAX_AWAITING_INQUIRIES } from "../domain/inquiry";
+import {
+  type InquiryClosedStatus,
+  MAX_AWAITING_INQUIRIES,
+} from "../domain/inquiry";
+import type {
+  AddUserMessageResult,
+  CloseInquiryResult,
+} from "../domain/inquiryRepository";
 import { createInquiryRepository } from "../infrastructure/inquiryRepository";
 
 /*
  * お問い合わせ（ユースケース）。ユーザーは画面から送り、運営は管理画面
- * （`packages/admin`）から返信する
+ * （`packages/admin`）から返信する。どちらも、お問い合わせを解決済み・クローズにして終えられる
  */
 
 export type CreateInquiryResult =
@@ -29,11 +36,11 @@ export async function createInquiry(
     : { status: "limit-reached" };
 }
 
-export type AddInquiryMessageResult = "sent" | "not-found";
+export type AddInquiryMessageResult = AddUserMessageResult;
 
 /**
  * ユーザーのお問い合わせに、続きのメッセージを送る。お問い合わせが見つからない、または
- * ほかのユーザーのものなら送らない
+ * ほかのユーザーのものなら `not-found`、解決済み・クローズなら `closed` で、送らない
  */
 export async function addInquiryMessage(
   inquiryId: string,
@@ -41,10 +48,21 @@ export async function addInquiryMessage(
   body: string,
   d1?: D1Database,
 ): Promise<AddInquiryMessageResult> {
-  const added = await createInquiryRepository(d1).addUserMessage(
-    inquiryId,
-    userId,
-    body,
-  );
-  return added ? "sent" : "not-found";
+  return createInquiryRepository(d1).addUserMessage(inquiryId, userId, body);
+}
+
+export type { CloseInquiryResult };
+
+/**
+ * ユーザーが自分のお問い合わせを解決済み・クローズにして終える。終えた後は戻せず、続きも運営の返信も
+ * 送れない。見つからない、またはほかのユーザーのものなら `not-found`、すでに終えていれば変えずに
+ * `already-closed`
+ */
+export async function closeInquiry(
+  inquiryId: string,
+  userId: string,
+  status: InquiryClosedStatus,
+  d1?: D1Database,
+): Promise<CloseInquiryResult> {
+  return createInquiryRepository(d1).closeByUser(inquiryId, userId, status);
 }

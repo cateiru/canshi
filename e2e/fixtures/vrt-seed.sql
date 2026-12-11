@@ -429,3 +429,25 @@ VALUES
   ('vrt-inquiry-message-3', 'vrt-inquiry-awaiting', 'user',
     'ごはんの記録に、おやつの回数も残せるとうれしいです。',
     strftime('%s', '2024-06-22 12:00:00'));
+
+-- 解決済み・クローズにしたお問い合わせ（#796）。ユーザーが解決済みにしたもの（/contact/vrt-inquiry-resolved で
+-- 会話の最後に終えたことと、続きの代わりの案内を撮る）と、運営がクローズしたもの
+INSERT INTO inquiries (id, user_id, last_message_sender, last_message_at, created_at, status, closed_at, closed_by)
+VALUES
+  ('vrt-inquiry-resolved', 'vrt-user', 'admin', strftime('%s', '2024-06-19 10:00:00'), strftime('%s', '2024-06-18 20:00:00'),
+    'resolved', strftime('%s', '2024-06-19 12:30:00'), 'user'),
+  ('vrt-inquiry-closed', 'vrt-user', 'user', strftime('%s', '2024-06-15 08:00:00'), strftime('%s', '2024-06-15 08:00:00'),
+    'closed', strftime('%s', '2024-06-16 09:00:00'), 'admin');
+
+INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+VALUES
+  ('vrt-inquiry-message-4', 'vrt-inquiry-resolved', 'user',
+    '家に招待した家族が、ねこの記録を見られないようです。',
+    strftime('%s', '2024-06-18 20:00:00')),
+  ('vrt-inquiry-message-5', 'vrt-inquiry-resolved', 'admin',
+    'お問い合わせありがとうございます。
+招待の URL から「参加する」を押すと、家のねこの記録を見られるようになります。ご家族の方に、もう一度招待の URL を開いてもらえますか。',
+    strftime('%s', '2024-06-19 10:00:00')),
+  ('vrt-inquiry-message-6', 'vrt-inquiry-closed', 'user',
+    'アプリの文字をもう少し大きくしたいです。',
+    strftime('%s', '2024-06-15 08:00:00'));

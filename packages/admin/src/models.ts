@@ -175,19 +175,67 @@ export const INQUIRY_MESSAGE_MAX_LENGTH = 2000;
 /** 返信したお問い合わせを一覧に表示する件数の上限 */
 export const REPLIED_INQUIRY_LIST_LIMIT = 50;
 
+/** 解決済み・クローズにしたお問い合わせを一覧に表示する件数の上限 */
+export const CLOSED_INQUIRY_LIST_LIMIT = 50;
+
 /** お問い合わせのメッセージを送った側。`user` はお問い合わせたユーザー、`admin` は管理画面から返信した運営 */
 export type InquiryMessageSender = "user" | "admin";
 
+/**
+ * お問い合わせの状態。`open` はやりとりを続けている状態で、`resolved`（解決済み）・`closed`（クローズ）は
+ * ユーザーか運営が会話を終えた状態。終えたお問い合わせには返信できず、`open` には戻せない。
+ * メインアプリの `INQUIRY_STATUSES`（`src/db/schema/inquiries.ts`）と揃える
+ */
+export type InquiryStatus = "open" | "resolved" | "closed";
+
+/** 会話を終えたお問い合わせの状態 */
+export type InquiryClosedStatus = Exclude<InquiryStatus, "open">;
+
+export const INQUIRY_CLOSED_STATUSES: readonly InquiryClosedStatus[] = [
+  "resolved",
+  "closed",
+];
+
+/** 会話を終えたお問い合わせの状態の名前。メインアプリの `INQUIRY_STATUS_LABEL` と揃える */
+export const INQUIRY_CLOSED_STATUS_LABEL: Record<InquiryClosedStatus, string> =
+  {
+    resolved: "解決済み",
+    closed: "クローズ",
+  };
+
+/** お問い合わせの状態と、終えた日時・終えた側（`open` のあいだはどちらも null） */
+export interface InquiryState {
+  /** 最後のメッセージを送った側。やりとりを続けていて `user` なら返信を待っている */
+  lastMessageSender: InquiryMessageSender;
+  lastMessageAt: Date;
+  status: InquiryStatus;
+  closedAt: Date | null;
+  closedBy: InquiryMessageSender | null;
+}
+
+/** お問い合わせの状態の名前（返信待ち・返信済み・解決済み・クローズ） */
+export function inquiryStatusLabel(
+  inquiry: Pick<InquiryState, "status" | "lastMessageSender">,
+): string {
+  if (inquiry.status !== "open") {
+    return INQUIRY_CLOSED_STATUS_LABEL[inquiry.status];
+  }
+  return inquiry.lastMessageSender === "user" ? "返信待ち" : "返信済み";
+}
+
+/** お問い合わせを終えた側の名前 */
+export const INQUIRY_CLOSED_BY_LABEL: Record<InquiryMessageSender, string> = {
+  user: "ユーザー",
+  admin: "運営",
+};
+
 /** お問い合わせの一覧の 1 件 */
-export interface InquirySummary {
+export interface InquirySummary extends InquiryState {
   id: string;
   userId: string;
   userName: string;
   /** 内容（最初のメッセージの先頭） */
   summary: string;
-  /** 最後のメッセージを送った側。`user` なら返信を待っている */
-  lastMessageSender: InquiryMessageSender;
-  lastMessageAt: Date;
   createdAt: Date;
 }
 
@@ -199,12 +247,10 @@ export interface InquiryMessage {
 }
 
 /** お問い合わせの詳細。メッセージは送った順 */
-export interface InquiryDetail {
+export interface InquiryDetail extends InquiryState {
   id: string;
   userId: string;
   userName: string;
-  lastMessageSender: InquiryMessageSender;
-  lastMessageAt: Date;
   createdAt: Date;
   messages: InquiryMessage[];
 }
