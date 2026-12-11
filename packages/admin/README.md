@@ -12,7 +12,7 @@ Cloudflare Workers（Worker 名 `canshi-admin`）として動作し、`admin.can
 react-router が表示するページを決める。Worker を通すため、画面の HTML にも `secureHeaders` のヘッダーが付く。
 
 基本的には閲覧用で、書き込みはユーザーの権限の変更と、ユーザーをすべての端末からログアウトさせる
-操作、家へのメンバーの追加・削除、共通のごはん商品の登録・編集・削除、お問い合わせへの返信だけを持つ。
+操作、家へのメンバーの追加・削除、共通のごはん商品の登録・編集・削除、お問い合わせへの返信と解決済み・クローズにする操作だけを持つ。
 共通のごはん商品の追加のリクエストも、お問い合わせで受け付ける。
 
 ## ページ
@@ -27,14 +27,14 @@ react-router が表示するページを決める。Worker を通すため、画
 | `/food-products` | 共通のごはん商品の一覧（画像・区分・カロリー・内容量・対象・家に追加された数）。どの家のユーザーも、メインアプリでごはん商品を登録するときに検索して家に追加できる。メーカーごとに折りたたんで表示し（メーカー名のない商品は最後にまとめる）、まとまりごとの検索フォームで、そのメーカーの商品を商品名・検索キーワードで絞り込める（`?manufacturer=<メーカー名>&q=<検索語>`。メーカー名のないまとまりは `manufacturer` を空にする）。検索したまとまりと、登録・更新した商品のまとまりだけを開いて表示する。閉じているまとまりの中身は描かない（商品が数百件あると、パスワードマネージャーの拡張機能が開くたびに DOM 全体を調べ直してページが固まるため） |
 | `/food-products/new` | 共通のごはん商品の登録フォーム |
 | `/food-products/:productId/edit` | 共通のごはん商品の編集フォーム |
-| `/inquiries` | お問い合わせの一覧。返信を待っているもの（待っている時間の長い順）と返信したもの（最後のメッセージの新しい順に 50 件）を表示する。内容から詳細を開ける |
-| `/inquiries/:inquiryId` | お問い合わせの詳細（基本情報・ユーザーと運営のやりとり・返信のフォーム）。返信すると、お問い合わせたユーザーに通知が届く |
+| `/inquiries` | お問い合わせの一覧。やりとりを続けているもののうち返信を待っているもの（待っている時間の長い順）と返信したもの（最後のメッセージの新しい順に 50 件）、解決済み・クローズにしたもの（終えた日時の新しい順に 50 件）を表示する。内容から詳細を開ける |
+| `/inquiries/:inquiryId` | お問い合わせの詳細（基本情報（状態・終えた日時と終えた側）・ユーザーと運営のやりとり・返信のフォーム・解決済み・クローズにするボタン）。返信すると、お問い合わせたユーザーに通知が届く。解決済み・クローズにしたお問い合わせには返信のフォームとボタンを出さない（戻せない） |
 | `/ai-connections` | AI のアプリ（MCP クライアント）のプロバイダーごとの、有効な接続の件数（アイコン・プロバイダー・接続件数）。詳しくは下の「AIとの接続」を参照 |
 
-ログアウトさせる・家から外す・商品を削除する操作は、確認のダイアログを出してから行う。
+ログアウトさせる・家から外す・商品を削除する・お問い合わせを解決済み・クローズにする操作は、確認のダイアログを出してから行う。
 書き込みが終わると、結果を表示する URL（`/users/<ID>?roleChange=updated`・`/users/<ID>?loggedOut=1`・
 `/households/<ID>?memberChange=added&user=<ID>`・`/food-products?catalogChange=created&product=<ID>`・
-`/inquiries/<ID>?reply=replied` など）へ移動する。
+`/inquiries/<ID>?reply=replied`・`/inquiries/<ID>?close=resolved` など）へ移動する。
 同じ URL を開けば結果の表示を再現できるため、VRT では書き込まずに撮る。
 
 ## API
@@ -56,9 +56,10 @@ react-router が表示するページを決める。Worker を通すため、画
 | `PUT /api/food-products/:productId` | 共通のごはん商品を更新する。画像を選び直したとき・削除を選んだときは古い画像を削除する。家に追加済みの商品は内容を写したものなので変わらない |
 | `DELETE /api/food-products/:productId` | 共通のごはん商品と画像を削除する。家に追加済みの商品は残り、追加元（`food_products.catalog_food_product_id`）だけが NULL になる |
 | `GET /api/food-products/:productId/image` | 共通のごはん商品の画像（一覧・編集フォームで表示する） |
-| `GET /api/inquiries` | お問い合わせの一覧（返信を待っているものと返信したもの） |
+| `GET /api/inquiries` | お問い合わせの一覧（やりとりを続けているもののうち返信を待っているものと返信したもの、解決済み・クローズにしたもの。1 つの batch で読む） |
 | `GET /api/inquiries/:inquiryId` | お問い合わせの詳細と、送った順のメッセージ。見つからなければ 404 |
-| `POST /api/inquiries/:inquiryId/replies` | JSON の `messageId`（UUID）と `body`（返信の本文）を受け取り、運営の返信とユーザーへの通知を作る。同じ `messageId` で同じ本文を送り直したときは `already-replied`、別の本文を送ったときは 409 を返す |
+| `POST /api/inquiries/:inquiryId/replies` | JSON の `messageId`（UUID）と `body`（返信の本文）を受け取り、運営の返信とユーザーへの通知を作る。同じ `messageId` で同じ本文を送り直したときは `already-replied`、別の本文を送ったときは 409 を返す。解決済み・クローズのお問い合わせへの新しい返信は 409（`code: "inquiry-closed"`）にする（終える前に送った返信の送り直しは `already-replied`） |
+| `POST /api/inquiries/:inquiryId/close` | JSON の `status`（`resolved` か `closed`）を受け取り、やりとりを続けているお問い合わせを運営として解決済み・クローズにする。同じ状態ですでに終えていれば `already-closed`、別の状態で終えていれば 409 を返す。ユーザーには通知せず、まだ読まれていない返信の通知は残す |
 | `GET /api/ai-connections` | AI のアプリのプロバイダーごとの接続の件数と、アプリが名乗った名前。grant・クライアントの ID、ユーザー、トークンは返さない |
 
 API の JSON の型は `src/api/types.ts` にあり、画面とサーバーの両方で使う（日時は ISO 8601 の文字列）。
@@ -165,9 +166,9 @@ Self-hosted アプリケーションはデプロイする前に作ること。�
 | `actor` | 操作した人（Access で認証した人のメールアドレス）。分からなければ `null` |
 | `actorServiceToken` | Access のサービストークンで操作したときの、サービストークンの Client ID |
 | `actorError` | 操作した人が分からなかった理由（下記） |
-| `action` | 操作の種類（`user.role.update`・`user.sessions.delete`・`household.member.add`・`household.member.remove`・`catalog_food_product.create`・`catalog_food_product.update`・`catalog_food_product.delete`・`inquiry.reply`）。ほかのサイトからの送信として断ったもの・存在しない API は `null` |
+| `action` | 操作の種類（`user.role.update`・`user.sessions.delete`・`household.member.add`・`household.member.remove`・`catalog_food_product.create`・`catalog_food_product.update`・`catalog_food_product.delete`・`inquiry.reply`・`inquiry.close`）。ほかのサイトからの送信として断ったもの・存在しない API は `null` |
 | `target` | 対象の ID（`userId`・`householdId`・`productId`・`inquiryId`） |
-| `details` | 操作の内容と結果（変えた権限・削除したセッションの数・画像の扱い・返信のメッセージの ID・返信が新しく行われたか（`result`）など）。お問い合わせへの返信の本文・商品の入力内容は入れない |
+| `details` | 操作の内容と結果（変えた権限・削除したセッションの数・画像の扱い・返信のメッセージの ID・返信が新しく行われたか（`result`）・終えた状態と、実際に変えたか・ほかの操作で先に終えられていたか（`result` の `closed`・`already-closed`・`conflict`）など）。お問い合わせへの返信の本文・商品の入力内容は入れない |
 | `method`・`path` | リクエストの方法とパス |
 | `status` | 応答のステータス。400 以上は断った・失敗した操作で、WARN のログにする（それ以外は INFO） |
 
@@ -241,7 +242,7 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 INSERT・DELETE（`household_members` テーブル）、
 共通のごはん商品を登録・更新・削除する INSERT・UPDATE・DELETE（`catalog_food_products` テーブルと、
 その画像の `media_assets` の行）、お問い合わせへの返信に使う `inquiry_messages` の INSERT・
-`inquiries` の UPDATE・`notifications` の INSERT・UPDATE だけを発行する。
+`inquiries` の UPDATE（最後のメッセージと、解決済み・クローズにする状態）・`notifications` の INSERT・UPDATE だけを発行する。
 MCP の OAuth のデータ（`oauth_kv_entries` テーブル）は読み出すだけで書き込まない。
 R2 は共通のごはん商品の画像の保存・削除だけに使う。
 
