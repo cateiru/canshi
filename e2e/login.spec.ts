@@ -136,6 +136,39 @@ test("PWA の manifest はログインなしで取得できる", async ({ reques
   expect(response.status()).toBe(200);
 });
 
+test("robots.txt はログインなしで取得でき、ヘルプ・規約だけをクロールさせる", async ({
+  request,
+}) => {
+  const response = await request.get("/robots.txt", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("text/plain");
+
+  const body = await response.text();
+  expect(body).toContain("Allow: /help\n");
+  expect(body).toContain("Allow: /terms\n");
+  expect(body).toContain("Allow: /privacy\n");
+  expect(body).toContain("Disallow: /\n");
+  // 先に一致した行を使うクローラーのため、Allow を Disallow: / より先に書く
+  expect(body.indexOf("Allow: /privacy")).toBeLessThan(
+    body.indexOf("Disallow: /\n"),
+  );
+  expect(body).toMatch(/^Sitemap: https?:\/\/[^/]+\/sitemap\.xml$/m);
+});
+
+test("sitemap.xml はログインなしで取得でき、ヘルプ・規約を載せる", async ({
+  request,
+}) => {
+  const response = await request.get("/sitemap.xml", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("xml");
+
+  const body = await response.text();
+  expect(body).toMatch(/<loc>https?:\/\/[^/<]+\/help<\/loc>/);
+  expect(body).toMatch(/<loc>https?:\/\/[^/<]+\/help\/feeding-modes<\/loc>/);
+  expect(body).toMatch(/<loc>https?:\/\/[^/<]+\/terms<\/loc>/);
+  expect(body).toMatch(/<loc>https?:\/\/[^/<]+\/privacy<\/loc>/);
+});
+
 test("ログアウトするとログイン画面に戻り、ページを開けなくなる", async ({
   page,
 }) => {
