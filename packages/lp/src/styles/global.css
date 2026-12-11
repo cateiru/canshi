@@ -49,6 +49,8 @@ h4,
 h5,
 h6 {
   line-height: var(--line-height-heading);
+  /* 最後の行に 1 文字だけ残る折り返しを避ける */
+  text-wrap: pretty;
 }
 
 a {
