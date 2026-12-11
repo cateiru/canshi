@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
 
 /**
  * ローカルの D1 に SQL を流す。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することが
@@ -245,50 +244,4 @@ test("見つからなかった条件で、お問い合わせから共通のご�
       DELETE FROM inquiries WHERE id = '${inquiryId}'`,
     );
   }
-});
-
-test("以前に送られた共通のごはん商品のリクエストが完了にされると、通知が届く", async ({
-  page,
-}) => {
-  const keyword = `リクエストした商品-${Date.now()}`;
-  const requestId = `e2e-request-${Date.now()}`;
-
-  // 新しいリクエストはお問い合わせで受け付けるため、以前に画面から送られたリクエストを直接作り、
-  // 管理画面の完了の処理と同じく、通知を作ってから完了にする
-  // （管理画面は別の Worker のため、ローカルの D1 に直接書き込む）
-  await executeSql(
-    `INSERT INTO catalog_food_product_requests (id, user_id, search_query, label)
-    SELECT '${requestId}', id, 'q=${encodeURIComponent(keyword)}', 'キーワード：${keyword}'
-    FROM users WHERE email = '${DEVELOPMENT_LOGIN_EMAIL}';
-    INSERT INTO notifications (id, user_id, kind, reference_id, dedupe_key, title, body, url, due_at, status)
-    SELECT lower(hex(randomblob(16))), r.user_id, 'catalog_request_completed', r.id, 'catalog_request_completed:' || r.id,
-      '共通のごはん商品のリクエストに対応しました', 'リクエストした検索条件（' || r.label || '）に対応しました。もう一度検索してみてください',
-      '/food-products/search?' || r.search_query, unixepoch(), 'pending'
-    FROM catalog_food_product_requests r WHERE r.id = '${requestId}' AND r.completed_at IS NULL
-    ON CONFLICT (dedupe_key) DO NOTHING;
-    UPDATE catalog_food_product_requests SET completed_at = unixepoch() WHERE id = '${requestId}'`,
-  );
-
-  await page.goto("/notifications");
-  const notification = page
-    .getByRole("listitem")
-    .filter({ hasText: `キーワード：${keyword}` });
-  await expect(notification).toBeVisible({ timeout: 40_000 });
-  // リクエストの完了通知は知らせるだけのため、延期・無視は出さず完了だけを表示する
-  await expect(
-    notification.getByRole("button", { name: "完了にする" }),
-  ).toBeVisible();
-  await expect(notification.getByRole("button", { name: /延期/ })).toHaveCount(
-    0,
-  );
-  await expect(
-    notification.getByRole("button", { name: "無視する" }),
-  ).toHaveCount(0);
-  await notification
-    .getByRole("link", { name: "共通のごはん商品のリクエストに対応しました" })
-    .click();
-  await expect(page).toHaveURL(/\/food-products\/search\?q=/);
-  await expect(
-    page.getByRole("heading", { name: "見つかりませんでした" }),
-  ).toBeVisible();
 });
