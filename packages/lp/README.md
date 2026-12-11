@@ -1,9 +1,8 @@
 # @canshi/lp
 
 CANSHI の紹介ページ（LP）。メインアプリ（`canshi`）・管理画面（`canshi-admin`）とは別の
-Cloudflare Workers（Worker 名 `canshi-lp`）として配信する。公開するホスト名は `about.canshi.app` の予定
-（`src/site.ts` の `SITE_URL`）。カスタムドメインは、ページの中身がそろった時点で `wrangler.jsonc` の
-`routes` に足す。それまでは本番のデプロイをしても公開の URL を持たない（[デプロイ](#デプロイ)）。
+Cloudflare Workers（Worker 名 `canshi-lp`）として配信する。公開するホスト名は `about.canshi.app`
+（`src/site.ts` の `SITE_URL` と `wrangler.jsonc` の `routes`。`src/site.test.ts` で揃っていることを確かめる）。
 
 ## 構成
 
@@ -33,7 +32,7 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 
 | パス | 内容 |
 | --- | --- |
-| `src/site.ts` | LP の公開 URL・アプリの URL などの定数 |
+| `src/site.ts` | LP の公開 URL・アプリの URL などの定数（`site.test.ts` で `wrangler.jsonc` のホスト名と照らす） |
 | `src/layouts/BaseLayout.astro` | `<html>`・`<head>`（タイトル・説明・canonical・OG・Twitter のカード・アイコン） |
 | `src/pages/index.astro` | トップページ（`/`） |
 | `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`） |
@@ -55,12 +54,17 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 
 `wrangler.jsonc` は Worker のコード（`main`）を持たず、`dist/` を静的アセットとして配信するだけにする。
 
+- `routes`：`about.canshi.app` のカスタムドメイン。アカウントの Workers 全体の Access（All traffic）は
+  カスタムドメインにもかかるため、この Worker の Access を Previews only にして（`infra/access.tf` の
+  `lp_preview`）、カスタムドメインを誰でも開けるようにしている
 - `html_handling: "auto-trailing-slash"`：`/foo/` で `dist/foo/index.html` を返し、`/index.html` などは
   リダイレクトする
 - `not_found_handling: "404-page"`：静的アセットにないパスは `dist/404.html` を 404 で返す
 - `public/_headers`（`dist/_headers` に書き出す）：すべてのレスポンスに Content-Security-Policy などを付け、
   ハッシュ付きの `/_astro/*` だけを長くキャッシュする。CSP でスクリプトの実行とインラインのスタイルを
   禁止するため、`astro.config.ts` で CSS を `<style>` に埋め込まず、画像も data: の URL にしない
+- `workers_dev: false`・`preview_urls: true`：workers.dev は作らず、プレビュー・バージョンの URL だけを使う
+  （上の Access で CANSHI のアカウントのメンバーだけに見せる）
 - `previews: {}`：`wrangler preview`（Worker Previews）は、このブロックがないと失敗する
 
 ## 開発コマンド
@@ -101,7 +105,7 @@ pnpm vrt:lp
 ## デプロイ
 
 メインアプリ・管理画面と同じく、Cloudflare 側の GitHub App（Workers Builds）でデプロイする。
-初回の設定は [`docs/deploy.md`](../../docs/deploy.md) の「LP」節を参照。
+初回の設定と公開の手順は [`docs/deploy.md`](../../docs/deploy.md) の「LP」節を参照。
 
 - `pnpm run deploy`：`astro build` のあと `wrangler deploy`（本番）
 - `pnpm run preview`：`astro build` のあと `wrangler preview --ignore-base-config`（Worker Previews）
