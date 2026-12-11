@@ -44,12 +44,6 @@ export function GettingStarted() {
         <ButtonLink href={appUrl("/login")} variant="primary">
           はじめる
         </ButtonLink>
-        <ButtonLink
-          href={appUrl("/help/households-and-cats")}
-          variant="secondary"
-        >
-          「家」と「ねこ」とは？
-        </ButtonLink>
       </div>
     </Section>
   );
