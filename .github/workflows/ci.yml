@@ -55,6 +55,14 @@ jobs:
       - name: Test (log-forwarder)
         run: pnpm --filter @canshi/log-forwarder test
 
+      # LP（packages/lp）。型チェックは .astro も見る astro check。テスト（src/build.test.ts）は
+      # astro build を実行して、書き出した HTML（SEO のタグ・JavaScript を読み込まないこと）を確かめる
+      - name: Type check (lp)
+        run: pnpm --filter @canshi/lp typecheck
+
+      - name: Test (lp)
+        run: pnpm --filter @canshi/lp test
+
       - name: Build
         run: pnpm build
 
