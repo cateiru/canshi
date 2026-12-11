@@ -19,8 +19,15 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
   import・変数を「使っていない」と誤って判定するため、`biome.json` の overrides で `.astro` だけ
   `noUnusedImports`・`noUnusedVariables` を外している
   （[Biome の対応状況](https://biomejs.dev/internals/language-support/#html-super-languages-support)）
-- OG 画像（`src/app/opengraph-image.png`）とアイコン（`public/icons/`）は、メインアプリのファイルを
-  Vite で取り込み、ハッシュ付きの名前で `dist/_astro/` に書き出す（二重に持たない）
+- OG 画像（`src/app/opengraph-image.png`）・アイコン（`public/icons/`）・画面の例の一部（ヘルプのスクリーンショット
+  `public/images/help/*.webp`）は、メインアプリのファイルを Vite で取り込み、ハッシュ付きの名前で
+  `dist/_astro/` に書き出す（二重に持たない）。ヘルプのスクリーンショットを撮り直すと LP の画面の例も変わる
+- ほかの画面の例（ヒーローのカレンダー・体重のグラフ・通知）は、実際に使っている端末のスクリーンショットで、
+  `src/assets/screenshots/` に置く。上端のステータスバー（時刻・電池など）を切り取り、幅 780px の WebP にして、
+  Exif などのメタデータは残さない
+- 画面の例は `PhoneScreenshot` で、幅・高さと代替テキストを付けて出す。アプリの画面は端末の枠に入れ
+  （`frame="phone"`）、通知のようにアプリの画面でないものは枠を付けずに角丸で見せる（`frame="card"`）。
+  最初に見える 1 枚（ヒーロー）だけを先に読み込み（`priority`）、ほかは遅延読み込みにする
 - ライトテーマ・標準のコントラスト・標準の文字サイズに固定する（`<html data-theme="light">`）
 - アクセス解析は入れない
 
@@ -32,7 +39,7 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 | `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`） |
 | `src/pages/robots.txt.ts`・`sitemap.xml.ts` | `robots.txt`・`sitemap.xml`（ビルド時に書き出す） |
 | `src/seo/structuredData.ts` | JSON-LD（`WebSite`） |
-| `src/components/` | ページの中身（React のコンポーネント） |
+| `src/components/` | ページの中身（React のコンポーネント。帯ごとに 1 つ。`Section` が帯の見出しと余白を持つ） |
 | `public/_headers` | 静的アセットのレスポンスヘッダー（Content-Security-Policy・キャッシュ） |
 
 ## SEO
@@ -64,7 +71,7 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 pnpm dev         # astro dev（http://localhost:4321）
 pnpm build       # astro build（dist/ に書き出す）
 pnpm typecheck   # astro check（.astro と TypeScript の型チェック）
-pnpm test        # vitest run（src/build.test.ts はビルドして HTML を確かめる）
+pnpm test        # vitest run（src/build.test.ts はビルドして HTML・画像の属性を確かめる）
 ```
 
 `_headers` と 404 の応答を含めて確かめるときは、ビルドしてから `pnpm exec wrangler dev` で配信する。

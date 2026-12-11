@@ -1,0 +1,42 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  background-color: var(--color-bg);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: 16px;
+}
+
+.title {
+  font-size: var(--text-lg);
+}
+
+.description {
+  flex-grow: 1;
+  color: var(--color-ink-muted);
+}
+
+.link {
+  align-self: flex-start;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* 画面には出さず、読み上げでだけ「くわしい使い方」の対象を伝える */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
