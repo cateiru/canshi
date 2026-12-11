@@ -1845,6 +1845,12 @@ test("服薬予定一覧（服薬歴を開いたケース）の見た目", async
   await expect(
     page.getByRole("heading", { name: "VRT点眼薬", level: 3 }),
   ).toBeVisible();
+  // 服薬歴を開くボタンは画面の下にあり、押すとページがスクロールする。このページでは、スクロールした
+  // まま撮るとフッターの mask がスクロールした分だけ上にずれ、隠したいバージョンの表記が写ってしまう
+  // ため、先頭へ戻してから撮る（ずれるかどうかはページの高さによって変わり、ずれないページもある）
+  await page.evaluate(() =>
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" }),
+  );
   // クリックしたままだと見出しにホバーの背景が付くかどうかが実行ごとに変わるため、マウスを外す
   await page.mouse.move(0, 0);
   await takeSnapshot(page, testInfo);
