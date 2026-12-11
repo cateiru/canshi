@@ -1,4 +1,3 @@
-import type { CatalogFoodProductRequest } from "@/db/schema";
 import {
   LIFE_STAGE_LABEL,
   NUTRITION_TYPE_LABEL,
@@ -11,15 +10,12 @@ import {
   parseCatalogSearchParams,
 } from "./search";
 
-/**
- * 共通のごはん商品のリクエスト（エンティティ）。以前は検索で見つからなかった条件を画面から送り、
- * admin のユーザーが商品を登録して完了にしていた。完了にするとリクエストしたユーザーへ通知する。
- * 新しいリクエストはお問い合わせ（`catalogRequestContactHref`）で受け付けるため、ここには
- * 以前に送られたものだけが残る
+/*
+ * 共通のごはん商品の追加のリクエスト。検索して見つからなかった条件を、お問い合わせ（`inquiries`）の
+ * 本文にして送ってもらう（`catalogRequestContactHref`・`catalogRequestInquiryBody`）
  */
-export type { CatalogFoodProductRequest };
 
-/** 検索条件を 1 つでも指定しているか。条件なしの検索ではリクエストできない */
+/** 検索条件を 1 つでも指定しているか。条件なしの検索ではリクエストしない */
 export function hasCatalogSearchCriteria(
   criteria: CatalogSearchCriteria,
 ): boolean {
@@ -29,8 +25,7 @@ export function hasCatalogSearchCriteria(
 /**
  * 検索条件を、検索ページ（`/food-products/search`）の URL のクエリにする。項目の順番を
  * 固定し、未指定の条件は含めないため、同じ条件は同じ文字列になる。お問い合わせでリクエストする
- * ページの URL（`catalogRequestContactHref`）にも使う。管理画面の完了の処理
- * （`packages/admin/src/db/catalogFoodProductRequests.ts`）は、以前に保存したこの文字列から通知の URL を作る
+ * ページの URL（`catalogRequestContactHref`）にも使う
  */
 export function toCatalogSearchQuery(criteria: CatalogSearchCriteria): string {
   const params = new URLSearchParams();
@@ -74,13 +69,6 @@ function catalogSearchCriteriaParts(criteria: CatalogSearchCriteria): string[] {
     parts.push(`対象の猫種：${criteria.targetBreed}`);
   }
   return parts;
-}
-
-/** 検索条件の要約。管理画面・通知・MCP にリクエストの内容として表示する */
-export function formatCatalogSearchCriteria(
-  criteria: CatalogSearchCriteria,
-): string {
-  return catalogSearchCriteriaParts(criteria).join("、");
 }
 
 /**
@@ -130,25 +118,4 @@ export function catalogRequestInquiryBody(
     "",
     ...catalogSearchCriteriaParts(criteria),
   ].join("\n");
-}
-
-/**
- * リクエストを完了にしたときに、リクエストしたユーザーへ送る通知の文言と URL。
- * 管理画面（`packages/admin/src/db/catalogFoodProductRequests.ts` の
- * `completedNotificationMessage`）と同じ文言にする
- */
-export function catalogRequestCompletedMessage(request: {
-  searchQuery: string;
-  label: string;
-}) {
-  return {
-    title: "共通のごはん商品のリクエストに対応しました",
-    body: `リクエストした検索条件（${request.label}）に対応しました。もう一度検索してみてください`,
-    url: `/food-products/search?${request.searchQuery}`,
-  };
-}
-
-/** 通知の重複を防ぐキー。管理画面から完了にしたときも同じキーにする */
-export function catalogRequestCompletedDedupeKey(requestId: string) {
-  return `catalog_request_completed:${requestId}`;
 }

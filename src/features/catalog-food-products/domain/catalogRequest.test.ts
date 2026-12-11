@@ -4,12 +4,58 @@ import {
   CATALOG_REQUEST_CONTACT_PARAM,
   catalogRequestContactHref,
   catalogRequestInquiryBody,
+  hasCatalogSearchCriteria,
   parseCatalogRequestContactParam,
+  toCatalogSearchQuery,
 } from "./catalogRequest";
 import { parseCatalogSearchParams } from "./search";
 
 const criteria = (params: Record<string, string>) =>
   parseCatalogSearchParams(params);
+
+describe("toCatalogSearchQuery", () => {
+  it("項目の順番を固定し、未指定の条件は含めない", () => {
+    expect(
+      toCatalogSearchQuery(
+        criteria({
+          targetBreed: "マンチカン",
+          textureType: "wet",
+          q: " まぐろ  カリカリ ",
+        }),
+      ),
+    ).toBe(
+      "q=%E3%81%BE%E3%81%90%E3%82%8D+%E3%82%AB%E3%83%AA%E3%82%AB%E3%83%AA&textureType=wet&targetBreed=%E3%83%9E%E3%83%B3%E3%83%81%E3%82%AB%E3%83%B3",
+    );
+    expect(toCatalogSearchQuery(criteria({}))).toBe("");
+  });
+
+  it("検索ページで読み直すと、同じ検索条件になる", () => {
+    const original = criteria({
+      q: "まぐろ",
+      manufacturer: "いなば",
+      textureType: "dry",
+      nutritionType: "complete",
+      lifeStage: "senior",
+      targetBreed: "ペルシャ",
+    });
+    expect(
+      parseCatalogSearchParams(
+        Object.fromEntries(new URLSearchParams(toCatalogSearchQuery(original))),
+      ),
+    ).toEqual(original);
+  });
+});
+
+describe("hasCatalogSearchCriteria", () => {
+  it("キーワードか詳しい条件を 1 つでも指定しているか", () => {
+    expect(hasCatalogSearchCriteria(criteria({}))).toBe(false);
+    expect(hasCatalogSearchCriteria(criteria({ q: "  " }))).toBe(false);
+    expect(hasCatalogSearchCriteria(criteria({ q: "まぐろ" }))).toBe(true);
+    expect(hasCatalogSearchCriteria(criteria({ textureType: "wet" }))).toBe(
+      true,
+    );
+  });
+});
 
 /** お問い合わせのページの URL のクエリを、ページと同じく 1 つの値として読む */
 function readContactParam(href: string) {
