@@ -327,7 +327,7 @@ test("共通のごはん商品の検索ページの見た目", async ({ page }, 
   await takeSnapshot(page, testInfo);
 });
 
-// 見つからなかったときの空の状態と、その条件で共通のごはん商品をリクエストするボタン
+// 見つからなかったときの空の状態と、その条件でお問い合わせから共通のごはん商品をリクエストするリンク
 test("共通のごはん商品の検索で見つからなかったときの見た目", async ({
   page,
 }, testInfo) => {
@@ -335,7 +335,7 @@ test("共通のごはん商品の検索で見つからなかったときの見�
     `/food-products/search?householdId=vrt-household&q=${encodeURIComponent("VRTにない商品")}`,
   );
   await expect(
-    page.getByRole("button", { name: "この条件でリクエストする" }),
+    page.getByRole("link", { name: "お問い合わせからリクエストする" }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
@@ -1098,6 +1098,22 @@ test("通知設定ページ（この端末で通知を受け取っている）�
 // 新しく送るフォームと、これまでのお問い合わせ（返信あり・返信待ち）の一覧
 test("お問い合わせページの見た目", async ({ page }, testInfo) => {
   await page.goto("/contact");
+  await expect(
+    page.getByRole("heading", { name: "これまでのお問い合わせ", exact: true }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+// 共通のごはん商品の検索で見つからなかったときのリンクから開き、リクエストの本文と案内を入れたフォーム
+test("お問い合わせページで共通のごはん商品をリクエストするときの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto(
+    `/contact?catalogRequest=${encodeURIComponent("q=VRTにない商品&textureType=wet")}`,
+  );
+  await expect(
+    page.getByRole("textbox", { name: "お問い合わせ内容" }),
+  ).toHaveValue(/キーワード：VRTにない商品\n種類：ウェット$/);
   await expect(
     page.getByRole("heading", { name: "これまでのお問い合わせ", exact: true }),
   ).toBeVisible();

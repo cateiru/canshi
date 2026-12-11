@@ -14,15 +14,10 @@ import { parseCatalogSearchParams } from "../domain/search";
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({ getDb: () => db }));
 
-const {
-  completeCatalogFoodProductRequest,
-  createCatalogFoodProductRequest,
-  hasOpenCatalogFoodProductRequest,
-} = await import("./requests");
+const { completeCatalogFoodProductRequest } = await import("./requests");
 const {
   formatCatalogSearchCriteria,
   hasCatalogSearchCriteria,
-  MAX_OPEN_CATALOG_REQUESTS,
   toCatalogSearchQuery,
 } = await import("../domain/catalogRequest");
 const { listCatalogFoodProductRequests } = await import(
@@ -50,6 +45,22 @@ beforeEach(async () => {
 
 const criteria = (params: Record<string, string>) =>
   parseCatalogSearchParams(params);
+
+/**
+ * 以前に画面から送られたリクエストを、キーワードの検索条件で作る。新しいリクエストはお問い合わせで
+ * 受け付けるため、テーブルに直接追加する
+ */
+async function insertRequest(userId: string, q: string) {
+  const search = criteria({ q });
+  const id = crypto.randomUUID();
+  await db.insert(catalogFoodProductRequests).values({
+    id,
+    userId,
+    searchQuery: toCatalogSearchQuery(search),
+    label: formatCatalogSearchCriteria(search),
+  });
+  return id;
+}
 
 describe("toCatalogSearchQuery", () => {
   it("項目の順番を固定し、未指定の条件は含めない", () => {
@@ -114,98 +125,9 @@ describe("hasCatalogSearchCriteria", () => {
   });
 });
 
-describe("createCatalogFoodProductRequest", () => {
-  it("検索条件と要約を保存し、同じ条件の未完了のリクエストは重ねて作らない", async () => {
-    const search = criteria({ q: "まぐろ", textureType: "wet" });
-
-    expect(await hasOpenCatalogFoodProductRequest("user-1", search)).toBe(
-      false,
-    );
-    expect(await createCatalogFoodProductRequest("user-1", search)).toBe(
-      "created",
-    );
-    expect(await createCatalogFoodProductRequest("user-1", search)).toBe(
-      "already-requested",
-    );
-    expect(await hasOpenCatalogFoodProductRequest("user-1", search)).toBe(true);
-    // 別のユーザーは、同じ条件でもリクエストできる
-    expect(await createCatalogFoodProductRequest("user-2", search)).toBe(
-      "created",
-    );
-
-    const rows = await db
-      .select()
-      .from(catalogFoodProductRequests)
-      .where(eq(catalogFoodProductRequests.userId, "user-1"));
-    expect(rows).toEqual([
-      expect.objectContaining({
-        searchQuery: toCatalogSearchQuery(search),
-        label: "キーワード：まぐろ、種類：ウェット",
-        completedAt: null,
-      }),
-    ]);
-  });
-
-  it("検索条件がなければリクエストしない", async () => {
-    expect(await createCatalogFoodProductRequest("user-1", criteria({}))).toBe(
-      "no-criteria",
-    );
-    expect(await db.select().from(catalogFoodProductRequests)).toEqual([]);
-  });
-
-  it("未完了のリクエストが上限に達したら、それ以上は作らない", async () => {
-    for (let index = 0; index < MAX_OPEN_CATALOG_REQUESTS; index++) {
-      expect(
-        await createCatalogFoodProductRequest(
-          "user-1",
-          criteria({ q: `商品${index}` }),
-        ),
-      ).toBe("created");
-    }
-    expect(
-      await createCatalogFoodProductRequest("user-1", criteria({ q: "追加" })),
-    ).toBe("limit-reached");
-    // ほかのユーザーには影響しない
-    expect(
-      await createCatalogFoodProductRequest("user-2", criteria({ q: "追加" })),
-    ).toBe("created");
-  });
-
-  it("別の条件のリクエストが同時に送られても、上限を超えて作らない", async () => {
-    for (let index = 0; index < MAX_OPEN_CATALOG_REQUESTS - 1; index++) {
-      await createCatalogFoodProductRequest(
-        "user-1",
-        criteria({ q: `商品${index}` }),
-      );
-    }
-
-    const results = await Promise.all([
-      createCatalogFoodProductRequest("user-1", criteria({ q: "同時1" })),
-      createCatalogFoodProductRequest("user-1", criteria({ q: "同時2" })),
-    ]);
-
-    expect(results.sort()).toEqual(["created", "limit-reached"]);
-    expect(
-      await db
-        .select()
-        .from(catalogFoodProductRequests)
-        .where(eq(catalogFoodProductRequests.userId, "user-1")),
-    ).toHaveLength(MAX_OPEN_CATALOG_REQUESTS);
-  });
-});
-
 describe("completeCatalogFoodProductRequest", () => {
-  async function requestId(userId: string, q: string) {
-    await createCatalogFoodProductRequest(userId, criteria({ q }));
-    const [row] = await db
-      .select()
-      .from(catalogFoodProductRequests)
-      .where(eq(catalogFoodProductRequests.userId, userId));
-    return row.id;
-  }
-
   it("完了にし、リクエストしたユーザーだけに通知を作る", async () => {
-    const id = await requestId("user-1", "まぐろ");
+    const id = await insertRequest("user-1", "まぐろ");
 
     expect(await completeCatalogFoodProductRequest(id)).toBe("completed");
 
@@ -243,20 +165,13 @@ describe("completeCatalogFoodProductRequest", () => {
   });
 
   it("完了にしたリクエストをもう一度完了にしても、通知を重ねて作らない", async () => {
-    const id = await requestId("user-1", "まぐろ");
+    const id = await insertRequest("user-1", "まぐろ");
 
     expect(await completeCatalogFoodProductRequest(id)).toBe("completed");
     expect(await completeCatalogFoodProductRequest(id)).toBe(
       "already-completed",
     );
     expect(await db.select().from(notifications)).toHaveLength(1);
-    // 完了にした後は、同じ条件でもう一度リクエストできる
-    expect(
-      await createCatalogFoodProductRequest(
-        "user-1",
-        criteria({ q: "まぐろ" }),
-      ),
-    ).toBe("created");
   });
 
   it("存在しないリクエストは完了にしない", async () => {
@@ -268,9 +183,9 @@ describe("completeCatalogFoodProductRequest", () => {
 
 describe("listCatalogFoodProductRequests", () => {
   it("未完了は古い順、完了は完了にした新しい順に返し、リクエストしたユーザーは返さない", async () => {
-    await createCatalogFoodProductRequest("user-1", criteria({ q: "一" }));
-    await createCatalogFoodProductRequest("user-2", criteria({ q: "二" }));
-    await createCatalogFoodProductRequest("user-1", criteria({ q: "三" }));
+    await insertRequest("user-1", "一");
+    await insertRequest("user-2", "二");
+    await insertRequest("user-1", "三");
     const open = await listCatalogFoodProductRequests("open");
     expect(open.items.map((request) => request.label)).toEqual([
       "キーワード：一",

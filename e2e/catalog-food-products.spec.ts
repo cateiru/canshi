@@ -1,15 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
 
-// 共通のごはん商品は管理画面（packages/admin）からしか登録できないため、ローカルの D1 に
-// 直接追加する。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することがあるため、
-// 少し待ってやり直す（e2e/auth.setup.ts と同じ）。内容量の候補は `packageSizes`（JSON）で渡し、
-// 省略すると候補を追加する前に登録された商品と同じく空にする（14g/本 が唯一の候補になる）
-async function insertCatalogFoodProduct(
-  id: string,
-  name: string,
-  packageSizes = "[]",
-) {
+/**
+ * ローカルの D1 に SQL を流す。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することが
+ * あるため、少し待ってやり直す（e2e/auth.setup.ts と同じ）
+ */
+async function executeSql(command: string) {
   await expect(async () => {
     execFileSync(
       "node_modules/.bin/wrangler",
@@ -21,12 +18,25 @@ async function insertCatalogFoodProduct(
         "--persist-to",
         ".wrangler/state",
         "--command",
-        `INSERT INTO catalog_food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, package_unit, nutrition_type, texture_type, life_stages, package_sizes)
-        VALUES ('${id}', '${name}', 'E2Eフーズ', 40, 14, '本', 'general', 'wet', '["senior"]', '${packageSizes}')`,
+        command,
       ],
       { stdio: "inherit" },
     );
   }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
+}
+
+// 共通のごはん商品は管理画面（packages/admin）からしか登録できないため、ローカルの D1 に
+// 直接追加する。内容量の候補は `packageSizes`（JSON）で渡し、
+// 省略すると候補を追加する前に登録された商品と同じく空にする（14g/本 が唯一の候補になる）
+async function insertCatalogFoodProduct(
+  id: string,
+  name: string,
+  packageSizes = "[]",
+) {
+  await executeSql(
+    `INSERT INTO catalog_food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, package_unit, nutrition_type, texture_type, life_stages, package_sizes)
+    VALUES ('${id}', '${name}', 'E2Eフーズ', 40, 14, '本', 'general', 'wet', '["senior"]', '${packageSizes}')`,
+  );
 }
 
 test("共通のごはん商品を検索して家に追加し、追加した商品を編集できる", async ({
@@ -183,52 +193,81 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   await expect(page).toHaveURL(householdPage);
 });
 
-test("見つからなかった条件で共通のごはん商品をリクエストし、完了にされると通知が届く", async ({
+test("見つからなかった条件で、お問い合わせから共通のごはん商品をリクエストする", async ({
   page,
 }) => {
   const keyword = `見つからない商品-${Date.now()}`;
 
-  await page.goto(`/food-products/search?q=${encodeURIComponent(keyword)}`);
+  await page.goto(
+    `/food-products/search?q=${encodeURIComponent(keyword)}&textureType=wet`,
+  );
   await expect(
     page.getByRole("heading", { name: "見つかりませんでした" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "この条件でリクエストする" }).click();
+  await page
+    .getByRole("link", { name: "お問い合わせからリクエストする" })
+    .click();
+
+  // 検索した条件を入れたお問い合わせの画面が開き、そのまま送ればよい
+  await expect(page).toHaveURL(/\/contact\?catalogRequest=/, {
+    timeout: 40_000,
+  });
   await expect(
-    page.getByText("共通のごはん商品への追加をリクエストしました"),
+    page.getByText(
+      /検索で見つからなかった条件を、お問い合わせ内容に入れました/,
+    ),
   ).toBeVisible();
-  await expect(page.getByText(/この条件でリクエスト済みです/)).toBeVisible();
-
-  // 開き直しても、同じ条件ではリクエスト済みと表示する
-  await page.reload();
-  await expect(page.getByText(/この条件でリクエスト済みです/)).toBeVisible();
+  const expectedBody = [
+    "共通のごはん商品に、次の条件で検索して見つからなかった商品を追加してください。",
+    "",
+    `キーワード：${keyword}`,
+    "種類：ウェット",
+  ].join("\n");
   await expect(
-    page.getByRole("button", { name: "この条件でリクエストする" }),
-  ).toHaveCount(0);
+    page.getByRole("textbox", { name: "お問い合わせ内容" }),
+  ).toHaveValue(expectedBody);
+  await page.getByRole("button", { name: "送信する" }).click();
 
+  // dev サーバーでは、はじめて開くページのコンパイルに時間がかかる
+  await expect(page).toHaveURL(/\/contact\/[^/?]+$/, { timeout: 40_000 });
+  const inquiryId = decodeURIComponent(
+    new URL(page.url()).pathname.split("/").at(-1) ?? "",
+  );
+  try {
+    await expect(
+      page.getByRole("article", { name: /^あなたが/ }),
+    ).toContainText(`キーワード：${keyword}`);
+  } finally {
+    // ローカルでは e2e と VRT が同じユーザーを使うため、返信を待っているお問い合わせが残ると、
+    // 上限（10 件）に達して新しく送れなくなる（e2e/inquiries.spec.ts と同じく消す）
+    await executeSql(
+      `DELETE FROM inquiry_messages WHERE inquiry_id = '${inquiryId}';
+      DELETE FROM inquiries WHERE id = '${inquiryId}'`,
+    );
+  }
+});
+
+test("以前に送られた共通のごはん商品のリクエストが完了にされると、通知が届く", async ({
+  page,
+}) => {
+  const keyword = `リクエストした商品-${Date.now()}`;
+  const requestId = `e2e-request-${Date.now()}`;
+
+  // 新しいリクエストはお問い合わせで受け付けるため、以前に画面から送られたリクエストを直接作り、
   // 管理画面の完了の処理と同じく、通知を作ってから完了にする
   // （管理画面は別の Worker のため、ローカルの D1 に直接書き込む）
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        `INSERT INTO notifications (id, user_id, kind, reference_id, dedupe_key, title, body, url, due_at, status)
-        SELECT lower(hex(randomblob(16))), r.user_id, 'catalog_request_completed', r.id, 'catalog_request_completed:' || r.id,
-          '共通のごはん商品のリクエストに対応しました', 'リクエストした検索条件（' || r.label || '）に対応しました。もう一度検索してみてください',
-          '/food-products/search?' || r.search_query, unixepoch(), 'pending'
-        FROM catalog_food_product_requests r WHERE r.label = 'キーワード：${keyword}' AND r.completed_at IS NULL
-        ON CONFLICT (dedupe_key) DO NOTHING;
-        UPDATE catalog_food_product_requests SET completed_at = unixepoch() WHERE label = 'キーワード：${keyword}'`,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
+  await executeSql(
+    `INSERT INTO catalog_food_product_requests (id, user_id, search_query, label)
+    SELECT '${requestId}', id, 'q=${encodeURIComponent(keyword)}', 'キーワード：${keyword}'
+    FROM users WHERE email = '${DEVELOPMENT_LOGIN_EMAIL}';
+    INSERT INTO notifications (id, user_id, kind, reference_id, dedupe_key, title, body, url, due_at, status)
+    SELECT lower(hex(randomblob(16))), r.user_id, 'catalog_request_completed', r.id, 'catalog_request_completed:' || r.id,
+      '共通のごはん商品のリクエストに対応しました', 'リクエストした検索条件（' || r.label || '）に対応しました。もう一度検索してみてください',
+      '/food-products/search?' || r.search_query, unixepoch(), 'pending'
+    FROM catalog_food_product_requests r WHERE r.id = '${requestId}' AND r.completed_at IS NULL
+    ON CONFLICT (dedupe_key) DO NOTHING;
+    UPDATE catalog_food_product_requests SET completed_at = unixepoch() WHERE id = '${requestId}'`,
+  );
 
   await page.goto("/notifications");
   const notification = page
@@ -249,8 +288,7 @@ test("見つからなかった条件で共通のごはん商品をリクエス�
     .getByRole("link", { name: "共通のごはん商品のリクエストに対応しました" })
     .click();
   await expect(page).toHaveURL(/\/food-products\/search\?q=/);
-  // 完了にした後は、同じ条件でもう一度リクエストできる
   await expect(
-    page.getByRole("button", { name: "この条件でリクエストする" }),
+    page.getByRole("heading", { name: "見つかりませんでした" }),
   ).toBeVisible();
 });

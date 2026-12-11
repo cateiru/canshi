@@ -13,6 +13,8 @@ type InquiryCreateFormProps = {
     state: CreateInquiryFormState,
     formData: FormData,
   ) => Promise<CreateInquiryFormState>;
+  /** 最初から入れておく内容（共通のごはん商品のリクエストなど）。ユーザーはそのまま送るか、書き換えて送る */
+  defaultBody?: string;
 };
 
 const initialState: CreateInquiryFormState = {};
@@ -21,8 +23,11 @@ const initialState: CreateInquiryFormState = {};
  * お問い合わせを新しく送るフォーム。内容を書く欄だけを置き、メールアドレスなどは聞かない
  * （ログイン中のユーザーのお問い合わせとして保存する）。送ったら会話のページへ移る
  */
-export function InquiryCreateForm({ action }: InquiryCreateFormProps) {
-  const [body, setBody] = useState("");
+export function InquiryCreateForm({
+  action,
+  defaultBody = "",
+}: InquiryCreateFormProps) {
+  const [body, setBody] = useState(defaultBody);
   const [state, formAction, isPending] = useSubmitActionState(
     async (prevState: CreateInquiryFormState, formData: FormData) => {
       const result = await action(prevState, formData);

@@ -70,4 +70,14 @@ describe("buildPageHref", () => {
       "/cats/c1/poop-records?page=2",
     );
   });
+
+  it("引き継ぐクエリがあれば、どのページにも付ける", () => {
+    const params = { catalogRequest: "q=まぐろ&textureType=wet" };
+    expect(buildPageHref("/contact", 1, params)).toBe(
+      "/contact?catalogRequest=q%3D%E3%81%BE%E3%81%90%E3%82%8D%26textureType%3Dwet",
+    );
+    expect(buildPageHref("/contact", 3, params)).toBe(
+      "/contact?catalogRequest=q%3D%E3%81%BE%E3%81%90%E3%82%8D%26textureType%3Dwet&page=3",
+    );
+  });
 });
