@@ -25,7 +25,7 @@ export function Hero() {
           </p>
           <div className={styles.actions}>
             <ButtonLink href={appUrl("/login")} variant="primary">
-              はじめる
+              無料ではじめる
             </ButtonLink>
             <ButtonLink href={appUrl("/help")} variant="secondary">
               使い方を見る
