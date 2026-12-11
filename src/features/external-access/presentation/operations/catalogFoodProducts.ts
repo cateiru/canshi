@@ -436,7 +436,8 @@ export function registerCatalogFoodProductOperations(
     {
       title: "共通のごはん商品のリクエストを取得",
       description:
-        "ユーザーが共通のごはん商品を検索して見つからなかったときに送った、商品の追加のリクエストを取得する。" +
+        "以前にユーザーが共通のごはん商品を検索して見つからなかったときに画面から送った、商品の追加のリクエストを取得する。" +
+        "新しいリクエストはお問い合わせで受け付けるため、ここには増えない（お問い合わせは管理画面の「お問い合わせ」で読む）。" +
         "status が open（既定）なら対応を待っているリクエストを古い順に、completed なら完了にしたリクエストを新しい順に、" +
         `${CATALOG_REQUEST_LIST_LIMIT} 件まで返す。それより多いときは hasMore が true になる。` +
         "criteria はユーザーが検索した条件（keywords・manufacturer・textureType・nutritionType・lifeStage・targetBreed）で、" +
