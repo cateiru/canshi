@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep, quitTourGuide } from "./helpers";
+import { fillAndKeep, pressUntilVisible, quitTourGuide } from "./helpers";
 
 // 家の設定（名前の変更・招待 URL）と、猫一覧の家ごとのまとまりの開閉を検証する。
 // メンバーを外す・オーナーを移譲する・招待 URL で別のユーザーが参加する操作は、
@@ -245,9 +245,12 @@ test("招待 URL を発行し、無効化すると使えなくなる", async ({ 
   await page.goto(householdPage);
   await expect(invitationRows).toHaveCount(countBefore);
 
-  // 一覧は新しい順のため、先頭が今発行した招待
-  await invitations.getByRole("button", { name: "無効化する" }).first().click();
   const dialog = page.getByRole("dialog", { name: "招待の無効化" });
+  // 一覧は新しい順のため、先頭が今発行した招待。ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    invitations.getByRole("button", { name: "無効化する" }).first(),
+    dialog,
+  );
   await dialog.getByRole("button", { name: "無効化する" }).click();
   await expect(page.getByText("招待を無効化しました")).toBeVisible();
   if (countBefore > 1) {
@@ -406,8 +409,12 @@ test("猫のいる家は削除できず、猫を削除すると削除できる",
 
   // 猫を削除すると、家を削除できるようになる（同じローカル DB を使う他のテストに家を残さない）
   await page.goto(catUrl);
-  await page.getByRole("button", { name: "削除する" }).click();
   const catDialog = page.getByRole("dialog", { name: "ねこの削除" });
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }),
+    catDialog,
+  );
   await catDialog.getByRole("textbox").fill(catName);
   await catDialog.getByRole("button", { name: "削除する" }).click();
   await expect(page).toHaveURL(/\/cats$/);

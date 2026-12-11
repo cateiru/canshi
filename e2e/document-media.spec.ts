@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createPng } from "../src/features/media/testing/createPng";
+import { pressUntilVisible } from "./helpers";
 
 // 通院記録（診療明細）・服薬予定（処方箋）に写真を添付し、書類向けの等倍表示モードで閲覧できることを検証する
 test("通院記録と服薬予定に書類の写真を添付し、等倍で閲覧できる", async ({
@@ -78,7 +79,11 @@ test("通院記録と服薬予定に書類の写真を添付し、等倍で閲�
 
   // 服薬予定・通院記録は論理削除のため、削除しても写真は残り、配信も続く
   await page.goto(page.url().replace(/timeline.*$/, "medications"));
-  await page.getByRole("button", { name: "削除する" }).first().click();
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }).first(),
+    page.getByRole("dialog"),
+  );
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "削除する" })
@@ -89,7 +94,11 @@ test("通院記録と服薬予定に書類の写真を添付し、等倍で閲�
   expect((await page.request.get(medicationSrc)).status()).toBe(200);
 
   await page.goto(page.url().replace(/medications$/, "hospital-visits"));
-  await page.getByRole("button", { name: "削除する" }).first().click();
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }).first(),
+    page.getByRole("dialog"),
+  );
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "削除する" })
