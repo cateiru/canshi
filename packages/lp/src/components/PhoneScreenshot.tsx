@@ -11,6 +11,11 @@ type PhoneScreenshotProps = {
   image: Screenshot;
   alt: string;
   /**
+   * 見せ方。`phone` は端末の枠に入れて上のほうだけを見せ、`card` は枠を付けずに全体を角丸で見せる
+   * （通知のように、アプリの画面ではないスクリーンショット）
+   */
+  frame?: "phone" | "card";
+  /**
    * 最初の画面に見える画像は先に読み込み、それ以外はスクロールして近づいたときに読み込む
    */
   priority?: boolean;
@@ -18,17 +23,19 @@ type PhoneScreenshotProps = {
 };
 
 /**
- * スマートフォンの画面のスクリーンショットを、端末の枠に入れて見せる。画像はヘルプと同じもの
- * （リポジトリルートの public/images/help/。撮り直し方は src/features/help/README.md）
+ * スマートフォンのスクリーンショットを見せる。画像は、ヘルプと同じもの（リポジトリルートの
+ * public/images/help/。撮り直し方は src/features/help/README.md）と、LP のためのもの
+ * （src/assets/screenshots/）がある
  */
 export function PhoneScreenshot({
   image,
   alt,
+  frame = "phone",
   priority = false,
   className,
 }: PhoneScreenshotProps) {
   return (
-    <div className={[styles.frame, className].filter(Boolean).join(" ")}>
+    <div className={[styles[frame], className].filter(Boolean).join(" ")}>
       <img
         src={image.src}
         width={image.width}
