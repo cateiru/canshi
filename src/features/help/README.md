@@ -17,8 +17,8 @@
 ## スクリーンショット
 
 `public/images/help/<name>.webp` に置き、名前は `screenshots.ts` の `HELP_SCREENSHOT_NAMES` で管理する。
-LP（`packages/lp`）も、画面の例としていくつかを取り込んでいる（`cat-detail`・`household-invitation`・
-`record-feeding`・`timeline`・`notification-settings`）。名前を変える・消すときは LP の import も直し
+LP（`packages/lp`）も、画面の例としていくつかを取り込んでいる（`household-invitation`・`record-feeding`）。
+名前を変える・消すときは LP の import も直し
 （`pnpm --filter @canshi/lp typecheck` で見つかる）、撮り直したときは LP の見た目も確かめる。
 画面を変えたときは、次のコマンドで撮り直せる（ローカルの D1 に、撮影用のユーザー・家・ねこを作る）。
 
