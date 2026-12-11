@@ -1427,7 +1427,11 @@ test("メモリーへ移すダイアログの見た目", async ({ page }, testIn
   // 日付の初期値は実行日のため、固定の日付にしてから撮る（送信はしない）
   const date = dialog.getByLabel("メモリーへ移す日");
   await date.fill("2024-06-20");
-  await date.blur();
+  // 日付の欄のフォーカスを外す。blur() だとフォーカスがダイアログの外（body）へ出るため、ダイアログが
+  // 1 フレーム遅れて日付の欄へフォーカスを戻し、撮るのがその前か後かで枠の表示が変わる。開いたときと
+  // 同じくダイアログそのものにフォーカスを移せば、フォーカスはダイアログの中にとどまる
+  await dialog.focus();
+  await expect(date).not.toBeFocused();
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
