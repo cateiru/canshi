@@ -370,11 +370,14 @@ test("使われているごはん商品の削除ダイアログの見た目", as
   page,
 }, testInfo) => {
   await page.goto("/food-products?householdId=vrt-household");
-  await page
-    .getByRole("article", { name: "VRTテストフード" })
-    .getByRole("button", { name: "削除する" })
-    .click();
   const dialog = page.getByRole("dialog", { name: "商品の削除" });
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page
+      .getByRole("article", { name: "VRTテストフード" })
+      .getByRole("button", { name: "削除する" }),
+    dialog,
+  );
   await expect(
     dialog.getByText("この商品を使ったごはん記録があるため削除できません。"),
   ).toBeVisible();
@@ -939,8 +942,14 @@ test.describe("家の詳細設定", () => {
 
   test("招待 URL のダイアログの見た目", async ({ page }, testInfo) => {
     await page.goto("/settings/households/vrt-household");
-    await page.getByRole("button", { name: "招待 URL を発行する" }).click();
     const dialog = page.getByRole("dialog", { name: "招待 URL" });
+    // ハイドレーションの前に押すと発行されないため、ダイアログが開くまで押し直す。押し直すと招待が
+    // 2 つ発行されるため、発行（Server Action）を待てるよう長めに待つ
+    await pressUntilVisible(
+      page.getByRole("button", { name: "招待 URL を発行する" }),
+      dialog,
+      { timeout: 5_000 },
+    );
     const urlField = dialog.getByRole("textbox", { name: "招待 URL" });
     await expect(urlField).toHaveValue(/\/invitations\//);
 
@@ -981,11 +990,17 @@ test.describe("家の削除", () => {
   test("家の削除のダイアログの見た目", async ({ page }, testInfo) => {
     const householdName = "VRTの削除する家";
     await page.goto("/settings/households/new");
-    await page.getByRole("textbox", { name: "家の名前" }).fill(householdName);
-    await page.getByRole("button", { name: "家を作成する" }).click();
-    await expect(
+    await fillAndKeep(
+      page.getByRole("textbox", { name: "家の名前" }),
+      householdName,
+    );
+    // フォームはハイドレーションの前に送っても何も起こらないため、家のページが開くまで押し直す。
+    // 押し直すと家が 2 つ作られるため、作成（Server Action）を待てるよう長めに待つ
+    await pressUntilVisible(
+      page.getByRole("button", { name: "家を作成する" }),
       page.getByRole("heading", { level: 1, name: householdName }),
-    ).toBeVisible();
+      { timeout: 5_000 },
+    );
 
     const dialog = page.getByRole("dialog", { name: "家の削除" });
     try {
@@ -1134,10 +1149,11 @@ test("お問い合わせを解決済みにする確認ダイアログの見た�
   page,
 }, testInfo) => {
   await page.goto("/contact/vrt-inquiry-replied");
-  await page.getByRole("button", { name: "解決済みにする" }).click();
-  await expect(
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "解決済みにする" }),
     page.getByRole("dialog", { name: "解決済みにしますか？" }),
-  ).toBeVisible();
+  );
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
@@ -1461,9 +1477,12 @@ test("プロフィール画像の切り抜きモーダルの見た目", async ({
 
 test("メモリーへ移すダイアログの見た目", async ({ page }, testInfo) => {
   await page.goto(`/cats/${CAT}/edit`);
-  await page.getByRole("button", { name: "メモリーへ移す" }).click();
   const dialog = page.getByRole("dialog", { name: "メモリーへ移す" });
-  await expect(dialog).toBeVisible();
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "メモリーへ移す" }),
+    dialog,
+  );
   // 日付の初期値は実行日のため、固定の日付にしてから撮る（送信はしない）
   const date = dialog.getByLabel("メモリーへ移す日");
   await date.fill("2024-06-20");
@@ -1883,10 +1902,12 @@ test("服薬予定一覧（服薬歴を開いたケース）の見た目", async
   page,
 }, testInfo) => {
   await page.goto(`/cats/${CAT}/medications`);
-  await page.getByRole("button", { name: /^服薬歴 \d+件$/ }).click();
-  await expect(
+  // 服薬歴は記録のグラフと違い、開閉の状態を読むまで隠していない。ハイドレーションの前に押すと
+  // 開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: /^服薬歴 \d+件$/ }),
     page.getByRole("heading", { name: "VRT点眼薬", level: 3 }),
-  ).toBeVisible();
+  );
   // 服薬歴を開くボタンは画面の下にあり、押すとページがスクロールする。このページでは、スクロールした
   // まま撮るとフッターの mask がスクロールした分だけ上にずれ、隠したいバージョンの表記が写ってしまう
   // ため、先頭へ戻してから撮る（ずれるかどうかはページの高さによって変わり、ずれないページもある）
