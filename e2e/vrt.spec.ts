@@ -14,7 +14,7 @@ import {
   TOUR_COOKIE_NAME,
   type TourPosition,
 } from "../src/features/tour/domain/tour";
-import { fillAndKeep, skipWelcomeModal } from "./helpers";
+import { fillAndKeep, pressUntilVisible, skipWelcomeModal } from "./helpers";
 import { expect, takeSnapshot, test } from "./vrt-snapshot";
 
 // ビジュアルリグレッションテスト (reg-suit)。
@@ -1534,10 +1534,12 @@ test("タイムライン（データがあるケース）の見た目", async ({
 // 保存ごとの履歴を新しい順（一番下が作成した人）に並べたモーダルが開く（#534）
 test("記録の編集履歴のモーダルの見た目", async ({ page }, testInfo) => {
   await page.goto(`/cats/${CAT}/poop-records`);
-  await page
-    .getByRole("button", { name: /^編集履歴を見る（作成・編集した人：/ })
-    .click();
   const dialog = page.getByRole("dialog", { name: "編集履歴" });
+  // アイコンは onPress でモーダルを開くため、ハイドレーションの前に押しても開かない
+  await pressUntilVisible(
+    page.getByRole("button", { name: /^編集履歴を見る（作成・編集した人：/ }),
+    dialog,
+  );
   await expect(
     dialog.getByRole("list", { name: "編集履歴（新しい順）" }),
   ).toBeVisible();
