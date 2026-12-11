@@ -7,7 +7,10 @@ import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPol
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { addInquiryMessage, createInquiry } from "../application/mutations";
 import { INQUIRIES_PATH, inquiryPath } from "../domain/inquiryNotification";
-import { AWAITING_INQUIRIES_LIMIT_MESSAGE } from "../domain/labels";
+import {
+  AWAITING_INQUIRIES_LIMIT_MESSAGE,
+  CLOSED_INQUIRY_MESSAGE,
+} from "../domain/labels";
 import {
   type InquiryMessageFormFieldErrors,
   inquiryMessageFormSchema,
@@ -85,6 +88,15 @@ export async function sendInquiryReplyAction(
   if (result === "not-found") {
     return {
       formError: "お問い合わせが見つかりませんでした",
+      sentCount: prevState.sentCount,
+    };
+  }
+  if (result === "closed") {
+    // 開いている間に運営が終えた場合も、終えた状態を表示し直す
+    revalidatePath(inquiryPath(inquiryId));
+    revalidatePath(INQUIRIES_PATH);
+    return {
+      formError: CLOSED_INQUIRY_MESSAGE,
       sentCount: prevState.sentCount,
     };
   }

@@ -14,3 +14,7 @@ export const INQUIRY_STATUS_LABEL = {
 
 /** 返信を待っているお問い合わせが上限に達していて、新しく送れないときの案内 */
 export const AWAITING_INQUIRIES_LIMIT_MESSAGE = `返信を待っているお問い合わせが${MAX_AWAITING_INQUIRIES}件あります。返信が届いてから、新しくお問い合わせしてください（続きは、それぞれのお問い合わせから送れます）。`;
+
+/** 解決済み・クローズにしたお問い合わせに、続きを送ろうとしたときの案内 */
+export const CLOSED_INQUIRY_MESSAGE =
+  "解決済み・クローズにしたお問い合わせには、続きを送れません。別のご用件は、新しくお問い合わせしてください。";

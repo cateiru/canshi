@@ -24,6 +24,7 @@ export async function listInquiriesForUser(userId: string, d1?: D1Database) {
         ORDER BY ${message("created_at")}, ${inquiryMessages}.rowid
         LIMIT 1
       )`,
+      status: inquiries.status,
       lastMessageSender: inquiries.lastMessageSender,
       lastMessageAt: inquiries.lastMessageAt,
       createdAt: inquiries.createdAt,

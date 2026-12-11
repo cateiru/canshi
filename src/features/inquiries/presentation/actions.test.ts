@@ -181,6 +181,27 @@ describe("sendInquiryReplyAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("解決済み・クローズにしたお問い合わせには送らず、終えた状態を表示し直す", async () => {
+    await db
+      .update(inquiries)
+      .set({ status: "resolved", closedAt: new Date(), closedBy: "admin" })
+      .where(eq(inquiries.id, "inquiry-1"));
+
+    expect(
+      await sendInquiryReplyAction(
+        "inquiry-1",
+        { sentCount: 2 },
+        formData("続き"),
+      ),
+    ).toEqual({
+      formError:
+        "解決済み・クローズにしたお問い合わせには、続きを送れません。別のご用件は、新しくお問い合わせしてください。",
+      sentCount: 2,
+    });
+    expect(await db.select().from(inquiryMessages)).toHaveLength(0);
+    expect(revalidatePath).toHaveBeenCalledWith("/contact/inquiry-1");
+  });
+
   it("内容が空なら送らない", async () => {
     const result = await sendInquiryReplyAction(
       "inquiry-1",
