@@ -1095,7 +1095,7 @@ test("通知設定ページ（この端末で通知を受け取っている）�
   await takeSnapshot(page, testInfo);
 });
 
-// 新しく送るフォームと、これまでのお問い合わせ（返信あり・返信待ち）の一覧
+// 新しく送るフォームと、これまでのお問い合わせ（返信あり・返信待ち・解決済み・クローズ）の一覧
 test("お問い合わせページの見た目", async ({ page }, testInfo) => {
   await page.goto("/contact");
   await expect(
@@ -1125,6 +1125,30 @@ test("お問い合わせの会話ページの見た目", async ({ page }, testIn
   await page.goto("/contact/vrt-inquiry-replied");
   await expect(
     page.getByRole("heading", { name: "続きを送る", exact: true }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+// お問い合わせを解決済みにする前の確認ダイアログ
+test("お問い合わせを解決済みにする確認ダイアログの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/contact/vrt-inquiry-replied");
+  await page.getByRole("button", { name: "解決済みにする" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "解決済みにしますか？" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
+// ユーザーが解決済みにしたお問い合わせ（e2e/fixtures/vrt-seed.sql の vrt-inquiry-resolved）。会話の最後に
+// 終えたことを添え、続きを送るフォームの代わりに案内を出す
+test("解決済みのお問い合わせの会話ページの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/contact/vrt-inquiry-resolved");
+  await expect(
+    page.getByRole("heading", { name: "続きは送れません", exact: true }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
