@@ -1,0 +1,16 @@
+# 静的アセットのレスポンスヘッダー（Workers の静的アセットの _headers。dist/ にそのまま書き出される）
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# LP は JavaScript を読み込まず、CSS・画像はすべて同じオリジンのファイルにする（astro.config.ts）ため、
+# Content-Security-Policy でスクリプトの実行と、ほかのオリジン・インラインのスタイルを禁止する。
+# JSON-LD（<script type="application/ld+json">）は実行されないため、script-src 'none' でも読まれる
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Astro がハッシュ付きの名前で書き出す CSS・画像は、中身が変わると名前も変わるため長くキャッシュする。
+# HTML などの固定の名前のファイルは、既定の ETag での再検証のままにする
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

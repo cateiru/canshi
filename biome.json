@@ -216,6 +216,17 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/lp/**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
     }
   ]
 }

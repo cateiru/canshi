@@ -1,0 +1,18 @@
+---
+import { NotFound } from "../components/NotFound";
+import { SiteFooter } from "../components/SiteFooter";
+import { SiteHeader } from "../components/SiteHeader";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<!-- 静的アセットにないパスで返すページ（wrangler.jsonc の not_found_handling）。検索結果には出さない -->
+<BaseLayout
+  title="ページが見つかりません｜CANSHI"
+  description="お探しのページは見つかりませんでした。"
+>
+  <SiteHeader />
+  <main>
+    <NotFound />
+  </main>
+  <SiteFooter />
+</BaseLayout>

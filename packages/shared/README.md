@@ -1,7 +1,7 @@
 # @canshi/shared
 
-メインアプリ（リポジトリルートの `canshi`）・管理画面（[`packages/admin`](../admin)）と、今後作る
-LP などのパッケージで使う共通の実装を置くパッケージ。
+メインアプリ（リポジトリルートの `canshi`）・管理画面（[`packages/admin`](../admin)）・LP
+（[`packages/lp`](../lp)）などのパッケージで使う共通の実装を置くパッケージ。
 
 ## 置くもの・置かないもの
 
@@ -52,13 +52,17 @@ Server Component からも使えるよう、React の Context ではなく props
   `@import "@canshi/shared/styles/tokens.css";` し、UI は `@canshi/shared/ui` から直接使う。リンクを含むものには
   react-router のリンクを差し込んだ `RouterLink`（`src/client/RouterLink.tsx`）を `linkComponent` で渡す。
   `<html>` に `data-theme="light"` を付け、ライトテーマ・標準のコントラスト・標準の文字サイズに固定する。
+- LP：Astro の静的出力（`packages/lp`）で、`src/styles/global.css` の先頭で
+  `@import "@canshi/shared/styles/tokens.css";` し、UI は `@canshi/shared/ui` から直接使う（`linkComponent` は渡さず
+  素の `<a>`）。ビルド時に HTML にするだけで JavaScript を読み込まないため、クリックなどで動く部品（React Aria の
+  状態を持つもの）は LP では動かない。管理画面と同じくライトテーマなどに固定する。
 
 公開するものを足すときは、`package.json` の `exports` に追加する。依存を足すときは、複数のパッケージで使う
 もののバージョンをリポジトリルートの `pnpm-workspace.yaml` の `catalog` で決める（`react`・`react-dom` は
 例外で、ルートの `package.json` と同じ版を `devDependencies` に書く。理由は `pnpm-workspace.yaml` のコメントを参照）。
 
-管理画面は tokens.css と UI コンポーネントを使うため、このパッケージが変わったときもデプロイし直す必要がある。Workers Builds の
-Build watch paths（[`docs/deploy.md`](../../docs/deploy.md) の「管理画面の自動デプロイとプレビュー」節）と、
+管理画面と LP は tokens.css と UI コンポーネントを使うため、このパッケージが変わったときもデプロイし直す必要がある。Workers Builds の
+Build watch paths（[`docs/deploy.md`](../../docs/deploy.md) の「管理画面の自動デプロイとプレビュー」節・「LP」節）と、
 CI の管理画面の VRT を実行するかの判定（`.github/workflows/ci.yml` の `admin-changes`）に
 `packages/shared/` を含めている。
 

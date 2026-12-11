@@ -21,6 +21,10 @@ packages/*/.wrangler/
 # 管理画面の画面（SPA）の vite build の出力
 packages/admin/dist/
 
+# LP（packages/lp）の astro build の出力と、Astro が生成する型・キャッシュ
+packages/lp/dist/
+packages/lp/.astro/
+
 # Storybook (packages/shared の build-storybook の出力)
 packages/shared/storybook-static/
 
