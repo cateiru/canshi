@@ -1,18 +1,27 @@
+import { TbCircleCheck } from "react-icons/tb";
 import { RecordCard } from "@/components/ui";
 import { formatTimestampJst } from "@/features/shared/datetime";
-import type { InquiryMessage } from "../domain/inquiry";
-import { INQUIRY_SENDER_LABEL } from "../domain/labels";
+import type { InquiryClosure, InquiryMessage } from "../domain/inquiry";
+import {
+  INQUIRY_SENDER_LABEL,
+  inquiryClosedDescription,
+} from "../domain/labels";
 import styles from "./InquiryConversation.module.css";
 
 type InquiryConversationProps = {
   messages: Pick<InquiryMessage, "id" | "sender" | "body" | "createdAt">[];
+  /** お問い合わせを終えていれば、終えたこと。会話の最後に、いつ誰が終えたかを出す */
+  closure?: InquiryClosure | null;
 };
 
 /**
  * お問い合わせの会話。メッセージを送った順に並べ、運営（CANSHI）の返信は背景の色を変えて
- * ユーザーのメッセージと見分けられるようにする
+ * ユーザーのメッセージと見分けられるようにする。終えたお問い合わせは、最後に終えたことを添える
  */
-export function InquiryConversation({ messages }: InquiryConversationProps) {
+export function InquiryConversation({
+  messages,
+  closure,
+}: InquiryConversationProps) {
   return (
     <ol className={styles.list}>
       {messages.map((message) => {
@@ -35,6 +44,17 @@ export function InquiryConversation({ messages }: InquiryConversationProps) {
           </li>
         );
       })}
+      {closure ? (
+        <li className={styles.closure}>
+          <TbCircleCheck aria-hidden className={styles.closureIcon} />
+          <p>
+            <time dateTime={closure.closedAt.toISOString()}>
+              {formatTimestampJst(closure.closedAt)}
+            </time>
+            に{inquiryClosedDescription(closure.status, closure.closedBy)}
+          </p>
+        </li>
+      ) : null}
     </ol>
   );
 }

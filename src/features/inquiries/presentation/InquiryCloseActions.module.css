@@ -1,0 +1,11 @@
+.actions,
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dialogActions {
+  margin-top: var(--space-4);
+}
