@@ -118,18 +118,20 @@ jobs:
 
           # 管理画面（vrt-admin）。管理画面のコード・VRT の設定とフィクスチャ・マイグレーション・管理画面が
           # import するメインアプリの Drizzle スキーマと条件付き INSERT と端末名と AI のアプリ（見分け方・
-          # 表示名・アイコン）・共通のパッケージ（デザイントークンなど）・依存関係（Playwright・wrangler・
-          # Hono など）・このワークフロー
-          decide admin -E '^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # 表示名・アイコン）・共通のパッケージ（デザイントークンなど）・ローカルの D1 を準備する
+          # wrangler.toml・依存関係（Playwright・wrangler・Hono など）・Node.js の版・
+          # Vite がリポジトリのルートまでさかのぼって読む PostCSS の設定・このワークフロー
+          decide admin -E '^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|wrangler\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
           # 共通のパッケージ（vrt-shared・shared-storybook）。packages/shared・共通のパッケージの VRT の
-          # 設定・依存関係（Storybook・Playwright の更新など）・このワークフロー
-          decide shared -E '^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # 設定・依存関係（Storybook・Playwright の更新など）・Node.js の版・PostCSS の設定（管理画面と同じく、
+          # Storybook の Vite が読む）・このワークフロー
+          decide shared -E '^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
           # LP（vrt-lp）。LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
           # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・依存関係（Astro・Playwright など）・
-          # このワークフロー
-          decide lp -E '^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # Node.js の版・PostCSS の設定（管理画面と同じく、Astro の Vite が読む）・このワークフロー
+          decide lp -E '^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
   # メインアプリの VRT
   vrt:
