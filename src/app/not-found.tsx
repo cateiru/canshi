@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui";
-import { ErrorView } from "@/features/shared/ErrorView/ErrorView";
+import { ButtonLink, ErrorView } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "ページが見つかりません",

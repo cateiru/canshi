@@ -116,6 +116,13 @@ describe("404 のページ（404.html）", () => {
     expect(html).not.toContain('rel="canonical"');
     expect(html).toContain("ページが見つかりません");
   });
+
+  it("メインアプリの 404 と同じ数字のイラストを、main を入れ子にせずに出す", () => {
+    const html = readOutput("404.html");
+
+    expect(html.match(/<main\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<main\b[^>]*><svg\b[^>]*aria-hidden="true"/);
+  });
 });
 
 describe.each(PAGES)("%s", (page) => {

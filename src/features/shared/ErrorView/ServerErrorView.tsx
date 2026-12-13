@@ -1,8 +1,7 @@
 "use client";
 
 import { getButtonClassName } from "@canshi/shared/ui/buttonStyles";
-import { Button } from "@/components/ui";
-import { ErrorView } from "./ErrorView";
+import { Button, ErrorView } from "@/components/ui";
 
 type ServerErrorViewProps = {
   error: unknown;

@@ -5,14 +5,14 @@ import { SiteHeader } from "../components/SiteHeader";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<!-- 静的アセットにないパスで返すページ（wrangler.jsonc の not_found_handling）。検索結果には出さない -->
+<!-- 静的アセットにないパスで返すページ（wrangler.jsonc の not_found_handling）。検索結果には出さない。
+     見た目と文言はメインアプリの 404 のページに揃える -->
 <BaseLayout
   title="ページが見つかりません｜CANSHI"
   description="お探しのページは見つかりませんでした。"
 >
   <SiteHeader />
-  <main>
-    <NotFound />
-  </main>
+  <!-- NotFound（共通のパッケージの ErrorView）が <main> を描く -->
+  <NotFound />
   <SiteFooter />
 </BaseLayout>

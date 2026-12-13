@@ -12,6 +12,7 @@ export * from "./Checkbox/Checkbox";
 export * from "./Collapsible/Collapsible";
 export * from "./ComboBox/ComboBox";
 export * from "./DropdownMenu/DropdownMenu";
+export * from "./ErrorView/ErrorView";
 export * from "./FilterTabs/FilterTabs";
 export * from "./Footer/Footer";
 export * from "./FormField/FormField";
