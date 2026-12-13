@@ -1,23 +1,26 @@
-import { ButtonLink } from "@canshi/shared/ui";
+import { ButtonLink, ErrorView } from "@canshi/shared/ui";
 import { appUrl } from "../site";
-import styles from "./NotFound.module.css";
 
-/** 404 のページの中身。LP のトップと、アプリへの導線を置く */
+/**
+ * 404 のページの中身。メインアプリの 404 のページ（src/app/not-found.tsx）と同じイラスト・文言にし、
+ * LP のトップと、アプリへの導線を置く。ErrorView が `<main>` を描く
+ */
 export function NotFound() {
   return (
-    <section className={styles.notFound} aria-labelledby="not-found-title">
-      <h1 id="not-found-title" className={styles.title}>
-        ページが見つかりません
-      </h1>
-      <p>お探しのページは、移動したか削除された可能性があります。</p>
-      <div className={styles.actions}>
-        <ButtonLink href="/" variant="primary">
-          トップへ戻る
-        </ButtonLink>
-        <ButtonLink href={appUrl("/")} variant="secondary">
-          CANSHI を開く
-        </ButtonLink>
-      </div>
-    </section>
+    <ErrorView
+      code="404"
+      title="ページが見つかりません"
+      description="URL が間違っているか、ページが移動・削除された可能性があります。"
+      actions={
+        <>
+          <ButtonLink href="/" variant="primary">
+            トップページへ戻る
+          </ButtonLink>
+          <ButtonLink href={appUrl("/")} variant="secondary">
+            CANSHI を開く
+          </ButtonLink>
+        </>
+      }
+    />
   );
 }
