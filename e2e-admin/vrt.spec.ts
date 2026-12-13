@@ -5,7 +5,7 @@ import { expect, takeSnapshot, test } from "../e2e/vrt-snapshot";
 //
 // メインアプリの VRT と同じ固定フィクスチャ (e2e/fixtures/vrt-seed.sql) を使う。ローカルで
 // 実行する場合は `pnpm db:migrate:local && pnpm vrt:seed` を先に実行しておくこと
-// （CI の vrt-admin ジョブでは自動的に実行される）。ローカルの D1 に e2e などで作った
+// （VRT のワークフローの vrt-admin ジョブでは自動的に実行される）。ローカルの D1 に e2e などで作った
 // データが残っていると、その分も一覧に表示される。
 //
 // 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信と解決済みにする操作など）はデータを変えてしまうため実行せず、

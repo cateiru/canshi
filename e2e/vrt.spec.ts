@@ -22,7 +22,9 @@ import { expect, takeSnapshot, test } from "./vrt-snapshot";
 // 猫データに依存するページは、実行日時に依存しない固定フィクスチャ
 // (e2e/fixtures/vrt-seed.sql) を使って対象にする。ローカルで実行する場合は
 // `pnpm db:migrate:local && pnpm vrt:seed` を先に実行してフィクスチャを
-// 投入しておくこと（CI の vrt ジョブでは自動的に実行される）。
+// 投入しておくこと（VRT のワークフロー（.github/workflows/vrt.yml）の vrt ジョブでは自動的に
+// 実行される）。PR では、メインアプリに関わるファイルを変えたときだけ実行する（同じワークフローの
+// changes ジョブで判定する。管理画面・LP などのパッケージや docs だけの変更では実行しない）。
 //
 // - EMPTY_CAT: どの記録も登録していない猫。各記録一覧の「何もないケース」用
 // - CAT: 各記録種別を1件ずつ登録した猫。「データがあるケース」用。
