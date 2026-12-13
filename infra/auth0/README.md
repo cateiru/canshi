@@ -82,8 +82,9 @@ Custom Email Provider（Cloudflare の REST API で送る）に切り替える�
 1 つのバージョンに固定して、自動では上げない。
 
 Auth0 のプロバイダは `1.64.0`（2026-12-02 公開）に固定している。2026-12-05（UTC）の HashiCorp の GitHub リポジトリへの
-サプライチェーン攻撃より前のもの。Auth0 のプロバイダは HashiCorp のリポジトリではないが、Cloudflare のプロバイダと
-同じく、新しいバージョンを自動で取り込まない。
+サプライチェーン攻撃より前のもの。Auth0 のプロバイダは Okta（Auth0）が管理・リリースするもので、HashiCorp の発表では
+この件の対象外だが、HashiCorp と OpenTofu のメンテナーの勧めに従い、Cloudflare のプロバイダと同じく新しいバージョンを
+自動で取り込まない（[`infra/README.md`](../README.md) の「HashiCorp の件（HCSEC-2026-64）」節）。
 
 - プロバイダは `.terraform.lock.hcl` のハッシュで照合する。`init` には必ず `-lockfile=readonly` を付ける。
   ロックファイルは消したり作り直したりしない
@@ -93,6 +94,11 @@ Auth0 のプロバイダは `1.64.0`（2026-12-02 公開）に固定している
 - `h1:` の 13 個は、GitHub のリリースの 13 個の zip から計算した値（zip を置いたディレクトリを `-fs-mirror` に
   指定した `tofu providers lock`）と一致することを確かめた（2026-12-10）
 - リリースの署名の鍵（キー ID `17E31F255FD70B72`）は、OpenTofu のレジストリと Terraform Registry とで同じ
+- `SHA256SUMS` の署名（`terraform-provider-auth0_1.64.0_SHA256SUMS.sig`）は、この鍵
+  （`Okta Inc. (Auth0 Terraform Provider Releases)`、フィンガープリント `4191 CA11 EF61 65B2 9C52 A553 17E3 1F25 5FD7 0B72`）の
+  ものであることを確かめた（2026-12-12）。鍵は OpenTofu のレジストリに登録されているもの
+  （[opentofu/registry の `keys/a/auth0`](https://github.com/opentofu/registry/tree/main/keys/a/auth0)）で、
+  HashiCorp の鍵ではない
 - Renovate はプロバイダとロックファイルを更新しない（`renovate.json` の `terraform`）
 
 ### 認証

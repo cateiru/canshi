@@ -45,8 +45,9 @@ OpenTofu は `1.13` 以降の 1.x を使う（`versions.tf` の `required_versio
 （Arch Linux なら `extra` の `opentofu`）。CI は決めたバージョン（`.github/workflows/opentofu.yml` の `TOFU_VERSION`）を
 SHA-256 で照合して使う。
 
-Cloudflare のプロバイダは `5.29.0`（2026-11-11 公開。この件より前）に固定している。この件では HashiCorp のリリースの
-署名鍵などが流出したおそれがあり、正しく署名された偽のリリースが出回りうるため、新しいバージョンを自動で取り込まない。
+Cloudflare のプロバイダは `5.29.0`（2026-11-11 公開。この件より前）に固定し、新しいバージョンを自動で取り込まない。
+HashiCorp と OpenTofu のメンテナーが、HashiCorp の調査が終わるまではプロバイダを自動で上げないよう勧めているため。
+この件の経緯と、CANSHI に対応が要るかを調べた結果は「HashiCorp の件（HCSEC-2026-64）」節を参照。
 
 - プロバイダは `.terraform.lock.hcl` のハッシュで照合する。`init` には必ず `-lockfile=readonly` を付け、
   ハッシュが合わないときに失敗させる。ロックファイルは消したり作り直したりしない
@@ -61,6 +62,11 @@ Terraform Registry と同じ GitHub のリリースの zip を配っている。
   [cloudflare/terraform-provider-cloudflare の v5.29.0](https://github.com/cloudflare/terraform-provider-cloudflare/releases/tag/v5.29.0)
   の `SHA256SUMS` と一致することを確かめた（2026-12-08）。OpenTofu のレジストリが返す SHA-256 とも一致する（2026-12-10）
 - `h1:` は、GitHub のリリースの 8 つの zip の中身から計算した値と一致することを確かめた（2026-12-10）
+- `SHA256SUMS` の署名（`terraform-provider-cloudflare_5.29.0_SHA256SUMS.sig`）は、Cloudflare の鍵
+  （`Cloudflare Terraform Provider Maintainers`、フィンガープリント `5251 A497 8B9A 4CD4 0C86 5BC3 C760 0160 9EE3 B136`）の
+  ものであることを確かめた（2026-12-12）。鍵は OpenTofu のレジストリに登録されているもの
+  （[opentofu/registry の `keys/c/cloudflare`](https://github.com/opentofu/registry/tree/main/keys/c/cloudflare)）で、
+  HashiCorp の鍵ではない
 
 ### API トークン
 
@@ -245,13 +251,18 @@ cf tags account-resources delete --resource-type r2_bucket --resource-id canshi-
 自動では上げない。上げるときは次を行い、PR で差分を確かめてからマージする。
 
 1. プロバイダは、上げる先のバージョンの公開日と、公式の発表（プロバイダの GitHub のリリース、HashiCorp の
-   [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)）を
-   確かめる。HashiCorp の件の調査と鍵の入れ替えが終わったことを確かめるまで、2026-12-05 より後に公開されたものは使わない
+   [HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)、
+   OpenTofu の[声明](https://opentofu.org/blog/supply-chain-26-12-05/)）を確かめる。HashiCorp の件の調査が終わったことを
+   確かめるまで、2026-12-05（UTC）以降に公開されたものは使わない（「HashiCorp の件（HCSEC-2026-64）」節の「見直すとき」）
 2. プロバイダは `versions.tf` の `version` を変え、`.terraform.lock.hcl` を消さずに次で更新する。増えた `zh:` が
-   GitHub のリリースの `SHA256SUMS` と一致することを確かめる
+   GitHub のリリースの `SHA256SUMS` と一致し、その署名（`_SHA256SUMS.sig`）がプロバイダの開発元の鍵のものであることを
+   確かめる。鍵は OpenTofu のレジストリ（[opentofu/registry の `keys/`](https://github.com/opentofu/registry/tree/main/keys)）に
+   登録されているものを使う（Cloudflare の鍵は「前提」節、Auth0 の鍵は `auth0/README.md`）
 
    ```sh
    tofu init -upgrade
+   gpg --import provider.asc
+   gpg --verify terraform-provider-cloudflare_<バージョン>_SHA256SUMS.sig terraform-provider-cloudflare_<バージョン>_SHA256SUMS
    ```
 
 3. CI の OpenTofu は、`.github/workflows/opentofu.yml` の `TOFU_VERSION`・`TOFU_SHA256` を変える。SHA-256 は
@@ -261,3 +272,56 @@ cf tags account-resources delete --resource-type r2_bucket --resource-id canshi-
 4. CI のアクション（`actions/checkout`・`opentofu/setup-opentofu`）はコミットの SHA で固定している。Renovate が SHA を上げる PR を作っても
    自動ではマージされないので、中身を確かめてからマージする
 5. plan して、意図しない差分が出ないことを確かめる
+
+## HashiCorp の件（HCSEC-2026-64）
+
+プロバイダのバージョンを固定しているのはこの件のため。HashiCorp の CI に不正なアクセスがあった件で、CANSHI に
+対応が要るかを調べた（2026-12-12 時点）。
+
+### 経緯
+
+HashiCorp の発表（[HCSEC-2026-64](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844)）による。
+
+| 日付（UTC） | 内容 |
+| --- | --- |
+| 2026-12-05 | HashiCorp が CI での不正な活動を見つけた |
+| 2026-12-07 | 公表。公開済みのリリースが改ざんされた証拠はないが、調査の間は、ログで IoC（調査で見つかった IP アドレス・ドメイン）に関わる活動がないかを確かめる・ロックファイルで固定する・公式の配布元から取得する・自動で上げない、の 4 つを勧めた |
+| 2026-12-08 | リリースの署名鍵（Signore1）が流出した証拠はなく、12-04〜12-08 に不正な署名もなかった。ただし調査全体は終わっていない |
+| 2026-12-09 | HCP Terraform（以前の Terraform Cloud）への不正なアクセスを見つけ、HCP Terraform を止めた。HashiCorp が管理するプロバイダは改ざんされていないことを確かめた。HashiCorp が管理・リリースしないパートナー・コミュニティのプロバイダは、HashiCorp の CI と署名に関わらないため対象外 |
+| 2026-12-11 | HCP Terraform の一部の顧客に影響があり、直接知らせた。HCP Terraform は止まったままで、調査は続いている |
+
+OpenTofu のメンテナーも[声明](https://opentofu.org/blog/supply-chain-26-12-05/)を出している（2026-12-09）。
+OpenTofu のレジストリは HashiCorp のレジストリを使っておらず、レジストリのプロバイダは改ざんされていない。
+`hashicorp`・`opentofu` の名前空間のプロバイダ・モジュールに、この件より後のリリースがないことを確かめたうえで、
+更新を止めている。HashiCorp と同じ 4 つの対策を勧め、HashiCorp の調査が終わったら続報を出すとしている。
+
+### CANSHI への影響
+
+影響はなく、新たに要る対応もない（2026-12-12 時点）。HashiCorp が対象としたものは、どれも使っていない。
+
+| HashiCorp が対象としたもの | CANSHI |
+| --- | --- |
+| HCP Terraform | 使っていない。state は手元に置き、リモートの backend を使わない（「state」節）。Cloudflare の API トークンと Auth0 の資格情報も HashiCorp のサービスに置いていない |
+| Terraform の CLI などの HashiCorp の製品 | 使っていない（OpenTofu を使う） |
+| HashiCorp が管理するプロバイダ（`hashicorp/*`） | 使っていない。ロックファイルにあるのは `cloudflare/cloudflare` と `auth0/auth0` だけ（`terraform_data` は OpenTofu の組み込みで、プロバイダを取得しない） |
+| HashiCorp の GitHub Actions（`hashicorp/setup-terraform` など） | 使っていない |
+
+使っている 2 つのプロバイダは、Cloudflare と Okta（Auth0）が管理・リリースするパートナーのプロバイダで、
+HashiCorp の発表では対象外。リリースの `SHA256SUMS` はそれぞれの開発元の鍵で署名されていて、ロックファイルの
+`zh:` と一致することを確かめた（2026-12-12。鍵は「前提」節と `auth0/README.md`）。
+
+勧められた 4 つの対策は、この件を受けてプロバイダを固定したときから行っている。
+
+| 勧められた対策 | CANSHI |
+| --- | --- |
+| ロックファイルで固定する | `.terraform.lock.hcl` をコミットし、`init` は `-lockfile=readonly` で行う |
+| 公式の配布元から取得する | OpenTofu のレジストリ（`registry.opentofu.org`）から取得する |
+| 自動で上げない | プロバイダは 1 つのバージョンに固定し、Renovate でも更新しない（`renovate.json` の `terraform`） |
+| ログで IoC に関わる活動を確かめる | 行っていない。HCP Terraform を使っておらず、CANSHI の資格情報が HashiCorp から漏れる経路がないため。念のため確かめるときは、Cloudflare の監査ログ（Audit Logs）と Auth0 のログ（Monitoring → Logs）で、HCSEC-2026-64 に載っている IP アドレスからのアクセスがないかを見る |
+
+### 見直すとき
+
+HashiCorp が調査の完了を発表したら（HCSEC-2026-64 の更新・OpenTofu のブログの続報）、「バージョンを上げるとき」の
+1 の「2026-12-05（UTC）以降に公開されたものは使わない」をやめ、Renovate でプロバイダを更新しないままにするかを
+見直す。それまでは、上げる必要が出ても、この件より前に公開されたバージョンの中から選ぶ。たとえば Cloudflare の
+プロバイダの `5.30.0` は、`SHA256SUMS` の署名の日時が 2026-12-05 03:21（UTC）で、この件の当日のため使わない。
