@@ -1,0 +1,716 @@
+name: VRT
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同じ PR に新しいコミットが来たら、古い VRT を止める。
+# main への push は全コミットの VRT ベースラインを残すため、実行ごとに別グループにする。
+# cancel-in-progress を false にするだけでは、同じグループの待機中の実行が置き換わる
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  vrt:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # アプリは日付判定に Asia/Tokyo を使うため
+      TZ: Asia/Tokyo
+      # regconfig.json の pathPrefix と揃える。この場所の下は public-storage-cdk のプレフィックス単位の
+      # ライフサイクルルールで 180 日後に消えるため、変えるときは public-storage-cdk のルールも合わせる
+      S3_PATH_PREFIX: canshi/vrt
+      REPORT_DOMAIN: storage.cateiru.dev
+      # 通知設定ページの「この端末での通知」を、Push 通知が使える環境として撮るためのダミーの公開鍵。
+      # VRT では購読の登録・送信はしない（e2e/vrt.spec.ts の stubPushSubscription 参照）
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: BD_5cIVMj9x57kOEY1LZQbq9GB6Bjapk_9JPLOWwe1mt2ilHwfXfUtnkQ6p1N7bYxHrPNJwl-TvuDlU7lBwZBkA
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # actions/checkout は pull_request イベントだと detached HEAD で checkout するため、
+      # reg-keygen-git-hash-plugin がブランチ名を取得できずエラーになる。
+      # 回避策として現在のコミットにブランチ名を付け直す
+      # (https://github.com/reg-viz/reg-suit#workaround-for-detached-head)
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      - name: Apply local D1 migrations
+        run: pnpm db:migrate:local
+
+      # VRT が「猫の詳細・記録一覧にデータがあるケース」を実行日時に依存せず
+      # 再現するための固定フィクスチャ (e2e/fixtures/vrt-seed.sql 参照)
+      - name: Seed VRT fixtures into local D1
+        run: pnpm vrt:seed
+
+      - name: Run Playwright tests for VRT
+        run: pnpm vrt
+
+      # public-storage-cdk (https://github.com/cateiru/public-storage-cdk) が発行する
+      # OIDC ロールを使う。cateiru/* の全リポジトリから AssumeRole 可能
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm exec reg-suit run
+
+      # reg-notify-github-plugin は使わず、hasura/comment-progress で PR にコメントするため
+      # 比較結果 (.reg/out.json) から自前でメッセージを組み立てる
+      - name: Build VRT summary comment
+        id: vrt-summary
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg/out.json)
+          NEW=$(jq '.newItems | length' .reg/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg/out.json)
+          PASSED=$(jq '.passedItems | length' .reg/out.json)
+
+          {
+            echo "## VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったページ"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg/out.json
+            fi
+          } > vrt-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      # push イベント (PR がないコミット、例: main への直接反映) では
+      # コミットコメントを投稿する権限 (contents: write) を GITHUB_TOKEN に
+      # 付与していないため、代わりにジョブサマリーに結果を出す
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s). See the report URL in the PR comment or job summary posted above."
+          exit 1
+
+  # 管理画面の VRT（vrt-admin）を実行するかを決める。main への push では、reg-suit
+  # (reg-keygen-git-hash-plugin) が PR のマージベースのコミットのスナップショットと比較するため、
+  # どのコミットにもベースラインがあるよう毎回実行する。PR では管理画面の見た目に関わる
+  # ファイルを変えたときだけ実行する
+  admin-changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      admin: ${{ steps.filter.outputs.admin }}
+    steps:
+      - name: Detect changes that affect the admin screens
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          FILES_JQ: >-
+            .[] | if .filename == "package.json" and .patch != null
+            and ([.patch | split("\n")[] | select(test("^[-+]"))]
+            | length > 0 and all(test("^[-+]\\s*\"version\":")))
+            then empty else .filename end
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            echo "admin=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # 管理画面のコード・VRT の設定とフィクスチャ・マイグレーション・管理画面が import する
+          # メインアプリの Drizzle スキーマと条件付き INSERT と端末名と AI のアプリ（見分け方・表示名・アイコン）・
+          # 共通のパッケージ（デザイントークンなど）・
+          # 依存関係（Playwright・wrangler・Hono など）・このワークフロー
+          PATTERN='^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # 一覧を先に受け取ってから探す。パイプで grep -q に渡すと、grep が最初の一致で終わったあとも
+          # gh が次のページを書き込もうとして SIGPIPE で失敗し、pipefail で一致なしと判定されてしまう。
+          # リリースノートに合わせて version だけを上げた package.json は、見た目に関わらないため除く
+          # （変更行がすべて "version": の行のときだけ。patch が無い＝差分が大きすぎるときは除かない）
+          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq "${FILES_JQ}")"
+          if grep -qE "$PATTERN" <<<"$FILES"; then
+            echo "admin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "admin=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 管理画面（packages/admin）の VRT。メインアプリの VRT（vrt）とは別のランナーで実行する。
+  # メインアプリの VRT はログインのたびに実行時刻で期限が決まるセッションを D1 に作るため、
+  # 同じ D1 で続けて撮ると管理画面のユーザー一覧（セッションの数・期限）が毎回変わってしまう
+  vrt-admin:
+    needs: admin-changes
+    if: ${{ needs.admin-changes.outputs.admin == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # 管理画面は日時を Asia/Tokyo で表示するが、メインアプリの VRT と条件を揃える
+      TZ: Asia/Tokyo
+      # regconfig.admin.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）と
+      # 同じコミットのスナップショットを上書きし合わないよう、別の場所にする。
+      # 180 日後に消すライフサイクルルールは public-storage-cdk にプレフィックスごとにある（vrt ジョブを参照）
+      S3_PATH_PREFIX: canshi/vrt-admin
+      REPORT_DOMAIN: storage.cateiru.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      - name: Apply local D1 migrations
+        run: pnpm db:migrate:local
+
+      # メインアプリの VRT と同じ固定フィクスチャ (e2e/fixtures/vrt-seed.sql 参照)
+      - name: Seed VRT fixtures into local D1
+        run: pnpm vrt:seed
+
+      - name: Run Playwright tests for admin VRT
+        run: pnpm vrt:admin
+
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm vrt:admin:reg
+
+      # 比較結果は regconfig.admin.json の workingDir（.reg-admin）に出力される
+      - name: Build VRT summary comment
+        id: vrt-summary
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg-admin/out.json)
+          NEW=$(jq '.newItems | length' .reg-admin/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg-admin/out.json)
+          PASSED=$(jq '.passedItems | length' .reg-admin/out.json)
+
+          {
+            echo "## 管理画面の VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったページ"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg-admin/out.json
+            fi
+          } > vrt-admin-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-admin-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # メインアプリの VRT のコメント（id: vrt-reg-suit）を recreate で消さないよう、別の id にする
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-admin-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-admin-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the admin screens. See the report URL in the PR comment or job summary posted above."
+          exit 1
+
+  # 共通のパッケージ（packages/shared）の VRT（vrt-shared）と Storybook の公開（shared-storybook）を
+  # 実行するかを決める。main への push では、reg-suit (reg-keygen-git-hash-plugin) が PR のマージベースの
+  # コミットのスナップショットと比較するため、どのコミットにもベースラインがあるよう毎回 VRT を実行する
+  # （Storybook の公開は PR だけ）。PR では packages/shared か、共通のパッケージの VRT の設定・
+  # 依存関係（Storybook・Playwright の更新など）・このワークフローを変えたときだけ実行する
+  shared-changes:
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: read
+    outputs:
+      shared: ${{ steps.filter.outputs.shared }}
+    steps:
+      - name: Detect changes that affect the shared package
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          FILES_JQ: >-
+            .[] | if .filename == "package.json" and .patch != null
+            and ([.patch | split("\n")[] | select(test("^[-+]"))]
+            | length > 0 and all(test("^[-+]\\s*\"version\":")))
+            then empty else .filename end
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            echo "shared=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PATTERN='^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # admin-changes と同じく、一覧を先に受け取ってから探す（SIGPIPE で一致なしと判定されないように）。
+          # version だけを上げた package.json を除くのも admin-changes と同じ
+          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq "${FILES_JQ}")"
+          if grep -qE "$PATTERN" <<<"$FILES"; then
+            echo "shared=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "shared=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 共通のパッケージ（packages/shared）の VRT。Storybook をビルドし、ストーリーを 1 つずつ撮る
+  # （e2e-shared/vrt.spec.ts）。メインアプリ・管理画面の VRT とは別に比較する
+  vrt-shared:
+    needs: shared-changes
+    if: ${{ needs.shared-changes.outputs.shared == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # regconfig.shared.json の pathPrefix と揃える。メインアプリの VRT（canshi/vrt）・管理画面の
+      # VRT（canshi/vrt-admin）と同じコミットのスナップショットを上書きし合わないよう、別の場所にする。
+      # 180 日後に消すライフサイクルルールは public-storage-cdk にプレフィックスごとにある（vrt ジョブを参照）
+      S3_PATH_PREFIX: canshi/vrt-shared
+      REPORT_DOMAIN: storage.cateiru.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      # Storybook のビルドも含む（package.json の vrt:shared）
+      - name: Run Playwright tests for shared VRT
+        run: pnpm vrt:shared
+
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm vrt:shared:reg
+
+      # 比較結果は regconfig.shared.json の workingDir（.reg-shared）に出力される
+      - name: Build VRT summary comment
+        id: vrt-summary
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg-shared/out.json)
+          NEW=$(jq '.newItems | length' .reg-shared/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg-shared/out.json)
+          PASSED=$(jq '.passedItems | length' .reg-shared/out.json)
+
+          {
+            echo "## 共通のパッケージ（packages/shared）の VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったストーリー"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg-shared/out.json
+            fi
+          } > vrt-shared-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-shared-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # メインアプリ・管理画面の VRT のコメントを recreate で消さないよう、別の id にする
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-shared-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-shared-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the shared package. See the report URL in the PR comment or job summary posted above."
+          exit 1
+
+  # packages/shared の Storybook をビルドし、VRT と同じ public-storage-cdk のバケットに置いて、
+  # PR にリンクをコメントする。コミットごとに別の場所（canshi/shared-storybook/<コミット>/）に置く
+  shared-storybook:
+    needs: shared-changes
+    if: ${{ github.event_name == 'pull_request' && needs.shared-changes.outputs.shared == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      S3_BUCKET: cateiru-public-storage
+      # この場所の下は public-storage-cdk のプレフィックス単位のライフサイクルルールで 180 日後に消えるため、
+      # 変えるときは public-storage-cdk のルールも合わせる
+      S3_PATH_PREFIX: canshi/shared-storybook
+      REPORT_DOMAIN: storage.cateiru.dev
+      # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットで場所を決める
+      COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Storybook
+        run: pnpm --filter @canshi/shared build-storybook
+
+      # public-storage-cdk (https://github.com/cateiru/public-storage-cdk) が発行する OIDC ロールを使う
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      # 共有のバケットのため --delete は付けない。コミットごとに場所が変わるため、CloudFront の
+      # キャッシュを無効化する必要もない
+      - name: Upload Storybook
+        run: |
+          set -euo pipefail
+          aws s3 sync packages/shared/storybook-static \
+            "s3://${S3_BUCKET}/${S3_PATH_PREFIX}/${COMMIT_SHA}/" --only-show-errors
+
+      - name: Build Storybook comment
+        id: storybook-comment
+        run: |
+          set -euo pipefail
+          URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${COMMIT_SHA}/index.html"
+          {
+            echo "## 共通のパッケージ（packages/shared）の Storybook"
+            echo ""
+            echo "[Storybook を見る](${URL})（${COMMIT_SHA:0:7} 時点）"
+          } > storybook-comment.md
+          {
+            echo "message<<STORYBOOK_COMMENT_EOF"
+            cat storybook-comment.md
+            echo "STORYBOOK_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+          cat storybook-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post Storybook URL to the pull request
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: shared-storybook
+          recreate: true
+          message: ${{ steps.storybook-comment.outputs.message }}
+
+  # LP（packages/lp）の VRT（vrt-lp）を実行するかを決める。main への push では、reg-suit
+  # (reg-keygen-git-hash-plugin) が PR のマージベースのコミットのスナップショットと比較するため、
+  # どのコミットにもベースラインがあるよう毎回実行する。PR では LP の見た目に関わるファイルを
+  # 変えたときだけ実行する
+  lp-changes:
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: read
+    outputs:
+      lp: ${{ steps.filter.outputs.lp }}
+    steps:
+      - name: Detect changes that affect the landing page
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          FILES_JQ: >-
+            .[] | if .filename == "package.json" and .patch != null
+            and ([.patch | split("\n")[] | select(test("^[-+]"))]
+            | length > 0 and all(test("^[-+]\\s*\"version\":")))
+            then empty else .filename end
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            echo "lp=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
+          # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・
+          # 依存関係（Astro・Playwright など）・このワークフロー
+          PATTERN='^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # admin-changes と同じく、一覧を先に受け取ってから探す（SIGPIPE で一致なしと判定されないように）。
+          # version だけを上げた package.json を除くのも admin-changes と同じ
+          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq "${FILES_JQ}")"
+          if grep -qE "$PATTERN" <<<"$FILES"; then
+            echo "lp=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "lp=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # LP（packages/lp）の VRT。LP をビルドして astro preview で配信し、トップページと 404 のページを
+  # PC とスマートフォンの幅で撮る（e2e-lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
+  # VRT とは別に比較する
+  vrt-lp:
+    needs: lp-changes
+    if: ${{ needs.lp-changes.outputs.lp == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # regconfig.lp.json の pathPrefix と揃える。ほかの VRT と同じコミットのスナップショットを
+      # 上書きし合わないよう、別の場所にする。180 日後に消すには、public-storage-cdk の
+      # AUTO_EXPIRE_PREFIXES にこのプレフィックス（canshi/vrt-lp/）を入れる（vrt ジョブを参照）
+      S3_PATH_PREFIX: canshi/vrt-lp
+      REPORT_DOMAIN: storage.cateiru.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      # LP のビルドも含む（package.json の vrt:lp）
+      - name: Run Playwright tests for LP VRT
+        run: pnpm vrt:lp
+
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm vrt:lp:reg
+
+      # 比較結果は regconfig.lp.json の workingDir（.reg-lp）に出力される
+      - name: Build VRT summary comment
+        id: vrt-summary
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg-lp/out.json)
+          NEW=$(jq '.newItems | length' .reg-lp/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg-lp/out.json)
+          PASSED=$(jq '.passedItems | length' .reg-lp/out.json)
+
+          {
+            echo "## LP（packages/lp）の VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったページ"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg-lp/out.json
+            fi
+          } > vrt-lp-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-lp-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # ほかの VRT のコメントを recreate で消さないよう、別の id にする
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-lp-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-lp-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the landing page. See the report URL in the PR comment or job summary posted above."
+          exit 1
