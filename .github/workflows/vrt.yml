@@ -211,6 +211,10 @@ jobs:
       # 比較結果 (.reg/out.json) から自前でメッセージを組み立てる
       - name: Build VRT summary comment
         id: vrt-summary
+        env:
+          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
+          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           KEY="$(git rev-parse HEAD)"
@@ -230,7 +234,7 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
@@ -341,6 +345,10 @@ jobs:
       # 比較結果は regconfig.admin.json の workingDir（.reg-admin）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
+        env:
+          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
+          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           KEY="$(git rev-parse HEAD)"
@@ -360,7 +368,7 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
@@ -460,6 +468,10 @@ jobs:
       # 比較結果は regconfig.shared.json の workingDir（.reg-shared）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
+        env:
+          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
+          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           KEY="$(git rev-parse HEAD)"
@@ -479,7 +491,7 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったストーリー"
@@ -657,6 +669,10 @@ jobs:
       # 比較結果は regconfig.lp.json の workingDir（.reg-lp）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
+        env:
+          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
+          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           KEY="$(git rev-parse HEAD)"
@@ -676,7 +692,7 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
