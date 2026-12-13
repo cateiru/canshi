@@ -256,7 +256,7 @@ importers:
         version: 0.4.0
       '@cloudflare/workers-oauth-provider':
         specifier: ^1.2.4
-        version: 1.4.1
+        version: 1.4.2
       '@hono/zod-openapi':
         specifier: ^1.6.3
         version: 1.6.4(hono@4.13.24)(zod@4.6.7)
@@ -1349,8 +1349,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-oauth-provider@1.4.1':
-    resolution: {integrity: sha512-PRMxwkUxCRWg29lMv702hZ4yC0paYTM/iY5b1eTnhOyVL/hwnxZKR2x7HZ/3D+PR4cBOZn2VZUJwNwm64zmEYA==}
+  '@cloudflare/workers-oauth-provider@1.4.2':
+    resolution: {integrity: sha512-ftx1R3/q9QfFE0HkVB0IAKF1cYegd65UPPb1CKMwaTih4K3EJZVEaRxT1x63FEPcOoc0aec3xTKcwVXoCQcWCg==}
 
   '@cloudflare/workers-types@5.20261207.1':
     resolution: {integrity: sha512-VTDKl/dJDuNCBNEu95D1CPEV+y69Ak3lFw2xdgVyv29zHjGPYJrPbVN0fKqtPx6rUUjOhWVcOOZhN9ieixLq3Q==}
@@ -7706,7 +7706,7 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261207.1':
     optional: true
 
-  '@cloudflare/workers-oauth-provider@1.4.1': {}
+  '@cloudflare/workers-oauth-provider@1.4.2': {}
 
   '@cloudflare/workers-types@5.20261207.1': {}
 
