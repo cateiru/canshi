@@ -126,9 +126,9 @@ Workers Builds の設定（ビルドコマンド・デプロイコマンド）�
 （`matchingThreshold`）だけ 0.01 にして、実行のたびに揺れるアンチエイリアスの差を無視する
 （理由は `e2e/vrt-snapshot.ts` の冒頭のコメントを参照）。
 
-CI の `vrt-admin` ジョブは、main への push では毎回、PR では管理画面に関わるファイル
+VRT のワークフロー（`.github/workflows/vrt.yml`）の `vrt-admin` ジョブは、main への push では毎回、PR では管理画面に関わるファイル
 （このパッケージ・`e2e-admin/`・VRT の設定とフィクスチャ・マイグレーション・
-依存関係（`pnpm-workspace.yaml` の catalog を含む）・ワークフロー）を変えたときだけ実行する。結果は PR に「管理画面の VRT (reg-suit) 結果」として
+依存関係（`pnpm-workspace.yaml` の catalog を含む）・ワークフロー）を変えたときだけ実行する（判定は同じワークフローの `changes` ジョブ）。結果は PR に「管理画面の VRT (reg-suit) 結果」として
 コメントされる。
 
 ローカルではリポジトリルートで次のように実行する（`pnpm vrt:admin` が `pnpm dev` を起動する）。
