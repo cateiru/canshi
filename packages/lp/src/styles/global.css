@@ -21,7 +21,23 @@
 }
 
 html {
+  height: 100%;
   background-color: var(--color-bg);
+}
+
+/*
+ * 中身が画面より短いページ（404 など）でも、フッターを画面の下端に置く。body を画面の高さ以上にして
+ * ヘッダー・main・フッターを縦に並べ、main を伸ばして残りの高さを埋める（メインアプリの
+ * src/styles/globals.css・src/app/layout.module.css に揃える）
+ */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+main {
+  flex: 1;
 }
 
 body {
