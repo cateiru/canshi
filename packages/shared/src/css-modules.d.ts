@@ -10,3 +10,6 @@ declare module "*.css?raw" {
   const content: string;
   export default content;
 }
+
+// スタイルを適用するための副作用 import。上の CSS Modules の型を優先する
+declare module "*.css" {}
