@@ -32,7 +32,7 @@ export function SiteFooter() {
           href="https://cateiru.com"
           target="_blank"
           rel="noreferrer"
-          className={styles.link}
+          className={`${styles.link} ${styles.plainLink}`}
         >
           cateiru
         </a>
