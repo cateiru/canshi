@@ -13,7 +13,128 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # どの VRT を実行するかを決める。main への push では、reg-suit (reg-keygen-git-hash-plugin) が
+  # PR のマージベースのコミットのスナップショットと比較するため、どのコミットにもベースラインがあるよう
+  # すべての VRT を毎回実行する（共通のパッケージの Storybook の公開は PR だけ）。PR では、それぞれの
+  # 見た目に関わるファイルを変えたときだけ実行する
+  changes:
+    # GitHub API を呼ぶだけなので、軽量な 1 vCPU のランナーで十分
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      admin: ${{ steps.filter.outputs.admin }}
+      shared: ${{ steps.filter.outputs.shared }}
+      lp: ${{ steps.filter.outputs.lp }}
+    steps:
+      - name: Detect changes that affect each VRT
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          # リリースノートに合わせて version だけを上げた package.json は、見た目に関わらないため除く
+          # （変更行がすべて "version": の行のときだけ。patch が無い＝差分が大きすぎるときは除かない）。
+          # メインアプリのフッターのバージョンの表記は、VRT で footer ごとマスクしている（e2e/vrt-snapshot.ts）。
+          # 名前を変えたファイルは、変える前の名前（previous_filename）でも探す
+          FILES_JQ: >-
+            .[] | if .filename == "package.json" and .patch != null
+            and ([.patch | split("\n")[] | select(test("^[-+]"))]
+            | length > 0 and all(test("^[-+]\\s*\"version\":")))
+            then empty else .filename, (.previous_filename // empty) end
+        run: |
+          set -euo pipefail
+
+          output() {
+            echo "$1=$2" | tee -a "$GITHUB_OUTPUT"
+          }
+
+          # main への push と、ファイル一覧の API が返す上限（3,000 件）に届く PR では、すべて実行する
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || [ "${CHANGED_FILES:-0}" -ge 3000 ]; then
+            for name in app admin shared lp; do
+              output "$name" true
+            done
+            exit 0
+          fi
+
+          # 一覧を先に受け取ってから探す。パイプで grep -q に渡すと、grep が最初の一致で終わったあとも
+          # gh が次のページを書き込もうとして SIGPIPE で失敗し、pipefail で一致なしと判定されてしまう
+          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
+            --jq "${FILES_JQ}")"
+
+          # version だけを上げた package.json しか変えていないときは、どれも実行しない
+          # （空の一覧を here-string で渡すと空行が 1 行になり、下の grep -v が当てはまってしまう）
+          if [ -z "$FILES" ]; then
+            for name in app admin shared lp; do
+              output "$name" false
+            done
+            exit 0
+          fi
+
+          # 変えたファイルの一覧を grep で探し、当てはまる行があれば name を true にする。
+          # 正規表現の誤りなどで grep が失敗したとき（終了コード 2）は、VRT を黙って飛ばさないよう
+          # このステップを失敗させる
+          decide() {
+            local name="$1"
+            shift
+            local status=0
+            grep -q "$@" <<<"$FILES" || status=$?
+            case "$status" in
+              0) output "$name" true ;;
+              1) output "$name" false ;;
+              *) exit "$status" ;;
+            esac
+          }
+
+          # メインアプリ（vrt）。メインアプリはリポジトリのほとんどのファイルを使うため、使うファイルではなく
+          # 使わないファイルを並べ、それ以外のファイルを 1 つでも変えたら実行する（grep -v）。
+          # ここにないファイルは、新しく足したものも含めて実行の対象になる
+          APP_IGNORE_PATTERNS=(
+            # メインアプリが使わないパッケージ（packages/shared はメインアプリも使う）
+            '^packages/(admin|lp|log-forwarder)/'
+            # ほかの VRT・e2e・ヘルプのスクリーンショットの設定（メインアプリの VRT は
+            # playwright.vrt.config.ts と playwright.base.config.ts・regconfig.json を使う）
+            '^e2e-(admin|lp|shared)/'
+            '^playwright\.((admin|lp|shared)-vrt\.|help-screenshots\.)?config\.ts$'
+            '^regconfig\.(admin|lp|shared)\.json$'
+            # VRT 以外のワークフロー
+            '^\.github/workflows/(ci|e2e|e2e-comment|opentofu)\.yml$'
+            # インフラ・ドキュメント（docs/illustrations は scripts/ で src/ に取り込む元の画像）・
+            # エージェントの設定。scripts/ は VRT のログインの準備（e2e/auth.setup.ts）が使うため含めない
+            '^(infra|docs|\.codex|\.claude)/'
+            # 画面に関わらない設定（lint・単体テスト・Drizzle Kit・Renovate・ローカルの Docker・
+            # プレビュー環境の D1 のマイグレーション）
+            '^(biome\.json|vitest\.config\.ts|vitest\.setup\.ts|drizzle\.config\.ts|renovate\.json|docker-compose\.yml|Dockerfile|LICENSE|wrangler\.preview-migrations\.toml)$'
+            # Markdown（Next.js で Markdown を読み込む設定はしていない）・単体テスト・共通のパッケージの
+            # Storybook のストーリーと設定（メインアプリは使わない）
+            '\.md$'
+            '\.test\.tsx?$'
+            '\.stories\.tsx$'
+            '^packages/shared/\.storybook/'
+          )
+          APP_IGNORE="$(IFS='|'; echo "${APP_IGNORE_PATTERNS[*]}")"
+          decide app -vE "$APP_IGNORE"
+
+          # 管理画面（vrt-admin）。管理画面のコード・VRT の設定とフィクスチャ・マイグレーション・管理画面が
+          # import するメインアプリの Drizzle スキーマと条件付き INSERT と端末名と AI のアプリ（見分け方・
+          # 表示名・アイコン）・共通のパッケージ（デザイントークンなど）・依存関係（Playwright・wrangler・
+          # Hono など）・このワークフロー
+          decide admin -E '^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+
+          # 共通のパッケージ（vrt-shared・shared-storybook）。packages/shared・共通のパッケージの VRT の
+          # 設定・依存関係（Storybook・Playwright の更新など）・このワークフロー
+          decide shared -E '^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+
+          # LP（vrt-lp）。LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
+          # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・依存関係（Astro・Playwright など）・
+          # このワークフロー
+          decide lp -E '^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+
+  # メインアプリの VRT
   vrt:
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -147,56 +268,12 @@ jobs:
           echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s). See the report URL in the PR comment or job summary posted above."
           exit 1
 
-  # 管理画面の VRT（vrt-admin）を実行するかを決める。main への push では、reg-suit
-  # (reg-keygen-git-hash-plugin) が PR のマージベースのコミットのスナップショットと比較するため、
-  # どのコミットにもベースラインがあるよう毎回実行する。PR では管理画面の見た目に関わる
-  # ファイルを変えたときだけ実行する
-  admin-changes:
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      admin: ${{ steps.filter.outputs.admin }}
-    steps:
-      - name: Detect changes that affect the admin screens
-        id: filter
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          FILES_JQ: >-
-            .[] | if .filename == "package.json" and .patch != null
-            and ([.patch | split("\n")[] | select(test("^[-+]"))]
-            | length > 0 and all(test("^[-+]\\s*\"version\":")))
-            then empty else .filename end
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            echo "admin=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # 管理画面のコード・VRT の設定とフィクスチャ・マイグレーション・管理画面が import する
-          # メインアプリの Drizzle スキーマと条件付き INSERT と端末名と AI のアプリ（見分け方・表示名・アイコン）・
-          # 共通のパッケージ（デザイントークンなど）・
-          # 依存関係（Playwright・wrangler・Hono など）・このワークフロー
-          PATTERN='^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
-          # 一覧を先に受け取ってから探す。パイプで grep -q に渡すと、grep が最初の一致で終わったあとも
-          # gh が次のページを書き込もうとして SIGPIPE で失敗し、pipefail で一致なしと判定されてしまう。
-          # リリースノートに合わせて version だけを上げた package.json は、見た目に関わらないため除く
-          # （変更行がすべて "version": の行のときだけ。patch が無い＝差分が大きすぎるときは除かない）
-          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
-            --jq "${FILES_JQ}")"
-          if grep -qE "$PATTERN" <<<"$FILES"; then
-            echo "admin=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "admin=false" >> "$GITHUB_OUTPUT"
-          fi
-
   # 管理画面（packages/admin）の VRT。メインアプリの VRT（vrt）とは別のランナーで実行する。
   # メインアプリの VRT はログインのたびに実行時刻で期限が決まるセッションを D1 に作るため、
   # 同じ D1 で続けて撮ると管理画面のユーザー一覧（セッションの数・期限）が毎回変わってしまう
   vrt-admin:
-    needs: admin-changes
-    if: ${{ needs.admin-changes.outputs.admin == 'true' }}
+    needs: changes
+    if: ${{ needs.changes.outputs.admin == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -319,50 +396,11 @@ jobs:
           echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the admin screens. See the report URL in the PR comment or job summary posted above."
           exit 1
 
-  # 共通のパッケージ（packages/shared）の VRT（vrt-shared）と Storybook の公開（shared-storybook）を
-  # 実行するかを決める。main への push では、reg-suit (reg-keygen-git-hash-plugin) が PR のマージベースの
-  # コミットのスナップショットと比較するため、どのコミットにもベースラインがあるよう毎回 VRT を実行する
-  # （Storybook の公開は PR だけ）。PR では packages/shared か、共通のパッケージの VRT の設定・
-  # 依存関係（Storybook・Playwright の更新など）・このワークフローを変えたときだけ実行する
-  shared-changes:
-    runs-on: ubuntu-slim
-    permissions:
-      pull-requests: read
-    outputs:
-      shared: ${{ steps.filter.outputs.shared }}
-    steps:
-      - name: Detect changes that affect the shared package
-        id: filter
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          FILES_JQ: >-
-            .[] | if .filename == "package.json" and .patch != null
-            and ([.patch | split("\n")[] | select(test("^[-+]"))]
-            | length > 0 and all(test("^[-+]\\s*\"version\":")))
-            then empty else .filename end
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            echo "shared=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          PATTERN='^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
-          # admin-changes と同じく、一覧を先に受け取ってから探す（SIGPIPE で一致なしと判定されないように）。
-          # version だけを上げた package.json を除くのも admin-changes と同じ
-          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
-            --jq "${FILES_JQ}")"
-          if grep -qE "$PATTERN" <<<"$FILES"; then
-            echo "shared=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "shared=false" >> "$GITHUB_OUTPUT"
-          fi
-
   # 共通のパッケージ（packages/shared）の VRT。Storybook をビルドし、ストーリーを 1 つずつ撮る
   # （e2e-shared/vrt.spec.ts）。メインアプリ・管理画面の VRT とは別に比較する
   vrt-shared:
-    needs: shared-changes
-    if: ${{ needs.shared-changes.outputs.shared == 'true' }}
+    needs: changes
+    if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -480,8 +518,8 @@ jobs:
   # packages/shared の Storybook をビルドし、VRT と同じ public-storage-cdk のバケットに置いて、
   # PR にリンクをコメントする。コミットごとに別の場所（canshi/shared-storybook/<コミット>/）に置く
   shared-storybook:
-    needs: shared-changes
-    if: ${{ github.event_name == 'pull_request' && needs.shared-changes.outputs.shared == 'true' }}
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -554,53 +592,12 @@ jobs:
           recreate: true
           message: ${{ steps.storybook-comment.outputs.message }}
 
-  # LP（packages/lp）の VRT（vrt-lp）を実行するかを決める。main への push では、reg-suit
-  # (reg-keygen-git-hash-plugin) が PR のマージベースのコミットのスナップショットと比較するため、
-  # どのコミットにもベースラインがあるよう毎回実行する。PR では LP の見た目に関わるファイルを
-  # 変えたときだけ実行する
-  lp-changes:
-    runs-on: ubuntu-slim
-    permissions:
-      pull-requests: read
-    outputs:
-      lp: ${{ steps.filter.outputs.lp }}
-    steps:
-      - name: Detect changes that affect the landing page
-        id: filter
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          FILES_JQ: >-
-            .[] | if .filename == "package.json" and .patch != null
-            and ([.patch | split("\n")[] | select(test("^[-+]"))]
-            | length > 0 and all(test("^[-+]\\s*\"version\":")))
-            then empty else .filename end
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            echo "lp=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
-          # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・
-          # 依存関係（Astro・Playwright など）・このワークフロー
-          PATTERN='^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/vrt\.yml$|\.github/actions/)'
-          # admin-changes と同じく、一覧を先に受け取ってから探す（SIGPIPE で一致なしと判定されないように）。
-          # version だけを上げた package.json を除くのも admin-changes と同じ
-          FILES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
-            --jq "${FILES_JQ}")"
-          if grep -qE "$PATTERN" <<<"$FILES"; then
-            echo "lp=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "lp=false" >> "$GITHUB_OUTPUT"
-          fi
-
   # LP（packages/lp）の VRT。LP をビルドして astro preview で配信し、トップページと 404 のページを
   # PC とスマートフォンの幅で撮る（e2e-lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
   # VRT とは別に比較する
   vrt-lp:
-    needs: lp-changes
-    if: ${{ needs.lp-changes.outputs.lp == 'true' }}
+    needs: changes
+    if: ${{ needs.changes.outputs.lp == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
