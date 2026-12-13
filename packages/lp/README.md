@@ -35,7 +35,7 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 | `src/site.ts` | LP の公開 URL・アプリの URL などの定数（`site.test.ts` で `wrangler.jsonc` のホスト名と照らす） |
 | `src/layouts/BaseLayout.astro` | `<html>`・`<head>`（タイトル・説明・canonical・OG・Twitter のカード・アイコン） |
 | `src/pages/index.astro` | トップページ（`/`） |
-| `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`） |
+| `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`）。中身はメインアプリの 404 のページと同じ `ErrorView`（`@canshi/shared/ui`）で描く |
 | `src/pages/robots.txt.ts`・`sitemap.xml.ts` | `robots.txt`・`sitemap.xml`（ビルド時に書き出す） |
 | `src/seo/structuredData.ts` | JSON-LD（`WebSite`） |
 | `src/components/` | ページの中身（React のコンポーネント。帯ごとに 1 つ。`Section` が帯の見出しと余白を持つ） |
