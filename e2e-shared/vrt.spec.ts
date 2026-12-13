@@ -106,10 +106,11 @@ function storyTitle({ title, name }: Story): string {
   return `${title} ${name}`;
 }
 
-// アクセントカラーを使う部品（選択中・押す操作の色）
+// アクセントカラーを使う部品（選択中・押す操作の色、エラーページの数字の塗り）
 const ACCENT_STORIES = [
   story("デザイントークン", "Colors"),
   story("操作/Button", "Primary"),
+  story("表示/ErrorView", "Not Found"),
   story("操作/SegmentedControl", "Medium"),
   story("フォーム/Checkbox", "Selected"),
   story("フォーム/Radio", "Default"),
