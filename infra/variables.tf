@@ -47,6 +47,12 @@ variable "admin_worker_name" {
   default     = "canshi-admin"
 }
 
+variable "lp_worker_name" {
+  description = "LP の Worker の名前（packages/lp/wrangler.jsonc の name）"
+  type        = string
+  default     = "canshi-lp"
+}
+
 # --- D1・R2 ---
 
 variable "d1_database_name" {

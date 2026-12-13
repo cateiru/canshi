@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { createPng } from "../src/features/media/testing/createPng";
-import { fillAndKeep } from "./helpers";
+import { fillAndKeep, pressUntilVisible } from "./helpers";
 
 function png(color: [number, number, number, number]) {
   // 正方形に切り抜かれることを確かめるため横長にする
@@ -110,7 +110,11 @@ test("ごはん商品の画像を登録・差し替え・削除できる", async
   expect((await page.request.get(secondSrc)).status()).toBe(404);
 
   await page.goto(detailUrl);
-  await page.getByRole("button", { name: "削除する" }).click();
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }),
+    page.getByRole("dialog"),
+  );
   await page.getByRole("dialog").getByRole("textbox").fill(catName);
   await page
     .getByRole("dialog")

@@ -63,7 +63,7 @@ Server Component からも使えるよう、React の Context ではなく props
 
 管理画面と LP は tokens.css と UI コンポーネントを使うため、このパッケージが変わったときもデプロイし直す必要がある。Workers Builds の
 Build watch paths（[`docs/deploy.md`](../../docs/deploy.md) の「管理画面の自動デプロイとプレビュー」節・「LP」節）と、
-CI の管理画面の VRT を実行するかの判定（`.github/workflows/ci.yml` の `admin-changes`）に
+管理画面・LP の VRT を実行するかの判定（`.github/workflows/vrt.yml` の `changes`）に
 `packages/shared/` を含めている。
 
 ## 開発コマンド
@@ -92,8 +92,8 @@ UI コンポーネントとデザイントークンの見本を Storybook（`@st
 コンポーネントを足したり、見た目の出し分け（props）を足したりしたときは、ストーリーも合わせて追加する。
 
 PR で `packages/shared/`・共通のパッケージの VRT の設定（下の「VRT」）・依存関係（`package.json`・
-`pnpm-lock.yaml`・`pnpm-workspace.yaml`）・`.github/workflows/ci.yml`・`.github/actions/` を変えたときは、
-CI（`.github/workflows/ci.yml` の `shared-storybook`）が Storybook をビルドし、VRT と同じ
+`pnpm-lock.yaml`・`pnpm-workspace.yaml`）・`.github/workflows/vrt.yml`・`.github/actions/` などを変えたときは、
+VRT のワークフロー（`.github/workflows/vrt.yml` の `shared-storybook`）が Storybook をビルドし、VRT と同じ
 [public-storage-cdk](https://github.com/cateiru/public-storage-cdk) のバケットの
 `canshi/shared-storybook/<PR の先頭のコミット>/` に置いて、URL を PR にコメントする。
 置いたファイルは、public-storage-cdk のプレフィックス単位のライフサイクルルールで 180 日後に自動で消える。
@@ -116,7 +116,7 @@ Storybook のストーリーを Playwright で 1 つずつ撮り、reg-suit で�
 
 メインアプリの VRT（`e2e/vrt.spec.ts`）は画面を撮り、部品だけの見た目はここで撮る。
 
-CI の `vrt-shared` ジョブは、main への push では毎回（どのコミットにも比較のもとになるスナップショットが
+VRT のワークフローの `vrt-shared` ジョブは、main への push では毎回（どのコミットにも比較のもとになるスナップショットが
 あるように）、PR では上の Storybook の公開と同じファイルを変えたときに実行する。結果は
 `canshi/vrt-shared/<コミット>/` に置き、PR にコメントする。
 

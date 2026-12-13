@@ -32,6 +32,7 @@ packages/shared/storybook-static/
 /.reg/
 /.reg-admin/
 /.reg-shared/
+/.reg-lp/
 /vrt-screenshots/
 
 # env

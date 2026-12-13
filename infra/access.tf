@@ -4,6 +4,7 @@
 #   SaaS OIDC アプリとそのポリシー（canshi-access-policy）は、切り替えたあとに削除した
 # - 管理画面はアプリの中で認証しないため、本番ドメインもプレビューも Access で管理者だけに絞る
 # - プレビューの URL は、開発用のログインで誰としてでもログインできるため Access で守る
+# - LP は誰でも見られるページなので、本番ドメインは Access で守らない。プレビューは公開前の中身のため守る
 
 # --- ポリシー ---
 
@@ -97,6 +98,37 @@ resource "cloudflare_zero_trust_access_application" "admin_preview" {
   ]
   policies = [
     { id = cloudflare_zero_trust_access_policy.admin_preview.id, precedence = 1 },
+  ]
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# LP のプレビュー・バージョンの URL（Worker 単位の Access の Previews only）。
+# Workers 全体の Access（All traffic）は Worker のカスタムドメインにもかかるため、Worker 単位の Access で対象を
+# プレビューだけにして、本番のカスタムドメイン（packages/lp/wrangler.jsonc の routes）を Access の対象から外す。
+# LP の Worker（Workers Builds が作る）がないと plan が失敗するため、Worker を作ってから apply する
+# （docs/deploy.md の「LP」節）。許可するのはメインアプリのプレビューと同じ共有のポリシー
+resource "cloudflare_zero_trust_access_application" "lp_preview" {
+  account_id                  = var.account_id
+  name                        = "${var.lp_worker_name} (preview)"
+  type                        = "self_hosted"
+  logo_url                    = local.logo_url
+  app_launcher_visible        = true
+  auto_redirect_to_identity   = true
+  session_duration            = "730h"
+  enable_binding_cookie       = false
+  http_only_cookie_attribute  = true
+  allow_authenticate_via_warp = false
+  options_preflight_bypass    = false
+  tags                        = [var.access_tag]
+  allowed_idps                = [var.account_members_idp_id]
+  destinations = [
+    { type = "preview_worker", worker_id = local.lp_worker.id },
+  ]
+  policies = [
+    { id = var.account_members_policy_id, precedence = 1 },
   ]
 
   lifecycle {

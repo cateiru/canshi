@@ -1,0 +1,28 @@
+/* 端末の枠。縦長のスクリーンショットの上のほうだけを見せ、下は枠ごと切り取る */
+.phone {
+  width: min(100%, 280px);
+  aspect-ratio: 9 / 13;
+  padding: 10px 10px 0;
+  overflow: hidden;
+  background-color: var(--color-ink);
+  border-radius: 36px 36px 0 0;
+  box-shadow: 0 16px 40px var(--color-shadow);
+}
+
+.phone .screen {
+  width: 100%;
+  border-radius: 26px 26px 0 0;
+}
+
+/* 枠を付けずに、スクリーンショットの全体を角丸で見せる */
+.card {
+  width: min(100%, 340px);
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 16px 40px var(--color-shadow);
+}
+
+.card .screen {
+  width: 100%;
+  height: auto;
+}

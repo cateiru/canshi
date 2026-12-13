@@ -33,7 +33,7 @@
     "automerge": true
   },
   "terraform": {
-    "description": "infra/ の OpenTofu の設定（プロバイダ・.terraform.lock.hcl）は Renovate で更新しない。2026-12-05（UTC）の HashiCorp の GitHub リポジトリへのサプライチェーン攻撃でリリースの署名鍵などが流出したおそれがあり、正しく署名された偽のリリースを自動で取り込まないよう、公開日と公式の発表を確かめてから手で上げる（infra/README.md の「バージョンを上げるとき」）。required_version は OpenTofu のバージョンだが、Renovate は Terraform のバージョンとして扱うため、その点でも更新させない",
+    "description": "infra/ の OpenTofu の設定（プロバイダ・.terraform.lock.hcl）は Renovate で更新しない。2026-12-05（UTC）の HashiCorp の CI への不正なアクセス（HCSEC-2026-64）について、HashiCorp と OpenTofu のメンテナーが調査の終わるまでプロバイダを自動で上げないよう勧めているため、公開日と公式の発表を確かめてから手で上げる（infra/README.md の「HashiCorp の件（HCSEC-2026-64）」節と「バージョンを上げるとき」）。required_version は OpenTofu のバージョンだが、Renovate は Terraform のバージョンとして扱うため、その点でも更新させない",
     "enabled": false
   }
 }

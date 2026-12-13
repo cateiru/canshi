@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
+import { pressUntilVisible } from "./helpers";
 
 /**
  * ローカルの D1 に SQL を流す。dev サーバーが同じ D1 を使っているため、書き込みが重なると
@@ -187,8 +188,12 @@ test("お問い合わせを解決済みにすると、続きを送れなくな�
     await expect(page.getByText("返信あり", { exact: true })).toBeVisible({
       timeout: 40_000,
     });
-    await page.getByRole("button", { name: "解決済みにする" }).click();
     const dialog = page.getByRole("dialog", { name: "解決済みにしますか？" });
+    // ハイドレーションの前に押すと開かないため、開くまで押し直す
+    await pressUntilVisible(
+      page.getByRole("button", { name: "解決済みにする" }),
+      dialog,
+    );
     await dialog.getByRole("button", { name: "解決済みにする" }).click();
 
     await expect(page.getByText("解決済み", { exact: true })).toBeVisible();

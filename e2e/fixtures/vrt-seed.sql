@@ -1,6 +1,6 @@
 -- ビジュアルリグレッションテスト (Chromatic) 用の固定フィクスチャデータ。
--- `pnpm db:migrate:local` 直後のローカル D1、および CI の vrt ジョブに適用する
--- (README.md / .github/workflows/ci.yml 参照)。
+-- `pnpm db:migrate:local` 直後のローカル D1、および VRT のワークフローの vrt・vrt-admin ジョブに適用する
+-- (.github/workflows/vrt.yml 参照)。
 --
 -- 猫は4匹だけ用意する。
 -- - vrt-cat-empty     : どの記録も一切登録しない（各記録一覧の「何もないケース」用）

@@ -1,9 +1,8 @@
 # @canshi/lp
 
 CANSHI の紹介ページ（LP）。メインアプリ（`canshi`）・管理画面（`canshi-admin`）とは別の
-Cloudflare Workers（Worker 名 `canshi-lp`）として配信する。公開するホスト名は `about.canshi.app` の予定
-（`src/site.ts` の `SITE_URL`）。カスタムドメインは、ページの中身がそろった時点で `wrangler.jsonc` の
-`routes` に足す。それまでは本番のデプロイをしても公開の URL を持たない（[デプロイ](#デプロイ)）。
+Cloudflare Workers（Worker 名 `canshi-lp`）として配信する。公開するホスト名は `about.canshi.app`
+（`src/site.ts` の `SITE_URL` と `wrangler.jsonc` の `routes`。`src/site.test.ts` で揃っていることを確かめる）。
 
 ## 構成
 
@@ -19,20 +18,27 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
   import・変数を「使っていない」と誤って判定するため、`biome.json` の overrides で `.astro` だけ
   `noUnusedImports`・`noUnusedVariables` を外している
   （[Biome の対応状況](https://biomejs.dev/internals/language-support/#html-super-languages-support)）
-- OG 画像（`src/app/opengraph-image.png`）とアイコン（`public/icons/`）は、メインアプリのファイルを
-  Vite で取り込み、ハッシュ付きの名前で `dist/_astro/` に書き出す（二重に持たない）
+- OG 画像（`src/app/opengraph-image.png`）・アイコン（`public/icons/`）・画面の例の一部（ヘルプのスクリーンショット
+  `public/images/help/*.webp`）は、メインアプリのファイルを Vite で取り込み、ハッシュ付きの名前で
+  `dist/_astro/` に書き出す（二重に持たない）。ヘルプのスクリーンショットを撮り直すと LP の画面の例も変わる
+- ほかの画面の例（ヒーローのカレンダー・体重のグラフ・通知）は、実際に使っている端末のスクリーンショットで、
+  `src/assets/screenshots/` に置く。上端のステータスバー（時刻・電池など）を切り取り、幅 780px の WebP にして、
+  Exif などのメタデータは残さない
+- 画面の例は `PhoneScreenshot` で、幅・高さと代替テキストを付けて出す。アプリの画面は端末の枠に入れ
+  （`frame="phone"`）、通知のようにアプリの画面でないものは枠を付けずに角丸で見せる（`frame="card"`）。
+  最初に見える 1 枚（ヒーロー）だけを先に読み込み（`priority`）、ほかは遅延読み込みにする
 - ライトテーマ・標準のコントラスト・標準の文字サイズに固定する（`<html data-theme="light">`）
 - アクセス解析は入れない
 
 | パス | 内容 |
 | --- | --- |
-| `src/site.ts` | LP の公開 URL・アプリの URL などの定数 |
+| `src/site.ts` | LP の公開 URL・アプリの URL などの定数（`site.test.ts` で `wrangler.jsonc` のホスト名と照らす） |
 | `src/layouts/BaseLayout.astro` | `<html>`・`<head>`（タイトル・説明・canonical・OG・Twitter のカード・アイコン） |
 | `src/pages/index.astro` | トップページ（`/`） |
 | `src/pages/404.astro` | 静的アセットにないパスで返すページ（`noindex`） |
 | `src/pages/robots.txt.ts`・`sitemap.xml.ts` | `robots.txt`・`sitemap.xml`（ビルド時に書き出す） |
 | `src/seo/structuredData.ts` | JSON-LD（`WebSite`） |
-| `src/components/` | ページの中身（React のコンポーネント） |
+| `src/components/` | ページの中身（React のコンポーネント。帯ごとに 1 つ。`Section` が帯の見出しと余白を持つ） |
 | `public/_headers` | 静的アセットのレスポンスヘッダー（Content-Security-Policy・キャッシュ） |
 
 ## SEO
@@ -48,12 +54,17 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 
 `wrangler.jsonc` は Worker のコード（`main`）を持たず、`dist/` を静的アセットとして配信するだけにする。
 
+- `routes`：`about.canshi.app` のカスタムドメイン。アカウントの Workers 全体の Access（All traffic）は
+  カスタムドメインにもかかるため、この Worker の Access を Previews only にして（`infra/access.tf` の
+  `lp_preview`）、カスタムドメインを誰でも開けるようにしている
 - `html_handling: "auto-trailing-slash"`：`/foo/` で `dist/foo/index.html` を返し、`/index.html` などは
   リダイレクトする
 - `not_found_handling: "404-page"`：静的アセットにないパスは `dist/404.html` を 404 で返す
 - `public/_headers`（`dist/_headers` に書き出す）：すべてのレスポンスに Content-Security-Policy などを付け、
   ハッシュ付きの `/_astro/*` だけを長くキャッシュする。CSP でスクリプトの実行とインラインのスタイルを
   禁止するため、`astro.config.ts` で CSS を `<style>` に埋め込まず、画像も data: の URL にしない
+- `workers_dev: false`・`preview_urls: true`：workers.dev は作らず、プレビュー・バージョンの URL だけを使う
+  （上の Access で CANSHI のアカウントのメンバーだけに見せる）
 - `previews: {}`：`wrangler preview`（Worker Previews）は、このブロックがないと失敗する
 
 ## 開発コマンド
@@ -64,15 +75,37 @@ JavaScript を実行しなくても中身を読めるようにし、表示も速
 pnpm dev         # astro dev（http://localhost:4321）
 pnpm build       # astro build（dist/ に書き出す）
 pnpm typecheck   # astro check（.astro と TypeScript の型チェック）
-pnpm test        # vitest run（src/build.test.ts はビルドして HTML を確かめる）
+pnpm test        # vitest run（src/build.test.ts はビルドして HTML・画像の属性を確かめる）
 ```
 
 `_headers` と 404 の応答を含めて確かめるときは、ビルドしてから `pnpm exec wrangler dev` で配信する。
 
+## VRT
+
+ページを Playwright で撮り、reg-suit で前のコミットと比べる（ビジュアルリグレッションテスト）。テストは
+リポジトリルートの `e2e-lp/vrt.spec.ts`、設定は `playwright.lp-vrt.config.ts` と `regconfig.lp.json` にある。
+
+- ビルドした `dist/` を `astro preview` で配信して撮る。本番の配信と違い `_headers` の CSP は付かない
+- トップページ（よくある質問の答えを開いた状態も）と 404 のページを、PC（1280px）とスマートフォン（390px）の
+  幅で撮る。ページや見た目の出し分けを足したら、ここにも足す
+- 画面の例は遅延読み込みのため、撮る前にすべての画像を読み込ませる
+- フッターは撮るたびに変わるものを出さないため、マスクせずに撮る
+
+VRT のワークフロー（`.github/workflows/vrt.yml`）の `vrt-lp` ジョブは、main への push では毎回（どのコミットにも比較のもとになるスナップショットが
+あるように）、PR では LP・共通のパッケージ・LP が取り込むアイコンとヘルプのスクリーンショット・依存関係を
+変えたときに実行する。結果は `canshi/vrt-lp/<コミット>/` に置き、PR にコメントする。
+
+ローカルではリポジトリルートで次のように実行する（LP をビルドしてから撮る）。撮った画像は
+`vrt-screenshots/lp/actual/` に書き出す。
+
+```bash
+pnpm vrt:lp
+```
+
 ## デプロイ
 
 メインアプリ・管理画面と同じく、Cloudflare 側の GitHub App（Workers Builds）でデプロイする。
-初回の設定は [`docs/deploy.md`](../../docs/deploy.md) の「LP」節を参照。
+初回の設定と公開の手順は [`docs/deploy.md`](../../docs/deploy.md) の「LP」節を参照。
 
 - `pnpm run deploy`：`astro build` のあと `wrangler deploy`（本番）
 - `pnpm run preview`：`astro build` のあと `wrangler preview --ignore-base-config`（Worker Previews）

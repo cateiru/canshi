@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep } from "./helpers";
+import { fillAndKeep, pressUntilVisible } from "./helpers";
 
 // 受診理由に「去勢」「避妊」を含む通院記録を追加すると、プロフィールの避妊・去勢を「済」にするかを聞く
 
@@ -43,8 +43,12 @@ async function recordVisit(page: Page, catUrl: string, reason: string) {
 
 async function deleteCat(page: Page, catUrl: string, catName: string) {
   await page.goto(catUrl);
-  await page.getByRole("button", { name: "削除する" }).click();
   const dialog = page.getByRole("dialog");
+  // ハイドレーションの前に押すと開かないため、開くまで押し直す
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }),
+    dialog,
+  );
   await dialog.getByRole("textbox").fill(catName);
   await dialog.getByRole("button", { name: "削除する" }).click();
   await expect(page).toHaveURL(/\/cats$/);

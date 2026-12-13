@@ -21,3 +21,57 @@
   letter-spacing: 0.04em;
   text-decoration: none;
 }
+
+.name {
+  line-height: 1.2;
+}
+
+/* 狭い画面では右のボタンと 1 行に並ばないため、「愛猫の記録アプリ」を小さくしてアプリ名の上に置く */
+.tagline {
+  display: block;
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+  color: var(--color-ink-muted);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+/* 狭い画面ではページ内のリンクを出さず、ロゴとボタンだけにする */
+.nav {
+  display: none;
+}
+
+.navList {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.navLink {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink-muted);
+}
+
+.navLink:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 560px) {
+  .tagline {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+}
+
+@media (min-width: 720px) {
+  .nav {
+    display: block;
+  }
+}

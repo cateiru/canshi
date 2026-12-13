@@ -3,9 +3,13 @@
 アプリの使い方を説明するヘルプ（`/help/*`）。ログインしていなくても見られる
 （`src/features/auth/domain/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
 
+ヘルプは、利用規約・プライバシーポリシーとともに、検索エンジン・AI のクローラーに読ませる
+（`src/app/robots.ts`。ほかのページは読ませない）。`/sitemap.xml`（`src/app/sitemap.ts`）には
+`topics.ts` の記事がすべて載るため、記事を追加したときに sitemap.xml を直す必要はない。
+
 ## 構成
 
-- `topics.ts`: ヘルプの記事の一覧（`/help` の並び・見出し・アイコン）。記事を追加したらここにも追加する
+- `topics.ts`: ヘルプの記事の一覧（`/help` の並び・見出し・アイコンと、sitemap.xml に載せるページ）。記事を追加したらここにも追加する
 - `recordHelps.ts`: 記録の種類ごとの記事（`/help/records/<記録の種類>`）の中身
 - `HelpArticle.tsx`: 記事の共通の枠（パンくず・見出し・関連するヘルプ）
 - `HelpSteps.tsx`・`HelpScreenshot.tsx`: 手順と、スマートフォンの画面のスクリーンショット
@@ -17,6 +21,9 @@
 ## スクリーンショット
 
 `public/images/help/<name>.webp` に置き、名前は `screenshots.ts` の `HELP_SCREENSHOT_NAMES` で管理する。
+LP（`packages/lp`）も、画面の例としていくつかを取り込んでいる（`household-invitation`・`record-feeding`）。
+名前を変える・消すときは LP の import も直し
+（`pnpm --filter @canshi/lp typecheck` で見つかる）、撮り直したときは LP の見た目も確かめる。
 画面を変えたときは、次のコマンドで撮り直せる（ローカルの D1 に、撮影用のユーザー・家・ねこを作る）。
 
 ```sh
