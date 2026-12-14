@@ -16,6 +16,7 @@ import {
   encodeMcpConsentRequest,
   MCP_CONSENT_HEADER,
 } from "../src/features/mcp/presentation/consent";
+import { TOUR_COOKIE_NAME } from "../src/features/tour/domain/tour";
 import { fillAndKeep, quitTourGuide } from "./helpers";
 
 // ヘルプ（`/help/*`）に載せるスクリーンショットを撮る。`pnpm help:screenshots` で実行する
@@ -159,10 +160,39 @@ async function selectOption(page: Page, label: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+/** 招待 URL から新しく登録したユーザーに出る、お礼だけのウェルカムモーダル */
+function invitedWelcomeOf(page: Page) {
+  return page.getByRole("dialog", {
+    name: "アカウントを作成いただきありがとうございます！",
+  });
+}
+
 /**
- * 招待された家族として、招待 URL を開いたときの画面を撮る。撮影するユーザーとは別の新しいユーザーで
- * ログインし、ウェルカムモーダルの「もっている」から招待 URL を開く。家の中身が変わらないよう、
- * 「参加する」は押さない
+ * お礼だけのウェルカムモーダルを右上の ✕ で閉じ、ガイドの Cookie が消えるのを待つ
+ * （モーダルは Cookie を消すのを待たずに閉じるため、すぐにページを移ると、また出てしまう）。
+ * ハイドレーション前に押すと反応しないため、閉じるまで押し直す
+ */
+async function closeInvitedWelcome(page: Page) {
+  const welcome = invitedWelcomeOf(page);
+  await expect(async () => {
+    if (await welcome.isVisible()) {
+      await welcome.getByRole("button", { name: "閉じる" }).click();
+    }
+    await expect(welcome).toBeHidden({ timeout: 2000 });
+  }).toPass();
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some(
+        (cookie) => cookie.name === TOUR_COOKIE_NAME,
+      ),
+    )
+    .toBe(false);
+}
+
+/**
+ * 招待された家族として、招待 URL を開いたときの画面を撮る。撮影するユーザーとは別の新しいユーザーで、
+ * ログインしていない状態から招待 URL を開いてアカウントを作成し、お礼のウェルカムモーダルと招待の画面を撮る。
+ * 家の中身が変わらないよう、「参加する」は押さない
  */
 async function captureInvitationAsInvitee(
   browser: Browser,
@@ -183,33 +213,26 @@ async function captureInvitationAsInvitee(
   });
   try {
     const page = await context.newPage();
-    await page.goto("/login");
+    // ログインしていない状態で招待 URL を開くと、ログインのあとに招待の画面へ戻る
+    await page.goto(invitationPath);
+    await expect(page).toHaveURL(/\/login\?callbackUrl=/);
     await fillAndKeep(
       page.getByLabel("メールアドレス（開発用）"),
       `help-invitee-${Date.now()}@example.com`,
     );
     await page.getByRole("button", { name: "ログイン" }).click();
-    await expect(page).not.toHaveURL(/\/login/);
-
-    const welcome = page.getByRole("dialog", {
-      name: "アカウントを作成いただきありがとうございます！",
-    });
-    const welcomeInvitation = page.getByRole("dialog", {
-      name: "もっている招待URLを入力してください",
-    });
-    // ハイドレーション前に押すと反応しないため、入力画面に変わるまで押し直す
-    await expect(async () => {
-      if (await welcome.isVisible()) {
-        await welcome.getByRole("button", { name: "もっている" }).click();
-      }
-      await expect(welcomeInvitation).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await fillAndKeep(
-      welcomeInvitation.getByRole("textbox", { name: "招待URL" }),
-      new URL(invitationPath, page.url()).toString(),
-    );
-    await welcomeInvitation.getByRole("button", { name: "適用" }).click();
     await expect(page).toHaveURL(invitationPath);
+
+    // はじめてアカウントを作成したため、お礼のウェルカムモーダルが出る。招待の画面の図に出る名前を
+    // 家族らしい名前にしてから撮るため、いったん閉じ、名前を変えたあとで同じモーダルの Cookie を付け直す
+    await expect(invitedWelcomeOf(page)).toBeVisible();
+    const welcomeCookie = (await context.cookies()).find(
+      (cookie) => cookie.name === TOUR_COOKIE_NAME,
+    );
+    if (!welcomeCookie) {
+      throw new Error("ウェルカムモーダルのガイドの Cookie がありません");
+    }
+    await closeInvitedWelcome(page);
 
     // 図に出る名前を、メールアドレスから作られた名前ではなく家族らしい名前にする
     await page.goto("/settings/account/profile");
@@ -220,7 +243,14 @@ async function captureInvitationAsInvitee(
     await page.getByRole("button", { name: "保存する" }).click();
     await expect(page).toHaveURL("/settings/account");
 
+    await context.addCookies([welcomeCookie]);
     await page.goto(invitationPath);
+    const welcome = invitedWelcomeOf(page);
+    await expect(welcome).toBeVisible();
+    await highlight(welcome.getByRole("button", { name: "閉じる" }));
+    await capture(page, "welcome-invited");
+
+    await closeInvitedWelcome(page);
     const joinButton = page.getByRole("button", { name: "参加する" });
     await expect(joinButton).toBeVisible();
     await highlight(joinButton);
@@ -403,7 +433,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // 招待された家族が招待 URL を開いた画面。別の新しいユーザーで、ウェルカムモーダルから開く
+  // 招待された家族が招待 URL を開いた画面。別の新しいユーザーで、ログインしていない状態から開く
   await captureInvitationAsInvitee(browser, invitationPath);
 
   // ねこの登録
