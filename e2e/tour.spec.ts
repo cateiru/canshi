@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
+import { TOUR_COOKIE_NAME } from "../src/features/tour/domain/tour";
 import { fillAndKeep, skipWelcomeModal } from "./helpers";
 
 // はじめてガイドは、はじめてログインしたユーザーに出るため、保存済みのセッションを使わず、
@@ -111,6 +112,57 @@ test("ウェルカムモーダルで招待 URL を入力すると、招待のペ
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // 招待のページから離れても、ウェルカムモーダルもガイドも出ない
+  await page.goto("/home");
+  await expect(
+    page.getByRole("heading", { name: "CANSHI", level: 1 }),
+  ).toBeVisible();
+  await expect(welcomeOf(page)).toHaveCount(0);
+  await expect(guideOf(page)).toHaveCount(0);
+});
+
+test("招待 URL から新しく登録すると、招待のページでお礼だけを出し、閉じてもガイドははじめない", async ({
+  page,
+}) => {
+  // ログインしていない状態で招待 URL を開くと、ログイン画面へ移り、ログイン後に招待のページへ戻る
+  await page.goto("/invitations/e2e-invited-welcome-token");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+  await fillAndKeep(
+    page.getByLabel("メールアドレス（開発用）"),
+    `e2e-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
+  );
+  await page.getByRole("button", { name: "ログイン" }).click();
+  await expect(page).toHaveURL(/\/invitations\/e2e-invited-welcome-token$/);
+
+  // 招待 URL を持っているかは聞かず、お礼と右上の ✕ だけを出す
+  const welcome = welcomeOf(page);
+  await expect(welcome).toBeVisible();
+  await expect(welcome.getByText(/招待URLはお持ちですか/)).toHaveCount(0);
+  await expect(welcome.getByRole("button")).toHaveCount(1);
+  await expect(guideOf(page)).toHaveCount(0);
+
+  // ハイドレーション前に押すと反応しないため、閉じるまで押し直す
+  await expect(async () => {
+    if (await welcome.isVisible()) {
+      await welcome.getByRole("button", { name: "閉じる" }).click();
+    }
+    await expect(welcome).toBeHidden({ timeout: 2000 });
+  }).toPass();
+  // 招待のページのまま、招待の案内が見える
+  await expect(page).toHaveURL(/\/invitations\/e2e-invited-welcome-token$/);
+  await expect(page.getByText("この招待 URL は使えません。")).toBeVisible();
+  // 閉じたらガイドの Cookie を消す（モーダルは、消すのを待たずに閉じる）
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some(
+        (cookie) => cookie.name === TOUR_COOKIE_NAME,
+      ),
+    )
+    .toBe(false);
+
+  // 開き直しても、ほかのページへ移っても、お礼のモーダルもガイドも出ない
+  await page.reload();
+  await expect(page.getByText("この招待 URL は使えません。")).toBeVisible();
+  await expect(welcomeOf(page)).toHaveCount(0);
   await page.goto("/home");
   await expect(
     page.getByRole("heading", { name: "CANSHI", level: 1 }),
