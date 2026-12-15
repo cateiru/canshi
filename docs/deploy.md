@@ -848,13 +848,14 @@ Workers Builds を使わずにデプロイするときは、`main` のきれい�
 
 ## ログの転送（Mackerel）
 
-Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録など）と、失敗した実行の
-要約を、Tail Worker（`packages/log-forwarder/`、Worker 名 `canshi-log-forwarder`）で
+Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録・メインアプリのエラー）と、
+失敗した実行の要約を、Tail Worker（`packages/log-forwarder/`、Worker 名 `canshi-log-forwarder`）で
 [Mackerel](https://mackerel.io/) のログに送る。D1 に書かずに操作の記録などを残すために使う。console の出力を
 丸ごとは送らない（利用者のデータが混ざりうるため）。送るもの・送り方・送れないことがある場合は
 [`packages/log-forwarder/README.md`](../packages/log-forwarder/README.md) を参照。
 
-送る元の Worker の wrangler の設定に `tail_consumers` で `canshi-log-forwarder` を指定した Worker だけが送る。
+送る元の Worker の wrangler の設定に `tail_consumers` で `canshi-log-forwarder` を指定した Worker だけが送る。今は
+メインアプリ（`canshi`、`wrangler.toml`）と管理画面（`canshi-admin`、`packages/admin/wrangler.jsonc`）。
 まだない Worker を `tail_consumers` に書くと送る元のデプロイが失敗するため、**`tail_consumers` を足す変更を
 マージする前に、`canshi-log-forwarder` をデプロイしておく**。Tail Workers は Workers の Paid プランで使える。
 
@@ -883,9 +884,31 @@ Worker の構造化イベント（`event` を付けて console に出したも�
    INFO も選ぶ）にログが届くことを確かめる。届かないときは `canshi-log-forwarder` の Workers Logs に、
    送れなかった理由（キーの未設定・Mackerel の応答）が残る。
 
+### メインアプリのエラーのログ
+
+メインアプリ（`canshi`）から送るのは、次の 3 つ。リクエストごとのアクセスログや、プレビューのログは送らない
+（`tail_consumers` は `[previews]` に引き継がれない）。
+
+| ログ | 内容 | 出す場所 |
+| --- | --- | --- |
+| `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
+| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示・Route Handler・Server Action）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
+| 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
+
+例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの
+SQL のパラメーターなど、利用者のデータが混ざりうるため。プライバシーポリシー（`src/features/legal/privacy.tsx`）でも、
+Mackerel に保存する個人情報は管理画面の操作の記録だけとしている。送る項目を増やすときは、ポリシーと食い違わないかを確かめる。
+
+調べ方：
+
+1. Mackerel のログの画面でサービス `canshi` / `canshi` を選び、`event`・`message` などで絞り込む。問い合わせに
+   エラーの画面の ID があれば、`digest` で絞り込む。
+2. ログの属性の `cloudflare.ray_id` で、`canshi` の Workers Logs から同じリクエストのログを探し、例外のメッセージなどを見る。
+   定期実行・Workflow のログには Ray ID がないため、時刻と文言で探す。
+
 ## 監視・運用（TODO）
 
-- エラー監視・ログの方針
+- エラーの通知（Mackerel のログの監視など）
 - D1・R2 の利用量・コストの監視
 - バックアップ方針（D1・R2）
 
