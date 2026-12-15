@@ -574,7 +574,8 @@ describe("runRecordExport", () => {
     const entry = zipEntries(id).find(
       ({ name }) => name === "photos/poop_records/poop-2-1.mp4",
     );
-    expect(entry?.bytes).toEqual(video);
+    // toEqual は 1 バイトずつ比べて数秒かかり、CI でタイムアウトすることがあるため、Buffer で比べる
+    expect(Buffer.compare(entry?.bytes ?? new Uint8Array(), video)).toBe(0);
     expect(bucket.reads.get("poop_record/poop-2/poop-2-video")).toBe(1);
   });
 
