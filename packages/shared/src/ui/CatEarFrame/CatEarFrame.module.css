@@ -8,18 +8,28 @@
 }
 
 /*
- * 角丸の大きさ（radius）。枠の角丸と猫耳の位置の両方で使う。
+ * 見た目の種類（variant）。--frame-radius は枠の角丸と猫耳の位置の両方で使う。
  * どの枠も必ずどちらかを付けるので、枠の中に入れた別の枠が外側の枠の値を受け継ぐことはない
  */
-.base {
+.outlined {
   --frame-radius: var(--radius-base);
 }
 
-.lg {
+/*
+ * ページの上に浮かせる面。枠線の代わりに影で背景から分け、枠線はコントラストを上げたときだけ付ける
+ * （--color-border-emphasis）。猫耳まで含めた形に影を落とすため、box-shadow ではなく filter を使う
+ */
+.elevated {
   --frame-radius: var(--radius-lg);
+  /* 猫耳（高さ 11px。CatEarFrame.tsx の ELEVATED_EAR）と枠線の分だけ上を空ける */
+  margin-top: var(--space-3);
+  border-color: var(--color-border-emphasis);
+  /* 縁の近くの濃い影と、広くぼかした影を重ね、背景を暗くした上でも浮いて見えるようにする */
+  filter: drop-shadow(0 2px 6px var(--color-shadow))
+    drop-shadow(0 12px 32px var(--color-shadow));
 }
 
-/* 猫耳の装飾: `___^__^___` を模して、左上の枠線上に耳を2つ配置する */
+/* outlined の猫耳の装飾: `___^__^___` を模して、左上の枠線上に耳を2つ配置する */
 /* border だけで輪郭を作ると頂点に向かって線が細くなるため、SVG の stroke で均一な太さにする */
 /* SVG の中で 1 つ目の耳は x = space-1 から始まる。角の丸みが終わる位置（--frame-radius）に耳の付け根を合わせ、
    曲がっている枠線の上に耳が浮かないようにする */
@@ -65,4 +75,26 @@
     height: 1px;
     background-color: var(--color-bg);
   }
+}
+
+/*
+ * elevated の猫耳。付け根を枠線の外側の縁にそろえ、角の丸みが終わる位置から立ち上げる。
+ * 大きさは CatEarFrame.tsx の ELEVATED_EAR で決め、高さは --ear-height で受け取る
+ */
+.elevatedEars {
+  position: absolute;
+  top: calc(-1 * (var(--ear-height) + var(--border-width)));
+  left: calc(var(--frame-radius) - var(--border-width));
+  overflow: visible;
+}
+
+.earFill {
+  fill: var(--color-bg);
+}
+
+.earLine {
+  fill: none;
+  stroke: var(--color-border-emphasis);
+  stroke-width: var(--border-width);
+  stroke-linejoin: round;
 }
