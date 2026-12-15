@@ -78,13 +78,13 @@
 }
 
 /*
- * elevated の猫耳。角の丸みが終わる位置から立ち上げる。付け根は枠線の太さの中心にそろえ、
- * 耳の線の端を丸めて、コントラストを上げたときに耳の線と枠線が段差なくつながるようにする。
- * 大きさは CatEarFrame.tsx の ELEVATED_EAR で決め、高さは --ear-height で受け取る
+ * elevated の猫耳。角の丸みが終わる位置から立ち上げる。付け根は枠線の太さの中心にそろえ
+ * （CatEarFrame.tsx の ELEVATED_EAR_BASELINE）、耳の線の端を丸めて、コントラストを上げたときに
+ * 耳の線と枠線が段差なくつながるようにする。高さは --ear-height で受け取る
  */
 .elevatedEars {
   position: absolute;
-  top: calc(-1 * (var(--ear-height) + var(--border-width) / 2));
+  top: calc(-1 * (var(--ear-height) + var(--border-width)));
   left: calc(var(--frame-radius) - var(--border-width));
   overflow: visible;
 }
