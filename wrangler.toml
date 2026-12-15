@@ -94,6 +94,13 @@ simple = { limit = 10, period = 60 }
 enabled = true
 invocation_logs = true
 
+# エラーのログを、Tail Worker（`packages/log-forwarder`）で Mackerel に送る（#828）。送るのは `event` を付けた
+# 構造化イベント（`src/features/shared/logError.ts`・`src/instrumentation.ts`）と、失敗した実行の要約だけ。
+# `canshi-log-forwarder` がないと、このデプロイが失敗する。下の `[previews]` には引き継がれないため、
+# プレビューのログは送らない（Workers Logs には残る）
+[[tail_consumers]]
+service = "canshi-log-forwarder"
+
 # 以前は MCP サーバー本体（`CanshiMcp`, `agents` パッケージの `McpAgent`）がセッション状態を
 # Durable Object に保持していた。MCP の 2026-07-28 版の仕様に合わせてセッションを持たない
 # 作り（`src/features/mcp/presentation/agent.ts`）にしたため、v2 で Durable Object ごと削除する。
