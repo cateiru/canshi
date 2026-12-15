@@ -465,11 +465,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
       timeout: 1000,
     });
   }).toPass({ timeout: 30_000 });
-  await highlight(presetButton);
   await capture(page, "record-feeding");
-  await presetButton.evaluate((element) => {
-    (element as HTMLElement).style.outline = "";
-  });
   await fillAndKeep(page.getByLabel("残した量（g）"), "5");
   await scrollToTop(page.getByRole("radio", { name: "厳格モード" }));
   await capture(page, "feeding-mode-strict");
