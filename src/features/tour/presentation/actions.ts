@@ -17,6 +17,7 @@ import {
   TOUR_COOKIE_NAME,
   TOUR_STEPS,
   TOUR_WELCOME,
+  TOUR_WELCOME_INVITED,
   type TourStep,
   type TourView,
   tourStepHref,
@@ -115,4 +116,16 @@ export async function skipInvitationAction(): Promise<void> {
     await writeTourPosition(user.id, TOUR_STEPS[0]);
   }
   redirect("/home");
+}
+
+/**
+ * 招待 URL から新しく登録したユーザーに出す、お礼だけのウェルカムモーダルを閉じる。
+ * 招待された家に参加するため、はじめてガイドははじめず、今のページ（招待のページ）のままにする。
+ * ガイドは、あとからヘルプでいつでもはじめられる
+ */
+export async function closeInvitedWelcomeAction(): Promise<void> {
+  const user = await requireUser();
+  if ((await readTourCookieState(user.id)) === TOUR_WELCOME_INVITED) {
+    (await cookies()).delete(TOUR_COOKIE_NAME);
+  }
 }

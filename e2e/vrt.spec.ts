@@ -2265,6 +2265,29 @@ test.describe("はじめてガイド", () => {
       await takeSnapshot(page, testInfo, { fullPage: false });
     });
 
+    test("ウェルカムモーダル（招待URLから登録したとき）の見た目", async ({
+      page,
+    }, testInfo) => {
+      // 紙吹雪（canvas）は撮るたびに違う見た目になるため、動きを減らす設定にして出さない
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      // ログインしていない状態で招待 URL を開き、新しいユーザーでログインすると招待のページへ戻る。
+      // 背景の招待のページに新しいユーザーの名前が写らないよう、使えない招待にする
+      await page.goto("/invitations/vrt-invitation-unknown");
+      await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+      await fillAndKeep(
+        page.getByLabel("メールアドレス（開発用）"),
+        `vrt-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
+      );
+      await page.getByRole("button", { name: "ログイン" }).click();
+      await expect(page).toHaveURL(/\/invitations\/vrt-invitation-unknown$/);
+      await expect(
+        page.getByRole("dialog", {
+          name: "アカウントを作成いただきありがとうございます！",
+        }),
+      ).toBeVisible();
+      await takeSnapshot(page, testInfo, { fullPage: false });
+    });
+
     /** 家を作成し、家の ID を返す */
     async function createHousehold(page: Page) {
       await page.goto("/settings/households/new");

@@ -3,6 +3,8 @@
  * ごはんの時間・プリセットの登録の順に、既存の登録画面へ案内する。
  * はじめてログインしたときは、ガイドの前にウェルカムモーダル（`welcome`）を出し、招待 URL を
  * 持っていれば招待のページへ、持っていなければガイドへ進める。
+ * 招待 URL を開いてからはじめてログインしたときは、お礼だけのウェルカムモーダル（`welcome-invited`）を
+ * 招待のページに出し、ガイドははじめない。
  *
  * どこまで進んだかはこの端末の Cookie にだけ持ち、DB には保存しない。各ステップの登録が済んでいるかは、
  * 表示のたびに家のデータから求める（`TourProgress`）。
@@ -27,12 +29,26 @@ export type TourPosition = TourStep | "done";
 /** ウェルカムモーダルを出している状態。招待 URL を持っているかを選ぶまで、ガイドははじめない */
 export const TOUR_WELCOME = "welcome";
 
+/**
+ * 招待 URL から新しく登録したユーザーに、お礼だけのウェルカムモーダルを出している状態。
+ * 招待された家に参加するため、招待 URL を持っているかは聞かず、閉じてもガイドははじめない
+ */
+export const TOUR_WELCOME_INVITED = "welcome-invited";
+
+/** ウェルカムモーダルの種類 */
+export type TourWelcome = typeof TOUR_WELCOME | typeof TOUR_WELCOME_INVITED;
+
 /** ウェルカムモーダルで、入力が招待 URL の形でなかったときのエラー */
 export const INVALID_INVITATION_URL_MESSAGE =
   "招待URLの形式が正しくありません。届いた招待URLをそのまま貼り付けてください。";
 
 /** ガイドの Cookie に保存する状態。ウェルカムモーダルか、ガイドの位置 */
-export type TourCookieState = TourPosition | typeof TOUR_WELCOME;
+export type TourCookieState = TourPosition | TourWelcome;
+
+/** Cookie の状態が、ウェルカムモーダルを出している状態か（ガイドはまだはじめていない） */
+export function isTourWelcome(state: TourCookieState): state is TourWelcome {
+  return state === TOUR_WELCOME || state === TOUR_WELCOME_INVITED;
+}
 
 /** 各ステップで登録するものが、すでにあるか */
 export type TourProgress = {
@@ -80,7 +96,9 @@ export function parseTourCookie(
     return null;
   }
   const state = value.slice(separator + 1);
-  return state === TOUR_WELCOME ? state : parseTourPosition(state);
+  return state === TOUR_WELCOME || state === TOUR_WELCOME_INVITED
+    ? state
+    : parseTourPosition(state);
 }
 
 /** ガイドの位置の文字列を読む。知らない値は null */
@@ -204,10 +222,32 @@ export function isTourHiddenPath(pathname: string) {
 }
 
 /**
- * ログインしたときにウェルカムモーダルを出すか。はじめてログインした（ユーザーを新しく作った）ときに出し、
- * 招待 URL を持っていなければ、そのままはじめてガイドへ進める。
- * 招待 URL から来たときは、家を作らずに招待された家に参加するため、どちらも出さない
+ * ウェルカムモーダルを出さないページ。招待 URL から新しく登録したユーザーへのお礼のモーダルは、
+ * ログインしたあとに移る招待のページで出す。そのほかはガイドのパネルと同じ（`isTourHiddenPath`）
  */
-export function shouldWelcomeOnLogin(isNewUser: boolean, callbackUrl: string) {
-  return isNewUser && !callbackUrl.startsWith("/invitations/");
+export function isWelcomeHiddenPath(welcome: TourWelcome, pathname: string) {
+  if (welcome === TOUR_WELCOME_INVITED && isInvitationPath(pathname)) {
+    return false;
+  }
+  return isTourHiddenPath(pathname);
+}
+
+function isInvitationPath(pathname: string) {
+  return pathname.startsWith("/invitations/");
+}
+
+/**
+ * ログインしたときに出すウェルカムモーダル。はじめてログインした（ユーザーを新しく作った）ときに出し、
+ * 招待 URL を持っていなければ、そのままはじめてガイドへ進める。
+ * 招待 URL から来たときは、家を作らずに招待された家に参加するため、招待 URL を持っているかは聞かず、
+ * お礼だけを出す（ガイドもはじめない）。はじめてのログインでなければ null（どちらも出さない）
+ */
+export function welcomeOnLogin(
+  isNewUser: boolean,
+  callbackUrl: string,
+): TourWelcome | null {
+  if (!isNewUser) {
+    return null;
+  }
+  return isInvitationPath(callbackUrl) ? TOUR_WELCOME_INVITED : TOUR_WELCOME;
 }

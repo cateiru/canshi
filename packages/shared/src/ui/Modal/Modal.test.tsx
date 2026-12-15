@@ -48,4 +48,15 @@ describe("Modal", () => {
 
     expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
   });
+
+  it("children を省略すると、見出しと閉じるボタンだけを出す", () => {
+    const onClose = vi.fn();
+    render(<Modal open title="ありがとうございます" onClose={onClose} />);
+
+    const dialog = screen.getByRole("dialog", { name: "ありがとうございます" });
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // 中身の領域（スクロールする領域）を置かない
+    expect(dialog.textContent).toBe("ありがとうございます");
+  });
 });

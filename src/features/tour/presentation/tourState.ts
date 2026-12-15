@@ -13,14 +13,15 @@ import {
   EMPTY_TOUR_PROGRESS,
   effectiveTourPosition,
   encodeTourCookie,
+  isTourWelcome,
   parseTourCookie,
   TOUR_COOKIE_MAX_AGE_SECONDS,
   TOUR_COOKIE_NAME,
-  TOUR_WELCOME,
   type TourCookieState,
   type TourPosition,
   type TourProgress,
   type TourView,
+  type TourWelcome,
 } from "../domain/tour";
 
 /**
@@ -84,23 +85,27 @@ export async function readTourPosition(
   userId: string,
 ): Promise<TourPosition | null> {
   const state = await readTourCookieState(userId);
-  return state === TOUR_WELCOME ? null : state;
+  return state && isTourWelcome(state) ? null : state;
 }
 
 /**
- * ウェルカムモーダルを出すか。はじめてログインしたあと、招待 URL を持っているかを選ぶまで出す。
+ * 出すウェルカムモーダルの種類。はじめてログインしたあと、招待 URL を持っているかを選ぶまで
+ * （招待 URL から来たときは、お礼のモーダルを閉じるまで）出す。出さないときは null。
  * ガイドの Cookie がなければ DB を読まない（ふだんの表示を遅くしない）
  */
-export const isWelcomePending = cache(async (): Promise<boolean> => {
-  if (!(await cookies()).has(TOUR_COOKIE_NAME)) {
-    return false;
-  }
-  const user = await getCurrentUser();
-  if (!user) {
-    return false;
-  }
-  return (await readTourCookieState(user.id)) === TOUR_WELCOME;
-});
+export const getPendingWelcome = cache(
+  async (): Promise<TourWelcome | null> => {
+    if (!(await cookies()).has(TOUR_COOKIE_NAME)) {
+      return null;
+    }
+    const user = await getCurrentUser();
+    if (!user) {
+      return null;
+    }
+    const state = await readTourCookieState(user.id);
+    return state && isTourWelcome(state) ? state : null;
+  },
+);
 
 /** ユーザーのガイドの位置を Cookie に書く（Server Action から使う） */
 export async function writeTourPosition(

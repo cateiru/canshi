@@ -68,3 +68,12 @@ export const Large: Story = {
   },
   render: (args) => <ModalWithTrigger {...args} />,
 };
+
+/** 中身がなく、見出しと閉じるボタンだけのモーダル（お礼の案内など）。見出しの下の余白を取らない */
+export const TitleOnly: Story = {
+  args: {
+    open: true,
+    title: "アカウントを作成いただきありがとうございます！",
+    children: undefined,
+  },
+};

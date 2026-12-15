@@ -6,9 +6,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   encodeTourCookie,
-  shouldWelcomeOnLogin,
   TOUR_COOKIE_NAME,
-  TOUR_WELCOME,
+  welcomeOnLogin,
 } from "@/features/tour/domain/tour";
 import { tourCookieOptions } from "@/features/tour/presentation/tourState";
 import { loginWithEmail } from "../application/login";
@@ -52,12 +51,14 @@ export async function developmentLoginAction(
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(expiresAt));
   const callbackUrl = sanitizeCallbackUrl(formData.get("callbackUrl"));
-  // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（そのあと、はじめてガイドへ進む）。
+  // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（招待 URL から来たときはお礼だけ、
+  // それ以外はそのあと、はじめてガイドへ進む）。
   // それ以外のログインでは、同じブラウザで前にログインしていたユーザーのガイドの Cookie を消す（OIDC のコールバックと同じ）
-  if (shouldWelcomeOnLogin(isNewUser, callbackUrl)) {
+  const welcome = welcomeOnLogin(isNewUser, callbackUrl);
+  if (welcome) {
     cookieStore.set(
       TOUR_COOKIE_NAME,
-      encodeTourCookie(userId, TOUR_WELCOME),
+      encodeTourCookie(userId, welcome),
       tourCookieOptions(),
     );
   } else {

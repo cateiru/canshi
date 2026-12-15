@@ -31,7 +31,11 @@ export type ModalProps = {
    * 閉じられないモーダルでは、指定したときだけ出す
    */
   closeButtonLabel?: string;
-  children: ReactNode;
+  /**
+   * 見出しの下の中身。お礼の案内など、見出しと閉じるボタンだけのモーダルでは省略する
+   * （見出しの下の余白も取らない）
+   */
+  children?: ReactNode;
 };
 
 export function Modal({
@@ -83,7 +87,9 @@ export function Modal({
             ) : (
               heading
             )}
-            <div className={styles.scrollArea}>{children}</div>
+            {children != null ? (
+              <div className={styles.scrollArea}>{children}</div>
+            ) : null}
           </CatEarFrame>
         </Dialog>
       </AriaModal>

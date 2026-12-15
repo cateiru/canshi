@@ -21,9 +21,8 @@ import {
 } from "@/features/auth/infrastructure/oidc";
 import {
   encodeTourCookie,
-  shouldWelcomeOnLogin,
   TOUR_COOKIE_NAME,
-  TOUR_WELCOME,
+  welcomeOnLogin,
 } from "@/features/tour/domain/tour";
 import { tourCookieOptions } from "@/features/tour/presentation/tourState";
 
@@ -113,12 +112,14 @@ export async function GET(request: NextRequest) {
     token,
     sessionCookieOptions(expiresAt),
   );
-  // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（そのあと、はじめてガイドへ進む）。
+  // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（招待 URL から来たときはお礼だけ、
+  // それ以外はそのあと、はじめてガイドへ進む）。
   // それ以外のログインでは、同じブラウザで前にログインしていたユーザーのガイドの Cookie を消す
-  if (shouldWelcomeOnLogin(isNewUser, loginState.callbackUrl)) {
+  const welcome = welcomeOnLogin(isNewUser, loginState.callbackUrl);
+  if (welcome) {
     response.cookies.set(
       TOUR_COOKIE_NAME,
-      encodeTourCookie(userId, TOUR_WELCOME),
+      encodeTourCookie(userId, welcome),
       tourCookieOptions(),
     );
   } else {

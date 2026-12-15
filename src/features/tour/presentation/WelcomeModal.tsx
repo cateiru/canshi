@@ -4,8 +4,16 @@ import { usePathname } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { TbArrowRight } from "react-icons/tb";
 import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";
-import { isTourHiddenPath } from "../domain/tour";
-import { applyInvitationUrlAction, skipInvitationAction } from "./actions";
+import {
+  isWelcomeHiddenPath,
+  TOUR_WELCOME,
+  TOUR_WELCOME_INVITED,
+} from "../domain/tour";
+import {
+  applyInvitationUrlAction,
+  closeInvitedWelcomeAction,
+  skipInvitationAction,
+} from "./actions";
 import styles from "./WelcomeModal.module.css";
 
 type WelcomeStep = "choice" | "invitation";
@@ -19,7 +27,7 @@ export function WelcomeModal() {
   const pathname = usePathname();
 
   // 招待のページなど、ほかの操作の途中の画面では出さない（はじめてガイドのパネルと同じ）
-  if (isTourHiddenPath(pathname)) {
+  if (isWelcomeHiddenPath(TOUR_WELCOME, pathname)) {
     return null;
   }
 
@@ -137,6 +145,57 @@ export function WelcomeModalView({ onSkip, onApply }: WelcomeModalViewProps) {
           </form>
         )}
       </Modal>
+    </>
+  );
+}
+
+/**
+ * 招待 URL を開いてからはじめてログインしたユーザーに出す、お礼だけのウェルカムモーダル。
+ * 招待された家に参加するため、招待 URL を持っているかは聞かない。ログインしたあとに移る招待のページで出し、
+ * 閉じると招待のページの操作（「参加する」）に進める。閉じてもはじめてガイドははじめない
+ */
+export function InvitedWelcomeModal() {
+  const pathname = usePathname();
+
+  // ログイン・AI との接続の許可の途中では出さない。招待のページでは出す
+  if (isWelcomeHiddenPath(TOUR_WELCOME_INVITED, pathname)) {
+    return null;
+  }
+
+  return <InvitedWelcomeModalView onClose={closeInvitedWelcomeAction} />;
+}
+
+type InvitedWelcomeModalViewProps = {
+  /** 閉じたとき。モーダルは、閉じる処理を待たずに消す */
+  onClose: () => Promise<void>;
+};
+
+/**
+ * お礼だけのウェルカムモーダルの見た目と操作。右上の ✕（と、外側を押す・Escape キー）で閉じる。
+ * 開発用ページ（`/dev/modals`）で、ログインの状態に関わらず表示を確かめるためにも使う
+ */
+export function InvitedWelcomeModalView({
+  onClose,
+}: InvitedWelcomeModalViewProps) {
+  const [open, setOpen] = useState(true);
+  const [, startClose] = useTransition();
+
+  // 閉じる処理（Cookie の削除）の完了を待つと、閉じるまでに間が空くため、先にモーダルを消す
+  const close = () => {
+    setOpen(false);
+    startClose(async () => {
+      await onClose();
+    });
+  };
+
+  return (
+    <>
+      <BurstConfetti />
+      <Modal
+        open={open}
+        onClose={close}
+        title="アカウントを作成いただきありがとうございます！"
+      />
     </>
   );
 }
