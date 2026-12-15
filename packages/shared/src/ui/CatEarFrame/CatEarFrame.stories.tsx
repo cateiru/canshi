@@ -18,7 +18,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** モーダルなど、ページの上に浮かせる大きな面の角丸。猫耳は角の丸みが終わる位置へずれる */
-export const LargeRadius: Story = {
-  args: { radius: "lg" },
+/**
+ * Modal など、ページの上に浮かせる面。枠線の代わりに影を落とし、角丸と猫耳を大きくする。
+ * 枠線は見た目の設定でコントラストを上げたときだけ付く
+ */
+export const Elevated: Story = {
+  args: { variant: "elevated" },
 };

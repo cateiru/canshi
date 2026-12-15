@@ -13,15 +13,23 @@ describe("CatEarFrame", () => {
     expect(screen.getByText("内容").className).toMatch(/extra/);
   });
 
-  it("角丸は既定で base、radius に lg を渡すと lg になる", () => {
+  it("見た目は既定で outlined、variant に elevated を渡すと elevated になる", () => {
     render(
       <>
         <CatEarFrame>既定</CatEarFrame>
-        <CatEarFrame radius="lg">大きい角丸</CatEarFrame>
+        <CatEarFrame variant="elevated">浮かせる面</CatEarFrame>
       </>,
     );
-    expect(screen.getByText("既定").className).toMatch(/base/);
-    expect(screen.getByText("大きい角丸").className).toMatch(/lg/);
-    expect(screen.getByText("大きい角丸").className).not.toMatch(/base/);
+    expect(screen.getByText("既定").className).toMatch(/outlined/);
+    expect(screen.getByText("浮かせる面").className).toMatch(/elevated/);
+    expect(screen.getByText("浮かせる面").className).not.toMatch(/outlined/);
+  });
+
+  it("elevated の猫耳は、耳ごとに塗りと線の 2 つの path で描く", () => {
+    const { container } = render(
+      <CatEarFrame variant="elevated">内容</CatEarFrame>,
+    );
+    expect(container.querySelectorAll("svg path")).toHaveLength(4);
+    expect(container.querySelector("polyline")).toBeNull();
   });
 });
