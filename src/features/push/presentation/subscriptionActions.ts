@@ -3,6 +3,7 @@
 import { requireUser } from "@/features/auth/presentation/session";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { logError } from "@/features/shared/logError";
 import {
   requestTestPushForUser,
   subscribeToPush,
@@ -35,7 +36,7 @@ export async function subscribeToPushAction(
     await subscribeToPush(user.id, parsed.data);
     return {};
   } catch (error) {
-    console.error("Push購読の登録に失敗しました", error);
+    logError("Push購読の登録に失敗しました", error);
     return { error: "Push購読の登録に失敗しました" };
   }
 }
@@ -49,7 +50,7 @@ export async function unsubscribeFromPushAction(
     await unsubscribeFromPush(user.id, endpoint);
     return {};
   } catch (error) {
-    console.error("Push購読の解除に失敗しました", error);
+    logError("Push購読の解除に失敗しました", error);
     return { error: "Push購読の解除に失敗しました" };
   }
 }
@@ -80,7 +81,7 @@ export async function requestTestPushAction(
     }
     return { scheduledAt: nextScheduledRunAt(new Date()).toISOString() };
   } catch (error) {
-    console.error("テスト通知の予約に失敗しました", error);
+    logError("テスト通知の予約に失敗しました", error);
     return { error: "テスト通知の予約に失敗しました" };
   }
 }

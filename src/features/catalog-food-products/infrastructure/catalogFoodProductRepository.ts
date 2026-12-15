@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { catalogFoodProducts, mediaAssets } from "@/db/schema";
 import { buildObjectKey } from "@/features/media/domain/objectKey";
+import { logError } from "@/features/shared/logError";
 import type { CatalogFoodProductRepository } from "../domain/catalogFoodProductRepository";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 
@@ -118,11 +119,9 @@ export function createCatalogFoodProductRepository(
       }
       if (unusedKeys.length > 0) {
         await bucket.delete(unusedKeys).catch((error: unknown) => {
-          console.error(
-            "使われない画像を R2 から削除できませんでした",
-            unusedKeys,
-            error,
-          );
+          logError("使われない画像を R2 から削除できませんでした", error, {
+            objectKeys: unusedKeys,
+          });
         });
       }
       return added.length > 0;

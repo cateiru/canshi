@@ -19,6 +19,7 @@ import {
   UnverifiedEmailError,
   verifyIdToken,
 } from "@/features/auth/infrastructure/oidc";
+import { type LogDetail, logError } from "@/features/shared/logError";
 import {
   encodeTourCookie,
   TOUR_COOKIE_NAME,
@@ -40,12 +41,20 @@ export async function GET(request: NextRequest) {
     request.cookies.get(OIDC_STATE_COOKIE_NAME)?.value,
   );
 
+  // `reason` は Mackerel にも送るため、決まった文言だけにする（外から受け取った値は `detail` に入れる）
   const failed = (
     reason: string,
-    error?: unknown,
-    loginError: LoginErrorCode = LOGIN_ERROR.failed,
+    {
+      error,
+      detail,
+      loginError = LOGIN_ERROR.failed,
+    }: {
+      error?: unknown;
+      detail?: LogDetail;
+      loginError?: LoginErrorCode;
+    } = {},
   ) => {
-    console.error(`ログインに失敗しました: ${reason}`, error ?? "");
+    logError(`ログインに失敗しました: ${reason}`, error, detail);
     const url = new URL("/login", origin);
     url.searchParams.set("error", loginError);
     if (loginState) {
@@ -62,8 +71,9 @@ export async function GET(request: NextRequest) {
   if (!loginState) {
     return failed("state の Cookie がない、または期限切れです");
   }
-  if (searchParams.get("error")) {
-    return failed(`Auth0 がエラーを返しました: ${searchParams.get("error")}`);
+  const auth0Error = searchParams.get("error");
+  if (auth0Error) {
+    return failed("Auth0 がエラーを返しました", { detail: { auth0Error } });
   }
   const code = searchParams.get("code");
   if (!code || searchParams.get("state") !== loginState.state) {
@@ -90,13 +100,11 @@ export async function GET(request: NextRequest) {
     }));
   } catch (error) {
     if (error instanceof UnverifiedEmailError) {
-      return failed(
-        "メールアドレスが確認されていません",
-        undefined,
-        LOGIN_ERROR.unverifiedEmail,
-      );
+      return failed("メールアドレスが確認されていません", {
+        loginError: LOGIN_ERROR.unverifiedEmail,
+      });
     }
-    return failed("ID トークンを取得・検証できませんでした", error);
+    return failed("ID トークンを取得・検証できませんでした", { error });
   }
 
   const { token, expiresAt, userId, isNewUser } = await loginWithEmail(

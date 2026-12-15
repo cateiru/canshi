@@ -26,6 +26,7 @@ import {
   sendTestPush,
 } from "@/features/push/infrastructure/sendTestPush";
 import { getVapidKeys } from "@/features/push/infrastructure/vapid";
+import { logError } from "@/features/shared/logError";
 
 function deliveryKey(notificationId: string, subscriptionId: string): string {
   return `${notificationId}:${subscriptionId}`;
@@ -165,10 +166,10 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
         } catch (error) {
           // リトライ上限まで 429／5xx が続いた場合もここに来る。他の購読・通知の処理は続け、
           // この組み合わせは未解決のまま残して次回のスケジュール実行に委ねる
-          console.error(
-            `Push通知の送信に失敗しました（notification=${notification.id}, subscription=${subscription.id}）`,
-            error,
-          );
+          logError("Push通知の送信に失敗しました", error, {
+            notificationId: notification.id,
+            subscriptionId: subscription.id,
+          });
         }
       }
     }
@@ -214,7 +215,7 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
         async () => listPushTestTargets(this.env.DB),
       );
     } catch (error) {
-      console.error("テスト通知の予約の取得に失敗しました", error);
+      logError("テスト通知の予約の取得に失敗しました", error);
       return;
     }
 
@@ -231,18 +232,19 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
             );
             if (result.outcome === "retriable") {
               // 429／5xx では予約が残っているので、次のスケジュール実行で送り直す
-              console.error(
-                `テスト通知の送信が一時的な失敗でした（request=${target.requestId}, status=${result.status}）`,
-              );
+              logError("テスト通知の送信が一時的な失敗でした", undefined, {
+                requestId: target.requestId,
+                status: result.status,
+              });
             }
             return result;
           },
         );
       } catch (error) {
-        console.error(
-          `テスト通知の送信に失敗しました（request=${target.requestId}, subscription=${target.subscription.id}）`,
-          error,
-        );
+        logError("テスト通知の送信に失敗しました", error, {
+          requestId: target.requestId,
+          subscriptionId: target.subscription.id,
+        });
       }
     }
   }

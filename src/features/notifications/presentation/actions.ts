@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/features/auth/presentation/session";
+import { logError } from "@/features/shared/logError";
 import {
   dismissNotification,
   markCleaningNotificationDone,
@@ -22,7 +23,7 @@ export async function markNotificationDoneAction(
     await markNotificationDone(user.id, id);
     return {};
   } catch (error) {
-    console.error("通知の完了処理に失敗しました", error);
+    logError("通知の完了処理に失敗しました", error);
     return { error: "通知の完了処理に失敗しました" };
   }
 }
@@ -49,7 +50,7 @@ export async function markCleaningNotificationDoneAction(
         };
     }
   } catch (error) {
-    console.error("掃除記録の追加と通知の完了処理に失敗しました", error);
+    logError("掃除記録の追加と通知の完了処理に失敗しました", error);
     return { error: "掃除記録の追加と通知の完了処理に失敗しました" };
   }
 }
@@ -76,7 +77,7 @@ export async function resolveSymptomNotificationAction(
         };
     }
   } catch (error) {
-    console.error("症状の解消と通知の完了処理に失敗しました", error);
+    logError("症状の解消と通知の完了処理に失敗しました", error);
     return { error: "症状の解消と通知の完了処理に失敗しました" };
   }
 }
@@ -90,7 +91,7 @@ export async function dismissNotificationAction(
     await dismissNotification(user.id, id);
     return {};
   } catch (error) {
-    console.error("通知の無視処理に失敗しました", error);
+    logError("通知の無視処理に失敗しました", error);
     return { error: "通知の無視処理に失敗しました" };
   }
 }
@@ -108,7 +109,7 @@ export async function snoozeNotificationAction(
     }
     return {};
   } catch (error) {
-    console.error("通知の延期処理に失敗しました", error);
+    logError("通知の延期処理に失敗しました", error);
     return { error: "通知の延期処理に失敗しました" };
   }
 }
@@ -125,7 +126,7 @@ export async function markNotificationsReadAction(
     await markNotificationsRead(user.id, ids);
     return {};
   } catch (error) {
-    console.error("通知の既読処理に失敗しました", error);
+    logError("通知の既読処理に失敗しました", error);
     return { error: "通知の既読処理に失敗しました" };
   }
 }

@@ -10,6 +10,7 @@ import {
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
 import type { SubmitRedirect } from "@/features/navigation/types";
+import { logError } from "@/features/shared/logError";
 import { addCatalogFoodProductToHousehold } from "../application/mutations";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import { parsePackageSizeValue } from "../domain/packageSizes";
@@ -114,7 +115,7 @@ export async function addCatalogFoodProductAction(
   } catch (error) {
     // 画像を保存できなくても（保存容量の上限など）、商品は追加したままにする。
     // 画像は追加した後に商品の編集から登録し直せる
-    console.error("共通のごはん商品の画像を保存できませんでした", error);
+    logError("共通のごはん商品の画像を保存できませんでした", error);
   }
 
   return { redirectTo: returnTo };

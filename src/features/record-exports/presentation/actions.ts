@@ -6,6 +6,7 @@ import { requireHouseholdAccess } from "@/features/auth/presentation/session";
 import type { HouseholdMemberActionResult } from "@/features/households/presentation/actions";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { logError } from "@/features/shared/logError";
 import {
   deleteRecordExport,
   failRecordExport,
@@ -78,10 +79,9 @@ async function startRecordExport(recordExportId: string): Promise<boolean> {
       return true;
     }
   } catch (error) {
-    console.error(
-      `記録の出力のバッチを起動できませんでした（recordExport=${recordExportId}）`,
-      error,
-    );
+    logError("記録の出力のバッチを起動できませんでした", error, {
+      recordExportId,
+    });
     await failRecordExport(recordExportId);
     return false;
   }
@@ -91,10 +91,7 @@ async function startRecordExport(recordExportId: string): Promise<boolean> {
     try {
       await runRecordExport(recordExportId, env);
     } catch (error) {
-      console.error(
-        `記録の出力に失敗しました（recordExport=${recordExportId}）`,
-        error,
-      );
+      logError("記録の出力に失敗しました", error, { recordExportId });
       await failRecordExport(recordExportId, env);
     }
   });

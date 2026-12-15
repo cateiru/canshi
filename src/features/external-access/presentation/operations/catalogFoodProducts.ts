@@ -32,6 +32,7 @@ import {
 import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
 import { MediaUploadError } from "@/features/media/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import {
   type CatalogOperation,
   isCatalogOperationAllowed,
@@ -229,7 +230,7 @@ async function saveImage(
     if (error instanceof MediaUploadError) {
       return `画像を保存できませんでした。${error.message}`;
     }
-    console.error("共通のごはん商品の画像を保存できませんでした", error);
+    logError("共通のごはん商品の画像を保存できませんでした", error);
     return "画像を保存できませんでした。時間をおいて、update_catalog_food_product で画像だけをもう一度指定してください";
   }
   return null;

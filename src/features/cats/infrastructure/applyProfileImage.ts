@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { cats, mediaAssets } from "@/db/schema";
 import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
 import { deleteMediaAssetRows } from "@/features/media/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import { CAT_PROFILE_MEDIA_TYPE } from "../domain/media";
 import type { ProfileImageChange } from "../domain/profileImageForm";
 
@@ -125,7 +126,7 @@ export async function applyProfileImageChange(
     await deleteReplacedProfileAssets(catId);
     return undefined;
   } catch (error) {
-    console.error("プロフィール画像の保存に失敗しました", error);
+    logError("プロフィール画像の保存に失敗しました", error);
     return "ねこの情報は保存しましたが、プロフィール画像を保存できませんでした。もう一度保存してください";
   }
 }

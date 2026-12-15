@@ -11,6 +11,7 @@ import {
 } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import { logError } from "@/features/shared/logError";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
   try {
     // 放置された下書きも保存容量に数えるため、容量の判定より先に片付ける
     await deleteStalePendingMediaAssets().catch((error) => {
-      console.error("古い下書きの削除に失敗しました", error);
+      logError("古い下書きの削除に失敗しました", error);
     });
     const asset = await storePendingMediaAsset(
       {
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     if (error instanceof MediaUploadError) {
       return jsonError(error.message, error.status);
     }
-    console.error("メディアのアップロードに失敗しました", error);
+    logError("メディアのアップロードに失敗しました", error);
     return jsonError("アップロードに失敗しました", 500);
   }
 }

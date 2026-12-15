@@ -15,6 +15,7 @@ import {
 } from "@/features/mcp/presentation/authorize";
 import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
 import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
+import { logError } from "@/features/shared/logError";
 
 // `.open-next/worker.js` は `opennextjs-cloudflare build`（`pnpm cf:build` 等）で
 // 生成される。ビルド前（`.open-next/` が無いクリーンな環境）は型解決できないため抑制する
@@ -101,12 +102,12 @@ export default {
     ctx.waitUntil(
       purgeExpiredOAuthKvEntries(env.DB)
         .catch((error) => {
-          console.error("期限切れの OAuth のデータの削除に失敗しました", error);
+          logError("期限切れの OAuth のデータの削除に失敗しました", error);
         })
         // 期限切れの grant を消した後に、grant が無くなった接続の記録を消す
         .then(() => purgeOrphanedMcpConnectionUsages(env.DB))
         .catch((error) => {
-          console.error(
+          logError(
             "AI との接続の利用日時の古い記録の削除に失敗しました",
             error,
           );
@@ -119,7 +120,7 @@ export default {
         id: `notification-${controller.scheduledTime}`,
         params: {},
       }).catch((error) => {
-        console.error("NotificationWorkflow の起動に失敗しました", error);
+        logError("NotificationWorkflow の起動に失敗しました", error);
       }),
     );
   },

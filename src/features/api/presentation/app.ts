@@ -10,6 +10,7 @@ import type { OperationErrorCode } from "@/features/external-access/presentation
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import { logError } from "@/features/shared/logError";
 import { recordApiAccess } from "../application/mutations";
 import {
   API_TOKEN_PREFIX,
@@ -117,7 +118,7 @@ function createApiApp() {
         "本文は JSON で送り、Content-Type を application/json にしてください",
       );
     }
-    console.error("API のリクエストの処理に失敗しました", error);
+    logError("API のリクエストの処理に失敗しました", error);
     return errorResponse(
       c,
       "internal_error",
@@ -263,7 +264,7 @@ async function authenticate(
         env.DB,
       );
     } catch (error) {
-      console.error("API のアクセス履歴の記録に失敗しました", error);
+      logError("API のアクセス履歴の記録に失敗しました", error);
     }
   });
 }

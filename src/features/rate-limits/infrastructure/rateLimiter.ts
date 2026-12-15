@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { logError } from "@/features/shared/logError";
 import {
   RATE_LIMIT_BINDINGS,
   type RateLimitBindingName,
@@ -53,7 +54,7 @@ export async function isRateLimited(
     );
     return !success;
   } catch (error) {
-    console.error(`レート制限を確かめられませんでした（${scope}）`, error);
+    logError(`レート制限を確かめられませんでした（${scope}）`, error);
     return false;
   }
 }

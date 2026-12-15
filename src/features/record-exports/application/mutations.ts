@@ -1,3 +1,4 @@
+import { logError } from "@/features/shared/logError";
 import {
   normalizeRecordExportTypes,
   recordExportObjectKey,
@@ -152,10 +153,9 @@ export async function deleteRecordExport(
     try {
       await deleteRecordExportObjects([removed.objectKey]);
     } catch (error) {
-      console.error(
-        `記録の出力の zip を削除できませんでした（${removed.objectKey}）`,
-        error,
-      );
+      logError("記録の出力の zip を削除できませんでした", error, {
+        objectKey: removed.objectKey,
+      });
     }
   }
   return { ok: true };

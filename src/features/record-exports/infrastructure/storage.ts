@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { makeZip, predictLength } from "client-zip";
+import { logWarning } from "@/features/shared/logError";
 import { formatCsv } from "../domain/csv";
 import type { RecordExportContents } from "./exportContents";
 
@@ -113,9 +114,9 @@ export async function writeRecordExportArchive(
     for (const entry of media) {
       const object = await bucket.get(entry.objectKey);
       if (!object) {
-        console.warn(
-          `記録の出力で、R2 に見つからない写真・動画を飛ばしました（${entry.objectKey}）`,
-        );
+        logWarning("記録の出力で、R2 に見つからない写真・動画を飛ばしました", {
+          objectKey: entry.objectKey,
+        });
         continue;
       }
       yield {
