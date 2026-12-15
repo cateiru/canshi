@@ -6,7 +6,7 @@ import {
   SERVICE_TERMINATION_NOTICE_DAYS,
 } from "@/features/legal/constants";
 import { TERMS_ARTICLES } from "@/features/legal/terms";
-import TermsPage from "./page";
+import TermsPage, { metadata } from "./page";
 
 vi.mock("@/features/auth/presentation/session", () => ({
   getCurrentUser: vi.fn(),
@@ -23,6 +23,12 @@ function breadcrumbLinks() {
     screen.getByRole("navigation", { name: "パンくずリスト" }),
   ).getAllByRole("link");
 }
+
+describe("TermsPage の metadata", () => {
+  it("`?callbackUrl=` 付きの URL でも、クエリを除いた URL を canonical にする", () => {
+    expect(metadata.alternates).toEqual({ canonical: "./" });
+  });
+});
 
 describe("TermsPage", () => {
   beforeEach(() => {

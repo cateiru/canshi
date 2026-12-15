@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "@/features/auth/presentation/session";
 import { CONTACT_EMAIL } from "@/features/legal/constants";
 import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
-import PrivacyPage from "./page";
+import PrivacyPage, { metadata } from "./page";
 
 vi.mock("@/features/auth/presentation/session", () => ({
   getCurrentUser: vi.fn(),
@@ -20,6 +20,12 @@ function breadcrumbLinks() {
     screen.getByRole("navigation", { name: "パンくずリスト" }),
   ).getAllByRole("link");
 }
+
+describe("PrivacyPage の metadata", () => {
+  it("`?callbackUrl=` 付きの URL でも、クエリを除いた URL を canonical にする", () => {
+    expect(metadata.alternates).toEqual({ canonical: "./" });
+  });
+});
 
 describe("PrivacyPage", () => {
   beforeEach(() => {
