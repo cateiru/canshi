@@ -50,8 +50,18 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
     event: WorkflowEvent<NotificationWorkflowParams>,
     step: WorkflowStep,
   ): Promise<void> {
-    const now = event.timestamp;
+    try {
+      await this.generateAndSend(step, event.timestamp);
+    } catch (error) {
+      // ステップの失敗で Workflow が終わっても、Worker の実行は成功として扱われ、Tail Worker に例外が届かない。
+      // 失敗したことが Mackerel に残るよう、ここでログに出してから投げ直す
+      logError("通知の定期実行に失敗しました", error);
+      throw error;
+    }
+  }
 
+  /** 通知を作り、まだ送っていない通知とテスト通知を送る */
+  private async generateAndSend(step: WorkflowStep, now: Date): Promise<void> {
     await step.do("generate notifications", async () => {
       await generateNotifications(now, this.env.DB);
     });
