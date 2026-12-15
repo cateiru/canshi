@@ -69,7 +69,7 @@ export function Modal({
     >
       <AriaModal className={`${styles.modal} ${styles[size]}`}>
         <Dialog className={styles.dialog}>
-          <CatEarFrame className={styles.panel}>
+          <CatEarFrame radius="lg" className={styles.panel}>
             {/*
              * 見出しと閉じるボタンはスクロールする領域の外に置く。中身が長くても上に残り、
              * 閉じるボタンを右に寄せても、スクロールする領域からはみ出さない
