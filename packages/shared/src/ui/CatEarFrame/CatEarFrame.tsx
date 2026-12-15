@@ -15,7 +15,7 @@ export type CatEarFrameProps = HTMLAttributes<HTMLDivElement> & {
 
 /*
  * elevated の猫耳の形（単位は px）。耳の幅・高さ・2 つの耳の間・先を丸める長さ（頂点から辺に沿って
- * どこまでを曲線にするか）
+ * どこまでを曲線にするか）。高さは、付け根（枠線の太さの中心）から頂点まで
  */
 const ELEVATED_EAR = { width: 12, height: 11, gap: 5, tip: 3 };
 /* 枠線を隠すため、塗りだけを耳の付け根より下へ伸ばす長さ */
