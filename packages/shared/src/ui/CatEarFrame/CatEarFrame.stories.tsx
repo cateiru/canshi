@@ -17,3 +17,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** モーダルなど、ページの上に浮かせる大きな面の角丸。猫耳は角の丸みが終わる位置へずれる */
+export const LargeRadius: Story = {
+  args: { radius: "lg" },
+};
