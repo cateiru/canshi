@@ -4,9 +4,12 @@ import { PRIVACY_ENACTED_ON } from "@/features/legal/constants";
 import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
 import { PRIVACY_PREAMBLE, PRIVACY_SECTIONS } from "@/features/legal/privacy";
+import { SELF_CANONICAL_ALTERNATES } from "@/features/shared/selfCanonical";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
+  // `?callbackUrl=` 付きでも同じ内容のため、クエリを除いた URL を canonical にする
+  alternates: SELF_CANONICAL_ALTERNATES,
 };
 
 type PrivacyPageProps = {

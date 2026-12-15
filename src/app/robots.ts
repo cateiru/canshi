@@ -4,7 +4,8 @@ import { requestOrigin } from "@/features/shared/requestOrigin";
 /**
  * 検索エンジン・AI のクローラーに読ませるページ（そのパスと、その下のパス）。
  * ログインしなくても読める説明のページだけにする。ログイン画面（`/login`）は LP（about.canshi.app）から
- * 案内するため、ほかのページと同じく読ませない。ここを変えたら `src/app/sitemap.ts` も合わせる
+ * 案内するため、ほかのページと同じく読ませない。ここを変えたら `src/app/sitemap.ts` も合わせ、
+ * 足したページには canonical（`src/features/shared/selfCanonical.ts`）も付ける
  */
 const CRAWLABLE_PAGE_PATHS = ["/help", "/terms", "/privacy"];
 
