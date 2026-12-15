@@ -12,4 +12,24 @@ describe("CatEarFrame", () => {
     render(<CatEarFrame className="extra">内容</CatEarFrame>);
     expect(screen.getByText("内容").className).toMatch(/extra/);
   });
+
+  it("見た目は既定で outlined、variant に elevated を渡すと elevated になる", () => {
+    render(
+      <>
+        <CatEarFrame>既定</CatEarFrame>
+        <CatEarFrame variant="elevated">浮かせる面</CatEarFrame>
+      </>,
+    );
+    expect(screen.getByText("既定").className).toMatch(/outlined/);
+    expect(screen.getByText("浮かせる面").className).toMatch(/elevated/);
+    expect(screen.getByText("浮かせる面").className).not.toMatch(/outlined/);
+  });
+
+  it("elevated の猫耳は、耳ごとに塗りと線の 2 つの path で描く", () => {
+    const { container } = render(
+      <CatEarFrame variant="elevated">内容</CatEarFrame>,
+    );
+    expect(container.querySelectorAll("svg path")).toHaveLength(4);
+    expect(container.querySelector("polyline")).toBeNull();
+  });
 });
