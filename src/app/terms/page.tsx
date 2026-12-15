@@ -4,9 +4,12 @@ import { TERMS_ENACTED_ON } from "@/features/legal/constants";
 import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
 import { TERMS_ARTICLES, TERMS_PREAMBLE } from "@/features/legal/terms";
+import { SELF_CANONICAL_ALTERNATES } from "@/features/shared/selfCanonical";
 
 export const metadata: Metadata = {
   title: "利用規約",
+  // `?callbackUrl=` 付きでも同じ内容のため、クエリを除いた URL を canonical にする
+  alternates: SELF_CANONICAL_ALTERNATES,
 };
 
 type TermsPageProps = {

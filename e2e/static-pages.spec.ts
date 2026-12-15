@@ -113,4 +113,25 @@ test.describe("ログインしていないとき", () => {
       page.getByRole("link", { name: "家を作成する", exact: true }),
     ).toHaveCount(0);
   });
+
+  // クロールさせるページ（src/app/robots.ts）は、クエリ付きの URL で開いても、クエリを除いた
+  // そのページの URL を canonical にする。検索エンジンがクエリ付きの URL を重複と判定しないようにする
+  for (const [url, canonicalPath] of [
+    ["/help", "/help"],
+    ["/help/records/poop-records", "/help/records/poop-records"],
+    ["/help/feeding-presets?householdId=household-1", "/help/feeding-presets"],
+    ["/terms?callbackUrl=%2Fcats", "/terms"],
+    ["/privacy?callbackUrl=%2Fcats", "/privacy"],
+  ]) {
+    test(`${url} はクエリを除いた URL を canonical にする`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.goto(url);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        new URL(canonicalPath, baseURL).toString(),
+      );
+    });
+  }
 });
