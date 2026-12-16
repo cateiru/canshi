@@ -14,6 +14,7 @@ import type {
   OperationRegistry,
   OperationResult,
 } from "@/features/external-access/presentation/operations/registry";
+import { logError } from "@/features/shared/logError";
 import {
   getClientIdFromProps,
   getUserIdFromProps,
@@ -100,6 +101,22 @@ function toToolResult(result: OperationResult) {
   };
 }
 
+/**
+ * 操作を呼んで、MCP のツールの結果にする。想定外の例外は、MCP のライブラリが HTTP 200 の応答の中の
+ * ツールのエラーにしてしまい、どこにも残らないため、ここでログに残してから投げ直す
+ */
+async function callOperation(
+  name: string,
+  handler: () => Promise<OperationResult>,
+) {
+  try {
+    return toToolResult(await handler());
+  } catch (error) {
+    logError(`MCP のツールの処理に失敗しました（${name}）`, error);
+    throw error;
+  }
+}
+
 /** 操作を MCP のツールとして登録する */
 function toolRegistry(server: McpServer): OperationRegistry {
   return {
@@ -111,15 +128,17 @@ function toolRegistry(server: McpServer): OperationRegistry {
       ) => Promise<OperationResult>,
     ) {
       if (!inputSchema) {
-        server.registerTool(name, config, async () =>
-          toToolResult(await handler({} as z.output<z.ZodObject<TShape>>)),
+        server.registerTool(name, config, () =>
+          callOperation(name, () =>
+            handler({} as z.output<z.ZodObject<TShape>>),
+          ),
         );
         return;
       }
       server.registerTool(
         name,
         { ...config, inputSchema: z.object(inputSchema) },
-        async (args) => toToolResult(await handler(args)),
+        (args) => callOperation(name, () => handler(args)),
       );
     },
   };

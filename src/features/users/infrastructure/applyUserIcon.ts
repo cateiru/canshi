@@ -4,6 +4,7 @@ import { mediaAssets, users } from "@/db/schema";
 import type { ProfileImageChange } from "@/features/cats/domain/profileImageForm";
 import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
 import { deleteMediaAssetRows } from "@/features/media/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import { USER_ICON_MEDIA_TYPE } from "../domain/media";
 
 /**
@@ -117,7 +118,7 @@ export async function applyUserIconChange(
     await deleteReplacedUserIcons(userId);
     return undefined;
   } catch (error) {
-    console.error("アイコン画像の保存に失敗しました", error);
+    logError("アイコン画像の保存に失敗しました", error);
     return "名前は保存しましたが、アイコン画像を保存できませんでした。もう一度保存してください";
   }
 }

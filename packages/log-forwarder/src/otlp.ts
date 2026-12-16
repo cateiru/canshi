@@ -133,13 +133,31 @@ function findHeader(headers: Record<string, string>, name: string) {
   return entry?.[1];
 }
 
+/** パスの伏せた部分に入れる文字列。Cloudflare が Tail Worker に渡す URL で使うものに合わせる */
+export const REDACTED = "REDACTED";
+
 /**
- * URL のパスだけを返す。クエリ（検索語など）は送らない。Tail Worker に届く URL は、ID のような部分が
- * 伏せられていることがある
+ * ID・トークンのような、パスの区切り。長いパスの言葉（`notification-settings` など）は小文字とハイフンだけ
+ * なので、16 文字以上で大文字か数字を含むものを ID・トークンとみなす
+ */
+function isIdentifierSegment(segment: string): boolean {
+  return segment.length >= 16 && /[A-Z0-9]/.test(segment);
+}
+
+/**
+ * URL のパスだけを、ID・トークンのような部分を伏せて返す。クエリ（検索語など）は送らない。
+ *
+ * カレンダーの購読 URL（`/calendar/<トークン>.ics`）・招待 URL（`/invitations/<トークン>`）のように、パスの
+ * トークンだけで認証する URL がある。Tail Worker に届く URL は Cloudflare が ID のような部分を伏せているが、
+ * base64 のトークンは大文字・小文字・数字をそれぞれ 2 つ以上含むものに限られるため、ここでも伏せる
+ * （https://developers.cloudflare.com/workers/runtime-apis/handlers/tail/#tailrequest）
  */
 function urlPath(url: string): string | null {
   try {
-    return new URL(url).pathname;
+    return new URL(url).pathname
+      .split("/")
+      .map((segment) => (isIdentifierSegment(segment) ? REDACTED : segment))
+      .join("/");
   } catch {
     return null;
   }

@@ -192,6 +192,46 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   await expect(page).toHaveURL(householdPage);
 });
 
+test("候補の中に探している商品がないとき、検索結果の最後からお問い合わせでリクエストする", async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  const productName = `候補の確認-${suffix}`;
+  await insertCatalogFoodProduct(`e2e-catalog-request-${suffix}`, productName);
+  const requestLink = page.getByRole("link", {
+    name: "お問い合わせからリクエストする",
+  });
+
+  // 条件を指定していない一覧は、お問い合わせに入れる条件がないためリクエストさせない
+  await page.goto("/food-products/search");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await expect(requestLink).toHaveCount(0);
+
+  await page.goto(
+    `/food-products/search?q=${encodeURIComponent(productName)}&textureType=wet`,
+  );
+  await expect(page.getByRole("article", { name: productName })).toBeVisible();
+  await expect(
+    page.getByText("探している商品が見つかりませんか？"),
+  ).toBeVisible();
+  await requestLink.click();
+
+  // 検索した条件を入れたお問い合わせの画面が開く
+  await expect(page).toHaveURL(/\/contact\?catalogRequest=/, {
+    timeout: 40_000,
+  });
+  await expect(
+    page.getByRole("textbox", { name: "お問い合わせ内容" }),
+  ).toHaveValue(
+    [
+      "共通のごはん商品に、次の条件で検索して見つからなかった商品を追加してください。",
+      "",
+      `キーワード：${productName}`,
+      "種類：ウェット",
+    ].join("\n"),
+  );
+});
+
 test("見つからなかった条件で、お問い合わせから共通のごはん商品をリクエストする", async ({
   page,
 }) => {

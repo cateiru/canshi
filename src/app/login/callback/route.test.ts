@@ -211,6 +211,19 @@ describe("/login/start → /login/callback", () => {
       `${ORIGIN}/login?error=1&callbackUrl=%2F`,
     );
     expect(loginWithEmail).not.toHaveBeenCalled();
+    // URL の値（誰でも好きな値を入れられる）は、Mackerel に送る構造化イベントに入れない
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      [
+        {
+          event: "app.error",
+          message: "ログインに失敗しました: Auth0 がエラーを返しました",
+        },
+      ],
+      [
+        "ログインに失敗しました: Auth0 がエラーを返しました",
+        { auth0Error: "access_denied" },
+      ],
+    ]);
   });
 
   it("ID トークンの nonce が一致しなければログインしない", async () => {

@@ -90,7 +90,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
       >
         {catalogRequest ? (
           <Alert>
-            共通のごはん商品の検索で見つからなかった条件を、お問い合わせ内容に入れました。そのまま「送信する」を押すと、追加をリクエストできます。
+            共通のごはん商品の検索で見つからなかった条件を、お問い合わせ内容に入れました。そのまま「送信する」を押すと、追加をリクエストできます。商品名やメーカー名がわかるときは、書き足してください。
           </Alert>
         ) : null}
         <InquiryCreateForm

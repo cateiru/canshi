@@ -1,4 +1,5 @@
 import { requireUser } from "@/features/auth/presentation/session";
+import { logError } from "@/features/shared/logError";
 import { syncRecordMedia } from "../application/attach";
 import { parseMediaAssetIds } from "../domain/formFields";
 import type { MediaRecordType } from "../domain/recordTypes";
@@ -23,7 +24,7 @@ export async function syncRecordMediaFromForm(
     );
     return result.error ? `記録は保存しましたが、${result.error}` : undefined;
   } catch (error) {
-    console.error("添付の保存に失敗しました", error);
+    logError("添付の保存に失敗しました", error);
     return "記録は保存しましたが、添付を保存できませんでした。もう一度保存してください";
   }
 }

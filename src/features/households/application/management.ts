@@ -2,6 +2,7 @@ import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { deleteMediaAssetsByRecords } from "@/features/media/infrastructure/storage";
 import { deleteRecordExportObjects } from "@/features/record-exports/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import type { RemovedHousehold } from "../domain/householdRepository";
 import { HOUSEHOLD_HAS_CATS_MESSAGE } from "../domain/labels";
 import { createHouseholdRepository } from "../infrastructure/householdRepository";
@@ -146,9 +147,8 @@ async function deleteRemovedHouseholdMedia(
     );
     await deleteRecordExportObjects(removed.recordExportObjectKeys);
   } catch (error) {
-    console.error(
-      `Failed to delete media of the deleted household ${householdId}`,
-      error,
-    );
+    logError("削除した家の画像・記録の出力を削除できませんでした", error, {
+      householdId,
+    });
   }
 }

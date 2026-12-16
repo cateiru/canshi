@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { logError } from "@/features/shared/logError";
 
 /**
  * R2 のオブジェクトを HTTP レスポンスとしてストリーミング配信する。
@@ -26,7 +27,7 @@ export async function serveR2Object(
     });
   } catch (error) {
     // 範囲外の Range 指定などで R2 が取得を拒否した場合
-    console.error("R2 からの取得に失敗しました", error);
+    logError("R2 からの取得に失敗しました", error);
     return new Response("Range Not Satisfiable", { status: 416 });
   }
   if (!object) {
