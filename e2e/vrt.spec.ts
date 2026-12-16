@@ -315,7 +315,8 @@ test("ごはん商品の登録方法の選択ページの見た目", async ({ pa
   await takeSnapshot(page, testInfo);
 });
 
-// 「VRT」で検索し、家に追加済みの商品（追加済み）と未追加の商品（追加する）を並べる
+// 「VRT」で検索し、家に追加済みの商品（追加済み）と未追加の商品（追加する）を並べる。
+// 最後に、探している商品をお問い合わせからリクエストするリンクを置く
 test("共通のごはん商品の検索ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/food-products/search?householdId=vrt-household&q=VRT");
   await expect(
@@ -325,6 +326,9 @@ test("共通のごはん商品の検索ページの見た目", async ({ page }, 
     page
       .getByRole("article", { name: "VRTテストフード" })
       .getByText("追加済み"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("探している商品が見つかりませんか？"),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
