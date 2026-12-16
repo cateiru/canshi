@@ -85,3 +85,62 @@ export async function quitTourGuide(page: Page) {
     await expect(guide).toBeHidden({ timeout: 1000 });
   }).toPass();
 }
+
+/**
+ * ページの移動などで、ViewTransition の擬似要素で始まったアニメーションを集める。
+ * ページのほかの部分（root）は、ページの中身の高さが変わるとクロスフェードするため、どれにも数えない
+ */
+export async function trackViewTransitions(page: Page) {
+  await page.addInitScript(() => {
+    const animations = new Set<string>();
+    Object.assign(window, { viewTransitionAnimations: animations });
+    document.addEventListener("animationstart", (event) => {
+      if (event.pseudoElement.startsWith("::view-transition-")) {
+        animations.add(`${event.pseudoElement} ${event.animationName}`);
+      }
+    });
+  });
+
+  /** `pseudo`（group・old・new）の擬似要素で `animationName` のアニメーションが始まった要素の名前 */
+  const started = async (pseudo: string, animationName: RegExp) => {
+    const animations = await page.evaluate(() => [
+      ...(window as unknown as { viewTransitionAnimations: Set<string> })
+        .viewTransitionAnimations,
+    ]);
+    return animations
+      .flatMap((animation) => {
+        const match = animation.match(/^::view-transition-(\w+)\((.+)\) (.+)$/);
+        return match?.[1] === pseudo && animationName.test(match[3])
+          ? [match[2]]
+          : [];
+      })
+      .filter((name) => name !== "root")
+      .sort();
+  };
+
+  return {
+    started,
+    /** 前の位置から移った先の位置まで動いた要素 */
+    moved: () => started("group", /^-ua-view-transition-group-anim-/),
+    /** 薄くなって消えた要素（前の状態） */
+    fadedOut: () => started("old", /^-ua-view-transition-fade-out$/),
+    /** 濃くなって現れた要素（移った先の状態） */
+    fadedIn: () => started("new", /^-ua-view-transition-fade-in$/),
+    /**
+     * 集めたアニメーションを消す。直前の操作で始まった ViewTransition のアニメーションが後から
+     * 集まらないよう、動いているあいだは終わるまで待つ
+     */
+    clear: async () => {
+      await page.waitForFunction(
+        () =>
+          !(document as { activeViewTransition?: unknown })
+            .activeViewTransition,
+      );
+      await page.evaluate(() =>
+        (
+          window as unknown as { viewTransitionAnimations: Set<string> }
+        ).viewTransitionAnimations.clear(),
+      );
+    },
+  };
+}
