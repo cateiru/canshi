@@ -48,6 +48,8 @@
 }
 
 .catName {
+  /* 猫の詳細の名前まで動かすとき（catNameTransition）に文字の大きさがそろうよう、幅を文字に合わせる */
+  width: fit-content;
   margin-bottom: var(--space-2);
   font-size: var(--text-lg);
 }
