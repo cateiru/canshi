@@ -167,3 +167,11 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `packages/shared`（`@canshi/shared`）に置く。Next.js・Hono などに依存しないものだけを置き、リンク・ページ移動は
   props（`linkComponent`・`navigate`）で差し込む。メインアプリの画面は今までどおり `@/components/ui`（`next/link` を
   差し込んだもの）から import する。詳細は [`packages/shared/README.md`](packages/shared/README.md) を参照。
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
