@@ -15,84 +15,90 @@ import {
 } from "@canshi/shared/ui/RecordIcons";
 import type { IconType } from "react-icons";
 import { TbTimeline } from "react-icons/tb";
+import type { RecordPage } from "@/features/shared/recordIconTransition";
 
 export type RecordNavItem = {
-  href: (catId: string) => string;
+  page: RecordPage;
   icon: IconType;
   label: string;
 };
+
+/** 猫の記録のページのパス */
+export function recordPagePath(catId: string, page: RecordPage): string {
+  return `/cats/${catId}/${page}`;
+}
 
 /**
  * 猫詳細ページに表示する記録機能への導線。各記録機能の PR で追記する。
  */
 export const RECORD_NAV_ITEMS: RecordNavItem[] = [
   {
-    href: (catId) => `/cats/${catId}/timeline`,
+    page: "timeline",
     icon: TbTimeline,
     label: "タイムライン",
   },
   {
-    href: (catId) => `/cats/${catId}/feeding-records`,
+    page: "feeding-records",
     icon: FeedingIcon,
     label: "ごはん記録",
   },
   {
-    href: (catId) => `/cats/${catId}/poop-records`,
+    page: "poop-records",
     icon: PoopIcon,
     label: "うんち記録",
   },
   {
-    href: (catId) => `/cats/${catId}/weight-records`,
+    page: "weight-records",
     icon: WeightIcon,
     label: "体重記録",
   },
   {
-    href: (catId) => `/cats/${catId}/vomit-records`,
+    page: "vomit-records",
     icon: VomitIcon,
     label: "嘔吐記録",
   },
   {
-    href: (catId) => `/cats/${catId}/water-records`,
+    page: "water-records",
     icon: WaterIcon,
     label: "水の記録",
   },
   {
-    href: (catId) => `/cats/${catId}/shampoo-records`,
+    page: "shampoo-records",
     icon: ShampooIcon,
     label: "シャンプー記録",
   },
   {
-    href: (catId) => `/cats/${catId}/brushing-records`,
+    page: "brushing-records",
     icon: BrushingIcon,
     label: "ブラッシング記録",
   },
   {
-    href: (catId) => `/cats/${catId}/cleaning`,
+    page: "cleaning",
     icon: BroomIcon,
     label: "掃除記録",
   },
   {
-    href: (catId) => `/cats/${catId}/symptoms`,
+    page: "symptoms",
     icon: SymptomIcon,
     label: "症状記録",
   },
   {
-    href: (catId) => `/cats/${catId}/medications`,
+    page: "medications",
     icon: MedicationIcon,
     label: "服薬記録",
   },
   {
-    href: (catId) => `/cats/${catId}/hospital-visits`,
+    page: "hospital-visits",
     icon: HospitalIcon,
     label: "通院記録",
   },
   {
-    href: (catId) => `/cats/${catId}/expenses`,
+    page: "expenses",
     icon: ExpenseIcon,
     label: "支出記録",
   },
   {
-    href: (catId) => `/cats/${catId}/memo-records`,
+    page: "memo-records",
     icon: MemoIcon,
     label: "メモ",
   },

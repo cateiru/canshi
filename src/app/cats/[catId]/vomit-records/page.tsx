@@ -27,6 +27,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { VOMIT_RECORD_MEDIA_TYPE } from "@/features/vomit-records/domain/media";
 import { listVomitRecords } from "@/features/vomit-records/infrastructure/queries";
 import { deleteVomitRecordAction } from "@/features/vomit-records/presentation/actions";
@@ -84,7 +85,10 @@ export default async function VomitRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={VomitIcon}>
+        <RecordPageHeading
+          icon={VomitIcon}
+          iconTransition={recordIconTransition("vomit-records")}
+        >
           {cat.name}の嘔吐記録
         </RecordPageHeading>
         {readOnly ? null : (

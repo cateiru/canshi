@@ -33,6 +33,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -87,7 +88,10 @@ export default async function PoopRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={PoopIcon}>
+        <RecordPageHeading
+          icon={PoopIcon}
+          iconTransition={recordIconTransition("poop-records")}
+        >
           {cat.name}のうんち記録
         </RecordPageHeading>
         {readOnly ? null : (

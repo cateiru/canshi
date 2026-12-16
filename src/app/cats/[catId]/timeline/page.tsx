@@ -11,6 +11,7 @@ import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
 import { MemorialNotice } from "@/features/cats/presentation/MemorialNotice";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { Surface } from "@/features/shared/Surface";
 import { formatYm, parseYm, shiftYm } from "@/features/shared/yearMonth";
 import {
@@ -140,7 +141,10 @@ export default async function TimelinePage({
         ]}
       />
 
-      <RecordPageHeading icon={TbTimeline}>
+      <RecordPageHeading
+        icon={TbTimeline}
+        iconTransition={recordIconTransition("timeline")}
+      >
         {cat.name}のタイムライン
       </RecordPageHeading>
 

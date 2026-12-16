@@ -37,6 +37,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { listSymptoms } from "@/features/symptoms/infrastructure/queries";
 import styles from "./page.module.css";
 
@@ -113,7 +114,10 @@ export default async function HospitalVisitsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={HospitalIcon}>
+        <RecordPageHeading
+          icon={HospitalIcon}
+          iconTransition={recordIconTransition("hospital-visits")}
+        >
           {cat.name}の通院記録
         </RecordPageHeading>
         {readOnly ? null : (

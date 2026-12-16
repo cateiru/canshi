@@ -72,6 +72,33 @@ a {
 }
 
 /*
+ * 猫の詳細の記録の導線から記録のページへ移るとき、押したアイコンを見出しの左まで動かす
+ * （src/features/shared/recordIconTransition.ts）。パンくずなどのリンクで猫の詳細へ戻るときは逆向きに動く。
+ * ページのほかの部分は React が遷移の対象から外すため、すぐに切り替わり、動いているあいだも操作できる。
+ * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く
+ */
+::view-transition-group(.record-icon) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 移った先のアイコンが画面の外にあるときは、動かす先がないため、前のアイコンを残さずすぐに消す */
+::view-transition-old(.record-icon):only-child {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.record-icon),
+  ::view-transition-new(.record-icon) {
+    animation: none;
+  }
+
+  ::view-transition-old(.record-icon) {
+    display: none;
+  }
+}
+
+/*
  * タイムラインのカレンダーの月送り（src/features/timeline/presentation/CalendarSwipeArea.tsx）。
  * カードの幅で切り取ったまま、前の月は左から、次の月は右から入れ替わるようにスライドさせる。
  * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く

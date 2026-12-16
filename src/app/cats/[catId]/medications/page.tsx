@@ -35,6 +35,7 @@ import { loadRecordContributors } from "@/features/record-contributors/presentat
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { listSymptoms } from "@/features/symptoms/infrastructure/queries";
 import styles from "./page.module.css";
 
@@ -103,7 +104,10 @@ export default async function MedicationsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={MedicationIcon}>
+        <RecordPageHeading
+          icon={MedicationIcon}
+          iconTransition={recordIconTransition("medications")}
+        >
           {cat.name}の服薬予定
         </RecordPageHeading>
         {readOnly ? null : (

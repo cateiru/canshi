@@ -44,6 +44,7 @@ import { listMediaAssetsByRecords } from "@/features/media/infrastructure/querie
 import { loadRecordContributors } from "@/features/record-contributors/presentation/load";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { Surface } from "@/features/shared/Surface";
 import { formatYm, parseYm, shiftYm } from "@/features/shared/yearMonth";
 import styles from "./page.module.css";
@@ -136,7 +137,12 @@ export default async function ExpensesPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={ExpenseIcon}>支出記録</RecordPageHeading>
+        <RecordPageHeading
+          icon={ExpenseIcon}
+          iconTransition={recordIconTransition("expenses")}
+        >
+          支出記録
+        </RecordPageHeading>
         {readOnly ? null : (
           <ButtonLink
             href={`/cats/${catId}/expenses/new`}

@@ -47,6 +47,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -109,7 +110,10 @@ export default async function FeedingRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={FeedingIcon}>
+        <RecordPageHeading
+          icon={FeedingIcon}
+          iconTransition={recordIconTransition("feeding-records")}
+        >
           {cat.name}のごはん記録
         </RecordPageHeading>
         {readOnly ? null : (

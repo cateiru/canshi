@@ -1,7 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { RECORD_NAV_ITEMS } from "@/features/cats/presentation/recordNav";
+import {
+  RECORD_NAV_ITEMS,
+  recordPagePath,
+} from "@/features/cats/presentation/recordNav";
 import { RECORD_HELPS } from "./recordHelps";
 import { getHelpTopic, HELP_CATEGORIES, recordHelpSlug } from "./topics";
 
@@ -50,7 +53,7 @@ describe("記録ごとのヘルプ", () => {
   it("記録のページと同じパスを使う", () => {
     expect(
       RECORD_HELPS.map((record) => `/cats/cat-1/${record.recordType}`),
-    ).toEqual(recordNavItems.map((item) => item.href("cat-1")));
+    ).toEqual(recordNavItems.map((item) => recordPagePath("cat-1", item.page)));
   });
 
   it("記録の種類の slug は records/ の下になる", () => {

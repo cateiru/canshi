@@ -28,6 +28,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -106,7 +107,10 @@ export default async function BrushingRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={BrushingIcon}>
+        <RecordPageHeading
+          icon={BrushingIcon}
+          iconTransition={recordIconTransition("brushing-records")}
+        >
           {cat.name}のブラッシング記録
         </RecordPageHeading>
         {readOnly ? null : (

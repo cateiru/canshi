@@ -23,6 +23,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import {
   formatBcs,
   INPUT_METHOD_LABEL,
@@ -82,7 +83,10 @@ export default async function WeightRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={WeightIcon}>
+        <RecordPageHeading
+          icon={WeightIcon}
+          iconTransition={recordIconTransition("weight-records")}
+        >
           {cat.name}の体重記録
         </RecordPageHeading>
         {readOnly ? null : (

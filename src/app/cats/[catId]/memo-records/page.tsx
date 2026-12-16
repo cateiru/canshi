@@ -36,6 +36,7 @@ import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { formatDateTimeUtc } from "@/features/shared/datetime";
 import { paginate, parsePageParam } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -110,7 +111,12 @@ export default async function MemoRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={MemoIcon}>{cat.name}のメモ</RecordPageHeading>
+        <RecordPageHeading
+          icon={MemoIcon}
+          iconTransition={recordIconTransition("memo-records")}
+        >
+          {cat.name}のメモ
+        </RecordPageHeading>
         {readOnly ? null : (
           <div className={styles.headerActions}>
             <ButtonLink href={memoLabelsPath(householdId)} variant="secondary">

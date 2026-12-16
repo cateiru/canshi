@@ -29,6 +29,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import { STATUS_LABEL } from "@/features/symptoms/domain/labels";
 import { SYMPTOM_MEDIA_TYPE } from "@/features/symptoms/domain/media";
 import { listSymptoms } from "@/features/symptoms/infrastructure/queries";
@@ -102,7 +103,10 @@ export default async function SymptomsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={SymptomIcon}>
+        <RecordPageHeading
+          icon={SymptomIcon}
+          iconTransition={recordIconTransition("symptoms")}
+        >
           {cat.name}の症状記録
         </RecordPageHeading>
         {readOnly ? null : (

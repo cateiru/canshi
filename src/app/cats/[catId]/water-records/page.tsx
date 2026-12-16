@@ -23,6 +23,7 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import {
   MEASUREMENT_METHOD_LABEL,
   SUBJECTIVE_AMOUNT_LABEL,
@@ -79,7 +80,10 @@ export default async function WaterRecordsPage({
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={WaterIcon}>
+        <RecordPageHeading
+          icon={WaterIcon}
+          iconTransition={recordIconTransition("water-records")}
+        >
           {cat.name}の水の記録
         </RecordPageHeading>
         {readOnly ? null : (

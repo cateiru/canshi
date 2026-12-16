@@ -17,6 +17,7 @@ import { listCleaningTargetsWithStatus } from "@/features/cleaning/infrastructur
 import { quickCreateCleaningRecordAction } from "@/features/cleaning/presentation/recordActions";
 import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { recordIconTransition } from "@/features/shared/recordIconTransition";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +56,10 @@ export default async function CleaningPage({ params }: CleaningPageProps) {
       />
 
       <div className={styles.header}>
-        <RecordPageHeading icon={BroomIcon}>
+        <RecordPageHeading
+          icon={BroomIcon}
+          iconTransition={recordIconTransition("cleaning")}
+        >
           {cat.name}の掃除記録
         </RecordPageHeading>
         {readOnly ? null : (
