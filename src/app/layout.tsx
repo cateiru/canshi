@@ -8,6 +8,7 @@ import { getAppearance } from "@/features/appearance/infrastructure/queries";
 import { getCurrentUser } from "@/features/auth/presentation/session";
 import { NavigationProgress } from "@/features/navigation/NavigationProgress";
 import { NavigationTracker } from "@/features/navigation/NavigationTracker";
+import { PageTransition } from "@/features/navigation/PageTransition";
 import { NotificationBadge } from "@/features/notifications/presentation/NotificationBadge";
 import { InstallAppBanner } from "@/features/pwa/InstallAppBanner";
 import { ServiceWorkerRegistration } from "@/features/pwa/ServiceWorkerRegistration";
@@ -120,7 +121,10 @@ export default async function RootLayout({
           </header>
           {/* はじめてログインした直後はウェルカムモーダルを、はじめてガイドの途中は今のステップの案内を出す */}
           {user ? <TourGuideLoader /> : null}
-          <div className={styles.content}>{children}</div>
+          {/* 別のページへ移ったときに、ページの中身をクロスフェードする */}
+          <PageTransition>
+            <div className={styles.content}>{children}</div>
+          </PageTransition>
           <Footer />
         </div>
         {/* ホーム画面から開いていないときに、画面の下に追加を勧める */}

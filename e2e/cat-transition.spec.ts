@@ -1,41 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
-
-/** ページの移動で動いた要素（ViewTransition の名前）を集める */
-async function trackMovedElements(page: Page) {
-  await page.addInitScript(() => {
-    const moved = new Set<string>();
-    Object.assign(window, { movedElements: moved });
-    document.addEventListener("animationstart", (event) => {
-      const name = event.pseudoElement.match(
-        /^::view-transition-group\((.+)\)$/,
-      )?.[1];
-      if (name) {
-        moved.add(name);
-      }
-    });
-  });
-  return {
-    get: () =>
-      page.evaluate(() =>
-        [
-          ...(window as unknown as { movedElements: Set<string> })
-            .movedElements,
-        ].sort(),
-      ),
-    clear: () =>
-      page.evaluate(() =>
-        (
-          window as unknown as { movedElements: Set<string> }
-        ).movedElements.clear(),
-      ),
-  };
-}
+import { expect, test } from "@playwright/test";
+import { openCatRegistration, trackViewTransitions } from "./helpers";
 
 test("ねこ一覧で押したねこの画像と名前が、猫の詳細の画像と名前まで動く", async ({
   page,
 }) => {
-  const moved = await trackMovedElements(page);
+  const transitions = await trackViewTransitions(page);
   const catName = `テスト猫-${Date.now()}`;
 
   await openCatRegistration(page);
@@ -54,10 +23,10 @@ test("ねこ一覧で押したねこの画像と名前が、猫の詳細の画�
   await expect(page).toHaveURL(/\/cats$/);
   await expect(catHeading).toBeVisible();
 
-  await moved.clear();
+  await transitions.clear();
   await catHeading.click();
   await expect(page).toHaveURL(`/cats/${catId}`);
-  await expect.poll(moved.get).toEqual(catElements);
+  await expect.poll(transitions.moved).toEqual(catElements);
 
   await page.getByRole("button", { name: "削除する" }).click();
   await page.getByRole("dialog").getByRole("textbox").fill(catName);
