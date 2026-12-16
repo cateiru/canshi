@@ -1,12 +1,12 @@
 import { type ReactNode, ViewTransition } from "react";
 import type { IconType } from "react-icons";
 import styles from "./RecordPageHeading.module.css";
-import type { recordIconTransition } from "./recordIconTransition";
+import type { SharedElementTransition } from "./sharedElementTransition";
 
 type RecordPageHeadingProps = {
   icon: IconType;
   /** 猫の詳細の記録の導線から移ってきたときに、そこからアイコンを動かす（記録のページだけで渡す） */
-  iconTransition?: ReturnType<typeof recordIconTransition>;
+  iconTransition?: SharedElementTransition;
   children: ReactNode;
 };
 

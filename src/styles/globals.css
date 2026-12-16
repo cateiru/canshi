@@ -72,28 +72,29 @@ a {
 }
 
 /*
- * 猫の詳細の記録の導線から記録のページへ移るとき、押したアイコンを見出しの左まで動かす
- * （src/features/shared/recordIconTransition.ts）。パンくずなどのリンクで猫の詳細へ戻るときは逆向きに動く。
+ * ページの移動で、押したカードの要素を、移った先の同じ要素の位置まで動かす
+ * （src/features/shared/sharedElementTransition.ts）。ねこ一覧の画像と名前・猫の詳細の記録のアイコンで使う。
+ * パンくずなどのリンクで戻るときは逆向きに動く。
  * ページのほかの部分は React が遷移の対象から外すため、すぐに切り替わり、動いているあいだも操作できる。
  * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く
  */
-::view-transition-group(.record-icon) {
+::view-transition-group(.shared-element) {
   animation-duration: 400ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 移った先のアイコンが画面の外にあるときは、動かす先がないため、前のアイコンを残さずすぐに消す */
-::view-transition-old(.record-icon):only-child {
+/* 移った先の要素が画面の外にあるときは、動かす先がないため、前の要素を残さずすぐに消す */
+::view-transition-old(.shared-element):only-child {
   display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(.record-icon),
-  ::view-transition-new(.record-icon) {
+  ::view-transition-group(.shared-element),
+  ::view-transition-new(.shared-element) {
     animation: none;
   }
 
-  ::view-transition-old(.record-icon) {
+  ::view-transition-old(.shared-element) {
     display: none;
   }
 }
