@@ -1,4 +1,9 @@
-import type { ComponentType, ReactNode } from "react";
+import {
+  type ComponentType,
+  type ReactNode,
+  ViewTransition,
+  type ViewTransitionProps,
+} from "react";
 import type { IconBaseProps } from "react-icons";
 import { TbChevronRight } from "react-icons/tb";
 import {
@@ -17,6 +22,11 @@ export type NavCardProps = Omit<LinkProps, "title" | "children"> &
     layout?: "row" | "tile";
     /** 先頭のアイコン。大きさと aria-hidden はコンポーネント側で揃える */
     icon?: ComponentType<IconBaseProps>;
+    /**
+     * ページの移動に合わせて、移った先の同じ名前のアイコンまで動かすときの ViewTransition の props。
+     * 動きの CSS（`share` に渡したクラスの `::view-transition-*`）は使う側で用意する
+     */
+    iconTransition?: Pick<ViewTransitionProps, "name" | "share" | "default">;
     /** アイコンの代わりに先頭に置く要素（猫のアバターなど） */
     avatar?: ReactNode;
     title: ReactNode;
@@ -29,6 +39,7 @@ export type NavCardProps = Omit<LinkProps, "title" | "children"> &
 export function NavCard({
   layout = "row",
   icon: Icon,
+  iconTransition,
   avatar,
   title,
   titleAs: Title = "span",
@@ -37,6 +48,10 @@ export function NavCard({
   linkComponent: Link = AnchorLink,
   ...props
 }: NavCardProps) {
+  const icon = Icon ? (
+    <Icon className={styles.icon} aria-hidden="true" />
+  ) : null;
+
   return (
     <Link
       className={[styles.card, styles[layout], className]
@@ -44,7 +59,11 @@ export function NavCard({
         .join(" ")}
       {...props}
     >
-      {Icon ? <Icon className={styles.icon} aria-hidden="true" /> : avatar}
+      {icon && iconTransition ? (
+        <ViewTransition {...iconTransition}>{icon}</ViewTransition>
+      ) : (
+        (icon ?? avatar)
+      )}
       <div className={styles.content}>
         <Title className={styles.title}>{title}</Title>
         {description ? (

@@ -38,6 +38,21 @@ describe("NavCard", () => {
     expect(link.querySelectorAll("svg")).toHaveLength(1);
   });
 
+  it("iconTransition を渡しても、アイコンを同じ位置に描画する", () => {
+    render(
+      <NavCard
+        href="/weight"
+        icon={TbSettings}
+        iconTransition={{ name: "weight", share: "icon", default: "none" }}
+        title="体重"
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: "体重" });
+    expect(link.firstElementChild?.tagName).toBe("svg");
+    expect(link.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("アイコンの代わりに avatar を先頭に描画できる", () => {
     render(
       <NavCard
