@@ -1,6 +1,7 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { TbPlus, TbSettings } from "react-icons/tb";
 import {
   Badge,
@@ -27,6 +28,10 @@ import { BirthdayCelebration } from "@/features/cats/presentation/BirthdayCelebr
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
 import { CatsAddMenu } from "@/features/cats/presentation/CatsAddMenu";
+import {
+  catAvatarTransition,
+  catNameTransition,
+} from "@/features/cats/presentation/catTransition";
 import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
 import {
   listCatsForUser,
@@ -63,12 +68,16 @@ function CatCardList({ catList }: { catList: Cat[] }) {
             <Link href={`/cats/${cat.id}`} className={styles.cardLink}>
               <Surface className={styles.catCard}>
                 <div className={styles.cardBody}>
-                  <CatAvatar
-                    name={cat.name}
-                    profileMediaAssetId={cat.profileMediaAssetId}
-                  />
+                  <ViewTransition {...catAvatarTransition(cat.id)}>
+                    <CatAvatar
+                      name={cat.name}
+                      profileMediaAssetId={cat.profileMediaAssetId}
+                    />
+                  </ViewTransition>
                   <div>
-                    <h3 className={styles.catName}>{cat.name}</h3>
+                    <ViewTransition {...catNameTransition(cat.id)}>
+                      <h3 className={styles.catName}>{cat.name}</h3>
+                    </ViewTransition>
                     <div className={styles.badges}>
                       <Badge>{SEX_LABEL[cat.sex]}</Badge>
                       {isMemorialCat(cat) ? <MemorialBadge /> : null}

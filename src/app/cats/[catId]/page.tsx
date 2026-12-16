@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
 import { TbPencil } from "react-icons/tb";
 import {
   Badge,
@@ -25,6 +26,10 @@ import { deleteCatAction } from "@/features/cats/presentation/actions";
 import { BirthdayCelebration } from "@/features/cats/presentation/BirthdayCelebration";
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
+import {
+  catAvatarTransition,
+  catNameTransition,
+} from "@/features/cats/presentation/catTransition";
 import { DeleteCatButton } from "@/features/cats/presentation/DeleteCatButton";
 import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
 import { MemorialNotice } from "@/features/cats/presentation/MemorialNotice";
@@ -67,14 +72,18 @@ export default async function CatDetailPage({ params }: CatDetailPageProps) {
       />
 
       <div className={styles.profile}>
-        <CatAvatar
-          name={cat.name}
-          profileMediaAssetId={cat.profileMediaAssetId}
-          size="lg"
-        />
+        <ViewTransition {...catAvatarTransition(cat.id)}>
+          <CatAvatar
+            name={cat.name}
+            profileMediaAssetId={cat.profileMediaAssetId}
+            size="lg"
+          />
+        </ViewTransition>
         <div className={styles.nameRow}>
           <div className={styles.nameGroup}>
-            <h1 className={styles.name}>{cat.name}</h1>
+            <ViewTransition {...catNameTransition(cat.id)}>
+              <h1 className={styles.name}>{cat.name}</h1>
+            </ViewTransition>
             {cat.memorialDate ? <MemorialBadge /> : null}
           </div>
           <ButtonLink
