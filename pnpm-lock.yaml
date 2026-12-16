@@ -209,7 +209,7 @@ catalogs:
       version: 0.45.4
     hono:
       specifier: ^5.0.0
-      version: 5.0.1
+      version: 5.0.2
     jose:
       specifier: ^6.2.12
       version: 6.3.1
@@ -259,7 +259,7 @@ importers:
         version: 1.4.2
       '@hono/zod-openapi':
         specifier: ^1.6.3
-        version: 1.6.4(hono@5.0.1)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.2)(zod@4.6.7)
       '@modelcontextprotocol/server':
         specifier: 2.5.0
         version: 2.5.0
@@ -295,7 +295,7 @@ importers:
         version: 0.45.4(@cloudflare/workers-types@5.20261207.1)(@opentelemetry/api@1.10.0)(@types/sql.js@1.16.1)(sql.js@1.17.0)
       hono:
         specifier: 'catalog:'
-        version: 5.0.1
+        version: 5.0.2
       jose:
         specifier: 'catalog:'
         version: 6.3.1
@@ -398,7 +398,7 @@ importers:
         version: 0.45.4(@cloudflare/workers-types@5.20261207.1)(@opentelemetry/api@1.10.0)(@types/sql.js@1.16.1)(sql.js@1.17.0)
       hono:
         specifier: 'catalog:'
-        version: 5.0.1
+        version: 5.0.2
       jose:
         specifier: 'catalog:'
         version: 6.3.1
@@ -4612,8 +4612,8 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  hono@5.0.1:
-    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+  hono@5.0.2:
+    resolution: {integrity: sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==}
     engines: {node: '>=22.12.0'}
 
   hosted-git-info@2.8.9:
@@ -7942,17 +7942,17 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.0
 
-  '@hono/zod-openapi@1.6.4(hono@5.0.1)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.2)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@5.0.1)(zod@4.6.7)
-      hono: 5.0.1
+      '@hono/zod-validator': 0.9.1(hono@5.0.2)(zod@4.6.7)
+      hono: 5.0.2
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@5.0.1)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.2)(zod@4.6.7)':
     dependencies:
-      hono: 5.0.1
+      hono: 5.0.2
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -10544,7 +10544,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hono@5.0.1: {}
+  hono@5.0.2: {}
 
   hosted-git-info@2.8.9: {}
 
