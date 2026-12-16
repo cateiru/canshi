@@ -105,9 +105,17 @@ export default async function SearchFoodProductsPage({
   const imageUrls = await listCatalogFoodProductImageUrls(
     items.map((item) => item.id),
   );
-  // 条件を指定して見つからなかったときは、その条件で共通のごはん商品をお問い合わせからリクエストできる
-  // （条件なしで見つからないのは、共通のごはん商品が 1 件もないときだけなのでリクエストさせない）
-  const canRequest = items.length === 0 && hasCatalogSearchCriteria(criteria);
+  // 条件を指定して検索したときは、候補の有無によらず、探している商品をその条件でお問い合わせから
+  // リクエストできる（条件なしで開いた一覧は、お問い合わせに入れる手がかりがないためリクエストさせない）
+  const requestLink = hasCatalogSearchCriteria(criteria) ? (
+    <ButtonLink
+      href={catalogRequestContactHref(criteria)}
+      variant="secondary"
+      rightIcon={TbChevronRight}
+    >
+      お問い合わせからリクエストする
+    </ButtonLink>
+  ) : null;
 
   return (
     <main className={listStyles.main}>
@@ -169,18 +177,12 @@ export default async function SearchFoodProductsPage({
                 </ButtonLink>
               </ReplaceNavigation>
             </div>
-            {canRequest ? (
+            {requestLink ? (
               <div className={styles.request}>
                 <p>
                   見つからない商品は、お問い合わせから共通のごはん商品への追加をリクエストできます。検索した条件を入れたお問い合わせの画面が開くので、そのまま送信してください。
                 </p>
-                <ButtonLink
-                  href={catalogRequestContactHref(criteria)}
-                  variant="secondary"
-                  rightIcon={TbChevronRight}
-                >
-                  お問い合わせからリクエストする
-                </ButtonLink>
+                {requestLink}
               </div>
             ) : null}
           </Surface>
@@ -242,6 +244,18 @@ export default async function SearchFoodProductsPage({
             })}
           </ul>
         )}
+
+        {items.length > 0 && requestLink ? (
+          <div className={styles.request}>
+            <p>探している商品が見つかりませんか？</p>
+            <p className={styles.note}>
+              {/* 表示しきれなかった候補の中にあるかもしれないため、先に絞り込んでもらう */}
+              {hasMore ? "条件を絞り込んでも見つからないときは、" : null}
+              「お問い合わせからリクエストする」を押すと、共通のごはん商品への追加をリクエストできます。
+            </p>
+            {requestLink}
+          </div>
+        ) : null}
       </section>
     </main>
   );
