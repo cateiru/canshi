@@ -7,6 +7,7 @@ import {
   failRecordExport,
   runRecordExport,
 } from "@/features/record-exports/application/mutations";
+import { logError } from "@/features/shared/logError";
 
 export type RecordExportWorkflowParams = { recordExportId: string };
 
@@ -40,10 +41,7 @@ export class RecordExportWorkflow extends WorkflowEntrypoint<
         },
       );
     } catch (error) {
-      console.error(
-        `記録の出力に失敗しました（recordExport=${recordExportId}）`,
-        error,
-      );
+      logError("記録の出力に失敗しました", error, { recordExportId });
       await step.do("mark failed", async () => {
         await failRecordExport(recordExportId, env);
       });

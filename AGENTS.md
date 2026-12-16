@@ -159,6 +159,13 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   確かめている）。操作の説明・エラーのメッセージの操作の名前（`list_cats` など）は、API ではエンドポイントに置き換わる
 - 公開した API のパス・引数・応答の項目を、互換性のない形で変えない。変えるときは新しい版（`/api/v2`）を作る
 
+## サーバーのログ
+
+メインアプリのサーバー側のエラーは、`console` ではなく `logError`・`logWarning`（`src/features/shared/logError.ts`）で残す
+（`biome.json` の `noConsole` で禁止している）。文言（`message`）と例外の名前は Tail Worker（`packages/log-forwarder`）で
+外部のサービス（Mackerel）に送るため、文言は決まったものだけにし、ID・利用者の入力・外から受け取った値は `detail`
+（Workers Logs だけに残る）に入れる。詳細は [`docs/deploy.md`](docs/deploy.md) の「メインアプリのエラーのログ」を参照。
+
 ## その他
 
 - 開発コマンド・ディレクトリ構成は [`README.md`](README.md) を参照。

@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/features/auth/presentation/session";
+import { logError } from "@/features/shared/logError";
 import { canDeleteMediaAsset } from "../application/access";
 import { getMediaAssetById } from "../infrastructure/queries";
 import {
@@ -27,7 +28,7 @@ export async function deleteMediaAssetAction(
     await deleteMediaAsset(assetId);
     return {};
   } catch (error) {
-    console.error("メディアの削除に失敗しました", error);
+    logError("メディアの削除に失敗しました", error);
     return { error: "メディアの削除に失敗しました" };
   }
 }
@@ -44,7 +45,7 @@ export async function discardPendingMediaAction(
     await deletePendingMediaAsset(assetId, user.id);
     return {};
   } catch (error) {
-    console.error("下書きの削除に失敗しました", error);
+    logError("下書きの削除に失敗しました", error);
     return { error: "メディアの削除に失敗しました" };
   }
 }

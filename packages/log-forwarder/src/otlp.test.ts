@@ -178,6 +178,44 @@ describe("toOtlpLogsRequest", () => {
     expect(json).not.toContain("jwt");
   });
 
+  it.each([
+    // 数字が 1 つしかないため、Cloudflare の伏せる条件に当てはまらないトークン
+    [
+      "/calendar/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO-7.ics",
+      "/calendar/REDACTED",
+    ],
+    [
+      "/invitations/abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJ_KLMNO/inviter-icon",
+      "/invitations/REDACTED/inviter-icon",
+    ],
+    ["/cats/0b5e6a52-5a0e-4c0f-9d0c-0d8f6f1f2a3b/edit", "/cats/REDACTED/edit"],
+    [
+      "/cats/REDACTED/notification-settings",
+      "/cats/REDACTED/notification-settings",
+    ],
+    ["/api/v1/cats", "/api/v1/cats"],
+    ["/", "/"],
+  ])("パスの ID・トークンのような部分を伏せる（%s）", (path, expected) => {
+    const [record] = recordsOf([
+      traceItem({
+        event: {
+          request: {
+            method: "GET",
+            url: `https://canshi.app${path}`,
+            headers: {},
+            getUnredacted() {
+              return this;
+            },
+          },
+          response: { status: 500 },
+        },
+      }),
+    ]);
+    expect(attributesOf(record.attributes)).toMatchObject({
+      "url.path": { stringValue: expected },
+    });
+  });
+
   it("定期実行は cron を属性にする", () => {
     const [record] = recordsOf([
       traceItem({

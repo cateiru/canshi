@@ -239,6 +239,29 @@ describe("canshiMcpHandler", () => {
       { type: "text", text: 'catId="cat-1" の猫が見つかりません' },
     ]);
   });
+
+  it("ツールの想定外の例外はログに残し、応答はツールのエラーのままにする", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const { client } = await connect(user1, "auto");
+    const error = new TypeError("D1 の障害");
+    db = {
+      select() {
+        throw error;
+      },
+    } as unknown as ReturnType<typeof getDb>;
+
+    const result = await client.callTool({ name: "list_cats", arguments: {} });
+
+    expect(result.isError).toBe(true);
+    const message = "MCP のツールの処理に失敗しました（list_cats）";
+    expect(consoleError.mock.calls).toEqual([
+      [{ event: "app.error", message, errorName: "TypeError" }],
+      [message, error],
+    ]);
+    consoleError.mockRestore();
+  });
 });
 
 describe("list_timeline", () => {

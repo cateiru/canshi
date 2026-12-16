@@ -1,6 +1,7 @@
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import { logError } from "@/features/shared/logError";
 import { recordCalendarFeedAccess } from "../application/mutations";
 import {
   hashCalendarFeedToken,
@@ -70,7 +71,7 @@ export async function respondCalendarFeed(
   // 読んだ日時の記録は、予定を返すのを待たせない
   defer(() =>
     recordCalendarFeedAccess(tokenHash, now).catch((error) => {
-      console.error(
+      logError(
         "カレンダーの購読 URL を読んだ日時を記録できませんでした",
         error,
       );

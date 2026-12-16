@@ -92,6 +92,7 @@ import {
 import { shampooRecordFormSchema } from "@/features/shampoo-records/domain/schema";
 import { getShampooRecordForCat } from "@/features/shampoo-records/infrastructure/queries";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
+import { logError } from "@/features/shared/logError";
 import { paginate } from "@/features/shared/pagination";
 import {
   createSymptom,
@@ -1226,7 +1227,7 @@ async function attachRecordImages(
       );
     } catch (error) {
       if (!(error instanceof MediaUploadError)) {
-        console.error("記録の画像の保存に失敗しました", error);
+        logError("記録の画像の保存に失敗しました", error);
       }
       const saved = index > 0 ? `${index} 枚目までは保存しましたが、` : "";
       const reason = error instanceof MediaUploadError ? error.message : "";
