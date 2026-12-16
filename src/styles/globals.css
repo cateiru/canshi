@@ -81,7 +81,7 @@ a {
  */
 ::view-transition-group(.page-crossfade),
 ::view-transition-group(root) {
-  animation-duration: 100ms;
+  animation-duration: 150ms;
 }
 
 /* 動きを減らす設定では、フェードせずにすぐ切り替える */
