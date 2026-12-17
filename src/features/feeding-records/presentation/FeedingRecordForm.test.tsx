@@ -192,7 +192,7 @@ describe("FeedingRecordForm", () => {
       })),
     };
 
-    function renderWithPresets() {
+    function renderWithPreset() {
       render(
         <FeedingRecordForm
           action={action}
@@ -202,37 +202,30 @@ describe("FeedingRecordForm", () => {
           ]}
           foodProductImageUrls={{}}
           recentlyUsedFoodProductIds={[]}
-          presets={[preset, { ...preset, id: "preset-2", name: "夜ごはん" }]}
+          presets={[preset]}
           submitLabel="記録する"
         />,
       );
-      return {
-        morning: screen.getByRole("button", { name: "朝ごはん" }),
-        night: screen.getByRole("button", { name: "夜ごはん" }),
-      };
     }
 
-    it("選んだプリセットだけに印を付け、入力したことを読み上げで伝える", () => {
-      const { morning, night } = renderWithPresets();
-      expect(morning).not.toHaveAttribute("data-applied");
+    it("入力したことを読み上げで伝える", () => {
+      renderWithPreset();
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
-      fireEvent.click(morning);
+      fireEvent.click(screen.getByRole("button", { name: "朝ごはん" }));
 
-      const message = "プリセット「朝ごはん」の内容を入力しました";
-      expect(morning).toHaveAttribute("data-applied");
-      expect(morning).toHaveAccessibleDescription(message);
-      expect(screen.getByRole("status")).toHaveTextContent(message);
-      expect(night).not.toHaveAttribute("data-applied");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "プリセット「朝ごはん」の内容を入力しました",
+      );
     });
 
     it("プリセットから入力した商品だけを光らせ、あとから足した商品は光らせない", () => {
-      const { morning } = renderWithPresets();
+      renderWithPreset();
       expect(screen.getByRole("group", { name: "商品 1" })).not.toHaveAttribute(
         "data-from-preset",
       );
 
-      fireEvent.click(morning);
+      fireEvent.click(screen.getByRole("button", { name: "朝ごはん" }));
       fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
 
       const isFromPreset = (name: string) =>
@@ -242,34 +235,6 @@ describe("FeedingRecordForm", () => {
         true,
         false,
       ]);
-    });
-
-    it("残した量を変えても印は残り、与えた量を変えると外れ、戻すとまた付く", () => {
-      const { morning } = renderWithPresets();
-      fireEvent.click(morning);
-
-      const [leftover] = screen.getAllByLabelText(/残した量（g）/);
-      fireEvent.change(leftover, { target: { value: "5" } });
-      expect(morning).toHaveAttribute("data-applied");
-
-      const [given] = screen.getAllByLabelText(/与えた量（g）/);
-      fireEvent.change(given, { target: { value: "25" } });
-      expect(morning).not.toHaveAttribute("data-applied");
-
-      fireEvent.change(given, { target: { value: "30" } });
-      expect(morning).toHaveAttribute("data-applied");
-    });
-
-    it("記録方法や商品の数を変えると印が外れる", () => {
-      const { morning } = renderWithPresets();
-      fireEvent.click(morning);
-      fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
-      expect(morning).not.toHaveAttribute("data-applied");
-
-      fireEvent.click(morning);
-      expect(morning).toHaveAttribute("data-applied");
-      fireEvent.click(screen.getByRole("button", { name: "商品 2を削除" }));
-      expect(morning).not.toHaveAttribute("data-applied");
     });
   });
 

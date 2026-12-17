@@ -2,7 +2,7 @@
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
   TbCalendar,
   TbCheck,
@@ -106,30 +106,6 @@ function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
   };
 }
 
-/**
- * 入力中の内容がプリセットのままか。残した量はプリセットに含まれないため比べない。
- * 与えた量は、画面に出ている記録方法のものだけを比べる
- */
-function matchesPreset(
-  preset: FeedingPresetWithItems,
-  mode: FeedingMode,
-  rows: ItemRow[],
-): boolean {
-  return (
-    mode === preset.mode &&
-    rows.length === preset.items.length &&
-    preset.items.every((item, index) => {
-      const row = rows[index];
-      return (
-        row.foodProductId === item.foodProductId &&
-        (mode === "strict"
-          ? row.givenAmountG === item.givenAmountG?.toString()
-          : row.givenAmountLevel === item.givenAmountLevel)
-      );
-    })
-  );
-}
-
 export function FeedingRecordForm({
   action,
   foodProducts,
@@ -164,12 +140,11 @@ export function FeedingRecordForm({
       : [createEmptyRow(defaultFoodProductId)],
   );
 
-  // 最後に選んだプリセット。key は、同じプリセットを選び直したときも読み上げるために毎回変える
-  const [applied, setApplied] = useState<{
-    key: string;
-    preset: FeedingPresetWithItems;
-  } | null>(null);
-  const presetStatusId = useId();
+  // 最後に選んだプリセット。入力したことを読み上げで伝えるために持つ。
+  // key は、同じプリセットを選び直したときも読み上げるために毎回変える
+  const [applied, setApplied] = useState<{ key: string; name: string } | null>(
+    null,
+  );
 
   // new Date() を毎レンダリングで評価すると defaultValue が再レンダリング
   // のたびに変わってしまうため、マウント時に一度だけ計算する
@@ -202,7 +177,7 @@ export function FeedingRecordForm({
   const applyPreset = (preset: FeedingPresetWithItems) => {
     setMode(preset.mode);
     setItems(preset.items.map(createPresetRow));
-    setApplied({ key: crypto.randomUUID(), preset });
+    setApplied({ key: crypto.randomUUID(), name: preset.name });
   };
 
   return (
@@ -260,42 +235,23 @@ export function FeedingRecordForm({
           </div>
           {presets.length > 0 ? (
             <div className={styles.quickSelectOptions}>
-              {presets.map((preset) => {
-                // 商品や与えた量を変えて、プリセットの内容ではなくなったら印を外す
-                const isApplied =
-                  applied?.preset.id === preset.id &&
-                  matchesPreset(preset, mode, items);
-                return (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    variant="secondary"
-                    className={styles.quickSelectButton}
-                    data-applied={isApplied ? "true" : undefined}
-                    aria-describedby={isApplied ? presetStatusId : undefined}
-                    onPress={() => applyPreset(preset)}
-                  >
-                    <span className={styles.quickSelectName}>
-                      {preset.name}
-                    </span>
-                    {isApplied ? (
-                      <span
-                        key={applied.key}
-                        className={styles.appliedMark}
-                        aria-hidden="true"
-                      >
-                        <ScaledIcon icon={TbCheck} size={12} />
-                      </span>
-                    ) : null}
-                  </Button>
-                );
-              })}
+              {presets.map((preset) => (
+                <Button
+                  key={preset.id}
+                  type="button"
+                  variant="secondary"
+                  className={styles.quickSelectButton}
+                  onPress={() => applyPreset(preset)}
+                >
+                  <span className={styles.quickSelectName}>{preset.name}</span>
+                </Button>
+              ))}
             </div>
           ) : null}
-          <p id={presetStatusId} role="status" className={styles.srOnly}>
+          <p role="status" className={styles.srOnly}>
             {applied ? (
               <span key={applied.key}>
-                プリセット「{applied.preset.name}」の内容を入力しました
+                プリセット「{applied.name}」の内容を入力しました
               </span>
             ) : null}
           </p>
