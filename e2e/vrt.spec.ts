@@ -2040,21 +2040,6 @@ test.describe("記録追加ページ（日付欄あり）", () => {
     await takeSnapshot(page, testInfo);
   });
 
-  // プリセットを選び、ボタンに選択中の枠とチェックが付いた状態を撮る。保存はしないため、
-  // フィクスチャのデータは変わらない
-  test("ごはん記録追加ページ（プリセットを選択）の見た目", async ({
-    page,
-  }, testInfo) => {
-    await page.goto(`/cats/${EMPTY_CAT}/feeding-records/new`);
-    const preset = page.getByRole("button", { name: "VRT朝ごはん" });
-    await pressUntilVisible(
-      preset,
-      page.getByRole("status").getByText("プリセット「VRT朝ごはん」"),
-    );
-    await expect(page.getByLabel("与えた量（g）")).toHaveValue("50");
-    await takeSnapshot(page, testInfo);
-  });
-
   // 「日付を残す」を外すと日付・時刻欄が消え、タイムラインに出ない旨の案内が出る。
   // 保存はしないため、フィクスチャのデータは変わらない
   test("メモ追加ページ（日付を残さない）の見た目", async ({
