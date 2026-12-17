@@ -298,6 +298,28 @@ describe("FeedingRecordForm", () => {
     });
   });
 
+  it("「商品を追加する」で足した商品だけを、広げながら出す", () => {
+    const { container } = render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+    expect(container.querySelector("[data-added]")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+
+    const added = container.querySelectorAll<HTMLElement>("[data-added]");
+    expect(added).toHaveLength(1);
+    expect(
+      within(added[0]).getByRole("group", { name: "商品 2" }),
+    ).toBeInTheDocument();
+  });
+
   it("家の ID を渡すと、プリセットの「?」からヘルプを開ける", () => {
     const preset: FeedingPresetWithItems = {
       id: "preset-1",
