@@ -12,7 +12,7 @@ import { expect, takeSnapshot, test } from "../e2e/vrt-snapshot";
 // - すべてのストーリーを、ライト・ダークテーマで撮る
 // - コントラスト・アクセントカラー・文字サイズは組み合わせが多いため、それぞれの設定が効く部品の
 //   ストーリー（下の ACCENT_STORIES・CONTRAST_STORIES・FONT_SIZE_STORIES）で代表して撮る
-// - Select・DropdownMenu は、候補・メニューを開いた見た目も撮る
+// - Select・DropdownMenu・HelpTooltip は、候補・メニュー・吹き出しを開いた見た目も撮る
 //
 // 見た目設定は、Storybook のツールバーと同じ globals（.storybook/preview.tsx）を URL で渡して切り替える。
 // 実行するたびに見た目が変わるストーリー（紙吹雪など）は、ストーリーに `no-vrt` タグを付けて除く
@@ -234,6 +234,21 @@ test("Select の候補を開いた見た目", async ({ page }, testInfo) => {
   await openSelectWithSelection(page);
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
+
+// 吹き出しは文字と背景の色を入れ替えるため、ライト・ダークテーマとも撮る
+for (const { label, theme } of [
+  { label: "ライト", theme: "light" },
+  { label: "ダーク", theme: "dark" },
+] as const) {
+  test(`HelpTooltip を開いた見た目（${label}）`, async ({ page }, testInfo) => {
+    await openStory(page, story("操作/HelpTooltip", "Default"), { theme });
+    await page.getByRole("button", { name: "プリセットのヘルプ" }).click();
+    await expect(
+      page.getByRole("link", { name: "「プリセット」とは？" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+}
 
 test("DropdownMenu を開いた見た目", async ({ page }, testInfo) => {
   await openStory(page, story("操作/DropdownMenu", "Primary"));
