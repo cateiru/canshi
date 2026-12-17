@@ -467,6 +467,8 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   }).toPass({ timeout: 30_000 });
   await capture(page, "record-feeding");
   await fillAndKeep(page.getByLabel("残した量（g）"), "5");
+  // 記録方法は折りたたまれているため、開いて切り替えを見せる
+  await page.getByRole("button", { name: "記録方法", exact: true }).click();
   await scrollToTop(page.getByRole("radio", { name: "厳格モード" }));
   await capture(page, "feeding-mode-strict");
   await page.getByRole("radio", { name: "あいまいモード" }).click();
