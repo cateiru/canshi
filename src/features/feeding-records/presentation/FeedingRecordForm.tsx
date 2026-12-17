@@ -30,7 +30,10 @@ import {
   type LeftoverLevel,
 } from "@/db/schema/feeding-modes";
 import { feedingPresetHelpHref } from "@/features/feeding-presets/domain/labels";
-import type { FeedingPresetWithItems } from "@/features/feeding-presets/infrastructure/queries";
+import type {
+  FeedingPresetItemWithProduct,
+  FeedingPresetWithItems,
+} from "@/features/feeding-presets/infrastructure/queries";
 import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
@@ -52,6 +55,8 @@ type ItemRow = {
   leftoverAmountG: string;
   givenAmountLevel: GivenAmountLevel;
   leftoverLevel: LeftoverLevel;
+  /** プリセットから入力した行か。入力されたことがわかるよう、カードを光らせる */
+  isFromPreset?: boolean;
 };
 
 type FeedingRecordFormProps = {
@@ -85,6 +90,19 @@ function createEmptyRow(foodProductId: string): ItemRow {
     leftoverAmountG: "0",
     givenAmountLevel: "normal",
     leftoverLevel: "none",
+  };
+}
+
+// 残した量は毎回の実測値のため、常に0・完食で初期化する
+function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
+  return {
+    key: crypto.randomUUID(),
+    foodProductId: item.foodProductId,
+    givenAmountG: item.givenAmountG?.toString() ?? "",
+    leftoverAmountG: "0",
+    givenAmountLevel: item.givenAmountLevel ?? "normal",
+    leftoverLevel: "none",
+    isFromPreset: true,
   };
 }
 
@@ -122,6 +140,12 @@ export function FeedingRecordForm({
       : [createEmptyRow(defaultFoodProductId)],
   );
 
+  // 最後に選んだプリセット。入力したことを読み上げで伝えるために持つ。
+  // key は、同じプリセットを選び直したときも読み上げるために毎回変える
+  const [applied, setApplied] = useState<{ key: string; name: string } | null>(
+    null,
+  );
+
   // new Date() を毎レンダリングで評価すると defaultValue が再レンダリング
   // のたびに変わってしまうため、マウント時に一度だけ計算する
   const [now] = useState(() => new Date());
@@ -149,19 +173,11 @@ export function FeedingRecordForm({
   };
 
   // プリセットを選ぶと、記録方法と現在の商品行をプリセットの内容で置き換えて
-  // フォームを自動でフィルインする（残した量は毎回の実測値のため常に0・完食で初期化）
+  // フォームを自動でフィルインする。行の key も変わるため、選び直すたびにカードが光る
   const applyPreset = (preset: FeedingPresetWithItems) => {
     setMode(preset.mode);
-    setItems(
-      preset.items.map((item) => ({
-        key: crypto.randomUUID(),
-        foodProductId: item.foodProductId,
-        givenAmountG: item.givenAmountG?.toString() ?? "",
-        leftoverAmountG: "0",
-        givenAmountLevel: item.givenAmountLevel ?? "normal",
-        leftoverLevel: "none",
-      })),
-    );
+    setItems(preset.items.map(createPresetRow));
+    setApplied({ key: crypto.randomUUID(), name: preset.name });
   };
 
   return (
@@ -232,6 +248,13 @@ export function FeedingRecordForm({
               ))}
             </div>
           ) : null}
+          <p role="status" className={styles.srOnly}>
+            {applied ? (
+              <span key={applied.key}>
+                プリセット「{applied.name}」の内容を入力しました
+              </span>
+            ) : null}
+          </p>
         </div>
       ) : null}
 
@@ -247,6 +270,7 @@ export function FeedingRecordForm({
             <fieldset
               key={item.key}
               className={styles.itemCard}
+              data-from-preset={item.isFromPreset ? "true" : undefined}
               aria-label={`商品 ${index + 1}`}
             >
               <div className={styles.productRow}>

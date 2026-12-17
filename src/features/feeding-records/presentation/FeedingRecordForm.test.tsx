@@ -175,6 +175,69 @@ describe("FeedingRecordForm", () => {
     expect(within(given).getByRole("radio", { name: "多め" })).toBeChecked();
   });
 
+  describe("プリセットを選んだとき", () => {
+    const preset: FeedingPresetWithItems = {
+      id: "preset-1",
+      householdId: "household-1",
+      name: "朝ごはん",
+      mode: "strict",
+      items: ["food-1", "food-2"].map((foodProductId, index) => ({
+        id: `preset-item-${index}`,
+        foodProductId,
+        foodProductName: foodProductId,
+        foodProductImageUrl: null,
+        amountUnit: "g",
+        givenAmountG: 30 + index,
+        givenAmountLevel: null,
+      })),
+    };
+
+    function renderWithPreset() {
+      render(
+        <FeedingRecordForm
+          action={action}
+          foodProducts={[
+            createFoodProduct({}),
+            createFoodProduct({ id: "food-2", name: "カリカリ" }),
+          ]}
+          foodProductImageUrls={{}}
+          recentlyUsedFoodProductIds={[]}
+          presets={[preset]}
+          submitLabel="記録する"
+        />,
+      );
+    }
+
+    it("入力したことを読み上げで伝える", () => {
+      renderWithPreset();
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+      fireEvent.click(screen.getByRole("button", { name: "朝ごはん" }));
+
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "プリセット「朝ごはん」の内容を入力しました",
+      );
+    });
+
+    it("プリセットから入力した商品だけを光らせ、あとから足した商品は光らせない", () => {
+      renderWithPreset();
+      expect(screen.getByRole("group", { name: "商品 1" })).not.toHaveAttribute(
+        "data-from-preset",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "朝ごはん" }));
+      fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+
+      const isFromPreset = (name: string) =>
+        screen.getByRole("group", { name }).hasAttribute("data-from-preset");
+      expect(["商品 1", "商品 2", "商品 3"].map(isFromPreset)).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+  });
+
   it("家の ID を渡すと、プリセットのヘルプへのリンクを表示する", () => {
     const preset: FeedingPresetWithItems = {
       id: "preset-1",

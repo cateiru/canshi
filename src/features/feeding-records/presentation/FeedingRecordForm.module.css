@@ -90,6 +90,39 @@
   background: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
 }
 
+/*
+ * プリセットから入力した商品。上から順に浮き上がらせ、プリセットのボタンと同じアクセント色から
+ * 普段の背景へ戻す。複数の商品があるときは、上のカードから少しずつ遅らせる
+ */
+.itemCard[data-from-preset] {
+  animation:
+    presetCardEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards,
+    presetCardGlow 1400ms ease-out backwards;
+}
+
+.itemCard[data-from-preset]:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.itemCard[data-from-preset]:nth-child(n + 3) {
+  animation-delay: 160ms;
+}
+
+@keyframes presetCardEnter {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}
+
+@keyframes presetCardGlow {
+  from,
+  35% {
+    background: color-mix(in srgb, var(--color-accent) 28%, var(--color-bg));
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+}
+
 .productRow {
   display: flex;
   align-items: flex-end;
@@ -151,6 +184,25 @@
 .form .addButton {
   align-self: flex-start;
   margin-top: calc(-1 * var(--space-3));
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 動きを減らす設定では浮き上がらせず、色の変化だけで示す */
+@media (prefers-reduced-motion: reduce) {
+  .itemCard[data-from-preset] {
+    animation: presetCardGlow 1400ms ease-out backwards;
+  }
 }
 
 @media (max-width: 480px) {
