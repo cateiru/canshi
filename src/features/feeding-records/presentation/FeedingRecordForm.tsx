@@ -2,7 +2,7 @@
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   TbCalendar,
   TbCheck,
@@ -30,7 +30,10 @@ import {
   type LeftoverLevel,
 } from "@/db/schema/feeding-modes";
 import { feedingPresetHelpHref } from "@/features/feeding-presets/domain/labels";
-import type { FeedingPresetWithItems } from "@/features/feeding-presets/infrastructure/queries";
+import type {
+  FeedingPresetItemWithProduct,
+  FeedingPresetWithItems,
+} from "@/features/feeding-presets/infrastructure/queries";
 import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
@@ -52,6 +55,8 @@ type ItemRow = {
   leftoverAmountG: string;
   givenAmountLevel: GivenAmountLevel;
   leftoverLevel: LeftoverLevel;
+  /** プリセットから入力した行か。入力されたことがわかるよう、カードを光らせる */
+  isFromPreset?: boolean;
 };
 
 type FeedingRecordFormProps = {
@@ -88,6 +93,43 @@ function createEmptyRow(foodProductId: string): ItemRow {
   };
 }
 
+// 残した量は毎回の実測値のため、常に0・完食で初期化する
+function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
+  return {
+    key: crypto.randomUUID(),
+    foodProductId: item.foodProductId,
+    givenAmountG: item.givenAmountG?.toString() ?? "",
+    leftoverAmountG: "0",
+    givenAmountLevel: item.givenAmountLevel ?? "normal",
+    leftoverLevel: "none",
+    isFromPreset: true,
+  };
+}
+
+/**
+ * 入力中の内容がプリセットのままか。残した量はプリセットに含まれないため比べない。
+ * 与えた量は、画面に出ている記録方法のものだけを比べる
+ */
+function matchesPreset(
+  preset: FeedingPresetWithItems,
+  mode: FeedingMode,
+  rows: ItemRow[],
+): boolean {
+  return (
+    mode === preset.mode &&
+    rows.length === preset.items.length &&
+    preset.items.every((item, index) => {
+      const row = rows[index];
+      return (
+        row.foodProductId === item.foodProductId &&
+        (mode === "strict"
+          ? row.givenAmountG === item.givenAmountG?.toString()
+          : row.givenAmountLevel === item.givenAmountLevel)
+      );
+    })
+  );
+}
+
 export function FeedingRecordForm({
   action,
   foodProducts,
@@ -122,6 +164,13 @@ export function FeedingRecordForm({
       : [createEmptyRow(defaultFoodProductId)],
   );
 
+  // 最後に選んだプリセット。key は、同じプリセットを選び直したときも読み上げるために毎回変える
+  const [applied, setApplied] = useState<{
+    key: string;
+    preset: FeedingPresetWithItems;
+  } | null>(null);
+  const presetStatusId = useId();
+
   // new Date() を毎レンダリングで評価すると defaultValue が再レンダリング
   // のたびに変わってしまうため、マウント時に一度だけ計算する
   const [now] = useState(() => new Date());
@@ -149,19 +198,11 @@ export function FeedingRecordForm({
   };
 
   // プリセットを選ぶと、記録方法と現在の商品行をプリセットの内容で置き換えて
-  // フォームを自動でフィルインする（残した量は毎回の実測値のため常に0・完食で初期化）
+  // フォームを自動でフィルインする。行の key も変わるため、選び直すたびにカードが光る
   const applyPreset = (preset: FeedingPresetWithItems) => {
     setMode(preset.mode);
-    setItems(
-      preset.items.map((item) => ({
-        key: crypto.randomUUID(),
-        foodProductId: item.foodProductId,
-        givenAmountG: item.givenAmountG?.toString() ?? "",
-        leftoverAmountG: "0",
-        givenAmountLevel: item.givenAmountLevel ?? "normal",
-        leftoverLevel: "none",
-      })),
-    );
+    setItems(preset.items.map(createPresetRow));
+    setApplied({ key: crypto.randomUUID(), preset });
   };
 
   return (
@@ -219,19 +260,45 @@ export function FeedingRecordForm({
           </div>
           {presets.length > 0 ? (
             <div className={styles.quickSelectOptions}>
-              {presets.map((preset) => (
-                <Button
-                  key={preset.id}
-                  type="button"
-                  variant="secondary"
-                  className={styles.quickSelectButton}
-                  onPress={() => applyPreset(preset)}
-                >
-                  <span className={styles.quickSelectName}>{preset.name}</span>
-                </Button>
-              ))}
+              {presets.map((preset) => {
+                // 商品や与えた量を変えて、プリセットの内容ではなくなったら印を外す
+                const isApplied =
+                  applied?.preset.id === preset.id &&
+                  matchesPreset(preset, mode, items);
+                return (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    variant="secondary"
+                    className={styles.quickSelectButton}
+                    data-applied={isApplied ? "true" : undefined}
+                    aria-describedby={isApplied ? presetStatusId : undefined}
+                    onPress={() => applyPreset(preset)}
+                  >
+                    <span className={styles.quickSelectName}>
+                      {preset.name}
+                    </span>
+                    {isApplied ? (
+                      <span
+                        key={applied.key}
+                        className={styles.appliedMark}
+                        aria-hidden="true"
+                      >
+                        <ScaledIcon icon={TbCheck} size={12} />
+                      </span>
+                    ) : null}
+                  </Button>
+                );
+              })}
             </div>
           ) : null}
+          <p id={presetStatusId} role="status" className={styles.srOnly}>
+            {applied ? (
+              <span key={applied.key}>
+                プリセット「{applied.preset.name}」の内容を入力しました
+              </span>
+            ) : null}
+          </p>
         </div>
       ) : null}
 
@@ -247,6 +314,7 @@ export function FeedingRecordForm({
             <fieldset
               key={item.key}
               className={styles.itemCard}
+              data-from-preset={item.isFromPreset ? "true" : undefined}
               aria-label={`商品 ${index + 1}`}
             >
               <div className={styles.productRow}>
