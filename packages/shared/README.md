@@ -25,8 +25,8 @@ Next.js などへの依存は Biome の `noRestrictedImports`（`biome.json` の
 
 ## リンク・ページ移動の差し込み（DI）
 
-リンクを含むコンポーネント（`ButtonLink`・`IconButtonLink`・`NavCard`・`Breadcrumb`・`FilterTabs`・`Footer`・
-`Pagination`・`MonthNav`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
+リンクを含むコンポーネント（`ButtonLink`・`IconButtonLink`・`HelpTooltip`・`NavCard`・`Breadcrumb`・`FilterTabs`・
+`Footer`・`Pagination`・`MonthNav`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
 （`src/ui/Link/Link.tsx` の `LinkComponent`）。省略すると素の `<a>`（`AnchorLink`）で描く。
 `DropdownMenu` は、メニュー項目の `href` へ移動する関数を `navigate` で受け取る。省略するとブラウザの通常の移動になる。
 
@@ -111,7 +111,7 @@ Storybook のストーリーを Playwright で 1 つずつ撮り、reg-suit で�
 - すべてのストーリーをライト・ダークテーマで撮る。コントラスト・アクセントカラー・文字サイズは、
   それぞれの設定が効く部品のストーリーで代表して撮る（`e2e-shared/vrt.spec.ts` の `ACCENT_STORIES` など）。
   見た目設定は、ツールバーと同じ globals を URL で渡して切り替える。
-- Select の候補・DropdownMenu のメニューを開いた見た目も撮る。
+- Select の候補・DropdownMenu のメニュー・HelpTooltip の吹き出しを開いた見た目も撮る。
 - JavaScript のアニメーション（紙吹雪など）は、端末で動きを減らす設定（`prefers-reduced-motion`）にして止める。
 
 メインアプリの VRT（`e2e/vrt.spec.ts`）は画面を撮り、部品だけの見た目はここで撮る。

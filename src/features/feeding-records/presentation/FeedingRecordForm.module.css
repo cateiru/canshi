@@ -14,28 +14,24 @@
 
 .sectionHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.sectionLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
+  align-items: baseline;
   font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .sectionHeading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
+}
+
+/*
+ * アイコンの縦の中央を、文字の中央（ベースラインの 0.38em 上）にそろえる。行の中央でそろえると、
+ * フォントによって文字より 1px ほど上や下にずれる（HelpTooltip の「?」と同じそろえ方）
+ */
+.sectionHeading > svg {
+  translate: 0 calc(50% - 0.38em);
 }
 
 .form .quickSelectButton {
@@ -61,6 +57,18 @@
   overscroll-behavior-inline: contain;
 }
 
+.presetEmpty {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.presetEmptyLink {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .errorMessage {
   font-size: var(--text-sm);
   color: var(--color-error-strong);
@@ -71,12 +79,6 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-}
-
-.itemsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
 }
 
 .itemCard {
@@ -92,7 +94,7 @@
 
 /*
  * プリセットから入力した商品。上から順に浮き上がらせ、プリセットのボタンと同じアクセント色から
- * 普段の背景へ戻す。複数の商品があるときは、上のカードから少しずつ遅らせる
+ * 普段の背景へ戻す。複数の商品があるときは、上のカード（FeedingItemList に並べた枠）から少しずつ遅らせる
  */
 .itemCard[data-from-preset] {
   animation:
@@ -100,11 +102,11 @@
     presetCardGlow 1400ms ease-out backwards;
 }
 
-.itemCard[data-from-preset]:nth-child(2) {
+:nth-child(2) > * > .itemCard[data-from-preset] {
   animation-delay: 80ms;
 }
 
-.itemCard[data-from-preset]:nth-child(n + 3) {
+:nth-child(n + 3) > * > .itemCard[data-from-preset] {
   animation-delay: 160ms;
 }
 

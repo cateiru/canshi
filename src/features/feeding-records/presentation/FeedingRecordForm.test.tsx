@@ -33,6 +33,11 @@ function createFoodProduct(overrides: Partial<FoodProduct>): FoodProduct {
 
 const action = vi.fn(async (): Promise<FeedingRecordFormState> => ({}));
 
+/** 折りたたまれている「記録方法」を開く */
+function openFeedingMode() {
+  fireEvent.click(screen.getByRole("button", { name: "記録方法" }));
+}
+
 describe("FeedingRecordForm", () => {
   it("選択中の商品の内容量を単位つきで表示する", () => {
     render(
@@ -70,7 +75,7 @@ describe("FeedingRecordForm", () => {
     expect(screen.getByText("内容量: 1.5kg")).toBeInTheDocument();
   });
 
-  it("既定は厳格モードで、グラム単位の入力欄を表示する", () => {
+  it("既定は厳格モードで、記録方法を折りたたみ、グラム単位の入力欄を表示する", () => {
     render(
       <FeedingRecordForm
         action={action}
@@ -82,13 +87,62 @@ describe("FeedingRecordForm", () => {
       />,
     );
 
-    expect(screen.getByRole("radio", { name: "厳格モード" })).toBeChecked();
+    const trigger = screen.getByRole("button", { name: "記録方法" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveAccessibleDescription("厳格モード");
+    expect(
+      screen.queryByRole("radio", { name: "厳格モード" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/与えた量（g）/)).toBeInTheDocument();
+
+    openFeedingMode();
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("radio", { name: "厳格モード" })).toBeChecked();
+  });
+
+  it("記録方法の「?」から、記録方法のヘルプを開ける", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "記録方法のヘルプ" }));
+
     expect(
       screen.getByRole("link", {
         name: "「厳格モード」「あいまいモード」とは？",
       }),
     ).toHaveAttribute("href", "/help/feeding-modes");
+    // 「?」は見出しの行を押せる範囲の手前にあり、押しても記録方法は開かない
+    expect(screen.getByRole("button", { name: "記録方法" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("プリセットを記録方法より前に並べる", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        presetHouseholdId="household-1"
+        submitLabel="記録する"
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("heading").map((heading) => heading.textContent),
+    ).toEqual(["食事の日時", "プリセット", "記録方法"]);
   });
 
   it("ml の商品は、内容量と与えた量・残した量を ml で表示する", () => {
@@ -127,6 +181,7 @@ describe("FeedingRecordForm", () => {
       />,
     );
 
+    openFeedingMode();
     fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
 
     expect(screen.queryByLabelText(/与えた量（g）/)).not.toBeInTheDocument();
@@ -139,7 +194,7 @@ describe("FeedingRecordForm", () => {
     ).toBe("approximate");
   });
 
-  it("あいまいモードのプリセットを選ぶと、記録方法と与えた量の段階を反映する", () => {
+  it("あいまいモードのプリセットを選ぶと、折りたたんだままの記録方法と、与えた量の段階を反映する", () => {
     const preset: FeedingPresetWithItems = {
       id: "preset-1",
       householdId: "household-1",
@@ -157,7 +212,7 @@ describe("FeedingRecordForm", () => {
         },
       ],
     };
-    render(
+    const { container } = render(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -170,7 +225,12 @@ describe("FeedingRecordForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "おやつ" }));
 
-    expect(screen.getByRole("radio", { name: "あいまいモード" })).toBeChecked();
+    const trigger = screen.getByRole("button", { name: "記録方法" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveAccessibleDescription("あいまいモード");
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="mode"]')?.value,
+    ).toBe("approximate");
     const given = screen.getByRole("radiogroup", { name: "与えた量" });
     expect(within(given).getByRole("radio", { name: "多め" })).toBeChecked();
   });
@@ -238,7 +298,29 @@ describe("FeedingRecordForm", () => {
     });
   });
 
-  it("家の ID を渡すと、プリセットのヘルプへのリンクを表示する", () => {
+  it("「商品を追加する」で足した商品だけを、広げながら出す", () => {
+    const { container } = render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+    expect(container.querySelector("[data-added]")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+
+    const added = container.querySelectorAll<HTMLElement>("[data-added]");
+    expect(added).toHaveLength(1);
+    expect(
+      within(added[0]).getByRole("group", { name: "商品 2" }),
+    ).toBeInTheDocument();
+  });
+
+  it("家の ID を渡すと、プリセットの「?」からヘルプを開ける", () => {
     const preset: FeedingPresetWithItems = {
       id: "preset-1",
       householdId: "household-1",
@@ -258,12 +340,17 @@ describe("FeedingRecordForm", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "プリセットのヘルプ" }));
+
     expect(
       screen.getByRole("link", { name: "「プリセット」とは？" }),
     ).toHaveAttribute("href", "/help/feeding-presets?householdId=household-1");
+    expect(
+      screen.queryByText(/プリセットがありません/),
+    ).not.toBeInTheDocument();
   });
 
-  it("プリセットがなくても家の ID を渡すと、プリセットの欄とヘルプへのリンクを表示する", () => {
+  it("プリセットがなくても家の ID を渡すと、プリセットの欄に登録を勧める案内を表示する", () => {
     render(
       <FeedingRecordForm
         action={action}
@@ -280,7 +367,16 @@ describe("FeedingRecordForm", () => {
       screen.getByRole("heading", { name: "プリセット" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "「プリセット」とは？" }),
+      screen.getByText(
+        /プリセットがありません。登録すると複数の商品と与えた量を簡単に設定できます。/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "登録はこちら" })).toHaveAttribute(
+      "href",
+      "/feeding-presets/new?householdId=household-1",
+    );
+    expect(
+      screen.getByRole("button", { name: "プリセットのヘルプ" }),
     ).toBeInTheDocument();
   });
 

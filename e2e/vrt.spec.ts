@@ -1284,16 +1284,18 @@ for (const appearance of [
           );
           await fillAndKeep(page.getByLabel("時刻", { exact: true }), "08:00");
           await page.getByLabel("時刻", { exact: true }).blur();
-          // 長いヘルプ文の隣でもアイコンが潰れず、文字サイズに追従する
-          const helpIcons = page.locator('a[href^="/help/feeding-"] > svg');
+          // 見出しの右の「?」が潰れず、文字サイズに追従する
+          const helpIcons = page
+            .getByRole("button", { name: /のヘルプ$/ })
+            .locator("svg");
           await expect(helpIcons).toHaveCount(2);
           const scale = { small: 0.9, medium: 1, large: 1.15, xlarge: 1.3 }[
             appearance.fontSize
           ];
           for (const icon of await helpIcons.all()) {
             const bounds = await icon.boundingBox();
-            expect(bounds?.width).toBeCloseTo(16 * scale, 1);
-            expect(bounds?.height).toBeCloseTo(16 * scale, 1);
+            expect(bounds?.width).toBeCloseTo(18 * scale, 1);
+            expect(bounds?.height).toBeCloseTo(18 * scale, 1);
           }
         }
         await takeSnapshot(page, testInfo);
@@ -2024,8 +2026,8 @@ test.describe("記録追加ページ（日付欄あり）", () => {
     });
   }
 
-  // 記録方法を「あいまいモード」に切り替え、与えた量・残した量が段階の選択肢になった
-  // 状態を撮る。保存はしないため、フィクスチャのデータは変わらない
+  // 折りたたまれている「記録方法」を開いて「あいまいモード」に切り替え、与えた量・残した量が
+  // 段階の選択肢になった状態を撮る。保存はしないため、フィクスチャのデータは変わらない
   test("ごはん記録追加ページ（あいまいモード）の見た目", async ({
     page,
   }, testInfo) => {
@@ -2033,11 +2035,34 @@ test.describe("記録追加ページ（日付欄あり）", () => {
     await expect(
       page.getByRole("heading", { name: "ごはんを記録する" }),
     ).toBeVisible();
-    await page.getByRole("radio", { name: "あいまいモード" }).click();
+    const approximateMode = page.getByRole("radio", { name: "あいまいモード" });
+    await pressUntilVisible(
+      page.getByRole("button", { name: "記録方法", exact: true }),
+      approximateMode,
+    );
+    await approximateMode.click();
     await expect(
       page.getByRole("radiogroup", { name: "残した量" }).first(),
     ).toBeVisible();
     await takeSnapshot(page, testInfo);
+  });
+
+  // 見出しの「?」を押し、ヘルプの名前を吹き出しで出した状態を、スマートフォン幅で撮る
+  test.describe("スマートフォン幅", () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+
+    test("ごはん記録追加ページ（ヘルプの吹き出し）の見た目", async ({
+      page,
+    }, testInfo) => {
+      await page.goto(`/cats/${EMPTY_CAT}/feeding-records/new`);
+      await pressUntilVisible(
+        page.getByRole("button", { name: "記録方法のヘルプ" }),
+        page.getByRole("link", {
+          name: "「厳格モード」「あいまいモード」とは？",
+        }),
+      );
+      await takeSnapshot(page, testInfo, { fullPage: false });
+    });
   });
 
   // 「日付を残す」を外すと日付・時刻欄が消え、タイムラインに出ない旨の案内が出る。
@@ -2457,6 +2482,48 @@ test.describe("はじめてガイド", () => {
         });
       });
     }
+
+    // プリセットが 1 つもない家のごはん記録の追加画面。VRT の家にはプリセットがあるため、
+    // 新しいユーザーの家で撮る。ガイドのパネルが重ならないよう、ガイドの Cookie を消す
+    test.describe("ごはん記録", () => {
+      // 日付・時刻欄の初期値が実行日時になるため除外する
+      test.use({
+        ignoreSelectors: ['input[type="date"]', 'input[type="time"]'],
+      });
+
+      test("ごはん記録追加ページ（プリセットがないとき）の見た目", async ({
+        page,
+      }, testInfo) => {
+        // 登録画面を続けて開くため、`next dev` が各ページをはじめてコンパイルするときは時間がかかる
+        test.slow();
+        await loginAsNewUser(page);
+        await page.context().clearCookies({ name: TOUR_COOKIE_NAME });
+        const householdId = await createHousehold(page);
+
+        await page.goto(`/food-products/new?householdId=${householdId}`);
+        await fillAndKeep(page.getByLabel("商品名"), "カリカリ");
+        await fillAndKeep(page.getByLabel("カロリー（kcal/100g）"), "380");
+        await fillAndKeep(page.getByLabel("内容量（g）"), "1500");
+        await page.getByRole("button", { name: "登録する" }).click();
+        await expect(page).toHaveURL(/\/food-products(\?.*)?$/);
+
+        await page.goto(`/cats/new?householdId=${householdId}`);
+        await fillAndKeep(
+          page.getByLabel("名前", { exact: true }),
+          "プリセットなし猫",
+        );
+        await page.getByRole("button", { name: "登録する" }).click();
+        await page.waitForURL(
+          (url) =>
+            /^\/cats\/[^/]+$/.test(url.pathname) &&
+            url.pathname !== "/cats/new",
+        );
+
+        await page.goto(`${new URL(page.url()).pathname}/feeding-records/new`);
+        await expect(page.getByText(/プリセットがありません。/)).toBeVisible();
+        await takeSnapshot(page, testInfo);
+      });
+    });
 
     // まだ登録が済んでいないユーザーには、ヘルプの一覧にガイドをはじめる欄を出す。
     // ガイドのパネルが重ならないよう、ガイドの Cookie を消してから撮る

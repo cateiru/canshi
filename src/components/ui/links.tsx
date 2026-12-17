@@ -5,6 +5,7 @@ import {
   type ButtonLinkProps,
   type FilterTabsProps,
   type FooterProps,
+  type HelpTooltipProps,
   type IconButtonLinkProps,
   type LinkComponent,
   type LinkProps,
@@ -15,6 +16,7 @@ import {
   ButtonLink as SharedButtonLink,
   FilterTabs as SharedFilterTabs,
   Footer as SharedFooter,
+  HelpTooltip as SharedHelpTooltip,
   IconButtonLink as SharedIconButtonLink,
   MonthNav as SharedMonthNav,
   NavCard as SharedNavCard,
@@ -33,6 +35,10 @@ export function ButtonLink(props: ButtonLinkProps) {
 
 export function IconButtonLink(props: IconButtonLinkProps) {
   return <SharedIconButtonLink linkComponent={Link} {...props} />;
+}
+
+export function HelpTooltip(props: HelpTooltipProps) {
+  return <SharedHelpTooltip linkComponent={Link} {...props} />;
 }
 
 export function NavCard(props: NavCardProps) {

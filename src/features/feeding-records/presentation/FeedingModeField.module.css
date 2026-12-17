@@ -6,28 +6,120 @@
 
 .header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: baseline;
+  font-size: var(--text-sm);
 }
 
-.heading {
+.heading,
+.trigger {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
 
-.helpLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
+/*
+ * アイコンの縦の中央を、文字の中央（ベースラインの 0.38em 上）にそろえる。行の中央でそろえると、
+ * フォントによって文字より 1px ほど上や下にずれる（HelpTooltip の「?」と同じそろえ方）
+ */
+.icon {
+  translate: 0 calc(50% - 0.38em);
+}
+
+/*
+ * 折りたたんだ見出しの行。行のどこを押しても開閉できるよう、見出しのボタンの押せる範囲
+ * （.trigger::after）を行全体へ広げ、「?」だけをその手前に置く
+ */
+.disclosureHeader {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  /* 標準の文字サイズで、行の高さが 44px 以上になるようにする */
+  padding-block: var(--space-3);
   font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  line-height: var(--line-height-heading);
+  /* 押せる範囲のための余白で、前後のまとまりとの間隔が広がりすぎないようにする */
+  margin-block: calc(-1 * var(--space-2));
+}
+
+.trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-base);
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: var(--focus-ring-offset);
+}
+
+.trigger[data-focus-visible]::after {
+  outline-color: var(--color-focus-ring);
+}
+
+.help {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+}
+
+/* 今のモード。押せる範囲（.trigger::after）の下に描く */
+.current {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  transition: color var(--transition-base);
+}
+
+.disclosureHeader:has(.trigger[data-hovered]) .current {
+  color: var(--color-accent-strong);
+}
+
+/*
+ * 開いているあいだは、すぐ下の切り替えで今のモードがわかるため出さない。開くとぼかしながら消し、
+ * 閉じるとぼかした状態から現す。visibility も変化の対象にし、消えきるまでは見えるようにする
+ */
+.currentMode {
+  transition-property: opacity, filter, visibility;
+  transition-duration: 280ms;
+  transition-timing-function: ease-out;
+}
+
+.disclosure[data-expanded] .currentMode {
+  opacity: 0;
+  filter: blur(6px);
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .currentMode {
+    transition: none;
+  }
+}
+
+.chevron {
+  transition: transform var(--transition-base);
+}
+
+.disclosure[data-expanded] .chevron {
+  transform: rotate(180deg);
+}
+
+.panelInner {
+  padding-top: var(--space-3);
 }
 
 .errorMessage {

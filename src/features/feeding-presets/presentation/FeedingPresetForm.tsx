@@ -17,6 +17,10 @@ import {
   type GivenAmountLevel,
 } from "@/db/schema/feeding-modes";
 import { GIVEN_AMOUNT_LEVEL_LABEL } from "@/features/feeding-records/domain/labels";
+import {
+  FeedingItemList,
+  FeedingItemSlot,
+} from "@/features/feeding-records/presentation/FeedingItemList";
 import { FeedingModeField } from "@/features/feeding-records/presentation/FeedingModeField";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { HouseholdField } from "@/features/households/presentation/HouseholdField";
@@ -31,6 +35,8 @@ type ItemRow = {
   foodProductId: string;
   givenAmountG: string;
   givenAmountLevel: GivenAmountLevel;
+  /** 「商品を追加する」で足した行か */
+  isAdded?: boolean;
 };
 
 type FeedingPresetFormProps = {
@@ -111,7 +117,10 @@ export function FeedingPresetForm({
   const addItem = () => {
     setItems((current) => [
       ...current,
-      createEmptyRow(householdFoodProducts[0]?.id ?? ""),
+      {
+        ...createEmptyRow(householdFoodProducts[0]?.id ?? ""),
+        isAdded: true,
+      },
     ]);
   };
 
@@ -160,96 +169,97 @@ export function FeedingPresetForm({
         errorMessage={state.fieldErrors?.mode?.[0]}
       />
 
-      <div className={styles.itemsList}>
+      <FeedingItemList>
         {items.map((item, index) => {
           const itemErrors = state.fieldErrors?.itemErrors?.[index];
           const selectedFoodProduct = foodProducts.find(
             (foodProduct) => foodProduct.id === item.foodProductId,
           );
           return (
-            <fieldset
-              key={item.key}
-              className={styles.itemCard}
-              aria-label={`商品 ${index + 1}`}
-            >
-              <div className={styles.productRow}>
-                <div className={styles.productImage}>
-                  <FoodProductImage
-                    name={selectedFoodProduct?.name ?? "商品"}
-                    thumbnailUrl={foodProductImageUrls[item.foodProductId]}
-                  />
-                </div>
-                <div className={styles.productSelect}>
-                  <Select
-                    name={`items.${index}.foodProductId`}
-                    label="商品"
-                    options={foodProductOptions}
-                    selectedKey={item.foodProductId}
-                    onSelectionChange={(key) =>
-                      updateItem(index, { foodProductId: String(key) })
-                    }
-                    errorMessage={itemErrors?.foodProductId?.[0]}
-                  />
-                </div>
-                {items.length > 1 ? (
-                  <span
-                    className={styles.removeAction}
-                    title={`商品 ${index + 1}を削除`}
-                  >
-                    <IconButton
-                      icon={TbX}
-                      className={styles.removeButton}
-                      aria-label={`商品 ${index + 1}を削除`}
-                      onPress={() => removeItem(index)}
+            <FeedingItemSlot key={item.key} isAdded={item.isAdded}>
+              <fieldset
+                className={styles.itemCard}
+                aria-label={`商品 ${index + 1}`}
+              >
+                <div className={styles.productRow}>
+                  <div className={styles.productImage}>
+                    <FoodProductImage
+                      name={selectedFoodProduct?.name ?? "商品"}
+                      thumbnailUrl={foodProductImageUrls[item.foodProductId]}
                     />
-                  </span>
-                ) : null}
-              </div>
-
-              {mode === "strict" ? (
-                <FormField
-                  name={`items.${index}.givenAmountG`}
-                  // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
-                  label={`与える量（${selectedFoodProduct?.amountUnit ?? "g"}）`}
-                  type="number"
-                  inputMode="decimal"
-                  value={item.givenAmountG}
-                  onChange={(value) =>
-                    updateItem(index, { givenAmountG: value })
-                  }
-                  errorMessage={itemErrors?.givenAmountG?.[0]}
-                  isRequired
-                />
-              ) : (
-                <div className={styles.levelField}>
-                  <RadioGroup
-                    name={`items.${index}.givenAmountLevel`}
-                    label="与える量"
-                    value={item.givenAmountLevel}
-                    onChange={(value) =>
-                      updateItem(index, {
-                        givenAmountLevel: value as GivenAmountLevel,
-                      })
-                    }
-                    isInvalid={itemErrors?.givenAmountLevel != null}
-                  >
-                    {GIVEN_AMOUNT_LEVELS.map((level) => (
-                      <Radio key={level} value={level}>
-                        {GIVEN_AMOUNT_LEVEL_LABEL[level]}
-                      </Radio>
-                    ))}
-                  </RadioGroup>
-                  {itemErrors?.givenAmountLevel?.[0] ? (
-                    <p className={styles.errorMessage}>
-                      {itemErrors.givenAmountLevel[0]}
-                    </p>
+                  </div>
+                  <div className={styles.productSelect}>
+                    <Select
+                      name={`items.${index}.foodProductId`}
+                      label="商品"
+                      options={foodProductOptions}
+                      selectedKey={item.foodProductId}
+                      onSelectionChange={(key) =>
+                        updateItem(index, { foodProductId: String(key) })
+                      }
+                      errorMessage={itemErrors?.foodProductId?.[0]}
+                    />
+                  </div>
+                  {items.length > 1 ? (
+                    <span
+                      className={styles.removeAction}
+                      title={`商品 ${index + 1}を削除`}
+                    >
+                      <IconButton
+                        icon={TbX}
+                        className={styles.removeButton}
+                        aria-label={`商品 ${index + 1}を削除`}
+                        onPress={() => removeItem(index)}
+                      />
+                    </span>
                   ) : null}
                 </div>
-              )}
-            </fieldset>
+
+                {mode === "strict" ? (
+                  <FormField
+                    name={`items.${index}.givenAmountG`}
+                    // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
+                    label={`与える量（${selectedFoodProduct?.amountUnit ?? "g"}）`}
+                    type="number"
+                    inputMode="decimal"
+                    value={item.givenAmountG}
+                    onChange={(value) =>
+                      updateItem(index, { givenAmountG: value })
+                    }
+                    errorMessage={itemErrors?.givenAmountG?.[0]}
+                    isRequired
+                  />
+                ) : (
+                  <div className={styles.levelField}>
+                    <RadioGroup
+                      name={`items.${index}.givenAmountLevel`}
+                      label="与える量"
+                      value={item.givenAmountLevel}
+                      onChange={(value) =>
+                        updateItem(index, {
+                          givenAmountLevel: value as GivenAmountLevel,
+                        })
+                      }
+                      isInvalid={itemErrors?.givenAmountLevel != null}
+                    >
+                      {GIVEN_AMOUNT_LEVELS.map((level) => (
+                        <Radio key={level} value={level}>
+                          {GIVEN_AMOUNT_LEVEL_LABEL[level]}
+                        </Radio>
+                      ))}
+                    </RadioGroup>
+                    {itemErrors?.givenAmountLevel?.[0] ? (
+                      <p className={styles.errorMessage}>
+                        {itemErrors.givenAmountLevel[0]}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </fieldset>
+            </FeedingItemSlot>
           );
         })}
-      </div>
+      </FeedingItemList>
 
       {state.fieldErrors?.items?.[0] ? (
         <p className={styles.errorMessage}>{state.fieldErrors.items[0]}</p>

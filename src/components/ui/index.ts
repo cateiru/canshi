@@ -8,6 +8,7 @@ export {
   ButtonLink,
   FilterTabs,
   Footer,
+  HelpTooltip,
   IconButtonLink,
   MonthNav,
   NavCard,
