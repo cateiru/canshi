@@ -5,12 +5,6 @@
   max-width: 800px;
 }
 
-.itemsList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .itemCard {
   display: flex;
   flex-direction: column;
