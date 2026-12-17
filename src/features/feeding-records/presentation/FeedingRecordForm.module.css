@@ -14,28 +14,24 @@
 
 .sectionHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.sectionLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
+  align-items: baseline;
   font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .sectionHeading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
+}
+
+/*
+ * アイコンの縦の中央を、文字の中央（ベースラインの 0.38em 上）にそろえる。行の中央でそろえると、
+ * フォントによって文字より 1px ほど上や下にずれる（HelpTooltip の「?」と同じそろえ方）
+ */
+.sectionHeading > svg {
+  translate: 0 calc(50% - 0.38em);
 }
 
 .form .quickSelectButton {
@@ -59,6 +55,18 @@
   overflow-x: auto;
   padding: var(--space-1);
   overscroll-behavior-inline: contain;
+}
+
+.presetEmpty {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.presetEmptyLink {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .errorMessage {

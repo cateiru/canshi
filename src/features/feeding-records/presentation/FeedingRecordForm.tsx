@@ -3,18 +3,12 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  TbCalendar,
-  TbCheck,
-  TbHelpCircle,
-  TbPlus,
-  TbStack2,
-  TbX,
-} from "react-icons/tb";
+import { TbCalendar, TbCheck, TbPlus, TbStack2, TbX } from "react-icons/tb";
 import {
   Button,
   FormField,
   FormRow,
+  HelpTooltip,
   IconButton,
   Radio,
   RadioGroup,
@@ -29,7 +23,10 @@ import {
   LEFTOVER_LEVELS,
   type LeftoverLevel,
 } from "@/db/schema/feeding-modes";
-import { feedingPresetHelpHref } from "@/features/feeding-presets/domain/labels";
+import {
+  feedingPresetHelpHref,
+  newFeedingPresetHref,
+} from "@/features/feeding-presets/domain/labels";
 import type {
   FeedingPresetItemWithProduct,
   FeedingPresetWithItems,
@@ -71,9 +68,9 @@ type FeedingRecordFormProps = {
   recentlyUsedFoodProductIds: string[];
   presets: FeedingPresetWithItems[];
   /**
-   * プリセットのヘルプへの導線を出すときの家の ID。指定するとプリセットの見出しに
-   * ヘルプページ（そこからこの家のプリセットの登録・一覧へ進める）へのリンクを出し、
-   * プリセットがなくても見出しを表示する
+   * プリセットのヘルプ・登録への導線を出すときの家の ID。指定するとプリセットの見出しに
+   * ヘルプページ（そこからこの家のプリセットの登録・一覧へ進める）を開く「?」を出し、
+   * プリセットがないときは、見出しと登録を勧める案内を出す
    */
   presetHouseholdId?: string;
   feedingRecord?: FeedingRecordWithItems;
@@ -210,12 +207,6 @@ export function FeedingRecordForm({
         </FormRow>
       </section>
 
-      <FeedingModeField
-        value={mode}
-        onChange={setMode}
-        errorMessage={state.fieldErrors?.mode?.[0]}
-      />
-
       {presets.length > 0 || presetHouseholdId ? (
         <div className={styles.quickSelect}>
           <div className={styles.sectionHeader}>
@@ -224,13 +215,11 @@ export function FeedingRecordForm({
               プリセット
             </h2>
             {presetHouseholdId ? (
-              <Link
+              <HelpTooltip
+                aria-label="プリセットのヘルプ"
+                label="「プリセット」とは？"
                 href={feedingPresetHelpHref(presetHouseholdId)}
-                className={styles.sectionLink}
-              >
-                <ScaledIcon icon={TbHelpCircle} aria-hidden="true" size={16} />
-                「プリセット」とは？
-              </Link>
+              />
             ) : null}
           </div>
           {presets.length > 0 ? (
@@ -247,6 +236,16 @@ export function FeedingRecordForm({
                 </Button>
               ))}
             </div>
+          ) : presetHouseholdId ? (
+            <p className={styles.presetEmpty}>
+              プリセットがありません。登録すると複数の商品と与えた量を簡単に設定できます。
+              <Link
+                href={newFeedingPresetHref(presetHouseholdId)}
+                className={styles.presetEmptyLink}
+              >
+                登録はこちら
+              </Link>
+            </p>
           ) : null}
           <p role="status" className={styles.srOnly}>
             {applied ? (
@@ -257,6 +256,13 @@ export function FeedingRecordForm({
           </p>
         </div>
       ) : null}
+
+      <FeedingModeField
+        value={mode}
+        onChange={setMode}
+        errorMessage={state.fieldErrors?.mode?.[0]}
+        isCollapsible
+      />
 
       <div className={styles.itemsList}>
         {items.map((item, index) => {
