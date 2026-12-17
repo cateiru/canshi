@@ -64,9 +64,11 @@
   color: var(--color-ink-muted);
 }
 
+/* 狭い画面では、画像の右に名前・編集ボタンの順で縦に並べる（画像の下には置かない） */
 @media (max-width: 480px) {
-  .profile {
-    flex-wrap: wrap;
+  .nameRow {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
