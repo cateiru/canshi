@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { openCatRegistration, pressUntilVisible } from "./helpers";
 
 test("複数商品のごはん記録とプリセットからの自動入力ができる", async ({
   page,
@@ -133,11 +133,16 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   await page.getByRole("link", { name: "ごはん記録" }).click();
   await page.getByRole("link", { name: "記録する" }).click();
 
-  await expect(page.getByRole("radio", { name: "厳格モード" })).toBeChecked();
+  // 記録方法は折りたたまれていて、見出しの行に今のモードだけを表示する。プリセットを選ぶと、
+  // 閉じたままでもプリセットの記録方法に変わる
+  const modeTrigger = page.getByRole("button", {
+    name: "記録方法",
+    exact: true,
+  });
+  await expect(modeTrigger).toHaveAttribute("aria-expanded", "false");
+  await expect(modeTrigger).toHaveAccessibleDescription("厳格モード");
   await page.getByRole("button", { name: presetName }).click();
-  await expect(
-    page.getByRole("radio", { name: "あいまいモード" }),
-  ).toBeChecked();
+  await expect(modeTrigger).toHaveAccessibleDescription("あいまいモード");
   await expect(page.getByLabel("与えた量（g）")).toHaveCount(0);
   await expect(
     page
@@ -160,18 +165,25 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   await expect(page.getByText("ごはんの推移")).toHaveCount(0);
 
   await page.getByRole("link", { name: "編集する", exact: true }).click();
-  await expect(
-    page.getByRole("radio", { name: "あいまいモード" }),
-  ).toBeChecked();
+  const approximateMode = page.getByRole("radio", { name: "あいまいモード" });
+  await pressUntilVisible(modeTrigger, approximateMode);
+  await expect(approximateMode).toBeChecked();
   await expect(
     page
       .getByRole("radiogroup", { name: "残した量" })
       .getByRole("radio", { name: "少し残し" }),
   ).toBeChecked();
 
-  await page
-    .getByRole("link", { name: "「厳格モード」「あいまいモード」とは？" })
-    .click();
+  // 見出しの「?」を押すとヘルプの名前が吹き出しで出て、外側を押すと閉じる。吹き出しを押すとヘルプへ移る
+  const help = page.getByRole("button", { name: "記録方法のヘルプ" });
+  const helpLink = page.getByRole("link", {
+    name: "「厳格モード」「あいまいモード」とは？",
+  });
+  await pressUntilVisible(help, helpLink);
+  await page.getByRole("heading", { name: "食事の日時" }).click();
+  await expect(helpLink).toBeHidden();
+  await pressUntilVisible(help, helpLink);
+  await helpLink.click();
   await expect(page).toHaveURL(/help\/feeding-modes$/);
   await expect(
     page.getByRole("heading", {
