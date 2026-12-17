@@ -1,9 +1,15 @@
+/*
+ * すぐ上の「記録方法」と、商品ごとの入力がひとまとまりに見えないよう、線で仕切る。
+ * 線の上はフォームのまとまりどうしの間隔なので、下も同じだけ空ける
+ */
 .list {
   --items-gap: var(--space-4);
 
   display: flex;
   flex-direction: column;
   gap: var(--items-gap);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--color-border);
 }
 
 /*

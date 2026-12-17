@@ -141,6 +141,25 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   });
   await expect(modeTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(modeTrigger).toHaveAccessibleDescription("厳格モード");
+  // 見出しの文字だけでなく、行の右端の開閉の印を押しても開閉できる。印はボタンの外にあるため、
+  // 見出しのボタンの要素ではなく、印のある位置を押す
+  const chevron = await page
+    .locator("section", { has: modeTrigger })
+    .locator("svg")
+    .last()
+    .boundingBox();
+  if (!chevron) {
+    throw new Error("記録方法の開閉の印が見つからない");
+  }
+  const pressChevron = () =>
+    page.mouse.click(
+      chevron.x + chevron.width / 2,
+      chevron.y + chevron.height / 2,
+    );
+  await pressChevron();
+  await expect(modeTrigger).toHaveAttribute("aria-expanded", "true");
+  await pressChevron();
+  await expect(modeTrigger).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: presetName }).click();
   await expect(modeTrigger).toHaveAccessibleDescription("あいまいモード");
   await expect(page.getByLabel("与えた量（g）")).toHaveCount(0);
