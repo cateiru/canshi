@@ -88,9 +88,26 @@
   color: var(--color-accent-strong);
 }
 
-/* 開いているあいだは、すぐ下の切り替えで今のモードがわかるため出さない */
+/*
+ * 開いているあいだは、すぐ下の切り替えで今のモードがわかるため出さない。開くとぼかしながら消し、
+ * 閉じるとぼかした状態から現す。visibility も変化の対象にし、消えきるまでは見えるようにする
+ */
+.currentMode {
+  transition-property: opacity, filter, visibility;
+  transition-duration: 280ms;
+  transition-timing-function: ease-out;
+}
+
 .disclosure[data-expanded] .currentMode {
+  opacity: 0;
+  filter: blur(6px);
   visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .currentMode {
+    transition: none;
+  }
 }
 
 .chevron {
