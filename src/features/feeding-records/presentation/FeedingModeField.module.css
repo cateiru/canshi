@@ -74,9 +74,13 @@
   align-items: baseline;
 }
 
-/* 今のモード。押せる範囲（.trigger::after）の下に描く */
+/*
+ * 今のモードと開閉の印。アイコンは translate で重なりの順が変わり、押せる範囲（.trigger::after）より
+ * 手前に来るため、クリックを受けずに後ろのボタンへ通す
+ */
 .current {
   display: flex;
+  pointer-events: none;
   align-items: baseline;
   gap: var(--space-1);
   margin-left: auto;
