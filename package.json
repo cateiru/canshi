@@ -52,7 +52,7 @@
     "@nivo/scatterplot": "^0.99.0",
     "@noble/hashes": "2.5.0",
     "@react-spring/web": "10.1.2",
-    "agents": "^0.36.0",
+    "agents": "^0.37.0",
     "client-zip": "2.6.0",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
