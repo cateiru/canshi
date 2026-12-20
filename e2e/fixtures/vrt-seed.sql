@@ -451,3 +451,7 @@ VALUES
   ('vrt-inquiry-message-6', 'vrt-inquiry-closed', 'user',
     'アプリの文字をもう少し大きくしたいです。',
     strftime('%s', '2024-06-15 08:00:00'));
+
+-- 通知設定の「メールでの通知」を、オンの状態（テストメールのボタンが出る）で撮る
+INSERT INTO email_subscriptions (user_id, created_at)
+VALUES ('vrt-user', strftime('%s', '2024-06-01 00:00:00'));

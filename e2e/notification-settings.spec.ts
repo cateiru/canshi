@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { openCatRegistration, pressUntilVisible } from "./helpers";
 
 test("通知設定（全体・猫ごと）を確認・変更できる", async ({ page }) => {
   // 全体設定：通知時刻は 18:00 固定のため、案内の表示だけ確認する
@@ -43,4 +43,31 @@ test("通知設定（全体・猫ごと）を確認・変更できる", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "削除する" })
     .click();
+});
+
+test("お知らせをメールでも受け取るかを変え、テストメールを予約できる", async ({
+  page,
+}) => {
+  await page.goto("/settings/notifications");
+  const toggle = page.getByRole("checkbox", { name: "メールでも受け取る" });
+  const label = page.locator("label").filter({ hasText: "メールでも受け取る" });
+  const testButton = page.getByRole("button", { name: "テストメールを送る" });
+  // ほかのテストやシードでオンになっていても、オフから始める
+  if (await toggle.isChecked()) {
+    await pressUntilVisible(label, label.getByText("オフ"));
+  }
+  await expect(testButton).toHaveCount(0);
+
+  await pressUntilVisible(label, testButton);
+  await expect(toggle).toBeChecked();
+  await testButton.click();
+  await expect(page.getByText("テストメールを予約しました。")).toBeVisible();
+
+  // 設定は端末ではなくユーザーに保存するため、開き直しても残る
+  await page.reload();
+  await expect(toggle).toBeChecked();
+
+  await pressUntilVisible(label, label.getByText("オフ"));
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
 });

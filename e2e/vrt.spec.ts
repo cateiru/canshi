@@ -1099,6 +1099,10 @@ test("通知設定ページの見た目", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("checkbox", { name: "この端末で通知を受け取る" }),
   ).not.toBeChecked();
+  // メールでの通知は、シードでオンにしている（e2e/fixtures/vrt-seed.sql の email_subscriptions）
+  await expect(
+    page.getByRole("checkbox", { name: "メールでも受け取る" }),
+  ).toBeChecked();
   await takeSnapshot(page, testInfo);
 });
 
