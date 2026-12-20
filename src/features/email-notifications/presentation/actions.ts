@@ -9,8 +9,12 @@ import {
   requestTestEmail,
   setEmailNotificationEnabled,
 } from "../application/mutations";
+import { canUseEmailNotifications } from "../domain/availability";
 
 export type EmailNotificationActionResult = { error?: string };
+
+/** メールでの通知を使えない権限のユーザーに返すエラー（通知設定のページにも表示しない） */
+const UNAVAILABLE_MESSAGE = "メールでの通知はまだ使えません";
 
 /**
  * ログイン中のユーザーが、お知らせをメールでも受け取るかを変える。フォームではなく
@@ -20,6 +24,9 @@ export async function setEmailNotificationEnabledAction(
   isEnabled: boolean,
 ): Promise<EmailNotificationActionResult> {
   const user = await requireUser();
+  if (!canUseEmailNotifications(user.role)) {
+    return { error: UNAVAILABLE_MESSAGE };
+  }
   // Server Action の引数は、型どおりとは限らない
   if (typeof isEnabled !== "boolean") {
     return { error: "メールでの通知の設定が正しくありません" };
@@ -44,6 +51,9 @@ export type TestEmailActionResult =
  */
 export async function requestTestEmailAction(): Promise<TestEmailActionResult> {
   const user = await requireUser();
+  if (!canUseEmailNotifications(user.role)) {
+    return { error: UNAVAILABLE_MESSAGE };
+  }
   if (await isRateLimited("test-email", { userId: user.id })) {
     return { error: RATE_LIMITED_MESSAGE };
   }

@@ -11,6 +11,7 @@ import {
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
+import { canUseEmailNotifications } from "@/features/email-notifications/domain/availability";
 import { getEmailConfig } from "@/features/email-notifications/infrastructure/emailSender";
 import { isSubscribedToEmail } from "@/features/email-notifications/infrastructure/queries";
 import { EmailNotificationToggle } from "@/features/email-notifications/presentation/EmailNotificationToggle";
@@ -27,9 +28,11 @@ export const metadata: Metadata = {
 
 export default async function NotificationSettingsPage() {
   const user = await requireUser();
+  // メールでの通知を使えない権限のユーザーには、設定ごと表示しない
+  const canUseEmail = canUseEmailNotifications(user.role);
   const [cats, isEmailSubscribed] = await Promise.all([
     listCurrentUserCats(),
-    isSubscribedToEmail(user.id),
+    canUseEmail ? isSubscribedToEmail(user.id) : false,
   ]);
   const canSendEmail = getEmailConfig(getCloudflareContext().env) !== null;
 
@@ -82,26 +85,28 @@ export default async function NotificationSettingsPage() {
         <PushSubscriptionToggle />
       </Surface>
 
-      <Surface
-        title={
-          <span className={styles.sectionTitle}>
-            <TbMail className={styles.sectionIcon} aria-hidden="true" />
-            メールでの通知
-          </span>
-        }
-      >
-        <p className={styles.sectionDescription}>
-          ログインに使っているメールアドレスに届きます。同じ時間のお知らせは、1
-          通にまとめます。
-        </p>
-        {canSendEmail ? (
-          <EmailNotificationToggle defaultSelected={isEmailSubscribed} />
-        ) : (
-          <Alert color="info">
-            メールでの通知はこの環境では設定されていません
-          </Alert>
-        )}
-      </Surface>
+      {canUseEmail ? (
+        <Surface
+          title={
+            <span className={styles.sectionTitle}>
+              <TbMail className={styles.sectionIcon} aria-hidden="true" />
+              メールでの通知
+            </span>
+          }
+        >
+          <p className={styles.sectionDescription}>
+            ログインに使っているメールアドレスに届きます。同じ時間のお知らせは、1
+            通にまとめます。
+          </p>
+          {canSendEmail ? (
+            <EmailNotificationToggle defaultSelected={isEmailSubscribed} />
+          ) : (
+            <Alert color="info">
+              メールでの通知はこの環境では設定されていません
+            </Alert>
+          )}
+        </Surface>
+      ) : null}
 
       <Surface
         className={styles.catSection}

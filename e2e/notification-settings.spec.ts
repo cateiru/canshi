@@ -45,6 +45,8 @@ test("通知設定（全体・猫ごと）を確認・変更できる", async ({
     .click();
 });
 
+// メールでの通知は、公開するまで管理者だけに表示する（src/features/email-notifications/domain/availability.ts）。
+// e2e のユーザーは、空の D1 ではじめてログインしたユーザーのため管理者になっている（e2e/auth.setup.ts）
 test("お知らせをメールでも受け取るかを変え、テストメールを予約できる", async ({
   page,
 }) => {

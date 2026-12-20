@@ -231,6 +231,29 @@ async function captureInvitationAsInvitee(
 }
 
 /**
+ * ローカルの D1 に SQL を流す。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することが
+ * あるため、少し待ってやり直す（e2e/auth.setup.ts と同じ）
+ */
+async function executeSql(command: string) {
+  await expect(async () => {
+    execFileSync(
+      "node_modules/.bin/wrangler",
+      [
+        "d1",
+        "execute",
+        "DB",
+        "--local",
+        "--persist-to",
+        ".wrangler/state",
+        "--command",
+        command,
+      ],
+      { stdio: "inherit" },
+    );
+  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
+}
+
+/**
  * お問い合わせ。新しく送るフォームを撮って送り、運営の返信を入れてから会話のページと、会話を終える
  * 操作を撮る。
  * 返信は管理画面（別の Worker）から送るため、ローカルの D1 に直接書き込む
@@ -253,25 +276,12 @@ async function captureInquiry(page: Page) {
 
   const reply =
     "お問い合わせありがとうございます。先月の記録が表示されない不具合を修正しました。もう一度グラフを開いてみてください。";
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        `INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
-          VALUES (lower(hex(randomblob(16))), '${inquiryId}', 'admin', '${reply}', unixepoch() + 60);
-        UPDATE inquiries SET last_message_sender = 'admin', last_message_at = unixepoch() + 60
-          WHERE id = '${inquiryId}'`,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
+  await executeSql(
+    `INSERT INTO inquiry_messages (id, inquiry_id, sender, body, created_at)
+      VALUES (lower(hex(randomblob(16))), '${inquiryId}', 'admin', '${reply}', unixepoch() + 60);
+    UPDATE inquiries SET last_message_sender = 'admin', last_message_at = unixepoch() + 60
+      WHERE id = '${inquiryId}'`,
+  );
 
   await page.reload();
   await expect(page.getByText(reply)).toBeVisible();
@@ -314,11 +324,9 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   // ウェルカムモーダルの紙吹雪（canvas）が写らないよう、動きを減らす設定にする
   await page.emulateMedia({ reducedMotion: "reduce" });
   // 毎回新しいユーザーにして、前回撮ったときのデータが写らないようにする
+  const userEmail = `help-${Date.now()}@example.com`;
   await page.goto("/login");
-  await fillAndKeep(
-    page.getByLabel("メールアドレス（開発用）"),
-    `help-${Date.now()}@example.com`,
-  );
+  await fillAndKeep(page.getByLabel("メールアドレス（開発用）"), userEmail);
   await page.getByRole("button", { name: "ログイン" }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
@@ -666,6 +674,12 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await issuedDialog.getByRole("button", { name: "閉じる" }).click();
 
   await captureInquiry(page);
+
+  // メールでの通知は、公開するまで管理者だけに表示する（src/features/email-notifications/domain/availability.ts）。
+  // 権限は管理画面（別の Worker）で変えるため、ローカルの D1 で撮影用のユーザーを管理者にする
+  await executeSql(
+    `UPDATE users SET role = 'admin' WHERE email = '${userEmail}'`,
+  );
 
   // 通知。next dev では Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
   await page.goto("/settings/notifications");
