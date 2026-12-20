@@ -14,5 +14,5 @@ export const MAX_EMAILS_PER_DAY = 100;
 /** 1 通のメールにまとめるお知らせの上限の数。超えた分は次のスケジュール実行で送る */
 export const MAX_NOTIFICATIONS_PER_EMAIL = 50;
 
-/** 通知設定のページ。メールを止めるときの案内に載せる */
+/** 通知設定のページ。配信停止のページから案内する */
 export const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";

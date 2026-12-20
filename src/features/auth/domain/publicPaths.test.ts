@@ -28,6 +28,9 @@ describe("isPublicPath", () => {
     "/api/v1/cats/cat-1/timeline",
     // カレンダーの購読 URL のトークンで認証する
     "/calendar/abc.ics",
+    // メールの配信停止の URL のトークンで認証する
+    "/unsubscribe/header.payload.signature",
+    "/unsubscribe/header.payload.signature/one-click",
   ])("%s はログインなしで取得できる", (pathname) => {
     expect(isPublicPath(pathname)).toBe(true);
   });
@@ -53,6 +56,7 @@ describe("isPublicPath", () => {
     "/terms-other",
     "/privacy-other",
     "/calendars",
+    "/unsubscribed",
   ])("%s はログインが必要", (pathname) => {
     expect(isPublicPath(pathname)).toBe(false);
   });

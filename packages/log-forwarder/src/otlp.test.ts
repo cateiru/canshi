@@ -188,6 +188,11 @@ describe("toOtlpLogsRequest", () => {
       "/invitations/abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJ_KLMNO/inviter-icon",
       "/invitations/REDACTED/inviter-icon",
     ],
+    // メールの配信停止の URL のトークン（JWT）
+    [
+      "/unsubscribe/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.abcdefghijklmnopqrstuvwxyz/one-click",
+      "/unsubscribe/REDACTED/one-click",
+    ],
     ["/cats/0b5e6a52-5a0e-4c0f-9d0c-0d8f6f1f2a3b/edit", "/cats/REDACTED/edit"],
     [
       "/cats/REDACTED/notification-settings",
