@@ -146,6 +146,12 @@ export default function NotificationsHelpPage() {
             <dt>掃除</dt>
             <dd>掃除の対象ごとに、次の予定日になるとお知らせします。</dd>
           </div>
+          <div>
+            <dt>CANSHI からのお知らせ</dt>
+            <dd>
+              新しい機能、利用規約などの変更、メンテナンスの予定をお知らせします。「詳細を見る」を押すと全文を読めます。
+            </dd>
+          </div>
         </dl>
       </Surface>
 
