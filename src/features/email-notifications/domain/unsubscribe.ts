@@ -1,0 +1,18 @@
+/**
+ * メールの配信停止（#916）のページのパス。その下のトークンで誰のメールかを表すため、ログインしていなくても
+ * 開ける（`src/features/auth/domain/publicPaths.ts`）
+ */
+const UNSUBSCRIBE_PATH = "/unsubscribe";
+
+/** 配信を止めるかを確かめるページ（`src/app/unsubscribe/[token]/page.tsx`）。メールの本文に載せる */
+export function unsubscribePagePath(token: string): string {
+  return `${UNSUBSCRIBE_PATH}/${encodeURIComponent(token)}`;
+}
+
+/**
+ * メールアプリの「配信停止」で、確かめるページを開かずに止めるためのパス
+ * （`src/app/unsubscribe/[token]/one-click/route.ts`）。`List-Unsubscribe` ヘッダーに載せる
+ */
+export function oneClickUnsubscribePath(token: string): string {
+  return `${unsubscribePagePath(token)}/one-click`;
+}
