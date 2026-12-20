@@ -106,8 +106,8 @@ describe("NotificationActions", () => {
     );
   });
 
-  it("運営からのお知らせの通知は延期・無視を出さず、「詳細を見る」と「完了にする」を表示する", () => {
-    render(
+  it("運営からのお知らせの通知は延期・無視を出さず、「完了にする」と「詳細を見る」を表示する", () => {
+    const { container } = render(
       <NotificationActions
         notificationId="n1"
         kind="announcement"
@@ -119,8 +119,12 @@ describe("NotificationActions", () => {
       "href",
       "/announcements/announcement-1",
     );
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
+    // ほかの通知と同じく、対応済みにする操作を先に置く
+    expect(
+      [...container.querySelectorAll("button, a")].map(
+        (element) => element.textContent,
+      ),
+    ).toEqual(["完了にする", "詳細を見る"]);
   });
 
   it("お問い合わせへの返信の通知の「完了にする」は、通知だけを完了にする", async () => {

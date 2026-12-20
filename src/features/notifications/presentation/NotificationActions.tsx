@@ -39,7 +39,8 @@ type NotificationActionsProps = {
  * 「まだ続いている」（症状記録はそのままで完了。1ヶ月後に再び確認する）を表示する。
  * お問い合わせへの返信の通知は「完了にする」と、
  * 会話のページの続きを送るフォームを開く「返信する」を表示する（続きを送ると通知は完了になる）。
- * 運営からのお知らせの通知も、用事ではないため延期・無視は出さず、「詳細を見る」と「完了にする」を表示する。
+ * 運営からのお知らせの通知も、用事ではないため延期・無視は出さず、「完了にする」と「詳細を見る」を表示する
+ * （ほかの通知と同じく、主のボタンは対応済みにする操作にする）。
  * お祝いの通知（誕生日・節目）も延期・無視は出さず、「完了にする」の代わりに「おめでとう」
  * （操作は完了と同じ）だけを表示する
  */
@@ -105,16 +106,16 @@ export function NotificationActions({
   if (kind === "announcement") {
     return (
       <div className={styles.actions}>
-        <ButtonLink href={url} variant="primary">
-          詳細を見る
-        </ButtonLink>
         <Button
-          variant="secondary"
+          variant="primary"
           isDisabled={isPending}
           onPress={() => run(() => markNotificationDoneAction(notificationId))}
         >
           完了にする
         </Button>
+        <ButtonLink href={url} variant="secondary">
+          詳細を見る
+        </ButtonLink>
       </div>
     );
   }
