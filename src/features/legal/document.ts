@@ -19,6 +19,21 @@ export type LegalSection = {
   clauses: LegalClause[];
 };
 
+/**
+ * 最後の改定。適用を始める日の前に読んだ人にも、いつから何が変わるかと、それまでの内容が分かるよう、
+ * ページの先頭に出す
+ */
+export type LegalAmendment = {
+  /** 適用を始める日（`YYYY-MM-DD`）。末尾に「改定日」としても出す */
+  effectiveOn: string;
+  changes: {
+    /** 何が変わるか */
+    summary: ReactNode;
+    /** 改定前の文 */
+    before: ReactNode;
+  }[];
+};
+
 /** 見出しの番号の付け方。`article` は「第 N 条（見出し）」、`section` は「N. 見出し」 */
 export type LegalNumbering = "article" | "section";
 

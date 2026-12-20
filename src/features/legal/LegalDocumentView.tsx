@@ -5,6 +5,7 @@ import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {
   formatLegalDate,
+  type LegalAmendment,
   type LegalClause,
   type LegalNumbering,
   type LegalSection,
@@ -41,6 +42,40 @@ function Clause({ clause }: { clause: LegalClause }) {
   );
 }
 
+function LegalDate({ date }: { date: string }) {
+  return <time dateTime={date}>{formatLegalDate(date)}</time>;
+}
+
+/**
+ * 最後の改定の内容。適用を始める日の前にも後にも読まれるため、どちらの時点でも通じる文にする
+ */
+function Amendment({ amendment }: { amendment: LegalAmendment }) {
+  return (
+    <Surface
+      id="latest-amendment"
+      title={`${formatLegalDate(amendment.effectiveOn)}の改定`}
+      titleId="latest-amendment-heading"
+      gap="sm"
+    >
+      <p>
+        このページの本文は改定後の内容で、
+        <LegalDate date={amendment.effectiveOn} />
+        から適用します。この日より前は、改定前の内容を適用します。変わるのは次の点で、ほかの内容は変わりません。
+      </p>
+      <ul className={styles.changes}>
+        {amendment.changes.map(({ summary, before }, index) => (
+          // 並び順が変わらない固定の文なので、位置をキーにする
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
+          <li key={index}>
+            <p>{summary}</p>
+            <p className={styles.before}>改定前：{before}</p>
+          </li>
+        ))}
+      </ul>
+    </Surface>
+  );
+}
+
 type LegalDocumentViewProps = {
   /** ページの見出し（「利用規約」など）。パンくずにも使う */
   title: string;
@@ -51,6 +86,8 @@ type LegalDocumentViewProps = {
   numbering: LegalNumbering;
   /** 定めた日（`YYYY-MM-DD`）。末尾に「制定日」として出す */
   enactedOn: string;
+  /** 最後の改定。改定したことがなければ省略する */
+  amendment?: LegalAmendment;
   /**
    * 未ログインで開いたときに、パンくずで戻るログイン画面の URL（ログイン後の遷移先を引き継いだもの）。
    * ログイン中は省略し、トップ・設定へ戻れるようにする
@@ -69,6 +106,7 @@ export function LegalDocumentView({
   sections,
   numbering,
   enactedOn,
+  amendment,
   loginHref,
 }: LegalDocumentViewProps) {
   return (
@@ -88,6 +126,8 @@ export function LegalDocumentView({
 
       <RecordPageHeading icon={icon}>{title}</RecordPageHeading>
       <p>{preamble}</p>
+
+      {amendment ? <Amendment amendment={amendment} /> : null}
 
       {sections.map((section, index) => (
         <Surface
@@ -113,10 +153,18 @@ export function LegalDocumentView({
         </Surface>
       ))}
 
-      <p className={styles.enactedOn}>
-        制定日：
-        <time dateTime={enactedOn}>{formatLegalDate(enactedOn)}</time>
-      </p>
+      <div className={styles.dates}>
+        <p>
+          制定日：
+          <LegalDate date={enactedOn} />
+        </p>
+        {amendment ? (
+          <p>
+            改定日：
+            <LegalDate date={amendment.effectiveOn} />
+          </p>
+        ) : null}
+      </div>
     </main>
   );
 }
