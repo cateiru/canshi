@@ -150,12 +150,16 @@ test.describe("ログインしていないときの利用規約", () => {
     await takeSnapshot(page, testInfo);
   });
 
-  test("プライバシーポリシーの改定前と改定後の差分を開いたときの見た目", async ({
+  test("プライバシーポリシーの差分（ログインしていないとき）の見た目", async ({
     page,
   }, testInfo) => {
-    await page.goto("/privacy");
-    await page.getByText("改定前と改定後の差分を見る").click();
-    await expect(page.getByRole("insertion").first()).toBeVisible();
+    await page.goto("/privacy/changes");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "プライバシーポリシーの差分",
+      }),
+    ).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 
