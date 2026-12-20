@@ -9,6 +9,7 @@
 
 ## 構成
 
+- `constants.ts`: ヘルプの一覧（`/help`）の URL。どのページにもあるフッター（`src/components/ui/links.tsx` の `Footer`）からも移動できる
 - `topics.ts`: ヘルプの記事の一覧（`/help` の並び・見出し・アイコンと、sitemap.xml に載せるページ）。記事を追加したらここにも追加する
 - `recordHelps.ts`: 記録の種類ごとの記事（`/help/records/<記録の種類>`）の中身
 - `HelpArticle.tsx`: 記事の共通の枠（パンくず・見出し・関連するヘルプ）

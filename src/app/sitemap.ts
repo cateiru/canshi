@@ -1,9 +1,6 @@
 import type { MetadataRoute } from "next";
-import {
-  HELP_CATEGORIES,
-  HELP_INDEX_HREF,
-  helpHref,
-} from "@/features/help/topics";
+import { HELP_INDEX_HREF } from "@/features/help/constants";
+import { HELP_CATEGORIES, helpHref } from "@/features/help/topics";
 import { requestOrigin } from "@/features/shared/requestOrigin";
 
 /** クローラーに伝えるページ（`src/app/robots.ts` でクロールさせるページだけ） */

@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { TbArrowLeft } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, NavCard } from "@/components/ui";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { HELP_INDEX_HREF } from "./constants";
 import styles from "./HelpArticle.module.css";
-import { getHelpTopic, HELP_INDEX_HREF, helpHref } from "./topics";
+import { getHelpTopic, helpHref } from "./topics";
 
 type HelpArticleProps = {
   /** 記事の slug。見出し・アイコン・パンくずはヘルプの一覧（`topics.ts`）の内容を使う */
