@@ -30,7 +30,7 @@
   text-underline-offset: 2px;
 }
 
-.enactedOn {
+.dates {
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
   text-align: right;

@@ -4,6 +4,7 @@ import {
   TbChartDots,
   TbConfetti,
   TbError404,
+  TbFileDiff,
   TbIcons,
   TbLogin,
   TbNews,
@@ -65,6 +66,13 @@ export const DEV_PAGES: readonly DevPage[] = [
     description:
       "うんち記録のグラフを、固定の今日・記録で表示します。VRT で撮るページです。",
     icon: TbChartDots,
+  },
+  {
+    slug: "legal-changes",
+    title: "規約・ポリシーの差分（固定データ）",
+    description:
+      "改定前と改定後の差分のページを、前後の改定があるダミーデータで表示します。VRT で撮るページです。",
+    icon: TbFileDiff,
   },
   {
     slug: "login-page",
