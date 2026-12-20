@@ -132,7 +132,7 @@ export async function dismissNotification(
  * 通知を延期する。参照できない・存在しない通知なら false。
  * `snoozedUntil` の到来後は `status` を書き換えなくても未対応として扱われる
  * （`src/features/notifications/domain/status.ts` の `isNotificationPending` 参照）。
- * 延期後の再通知のため `readAt`・`pushedAt` と Push の送信済みの記録もあわせて未対応状態へ戻す
+ * 延期後の再通知のため `readAt`・`pushedAt` と Push・メールの送信済みの記録もあわせて未対応状態へ戻す
  */
 export async function snoozeNotification(
   userId: string,

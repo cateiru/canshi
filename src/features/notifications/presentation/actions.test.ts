@@ -9,6 +9,7 @@ import {
   cats,
   cleaningRecords,
   cleaningTargets,
+  emailDeliveries,
   householdMembers,
   households,
   notifications,
@@ -226,7 +227,7 @@ describe("snoozeNotificationAction", () => {
     expect(unchanged.status).toBe("pending");
   });
 
-  it("延期すると status・snoozedUntil を更新し、readAt・pushedAt と push_deliveries の記録をリセットする", async () => {
+  it("延期すると status・snoozedUntil を更新し、readAt・pushedAt と Push・メールの送信の記録をリセットする", async () => {
     const [cat] = await db
       .insert(cats)
       .values({ name: "たま", sex: "female", householdId: "household-1" })
@@ -259,6 +260,9 @@ describe("snoozeNotificationAction", () => {
       notificationId: notification.id,
       subscriptionId: subscription.id,
     });
+    await db
+      .insert(emailDeliveries)
+      .values({ notificationId: notification.id, userId: "user-1" });
 
     const snoozedUntil = new Date("2026-09-20T00:00:00.000Z");
     const result = await snoozeNotificationAction(
@@ -284,6 +288,49 @@ describe("snoozeNotificationAction", () => {
       .from(pushDeliveries)
       .where(eq(pushDeliveries.notificationId, notification.id));
     expect(deliveries).toHaveLength(0);
+    const emails = await db
+      .select()
+      .from(emailDeliveries)
+      .where(eq(emailDeliveries.notificationId, notification.id));
+    expect(emails).toHaveLength(0);
+  });
+
+  it("延期できなかった通知では、メールの送信の記録を消さない（送り直さない）", async () => {
+    const [cat] = await db
+      .insert(cats)
+      .values({
+        name: "そら",
+        sex: "female",
+        householdId: "household-1",
+        memorialDate: "2026-09-01",
+      })
+      .returning();
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        catId: cat.id,
+        kind: "weight_measurement",
+        dedupeKey: `dedupe-${crypto.randomUUID()}`,
+        title: "そらの体重測定のお願い",
+        body: "そろそろ体重を測りましょう",
+        url: `/cats/${cat.id}`,
+        dueAt: new Date(),
+      })
+      .returning();
+    await db
+      .insert(emailDeliveries)
+      .values({ notificationId: notification.id, userId: "user-1" });
+
+    await snoozeNotificationAction(
+      notification.id,
+      new Date("2026-09-20T00:00:00.000Z"),
+    );
+
+    const emails = await db
+      .select()
+      .from(emailDeliveries)
+      .where(eq(emailDeliveries.notificationId, notification.id));
+    expect(emails).toHaveLength(1);
   });
 });
 
