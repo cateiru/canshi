@@ -15,6 +15,7 @@ import {
   ReleaseNotesIcon,
 } from "@canshi/shared/ui/RecordIcons";
 import type { IconType } from "react-icons";
+import { HELP_INDEX_HREF } from "./constants";
 import { RECORD_HELPS } from "./recordHelps";
 
 /** ヘルプの記事 1 件。`/help/<slug>` で表示する */
@@ -33,8 +34,6 @@ export type HelpCategory = {
   title: string;
   topics: HelpTopic[];
 };
-
-export const HELP_INDEX_HREF = "/help";
 
 /** ヘルプの記事の URL */
 export function helpHref(slug: string) {
