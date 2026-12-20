@@ -1,28 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-
-/**
- * ローカルの D1 に SQL を流す。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することが
- * あるため、少し待ってやり直す（e2e/auth.setup.ts と同じ）
- */
-async function executeSql(command: string) {
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        command,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
-}
+import { executeSql } from "./helpers";
 
 // 共通のごはん商品は管理画面（packages/admin）からしか登録できないため、ローカルの D1 に
 // 直接追加する。内容量の候補は `packageSizes`（JSON）で渡し、

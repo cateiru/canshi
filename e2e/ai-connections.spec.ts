@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Locator, test } from "@playwright/test";
 import { normalizeEmail } from "../src/features/auth/domain/email";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
+import { executeSql } from "./helpers";
 
 const CLIENT_ID = "e2e-client";
 const GRANT_ID = "e2eGrant";
@@ -10,27 +10,7 @@ const CAT_NAME = "AIとの接続のE2E猫";
 
 // 接続（OAuth の grant）は AI のアプリから同意しないと作れないため、ローカルの D1 に
 // `@cloudflare/workers-oauth-provider` と同じキー・形式で直接追加する
-// （`e2e/fixtures/vrt-seed.sql` と同じ）。dev サーバーと書き込みが重なると SQLITE_BUSY で
-// 失敗することがあるため、少し待ってやり直す（e2e/auth.setup.ts と同じ）
-async function executeSql(command: string) {
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        command,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
-}
-
+// （`e2e/fixtures/vrt-seed.sql` と同じ）
 const loginUserId = `(SELECT id FROM users WHERE email = '${normalizeEmail(
   DEVELOPMENT_LOGIN_EMAIL,
 )}')`;
