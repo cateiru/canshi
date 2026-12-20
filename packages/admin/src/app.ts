@@ -1,7 +1,10 @@
 import { type Context, Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import type { JWTVerifyGetKey } from "jose";
+import { parseAnnouncement } from "./announcements/send";
 import type {
+  AnnouncementResponse,
+  AnnouncementsResponse,
   CatalogFoodProductInvalidResponse,
   CatalogFoodProductResponse,
   CatalogFoodProductSavedResponse,
@@ -18,6 +21,7 @@ import type {
   McpProvidersResponse,
   OverviewResponse,
   ReplyToInquiryResponse,
+  SendAnnouncementResponse,
   UserDetailResponse,
   UsersResponse,
 } from "./api/types";
@@ -43,6 +47,11 @@ import {
 } from "./catalog/form";
 import { type CheckedImage, checkCatalogImage } from "./catalog/image";
 import { resolveStorageLimitBytes } from "./catalog/storage";
+import {
+  getAnnouncement,
+  listAnnouncements,
+  sendAnnouncement,
+} from "./db/announcements";
 import {
   createCatalogFoodProduct,
   deleteCatalogFoodProduct,
@@ -454,6 +463,54 @@ function createApi() {
       );
     }
     return c.json<CloseInquiryResponse>({ result: closed.result });
+  });
+
+  api.get("/announcements", async (c) => {
+    const announcements = await listAnnouncements(c.var.db);
+    return c.json<AnnouncementsResponse>({
+      announcements: toJson(announcements),
+    });
+  });
+
+  api.get("/announcements/:announcementId", async (c) => {
+    const announcement = await getAnnouncement(
+      c.var.db,
+      c.req.param("announcementId"),
+    );
+    if (!announcement) {
+      return notFound(c, "お知らせが見つかりませんでした");
+    }
+    return c.json<AnnouncementResponse>({ announcement: toJson(announcement) });
+  });
+
+  // お知らせを、すべてのユーザーに送る。送った後は取り消せない
+  api.post("/announcements", async (c) => {
+    audit(c, "announcement.send", {});
+    const parsed = parseAnnouncement(await c.req.json().catch(() => null));
+    if (!parsed.ok) {
+      return c.json<ErrorResponse>({ error: parsed.error }, 400);
+    }
+    const { id, sendsPush, sendsEmail } = parsed.values;
+    // タイトル・本文は監査ログに入れない（お知らせの ID で、D1 の announcements から引ける）
+    updateAudit(c, {
+      target: { announcementId: id },
+      details: { sendsPush, sendsEmail },
+    });
+    const result = await sendAnnouncement(c.var.db, parsed.values);
+    updateAudit(c, { details: { result } });
+    if (result === "conflict") {
+      return c.json<ErrorResponse>(
+        {
+          error:
+            "同じ ID で別の内容のお知らせが送られています。送ったお知らせの一覧を確かめてください。",
+        },
+        409,
+      );
+    }
+    return c.json<SendAnnouncementResponse>(
+      { result },
+      result === "sent" ? 201 : 200,
+    );
   });
 
   // AI のアプリ（MCP クライアント）のプロバイダーごとの接続の件数

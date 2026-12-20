@@ -4,6 +4,8 @@ import {
   inquiryRepliedNotificationMessage as mainInquiryRepliedNotificationMessage,
 } from "../../../src/features/inquiries/domain/inquiryNotification";
 import type {
+  AnnouncementResponse,
+  AnnouncementsResponse,
   CatalogFoodProductJson,
   CatalogFoodProductsResponse,
   HouseholdDetailResponse,
@@ -1575,5 +1577,175 @@ describe("お問い合わせ", () => {
     );
     expect(response.status).toBe(403);
     expect(await countMessages("inquiry-1")).toBe(1);
+  });
+});
+
+describe("お知らせ", () => {
+  const ANNOUNCEMENT = {
+    id: "0f8fad5b-d9cb-469f-a165-70867728950e",
+    title: "メンテナンスのお知らせ",
+    body: "10月3日の 2:00 から\n\nメンテナンスを行います。",
+    sendsPush: true,
+    sendsEmail: false,
+  };
+
+  async function listAnnouncementNotifications() {
+    const { results } = await env.DB.prepare(
+      "SELECT * FROM notifications WHERE kind = 'announcement' ORDER BY user_id",
+    ).all();
+    return results;
+  }
+
+  it("送ると、お知らせを保存し、すべてのユーザーに通知する", async () => {
+    const before = Math.floor(Date.now() / 1000);
+    const response = await send("POST", "/api/announcements", {
+      ...ANNOUNCEMENT,
+      title: ` ${ANNOUNCEMENT.title} `,
+      body: `${ANNOUNCEMENT.body}\n`,
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ result: "sent" });
+
+    const { announcement } = await getJson<AnnouncementResponse>(
+      `/api/announcements/${ANNOUNCEMENT.id}`,
+    );
+    expect(announcement).toEqual({
+      ...ANNOUNCEMENT,
+      createdAt: expect.any(String),
+    });
+
+    const notifications = await listAnnouncementNotifications();
+    expect(notifications.map((row) => row.user_id)).toEqual([
+      "user-1",
+      "user-2",
+      "user-3",
+    ]);
+    expect(new Set(notifications.map((row) => row.id)).size).toBe(3);
+    for (const row of notifications) {
+      expect(row).toEqual({
+        id: expect.stringMatching(/^[0-9a-f]{32}$/),
+        cat_id: null,
+        household_id: null,
+        user_id: row.user_id,
+        kind: "announcement",
+        reference_id: ANNOUNCEMENT.id,
+        dedupe_key: `announcement:${ANNOUNCEMENT.id}:${row.user_id}`,
+        title: ANNOUNCEMENT.title,
+        body: "10月3日の 2:00 から メンテナンスを行います。",
+        url: `/announcements/${ANNOUNCEMENT.id}`,
+        due_at: expect.any(Number),
+        status: "pending",
+        snoozed_until: null,
+        read_at: null,
+        pushed_at: null,
+        created_at: expect.any(Number),
+        updated_at: expect.any(Number),
+      });
+      // due_at は日本時間の時計の数字をそのまま UTC として保存し、作った日時は実際の時刻にする
+      expect(Number(row.due_at)).toBeGreaterThanOrEqual(before + 9 * 3600);
+      expect(Number(row.due_at)).toBeLessThan(before + 9 * 3600 + 60);
+      expect(Number(row.created_at)).toBeLessThan(before + 60);
+    }
+  });
+
+  it("通知の本文は、お知らせの本文の先頭だけにする", async () => {
+    await send("POST", "/api/announcements", {
+      ...ANNOUNCEMENT,
+      body: "あ".repeat(101),
+    });
+    const [notification] = await listAnnouncementNotifications();
+    expect(notification.body).toBe(`${"あ".repeat(100)}…`);
+  });
+
+  it("同じお知らせを送り直しても 1 回だけ送り、その間に登録したユーザーにも通知しない", async () => {
+    await send("POST", "/api/announcements", ANNOUNCEMENT);
+    await env.DB.prepare(
+      "INSERT INTO users (id, name) VALUES ('user-4', 'じろう')",
+    ).run();
+
+    const response = await send("POST", "/api/announcements", ANNOUNCEMENT);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ result: "already-sent" });
+    expect(await listAnnouncementNotifications()).toHaveLength(3);
+  });
+
+  it("同じ ID で内容の違うお知らせは 409 にし、送らない", async () => {
+    await send("POST", "/api/announcements", ANNOUNCEMENT);
+    for (const changed of [
+      { title: "別のタイトル" },
+      { body: "別の本文" },
+      { sendsPush: false },
+      { sendsEmail: true },
+    ]) {
+      const response = await send("POST", "/api/announcements", {
+        ...ANNOUNCEMENT,
+        ...changed,
+      });
+      expect(response.status).toBe(409);
+    }
+    expect(await listAnnouncementNotifications()).toHaveLength(3);
+    const { announcement } = await getJson<AnnouncementResponse>(
+      `/api/announcements/${ANNOUNCEMENT.id}`,
+    );
+    expect(announcement).toMatchObject(ANNOUNCEMENT);
+  });
+
+  it("入力に誤りがあれば 400 にし、送らない", async () => {
+    for (const [changed, error] of [
+      [{ id: "not-uuid" }, "お知らせの ID が正しくありません"],
+      [{ sendsPush: "1" }, "送る方法が正しくありません"],
+      [{ sendsEmail: undefined }, "送る方法が正しくありません"],
+      [{ title: " " }, "タイトルを入力してください"],
+      [{ title: "あ".repeat(51) }, "タイトルは50文字以内で入力してください"],
+      [{ body: "\n" }, "本文を入力してください"],
+      [{ body: "あ".repeat(5001) }, "本文は5000文字以内で入力してください"],
+    ] as const) {
+      const response = await send("POST", "/api/announcements", {
+        ...ANNOUNCEMENT,
+        ...changed,
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error });
+    }
+    expect((await send("POST", "/api/announcements", null)).status).toBe(400);
+    expect(await listAnnouncementNotifications()).toEqual([]);
+  });
+
+  it("ほかのサイトからは送れない", async () => {
+    const response = await send(
+      "POST",
+      "/api/announcements",
+      ANNOUNCEMENT,
+      EVIL_ORIGIN,
+    );
+    expect(response.status).toBe(403);
+    expect(await listAnnouncementNotifications()).toEqual([]);
+  });
+
+  it("一覧は送った日時の新しい順に、本文を除いて返す。見つからない詳細は 404 にする", async () => {
+    await env.DB.prepare(
+      `INSERT INTO announcements (id, title, body, sends_push, sends_email, created_at) VALUES
+        ('old', '古いお知らせ', '本文', 0, 1, ${BASE_TIME}),
+        ('new', '新しいお知らせ', '本文', 1, 0, ${BASE_TIME + 60})`,
+    ).run();
+    const { announcements } =
+      await getJson<AnnouncementsResponse>("/api/announcements");
+    expect(announcements).toEqual([
+      {
+        id: "new",
+        title: "新しいお知らせ",
+        sendsPush: true,
+        sendsEmail: false,
+        createdAt: new Date((BASE_TIME + 60) * 1000).toISOString(),
+      },
+      {
+        id: "old",
+        title: "古いお知らせ",
+        sendsPush: false,
+        sendsEmail: true,
+        createdAt: new Date(BASE_TIME * 1000).toISOString(),
+      },
+    ]);
+    expect((await request("/api/announcements/missing")).status).toBe(404);
   });
 });

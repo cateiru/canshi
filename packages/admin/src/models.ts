@@ -255,6 +255,30 @@ export interface InquiryDetail extends InquiryState {
   messages: InquiryMessage[];
 }
 
+/** 運営からのお知らせのタイトル・本文の長さの上限。タイトルはプッシュ通知・メールの件名にも使う */
+export const ANNOUNCEMENT_TITLE_MAX_LENGTH = 50;
+export const ANNOUNCEMENT_BODY_MAX_LENGTH = 5000;
+
+/** 送ったお知らせを一覧に表示する件数の上限 */
+export const ANNOUNCEMENT_LIST_LIMIT = 50;
+
+/** 送ったお知らせ（#806）の一覧の 1 件 */
+export interface AnnouncementSummary {
+  id: string;
+  title: string;
+  /** 通知センターに加えて、プッシュ通知・メールでも送ったか */
+  sendsPush: boolean;
+  sendsEmail: boolean;
+  /** 送った日時 */
+  createdAt: Date;
+}
+
+/** 送ったお知らせの詳細 */
+export interface Announcement extends AnnouncementSummary {
+  /** プレーンテキスト。メインアプリの詳細のページでは、URL をリンクにする */
+  body: string;
+}
+
 /**
  * AI のアプリ（MCP クライアント）のプロバイダーごとの、有効な接続（ユーザーが同意画面で許可した
  * OAuth の grant）の件数。アイコンを見分けられるアプリ（`app`）は接続が無くても並べ、見分けられない

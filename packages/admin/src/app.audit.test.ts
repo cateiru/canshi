@@ -481,5 +481,47 @@ describe("監査ログ", () => {
         },
       ]);
     });
+
+    it("お知らせの送信は、お知らせの ID と送る方法・結果を残し、タイトル・本文は残さない", async () => {
+      const announcement = {
+        id: MESSAGE_ID,
+        title: "メンテナンスのお知らせ",
+        body: "メンテナンスを行います。",
+        sendsPush: true,
+        sendsEmail: false,
+      };
+      for (const json of [
+        announcement,
+        announcement,
+        { ...announcement, body: "別の本文" },
+        { ...announcement, title: "" },
+      ]) {
+        await request("POST", "/api/announcements", { json });
+      }
+      const records = auditRecords();
+      const sent = {
+        action: "announcement.send",
+        target: { announcementId: MESSAGE_ID },
+      };
+      const channels = { sendsPush: true, sendsEmail: false };
+      expect(
+        records.map(({ action, target, details, status }) => ({
+          action,
+          target,
+          details,
+          status,
+        })),
+      ).toEqual([
+        { ...sent, details: { ...channels, result: "sent" }, status: 201 },
+        {
+          ...sent,
+          details: { ...channels, result: "already-sent" },
+          status: 200,
+        },
+        { ...sent, details: { ...channels, result: "conflict" }, status: 409 },
+        { action: "announcement.send", target: {}, details: {}, status: 400 },
+      ]);
+      expect(JSON.stringify(records)).not.toContain("メンテナンス");
+    });
   });
 });
