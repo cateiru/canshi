@@ -46,8 +46,9 @@
   // メインアプリと同じ D1 を参照する。マイグレーションはメインアプリ
   // （リポジトリルートの wrangler.toml・drizzle/）が管理するため、ここでは
   // migrations_dir を持たない。書き込みはユーザーの権限の変更・セッションの削除・
-  // 家のメンバーの追加と削除（src/db/queries.ts）と、共通のごはん商品の登録・編集・削除
-  // （src/db/catalogFoodProducts.ts）だけにする
+  // 家のメンバーの追加と削除（src/db/queries.ts）、共通のごはん商品の登録・編集・削除
+  // （src/db/catalogFoodProducts.ts）、お問い合わせへの返信（src/db/inquiries.ts）、
+  // お知らせの送信（src/db/announcements.ts）だけにする
   "d1_databases": [
     {
       "binding": "DB",
