@@ -54,6 +54,20 @@ migrations_dir = "drizzle"
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media"
 
+# お知らせのメール（Cloudflare Email Service、#717）。差出人のドメインは `infra/email.tf` で送信ドメインにしている。
+# 下の `[previews]` には書かないため、プレビューからは送らない（`docs/deploy.md` の「お知らせのメール」節）。
+# ローカル（`next dev`・`wrangler dev`）では実際には送らず、内容をログとファイルに出すだけになる
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["noreply@canshi.app"]
+
+[vars]
+# お知らせのメールに載せるリンクのオリジン。メールは定期実行（リクエストの外）で作るため、アクセスされた
+# ホスト名が分からない。ホスト名を変えるときは上の `routes` と一緒に変える
+APP_ORIGIN = "https://canshi.app"
+# お知らせのメールの差出人。上の `allowed_sender_addresses` と揃える
+NOTIFICATION_EMAIL_FROM = "noreply@canshi.app"
+
 # レート制限（Workers Rate Limiting、#704）。数え方と使う場所は
 # `src/features/rate-limits/domain/rateLimitPolicy.ts` を参照。数は Cloudflare のロケーションごとの
 # おおよその値で、`period` は 10 か 60（秒）だけを選べる。`namespace_id` はアカウントの中で一意の整数で、

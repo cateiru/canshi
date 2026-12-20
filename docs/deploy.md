@@ -38,7 +38,7 @@ Worker のデプロイ（wrangler・Workers Builds）の外で作った Cloudfla
   （`canshi-access-policy`）は、Auth0 への切り替え（#646）のあとに削除した
 - タグを付ける：D1・R2・Access のアプリケーションに、Resource Tagging のタグ（`managed-by=opentofu`・`service=canshi`・
   `environment=production` か `preview`）
-- 管理する：Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る）
+- 管理する：Email Service の送信ドメイン（`canshi.app`。Auth0 の認証のメールと、お知らせのメールを送る）
 - 確かめるだけ：Bot Fight Mode が無効であること（有効なら plan で警告が出る）
 - 管理しない：Worker 本体・カスタムドメイン・バインディング・Cron・シークレット（wrangler の設定と Workers Builds）、
   Workers Builds の設定（`cf builds`）、ほかのプロジェクトと共有している IdP・ポリシー・Zero Trust の組織
@@ -111,7 +111,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
    2. は OpenTofu（`infra/`）で行う。新しいホスト名を `app_hostname`・`admin_hostname` に、古い管理画面のホスト名を
    `previous_admin_hostnames` に入れて apply する（`infra/README.md` の
    「ドメイン（ホスト名）を変えるとき」）。管理画面は同じアプリケーションに新旧のホスト名を入れるため、AUD は変わらない。
-3. PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
+3. PR では `wrangler.toml` の `routes` と一緒に、お知らせのメールに載せるリンクのオリジン（`[vars]` の
+   `APP_ORIGIN`）も変える。PR をマージし、`canshi` と `canshi-admin` のビルドが成功して、新しいホスト名のカスタムドメインが
    作られ、古いカスタムドメインが外れたことを確かめる。
 4. Workers & Pages → `canshi` → Access で、Worker 単位の Access の対象がプレビューだけで、新しい
    ホスト名が含まれていないことを確かめる（「Cloudflare Access 設定」節）。2026-11 時点の
@@ -158,6 +159,8 @@ Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`
   - 記録の出力は、Workflow がないときはリクエストの後（`waitUntil`）に同じ処理を実行する。時間の上限があるため、
     写真・動画の多い出力はプレビューでは終わらないことがある（1 時間たつと失敗として表示される）
 - シークレット（VAPID 鍵・Auth0 の設定）は設定していない。Push の送信は自動的にスキップされる
+- お知らせのメールのバインディング（`EMAIL`）と設定（`APP_ORIGIN`・`NOTIFICATION_EMAIL_FROM`）も書いていない。
+  プレビューでは誰のメールアドレスでもログインできるため、実際のアドレスにメールを送らないようにする
 - `assets`・`compatibility_*`・`observability` はトップレベルの値がプレビューにも使われる
 
 ### プレビュー用 D1 のマイグレーション
@@ -348,7 +351,8 @@ dev サーバーを再起動する。Client Secret は `auth0 apps show <Client 
 
     pnpm user:link-email --remote --user-id <ユーザー ID> --email <新しいメールアドレス>
 
-設定したあとは、新しいメールアドレスでログインする。古いメールアドレスでログインすると、新しいユーザー
+設定したあとは、新しいメールアドレスでログインする。お知らせをメールでも受け取っているときは、お知らせも
+新しいメールアドレスに届く。古いメールアドレスでログインすると、新しいユーザー
 （家に未所属）が作られる。
 
 ### セッションの有効期限とログアウト
@@ -512,7 +516,40 @@ wrangler secret put VAPID_SUBJECT
 
 ローカル開発では `.dev.vars`（Git 管理対象外）に同じ3つを設定する。`NEXT_PUBLIC_VAPID_PUBLIC_KEY` は `next dev`／`next build` のビルド時読み込み用に `.env` にも追記する（`.env.example` 参照）。
 
-### エントリポイントと定期実行
+## お知らせのメール
+
+お知らせは、メールでも受け取るユーザー（`email_subscriptions` に行があるユーザー）に、Cloudflare Email Service
+（Email Sending）で送る（`src/features/email-notifications/`、#717）。Push と同じ定期実行（「エントリポイントと定期実行」節）の
+中で送り、1 回の実行につきユーザーごとに 1 通にまとめる。
+
+- 差出人は `noreply@canshi.app`。送信ドメインは `infra/email.tf` で作ってあり、ログインのコードのメール（Auth0）と共通
+- `wrangler.toml` の `[[send_email]]`（`EMAIL`）で送る。API トークンなどのシークレットは要らない。差出人は
+  `allowed_sender_addresses` で `noreply@canshi.app` だけに絞っている
+- `[vars]` の `APP_ORIGIN` はメールに載せるリンクのオリジン、`NOTIFICATION_EMAIL_FROM` は差出人。バインディングと
+  この 2 つのどれかがない環境（プレビュー）では送らない
+- ローカル（`wrangler dev`）では実際には送らず、内容がログとファイルに出る
+
+### 送信の上限
+
+送信の上限は Cloudflare のアカウントごとで、2026-12 時点で 1 日 200 通。**ログインのコードのメールと分け合うため、
+お知らせで使い切ると誰もログインできなくなる。** お知らせはテストメールを含めて直近 24 時間に 100 通まで
+（`src/features/email-notifications/domain/defaults.ts` の `MAX_EMAILS_PER_DAY`）にしている。
+
+- 上限に達すると「お知らせのメールが 1 日の上限に達しています」の警告がログに残り、送れなかったお知らせは、24 時間
+  以内に空きができれば送る。この警告が出るようになったら、Cloudflare のダッシュボードの Limits から上限の引き上げを
+  申請し、上がった分に合わせて `MAX_EMAILS_PER_DAY` を上げる
+- 料金は、Workers の Paid プランでは 1 か月 3,000 通まで含まれ、超えた分は 1,000 通ごとに $0.35
+
+### 送れなかったとき
+
+- 上限・一時的なエラーなど、Email Service がエラーコードを付けて断ったときは、次の定期実行で送り直す（24 時間まで）。
+  エラーコードは Workers Logs の「お知らせのメールの送信に失敗しました」の詳細に残る
+- 届かなかった（ハードバウンス）・迷惑メールとして報告されたアドレスは、Email Service が送信を止める
+  （`E_RECIPIENT_SUPPRESSED`）。止められたアドレスには**ログインのコードのメールも届かなくなる**ため、問い合わせが
+  来たら、ダッシュボードの Email Sending の Suppressions から外す
+- 通信の途中で切れたなど、受け付けられたか分からないときは、二重に送らないよう送り直さない
+
+## エントリポイントと定期実行
 
 `wrangler.toml` の `main` は `.open-next/worker.js` を直接ではなく、それをラップするカスタムエントリポイント `worker.ts`（リポジトリルート）を指す。`worker.ts` は OpenNext の `fetch` ハンドラに加えて `scheduled`（`[triggers] crons`、15分ごと）と `NotificationWorkflow`（`[[workflows]]`）を export する。デプロイ後、cron トリガーが実際に有効になるまで最大15分のグローバル伝播遅延がある。
 

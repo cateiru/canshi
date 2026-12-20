@@ -193,7 +193,8 @@ openssl s_client -connect smtp.mx.cloudflare.net:465 -servername smtp.mx.cloudfl
 実際に送れるかは、設定したあとにテスト送信と実際のメールで確かめる（「設定の手順」の 5・6）。
 
 送信の上限は Cloudflare のアカウントごとで、2026-12 時点で 1 日 200 通（Workers の Paid プランでは 1 か月 3,000 通まで
-料金に含まれる）。
+料金に含まれる）。この上限は、メインアプリが送るお知らせのメールと分け合う（[`docs/deploy.md`](../../docs/deploy.md) の
+「お知らせのメール」節の「送信の上限」）。
 
 ### 設定の手順
 

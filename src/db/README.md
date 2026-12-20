@@ -121,6 +121,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 通知設定の「テスト通知を送る」は、ユーザー自身の購読へのテスト通知を `push_test_requests` に予約し、
     次のスケジュール実行で送って行を削除する（`src/features/push/infrastructure/sendTestPush.ts`）。予約は購読ごとに 1 件
     （`subscription_id` が一意）で、通知（`notifications`）は作らない
+  - お知らせをメールでも受け取るユーザーは `email_subscriptions`（`user_id` が主キー）に行を持つ（「通知」の節を参照）
 - ログインは Auth0 で行い、ID トークンの確認済みのメールアドレスだけを受け取る。メールアドレスは
   正規化して `users.email`（一意）に保存し、同じユーザーかどうかもこの値で判定する
   （`src/features/auth/domain/email.ts`・`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に
@@ -459,7 +460,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - `user_icon` は記録への添付ではないため `MEDIA_RECORD_TYPES` に含めず、`POST /api/media` から直接アップロードさせない
   - 参照できるのは本人と同じ家のメンバー、削除できるのは本人だけ（`src/features/media/application/access.ts`）
 
-## 通知（`notifications`・`notification_settings`・`notification_preferences`）
+## 通知（`notifications`・`notification_settings`・`notification_preferences`・`email_subscriptions`・`email_deliveries`・`email_sends`）
 
 - `28` で追加した、通知条件の判定結果を保持するテーブル群
 - `notifications` は、猫についての通知では `cat_id`、家についての通知（猫を問わないもの）では `household_id`、
@@ -472,9 +473,22 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     通知は表示しない
   - Push は、猫についての通知はその猫の家のメンバー、家についての通知はその家のメンバー、ユーザーについての通知は
     そのユーザー本人の購読にだけ送る（`src/features/push/domain/targets.ts`）
+  - メール（#717）の宛先も同じ規則で、`email_subscriptions` に行があるユーザーにだけ送る。オンにしたら行を作り、
+    オフにしたら消す。宛先は `users.email` で、`email_subscriptions` には持たない。`test_requested_at` は
+    予約されたテストメールで、送る前に NULL に戻す
+    - 送った通知は `email_deliveries`（`notification_id` + `user_id` の複合主キー）に残す。スケジュール実行が重なっても
+      二重に送らないよう、行は送る前に `INSERT ... SELECT ... ON CONFLICT DO NOTHING` で作って確保し、
+      Email Service が受け付けなかったときに消して次の実行で送り直す。行を作れた実行だけが送る。確保と、下の
+      `email_sends` の枠を取ることは 1 つの batch にして、途中で失敗したら通知を未送信のまま残す
+    - 送るのは、メールをオンにした後、24 時間以内に未対応になった通知だけ（延期した通知は期日が来たときに未対応になる）。
+      古い通知をいつまでも送り直さないようにするため、`notifications.pushed_at` のような完了の列は持たない
+    - 1 日に送る上限（「[お知らせのメール](../../docs/deploy.md#お知らせのメール)」の節を参照）を数えるため、送ったメール
+      1 通ごとに `email_sends` に行を作る。送る前に、直近 24 時間の行が上限より少ないときだけ作れる
+      `INSERT ... SELECT` で枠を取り、Email Service が受け付けなかったら消す。テストメールも数え、通知の延期や削除で
+      数が変わらないよう `email_deliveries` とは分けている。24 時間を過ぎた行は、スケジュール実行のたびに消す
   - `0044` で `cat_id` の NOT NULL を外すため、`0059` で `user_id` を足して CHECK 制約を変えるためにテーブルを
     作り直した。D1 では外部キー制約を無効にできず、DROP TABLE の暗黙の DELETE で `push_deliveries` の行が
-    CASCADE で消えるため、退避してから戻している
+    CASCADE で消えるため、退避してから戻している。次に作り直すときは `email_deliveries` も退避する
 - `notifications`・`notification_settings` は `cat_id` を持つが、記録テーブルではない（猫自身の行動・状態の記録ではなく、アプリが生成した通知・その設定のため）。タイムライン機能（`14`）の集約対象からは除外する（「共通カラム規約」の代表の発生日時列の一覧にも含めない）
 - `notification_preferences` は猫に紐付かない、アプリ全体で 1 行だけの設定（通知時刻・タイムゾーン）だったが、通知時刻は 18:00（日本時間）固定になったため現在は未使用（後続で削除予定）
 - 掃除対象ごとの通知時刻は `cleaning_targets.notify_time`（`HH:MM`、15 分刻み、nullable）で持つ。NULL の場合は 18:00 に通知する
