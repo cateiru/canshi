@@ -2,12 +2,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  requireUser: vi.fn(),
   isRateLimited: vi.fn(),
   requestTestEmail: vi.fn(),
   setEmailNotificationEnabled: vi.fn(),
 }));
 vi.mock("@/features/auth/presentation/session", () => ({
-  requireUser: async () => ({ id: "user-1" }),
+  requireUser: mocks.requireUser,
 }));
 vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
   isRateLimited: mocks.isRateLimited,
@@ -23,6 +24,7 @@ const { requestTestEmailAction, setEmailNotificationEnabledAction } =
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  mocks.requireUser.mockResolvedValue({ id: "user-1", role: "admin" });
   mocks.isRateLimited.mockResolvedValue(false);
 });
 
@@ -42,6 +44,15 @@ describe("setEmailNotificationEnabledAction", () => {
     );
 
     expect(result.error).toBeDefined();
+    expect(mocks.setEmailNotificationEnabled).not.toHaveBeenCalled();
+  });
+
+  it("メールでの通知を使えない権限のユーザーでは、設定を変えない", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "user-1", role: "member" });
+
+    expect(await setEmailNotificationEnabledAction(true)).toEqual({
+      error: "メールでの通知はまだ使えません",
+    });
     expect(mocks.setEmailNotificationEnabled).not.toHaveBeenCalled();
   });
 });
@@ -72,6 +83,15 @@ describe("requestTestEmailAction", () => {
 
     expect(mocks.isRateLimited).toHaveBeenCalledWith("test-email", {
       userId: "user-1",
+    });
+    expect(mocks.requestTestEmail).not.toHaveBeenCalled();
+  });
+
+  it("メールでの通知を使えない権限のユーザーでは、予約しない", async () => {
+    mocks.requireUser.mockResolvedValue({ id: "user-1", role: "member" });
+
+    expect(await requestTestEmailAction()).toEqual({
+      error: "メールでの通知はまだ使えません",
     });
     expect(mocks.requestTestEmail).not.toHaveBeenCalled();
   });
