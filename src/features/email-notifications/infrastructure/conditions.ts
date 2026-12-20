@@ -5,6 +5,7 @@ import {
   emailSubscriptions,
   notifications,
 } from "@/db/schema";
+import { sendableOnChannel } from "@/features/announcements/infrastructure/channels";
 import { accessibleNotificationsCondition } from "@/features/notifications/infrastructure/access";
 import { EMAIL_MAX_AGE_HOURS } from "../domain/defaults";
 
@@ -24,11 +25,12 @@ export const pendingSince = sql<Date>`CASE WHEN ${notifications.status} = 'snooz
 
 /**
  * `email_subscriptions` の行のユーザーに送る対象のお知らせに一致する条件。`email_subscriptions` と
- * `notifications` を結合したクエリの WHERE に使う
+ * `notifications` を結合したクエリの WHERE に使う。メールで送らないと選んだ運営からのお知らせは含めない
  */
 export function sendableCondition(db: ReturnType<typeof getDb>, now: Date) {
   return and(
     accessibleNotificationsCondition(db, emailSubscriptions.userId),
+    sendableOnChannel(db, "email"),
     or(
       eq(notifications.status, "pending"),
       and(
