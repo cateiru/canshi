@@ -16,7 +16,7 @@ import {
   encodeMcpConsentRequest,
   MCP_CONSENT_HEADER,
 } from "../src/features/mcp/presentation/consent";
-import { fillAndKeep, quitTourGuide } from "./helpers";
+import { fillAndKeep, pressUntilVisible, quitTourGuide } from "./helpers";
 
 // ヘルプ（`/help/*`）に載せるスクリーンショットを撮る。`pnpm help:screenshots` で実行する
 // （playwright.help-screenshots.config.ts）。
@@ -683,6 +683,23 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await expect(pushToggle).toBeVisible();
   await highlight(pushToggle);
   await capture(page, "notification-settings");
+
+  // メールでの通知。撮影用のユーザーは毎回新しく作るため、オフから始まる
+  const emailToggle = page
+    .locator("label")
+    .filter({ hasText: "メールでも受け取る" });
+  await pressUntilVisible(
+    emailToggle,
+    page.getByRole("button", { name: "テストメールを送る" }),
+  );
+  await pushToggle.evaluate((element) => {
+    element.style.outline = "";
+  });
+  await highlight(emailToggle);
+  await emailToggle.evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+  });
+  await capture(page, "email-notification-settings");
 
   await page.goto(`${catPath}/notification-settings`);
   await expect(page.getByRole("button", { name: "保存する" })).toBeVisible();
