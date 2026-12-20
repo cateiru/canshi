@@ -27,6 +27,7 @@ jobs:
       admin: ${{ steps.filter.outputs.admin }}
       shared: ${{ steps.filter.outputs.shared }}
       lp: ${{ steps.filter.outputs.lp }}
+      email: ${{ steps.filter.outputs.email }}
     steps:
       - name: Detect changes that affect each VRT
         id: filter
@@ -52,7 +53,7 @@ jobs:
 
           # main への push と、ファイル一覧の API が返す上限（3,000 件）に届く PR では、すべて実行する
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || [ "${CHANGED_FILES:-0}" -ge 3000 ]; then
-            for name in app admin shared lp; do
+            for name in app admin shared lp email; do
               output "$name" true
             done
             exit 0
@@ -66,7 +67,7 @@ jobs:
           # version だけを上げた package.json しか変えていないときは、どれも実行しない
           # （空の一覧を here-string で渡すと空行が 1 行になり、下の grep -v が当てはまってしまう）
           if [ -z "$FILES" ]; then
-            for name in app admin shared lp; do
+            for name in app admin shared lp email; do
               output "$name" false
             done
             exit 0
@@ -91,13 +92,14 @@ jobs:
           # 使わないファイルを並べ、それ以外のファイルを 1 つでも変えたら実行する（grep -v）。
           # ここにないファイルは、新しく足したものも含めて実行の対象になる
           APP_IGNORE_PATTERNS=(
-            # メインアプリが使わないパッケージ（packages/shared はメインアプリも使う）
-            '^packages/(admin|lp|log-forwarder)/'
+            # メインアプリが使わないパッケージ（packages/shared はメインアプリも使う）と、画面には出さない
+            # お知らせのメールのテンプレート（packages/email。見た目は vrt-email で撮る）
+            '^packages/(admin|lp|log-forwarder|email)/'
             # ほかの VRT・e2e・ヘルプのスクリーンショットの設定（メインアプリの VRT は
             # playwright.vrt.config.ts と playwright.base.config.ts・regconfig.json を使う）
-            '^e2e-(admin|lp|shared)/'
-            '^playwright\.((admin|lp|shared)-vrt\.|help-screenshots\.)?config\.ts$'
-            '^regconfig\.(admin|lp|shared)\.json$'
+            '^e2e-(admin|lp|shared|email)/'
+            '^playwright\.((admin|lp|shared|email)-vrt\.|help-screenshots\.)?config\.ts$'
+            '^regconfig\.(admin|lp|shared|email)\.json$'
             # VRT 以外のワークフロー
             '^\.github/workflows/(ci|e2e|e2e-comment|opentofu)\.yml$'
             # インフラ・ドキュメント（docs/illustrations は scripts/ で src/ に取り込む元の画像）・
@@ -132,6 +134,10 @@ jobs:
           # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・依存関係（Astro・Playwright など）・
           # Node.js の版・PostCSS の設定（管理画面と同じく、Astro の Vite が読む）・このワークフロー
           decide lp -E '^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+
+          # お知らせのメール（vrt-email）。メールのテンプレート・VRT の設定・メールに載せるロゴの画像・
+          # 依存関係（React Email・Playwright など）・Node.js の版・このワークフロー
+          decide email -E '^(packages/email/|e2e-email/|e2e/vrt-snapshot\.ts$|playwright\.email-vrt\.config\.ts$|regconfig\.email\.json$|public/icons/icon-192\.png$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
   # メインアプリの VRT
   vrt:
@@ -728,4 +734,127 @@ jobs:
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
         run: |
           echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the landing page. See the report URL in the PR comment or job summary posted above."
+          exit 1
+
+  # お知らせのメール（packages/email）の VRT。テンプレートから作った HTML をページに読み込み、お知らせが
+  # 1 件・複数件のメールとテストメールを、PC とスマートフォンの幅で撮る（e2e-email/vrt.spec.ts）。
+  # サーバーを起動しないため、ビルドやローカルの D1 の準備はいらない。ほかの VRT とは別に比較する
+  vrt-email:
+    needs: changes
+    if: ${{ needs.changes.outputs.email == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      # regconfig.email.json の pathPrefix と揃える。ほかの VRT と同じコミットのスナップショットを
+      # 上書きし合わないよう、別の場所にする。180 日後に消すには、public-storage-cdk の
+      # AUTO_EXPIRE_PREFIXES にこのプレフィックス（canshi/vrt-email/）を入れる（vrt ジョブを参照）
+      S3_PATH_PREFIX: canshi/vrt-email
+      REPORT_DOMAIN: storage.cateiru.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
+          # git のブランチ履歴を使うため必要
+          fetch-depth: 0
+
+      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
+      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      # 日本語の漢字が中国語の字形で描画されないようにする（詳細は action.yml）
+      - uses: ./.github/actions/prefer-japanese-fonts
+
+      - name: Run Playwright tests for email VRT
+        run: pnpm vrt:email
+
+      - name: Configure AWS credentials (public-storage-cdk)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::211125784910:role/github-actions-public-storage
+          aws-region: us-east-1
+          role-skip-session-tagging: true
+
+      - name: Run reg-suit
+        run: pnpm vrt:email:reg
+
+      # 比較結果は regconfig.email.json の workingDir（.reg-email）に出力される
+      - name: Build VRT summary comment
+        id: vrt-summary
+        env:
+          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
+          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          KEY="$(git rev-parse HEAD)"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          FAILED=$(jq '.failedItems | length' .reg-email/out.json)
+          NEW=$(jq '.newItems | length' .reg-email/out.json)
+          DELETED=$(jq '.deletedItems | length' .reg-email/out.json)
+          PASSED=$(jq '.passedItems | length' .reg-email/out.json)
+
+          {
+            echo "## お知らせのメール（packages/email）の VRT (reg-suit) 結果"
+            echo ""
+            echo "| ステータス | 件数 |"
+            echo "| --- | --- |"
+            echo "| 差分あり | ${FAILED} |"
+            echo "| 新規 | ${NEW} |"
+            echo "| 削除 | ${DELETED} |"
+            echo "| 変化なし | ${PASSED} |"
+            echo ""
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            if [ "$FAILED" -gt 0 ]; then
+              echo ""
+              echo "### 差分があったメール"
+              echo ""
+              jq -r '.failedItems[] | "- " + .' .reg-email/out.json
+            fi
+          } > vrt-email-comment.md
+
+          echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
+          {
+            echo "message<<VRT_COMMENT_EOF"
+            cat vrt-email-comment.md
+            echo "VRT_COMMENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # ほかの VRT のコメントを recreate で消さないよう、別の id にする
+      - name: Post VRT result to the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: hasura/comment-progress@v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          number: ${{ github.event.pull_request.number }}
+          id: vrt-email-reg-suit
+          recreate: true
+          message: ${{ steps.vrt-summary.outputs.message }}
+
+      - name: Post VRT result to the job summary
+        if: ${{ github.event_name == 'push' }}
+        run: cat vrt-email-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if reg-suit detected visual differences
+        if: ${{ steps.vrt-summary.outputs.failed != '0' }}
+        run: |
+          echo "::error::reg-suit detected ${{ steps.vrt-summary.outputs.failed }} visual difference(s) in the notification emails. See the report URL in the PR comment or job summary posted above."
           exit 1
