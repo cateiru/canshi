@@ -19,6 +19,7 @@ describe("isPublicPath", () => {
     "/terms",
     "/privacy",
     "/privacy/changes",
+    "/privacy/changes/2026-12-28",
     "/settings/appearance",
     // Auth0 でのログイン画面の開発用ページ（本番では 404）
     "/dev/login-page",

@@ -1,12 +1,12 @@
 import type { IconType } from "react-icons";
-import { Breadcrumb } from "@/components/ui";
+import { TbChevronLeft, TbChevronRight } from "react-icons/tb";
+import { Breadcrumb, ButtonLink } from "@/components/ui";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {
   type LegalAmendment,
   type LegalNumbering,
   type LegalRevision,
-  type LegalSection,
   legalSectionHeading,
   revisedTexts,
   revisionRuns,
@@ -62,32 +62,82 @@ function DiffLine({
   );
 }
 
+/** 前後の改定へ移動するリンクと、表示中の改定の日付。その先に改定がない側には何も出さない */
+function AmendmentNav({
+  effectiveOn,
+  prevHref,
+  nextHref,
+}: {
+  effectiveOn: string;
+  prevHref?: string;
+  nextHref?: string;
+}) {
+  return (
+    <nav className={styles.nav} aria-label="表示する改定">
+      <span className={styles.navSlot}>
+        {prevHref ? (
+          <ButtonLink
+            href={prevHref}
+            variant="secondary"
+            leftIcon={TbChevronLeft}
+          >
+            前の改定
+          </ButtonLink>
+        ) : null}
+      </span>
+      <span className={styles.navLabel} aria-current="page">
+        <LegalDate date={effectiveOn} />
+      </span>
+      <span className={styles.navSlot}>
+        {nextHref ? (
+          <ButtonLink
+            href={nextHref}
+            variant="secondary"
+            rightIcon={TbChevronRight}
+          >
+            次の改定
+          </ButtonLink>
+        ) : null}
+      </span>
+    </nav>
+  );
+}
+
 type LegalChangesViewProps = {
   /** 規約・ポリシーの名前（「プライバシーポリシー」など） */
   documentTitle: string;
   /** 規約・ポリシーのページの URL。ログイン画面から開いたときの `callbackUrl` を引き継いだもの */
   documentHref: string;
   icon: IconType;
-  sections: LegalSection[];
   numbering: LegalNumbering;
+  /** すべての改定（新しい順） */
+  amendments: LegalAmendment[];
+  /** 表示する改定 */
   amendment: LegalAmendment;
+  /** 改定ごとの差分のページの URL を返す */
+  getHref: (amendment: LegalAmendment) => string;
   /** 未ログインで開いたときに、パンくずで戻るログイン画面の URL。ログイン中は省略する */
   loginHref?: string;
 };
 
 /**
- * 最後の改定の、改定前と改定後の差分のページ（`/privacy/changes`）の中身。変わった文だけを、
- * 条・節ごとに面に分けて並べる
+ * 改定前と改定後の差分のページ（`/privacy/changes`）の中身。1 つの改定で変わった文だけを、条・節ごとに
+ * 面に分けて並べ、前後の改定へ移動できるようにする
  */
 export function LegalChangesView({
   documentTitle,
   documentHref,
   icon,
-  sections,
   numbering,
+  amendments,
   amendment,
+  getHref,
   loginHref,
 }: LegalChangesViewProps) {
+  const { effectiveOn, summary, sections } = amendment;
+  const index = amendments.indexOf(amendment);
+  const older = amendments[index + 1];
+  const newer = amendments[index - 1];
   return (
     <main className={styles.main}>
       <Breadcrumb
@@ -99,17 +149,30 @@ export function LegalChangesView({
       />
 
       <RecordPageHeading icon={icon}>{documentTitle}の差分</RecordPageHeading>
+
+      <AmendmentNav
+        effectiveOn={effectiveOn}
+        prevHref={older && getHref(older)}
+        nextHref={newer && getHref(newer)}
+      />
+
       <p>
-        <LegalDate date={amendment.effectiveOn} />
-        から適用する改定で、変わる文だけを並べています。ここにない文は変わりません。全文は
+        <LegalDate date={effectiveOn} />
+        から適用する改定です。この改定で変わる文だけを並べています。最新の全文は
         <InlineLink href={documentHref}>{documentTitle}</InlineLink>
         をご覧ください。
       </p>
+      <ul className={styles.summary}>
+        {summary.map((item, itemIndex) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
+          <li key={itemIndex}>{item}</li>
+        ))}
+      </ul>
       <p>
         「−」の行が改定前、「＋」の行が改定後の文です。文の一部だけが変わるところは、変わる語句に色を付けています。
       </p>
 
-      {sections.map((section, index) => {
+      {sections.map((section, sectionIndex) => {
         const texts = revisedTexts(section);
         if (texts.length === 0) {
           return null;
@@ -117,7 +180,7 @@ export function LegalChangesView({
         return (
           <Surface
             key={section.id}
-            title={legalSectionHeading(numbering, index, section.title)}
+            title={legalSectionHeading(numbering, sectionIndex, section.title)}
             titleId={`${section.id}-heading`}
             gap="sm"
           >

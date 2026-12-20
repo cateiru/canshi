@@ -2,6 +2,50 @@
   composes: page from "../shared/PageLayout.module.css";
 }
 
+/* タイムラインのページ送り（Pagination）と同じ並べ方。前後の列を同じ幅にして、日付を中央に保つ */
+.nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navSlot {
+  display: flex;
+  min-width: 0;
+}
+
+.navSlot:last-child {
+  justify-content: flex-end;
+}
+
+.navLabel {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 狭い画面では前後のリンクの文字が折り返すため、日付を上の行に分ける */
+@media (max-width: 480px) {
+  .nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .navLabel {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: disc;
+}
+
 .lines {
   overflow: hidden;
   border-radius: var(--radius-base);

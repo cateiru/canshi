@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { LuFileText } from "react-icons/lu";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type LegalSection, revised } from "./document";
+import { type LegalAmendment, type LegalSection, revised } from "./document";
 import { LegalChangesView } from "./LegalChangesView";
 
 const SECTIONS: LegalSection[] = [
@@ -24,23 +24,28 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
-describe("LegalChangesView", () => {
-  beforeEach(() => {
-    render(
-      <LegalChangesView
-        documentTitle="規約"
-        documentHref="/document"
-        icon={LuFileText}
-        sections={SECTIONS}
-        numbering="section"
-        amendment={{
-          effectiveOn: "2026-01-02",
-          summary: ["要約"],
-          changesPath: "/document/changes",
-        }}
-      />,
-    );
-  });
+const AMENDMENTS: LegalAmendment[] = [
+  { effectiveOn: "2026-03-03", summary: ["新しい改定"], sections: SECTIONS },
+  { effectiveOn: "2026-02-02", summary: ["途中の改定"], sections: SECTIONS },
+  { effectiveOn: "2026-01-01", summary: ["古い改定"], sections: SECTIONS },
+];
+
+function renderView(amendments: LegalAmendment[], index: number) {
+  render(
+    <LegalChangesView
+      documentTitle="規約"
+      documentHref="/document"
+      icon={LuFileText}
+      numbering="section"
+      amendments={amendments}
+      amendment={amendments[index]}
+      getHref={({ effectiveOn }) => `/document/changes/${effectiveOn}`}
+    />,
+  );
+}
+
+describe("LegalChangesView の差分", () => {
+  beforeEach(() => renderView(AMENDMENTS, 0));
 
   function diffLines() {
     return within(
@@ -69,5 +74,43 @@ describe("LegalChangesView", () => {
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual(["2. 変わる節"]);
+  });
+});
+
+describe("LegalChangesView の前後の改定への移動", () => {
+  function navLinks() {
+    const nav = screen.getByRole("navigation", { name: "表示する改定" });
+    return within(nav)
+      .queryAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+  }
+
+  it("途中の改定では、前（古い）と次（新しい）の改定へ移動できる", () => {
+    renderView(AMENDMENTS, 1);
+
+    expect(screen.getByText("途中の改定")).toBeInTheDocument();
+    expect(navLinks()).toEqual([
+      ["前の改定", "/document/changes/2026-01-01"],
+      ["次の改定", "/document/changes/2026-03-03"],
+    ]);
+  });
+
+  it("最後の改定では、次の改定へのリンクを出さない", () => {
+    renderView(AMENDMENTS, 0);
+    expect(navLinks()).toEqual([["前の改定", "/document/changes/2026-02-02"]]);
+  });
+
+  it("最初の改定では、前の改定へのリンクを出さない", () => {
+    renderView(AMENDMENTS, 2);
+    expect(navLinks()).toEqual([["次の改定", "/document/changes/2026-02-02"]]);
+  });
+
+  it("改定が 1 つだけのときは、日付だけを出す", () => {
+    renderView(AMENDMENTS.slice(0, 1), 0);
+
+    expect(navLinks()).toEqual([]);
+    expect(
+      screen.getByRole("navigation", { name: "表示する改定" }),
+    ).toHaveTextContent(/^2026年3月3日$/);
   });
 });

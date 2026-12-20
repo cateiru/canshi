@@ -1,12 +1,6 @@
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
-import {
-  CONTACT_EMAIL,
-  LP_URL,
-  PRIVACY_AMENDED_ON,
-  PRIVACY_CHANGES_PATH,
-  TERMS_PATH,
-} from "./constants";
-import { type LegalAmendment, type LegalSection, revised } from "./document";
+import { CONTACT_EMAIL, LP_URL, TERMS_PATH } from "./constants";
+import { type LegalSection, revised } from "./document";
 import { InlineLink } from "./InlineLink";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 
@@ -36,33 +30,15 @@ function ContactLinks() {
 }
 
 /** 紹介ページ（LP）へのリンク */
-function LpLink() {
+export function LpLink() {
   return <InlineLink href={LP_URL}>about.canshi.app</InlineLink>;
 }
-
-/**
- * 最後の改定（#717 のお知らせのメールと、#832 の紹介ページのアクセス解析）。変わった文は、本文
- * （`PRIVACY_SECTIONS`）に `revised` で書く。次に改定するときは、この内容を置き換える（README.md）
- */
-export const PRIVACY_AMENDMENT: LegalAmendment = {
-  effectiveOn: PRIVACY_AMENDED_ON,
-  changesPath: PRIVACY_CHANGES_PATH,
-  summary: [
-    "通知設定でオンにしたユーザーは、通知を、ログインに使うメールアドレスでも受け取れるようにします（適用を始めた後に追加します）。",
-    <>
-      本サービスの紹介ページ（
-      <LpLink />
-      ）で、アクセス解析のツール（Cloudflare Web
-      Analytics）を使います（適用を始めた後に使い始めます）。ログインして使うアプリでは使いません。
-    </>,
-    "メールが届かなかったときなどに、Cloudflare がそのメールアドレスを期限なく保存することがある点を書き加えます。",
-  ],
-};
 
 /** 前文 */
 export const PRIVACY_PREAMBLE =
   "CANSHI（以下「本サービス」といいます）の運営者（以下「運営者」といいます）は、本サービスで取得した個人情報を、個人情報の保護に関する法律（以下「個人情報保護法」といいます）その他の関係する法令と、このプライバシーポリシー（以下「本ポリシー」といいます）に従って取り扱います。本ポリシーでは、本サービスを利用する方を「ユーザー」、個人情報によって識別される特定の個人を「本人」といいます。";
 
+/** 本文。最後の改定で変わった文は `revised` で書く（次に改定するときの手順は README.md） */
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     id: "collected-information",

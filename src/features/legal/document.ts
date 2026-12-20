@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-/** 最後の改定で変わった文の一部。印のないものは、改定の前後で変わらない語句 */
+/** 改定で変わった文の一部。印のないものは、改定の前後で変わらない語句 */
 export type RevisionPart =
   | ReactNode
   | { added: ReactNode }
   | { removed: ReactNode };
 
 /**
- * 最後の改定で変わった文。足した語句・消した語句に印を付けて並べ、本文（改定後の文）と、改定前と改定後の
+ * 改定で変わった文。足した語句・消した語句に印を付けて並べ、本文（改定後の文）と、改定前と改定後の
  * 差分の両方をここから作る。まるごと足した・消した文は、印を付けた 1 つだけを置く
  */
 export type LegalRevision = { revision: RevisionPart[] };
@@ -35,19 +35,19 @@ export type LegalSection = {
 };
 
 /**
- * 最後の改定。適用を始める日の前に読んだ人にも、いつから何が変わるかが分かるよう、ページの先頭に出す。
- * それまでの内容は、本文の `LegalRevision` から作る差分のページ（`changesPath`）で見せる
+ * 改定。適用を始める日の前に読んだ人にも、いつから何が変わるかが分かるよう、最後の改定の要約を本文の
+ * ページの先頭に出す。改定前と改定後の差分は、過去の改定も含めて差分のページに残す
  */
 export type LegalAmendment = {
-  /** 適用を始める日（`YYYY-MM-DD`）。末尾に「改定日」としても出す */
+  /** 適用を始める日（`YYYY-MM-DD`）。差分のページの URL にも使い、最後の改定の日は本文の末尾にも出す */
   effectiveOn: string;
   /** 何が変わるかの要約 */
   summary: ReactNode[];
-  /** 改定前と改定後の差分のページの URL */
-  changesPath: string;
+  /** この改定の後の本文。この改定で変わった文を `revised` で書いたもの */
+  sections: LegalSection[];
 };
 
-/** 本文に、最後の改定で変わった文を書く。例：`revised("ログインのコード", { added: "と通知" }, "のメール")` */
+/** 本文に、その改定で変わった文を書く。例：`revised("ログインのコード", { added: "と通知" }, "のメール")` */
 export function revised(...parts: RevisionPart[]): LegalRevision {
   return { revision: parts };
 }
@@ -98,7 +98,7 @@ export function isInForce(text: LegalText) {
   return revisionRuns(text, "after").length > 0;
 }
 
-/** 最後の改定で変わった文を、本文の並び順に返す */
+/** 改定で変わった文を、本文の並び順に返す */
 export function revisedTexts(section: LegalSection): LegalRevision[] {
   return section.clauses
     .flatMap((clause): LegalText[] =>

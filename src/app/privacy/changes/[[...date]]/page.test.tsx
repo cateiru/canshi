@@ -9,9 +9,16 @@ vi.mock("@/features/auth/presentation/session", () => ({
 
 type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
 
-async function renderPage(callbackUrl?: string) {
+async function renderPage({
+  date,
+  callbackUrl,
+}: {
+  date?: string[];
+  callbackUrl?: string;
+} = {}) {
   render(
     await PrivacyChangesPage({
+      params: Promise.resolve({ date }),
       searchParams: Promise.resolve({ callbackUrl }),
     }),
   );
@@ -32,7 +39,7 @@ describe("PrivacyChangesPage", () => {
     expect(metadata.robots).toEqual({ index: false });
   });
 
-  it("適用を始める日と、改定前と改定後の文を表示する", async () => {
+  it("改定前と改定後の文を表示する", async () => {
     await renderPage();
 
     expect(
@@ -41,9 +48,6 @@ describe("PrivacyChangesPage", () => {
         name: "プライバシーポリシーの差分",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/から適用する改定で、変わる文だけを並べています/),
-    ).toHaveTextContent("2026年12月28日から適用する改定");
     const lines = screen
       .getAllByRole("listitem")
       .map((line) => line.textContent);
@@ -56,7 +60,7 @@ describe("PrivacyChangesPage", () => {
   });
 
   it("未ログインでは、ログイン後の遷移先を引き継いで、ログイン画面とプライバシーポリシーへ戻れる", async () => {
-    await renderPage("/cats");
+    await renderPage({ callbackUrl: "/cats" });
 
     expect(breadcrumbHrefs()).toEqual([
       "/login?callbackUrl=%2Fcats",
@@ -72,4 +76,19 @@ describe("PrivacyChangesPage", () => {
 
     expect(breadcrumbHrefs()).toEqual(["/home", "/settings", "/privacy"]);
   });
+
+  it("日付を付けた URL では、その日から適用する改定を表示する", async () => {
+    await renderPage({ date: ["2026-12-28"] });
+
+    expect(
+      screen.getByRole("navigation", { name: "表示する改定" }),
+    ).toHaveTextContent("2026年12月28日");
+  });
+
+  it.each([[["2026-12-10"]], [["2026-12-28", "other"]]])(
+    "改定のない URL（%j）は 404 にする",
+    async (date) => {
+      await expect(renderPage({ date })).rejects.toThrow("NEXT_HTTP_ERROR");
+    },
+  );
 });

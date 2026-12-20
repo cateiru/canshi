@@ -57,7 +57,13 @@ function Clause({ clause }: { clause: LegalClause }) {
 /**
  * 最後の改定の内容。適用を始める日の前にも後にも読まれるため、どちらの時点でも通じる文にする
  */
-function Amendment({ amendment }: { amendment: LegalAmendment }) {
+function Amendment({
+  amendment,
+  changesPath,
+}: {
+  amendment: LegalAmendment;
+  changesPath: string;
+}) {
   return (
     <Surface
       id="latest-amendment"
@@ -78,7 +84,7 @@ function Amendment({ amendment }: { amendment: LegalAmendment }) {
         ))}
       </ul>
       <p>
-        <LegalDocumentLink href={amendment.changesPath}>
+        <LegalDocumentLink href={changesPath}>
           改定前と改定後の差分を見る
         </LegalDocumentLink>
       </p>
@@ -96,8 +102,8 @@ type LegalDocumentViewProps = {
   numbering: LegalNumbering;
   /** 定めた日（`YYYY-MM-DD`）。末尾に「制定日」として出す */
   enactedOn: string;
-  /** 最後の改定。改定したことがなければ省略する */
-  amendment?: LegalAmendment;
+  /** 改定したことがあるときの、最後の改定と、差分のページの URL */
+  latestAmendment?: { amendment: LegalAmendment; changesPath: string };
   /**
    * 未ログインで開いたときに、パンくずで戻るログイン画面の URL（ログイン後の遷移先を引き継いだもの）。
    * ログイン中は省略し、トップ・設定へ戻れるようにする
@@ -116,7 +122,7 @@ export function LegalDocumentView({
   sections,
   numbering,
   enactedOn,
-  amendment,
+  latestAmendment,
   loginHref,
 }: LegalDocumentViewProps) {
   return (
@@ -128,7 +134,7 @@ export function LegalDocumentView({
       <RecordPageHeading icon={icon}>{title}</RecordPageHeading>
       <p>{preamble}</p>
 
-      {amendment ? <Amendment amendment={amendment} /> : null}
+      {latestAmendment ? <Amendment {...latestAmendment} /> : null}
 
       {sections.map((section, index) => {
         const clauses = section.clauses.filter((clause) =>
@@ -164,10 +170,10 @@ export function LegalDocumentView({
           制定日：
           <LegalDate date={enactedOn} />
         </p>
-        {amendment ? (
+        {latestAmendment ? (
           <p>
             改定日：
-            <LegalDate date={amendment.effectiveOn} />
+            <LegalDate date={latestAmendment.amendment.effectiveOn} />
           </p>
         ) : null}
       </div>
