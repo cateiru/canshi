@@ -153,7 +153,8 @@ test.describe("ログインしていないときの利用規約", () => {
   test("プライバシーポリシーの差分（ログインしていないとき）の見た目", async ({
     page,
   }, testInfo) => {
-    await page.goto("/privacy/changes");
+    // 次の改定で中身が変わらないよう、日付を付けた URL を撮る
+    await page.goto("/privacy/changes/2026-12-28");
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -1322,6 +1323,16 @@ for (const appearance of [
 test("更新情報ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/dev/release-notes");
   await expect(page.getByRole("heading", { name: "更新情報" })).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+// 本物の改定は増えていくため、前後の改定へのリンクが両方ある見た目は、固定のダミーデータで描く
+// 開発用ページ（src/app/dev/legal-changes）を撮る
+test("規約・ポリシーの差分（前後の改定があるとき）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/dev/legal-changes");
+  await expect(page.getByRole("link", { name: "次の改定" })).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
 
