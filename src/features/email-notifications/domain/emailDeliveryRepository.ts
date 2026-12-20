@@ -10,6 +10,15 @@ export type UnsentEmail = {
 export type EmailTestRequest = { address: string; requestedAt: Date };
 
 /**
+ * メールを 1 通送る前の確保の結果。`sendId` は、1 日に送る上限（`MAX_EMAILS_PER_DAY`）から取った枠の ID。
+ * - `unavailable`：確保するものがなかった（ほかの実行が先に確保した・メールをオフにしたなど）
+ * - `limit-reached`：直近 24 時間に上限まで送っている
+ */
+export type EmailClaim<T = unknown> =
+  | ({ status: "claimed"; sendId: string } & T)
+  | { status: "unavailable" | "limit-reached" };
+
+/**
  * メールで送ったお知らせと、テストメールの予約の保存先。実装は
  * `../infrastructure/emailDeliveryRepository.ts`。
  *
@@ -18,11 +27,9 @@ export type EmailTestRequest = { address: string; requestedAt: Date };
  */
 export interface EmailDeliveryRepository {
   /**
-   * メールを 1 通送る前に、1 日に送る上限（`MAX_EMAILS_PER_DAY`）の枠を 1 つ取り、枠の ID を返す。
-   * 直近 24 時間に上限まで送っていたら null
+   * 受け付けられなかったメールの枠だけを返す。お知らせ・テストメールの予約は確保したままにし、次の
+   * スケジュール実行で送り直さない
    */
-  reserveSend(now: Date): Promise<string | null>;
-  /** 受け付けられなかったメールの枠を返す */
   cancelSend(sendId: string): Promise<void>;
   /** 24 時間を過ぎて、上限の数に入らなくなった枠を消す */
   deleteExpiredSends(now: Date): Promise<void>;
@@ -33,20 +40,38 @@ export interface EmailDeliveryRepository {
   /** ユーザーへ送るお知らせと宛先。送るものがなければ null */
   findUnsentEmail(userId: string, now: Date): Promise<UnsentEmail | null>;
   /**
-   * お知らせを送る前に確保し、確保できたお知らせの ID を返す。ほかの実行が先に確保したもの・読んだ後に
-   * 対応済みや延期になったもの・メールをオフにしたユーザーのものは確保しない
+   * お知らせを送る前に、お知らせと送信の枠をまとめて確保し、確保できたお知らせの ID を返す。ほかの実行が
+   * 先に確保したもの・読んだ後に対応済みや延期になったもの・メールをオフにしたユーザーのものは確保しない。
+   * 途中で失敗したときは、どちらも確保しない
    */
   claim(
     userId: string,
     notificationIds: string[],
     now: Date,
-  ): Promise<string[]>;
-  /** 送れなかったお知らせの確保を解き、次のスケジュール実行で送り直せるようにする */
-  release(userId: string, notificationIds: string[]): Promise<void>;
+  ): Promise<EmailClaim<{ notificationIds: string[] }>>;
+  /** 送れなかったお知らせと枠の確保を解き、次のスケジュール実行で送り直せるようにする */
+  release(
+    sendId: string,
+    userId: string,
+    notificationIds: string[],
+  ): Promise<void>;
   /** ユーザーのテストメールの予約。期限が切れたものは返さない */
   findTestRequest(userId: string, now: Date): Promise<EmailTestRequest | null>;
-  /** テストメールの予約を、送る前に消す。ほかの実行が先に消していたら false */
-  claimTestRequest(userId: string, requestedAt: Date): Promise<boolean>;
-  /** 送れなかったテストメールの予約を戻す。その間に予約し直されていたら、新しい予約を残す */
-  restoreTestRequest(userId: string, requestedAt: Date): Promise<void>;
+  /**
+   * テストメールを送る前に、予約を消して送信の枠を取る。ほかの実行が先に消していたら `unavailable`。
+   * 途中で失敗したときは、予約を残す
+   */
+  claimTestRequest(
+    userId: string,
+    requestedAt: Date,
+    now: Date,
+  ): Promise<EmailClaim>;
+  /**
+   * 送れなかったテストメールの枠を返し、予約を戻す。その間に予約し直されていたら、新しい予約を残す
+   */
+  restoreTestRequest(
+    sendId: string,
+    userId: string,
+    requestedAt: Date,
+  ): Promise<void>;
 }
