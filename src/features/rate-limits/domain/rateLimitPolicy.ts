@@ -51,6 +51,8 @@ export const RATE_LIMIT_BINDINGS = {
   "push-subscribe": "ACTION_RATE_LIMITER",
   /** テスト通知の予約。ユーザーごと */
   "test-push": "ACTION_RATE_LIMITER",
+  /** テストメールの予約。ユーザーごと */
+  "test-email": "ACTION_RATE_LIMITER",
   /** 記録の出力の依頼。ユーザーごと */
   "record-export": "ACTION_RATE_LIMITER",
   /** お問い合わせとその続きの送信。ユーザーごと */

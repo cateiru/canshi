@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/features/auth/presentation/session";
+import { nextScheduledRunAt } from "@/features/notifications/domain/schedule";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { logError } from "@/features/shared/logError";
@@ -10,7 +11,6 @@ import {
   unsubscribeFromPush,
 } from "../application/mutations";
 import { pushSubscribeSchema } from "../domain/subscriptionSchema";
-import { nextScheduledRunAt } from "../infrastructure/sendTestPush";
 
 export type PushSubscriptionActionResult = { error?: string };
 

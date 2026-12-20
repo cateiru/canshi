@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import type { PushSubscription } from "@/db/schema";
 import { pushSubscriptions, pushTestRequests } from "@/db/schema";
-import { PUSH_SCHEDULE_INTERVAL_MINUTES } from "../domain/defaults";
 import {
   applyPushResponse,
   type PushMessage,
@@ -17,16 +16,6 @@ export const TEST_PUSH_MESSAGE: PushMessage = {
   body: "CANSHI からのお知らせは、この端末にこのように届きます。",
   url: "/settings/notifications",
 };
-
-/**
- * `now` の次のスケジュール実行の時刻。Cron は UTC の 15 分区切りで動き、日本時間とのずれは
- * 9 時間ちょうどなので、Unix 時刻を 15 分で切り上げた時刻がそのまま実行時刻になる。
- * 区切りちょうどに予約した場合は、その回の実行に間に合わない可能性があるため次の回とする
- */
-export function nextScheduledRunAt(now: Date): Date {
-  const interval = PUSH_SCHEDULE_INTERVAL_MINUTES * 60 * 1000;
-  return new Date(Math.floor(now.getTime() / interval) * interval + interval);
-}
 
 /**
  * ユーザーの購読（`endpoint`）へのテスト通知を予約する。別のユーザーの購読には予約できない。

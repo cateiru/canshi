@@ -1,12 +1,19 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
-import { TbClock, TbDeviceMobile, TbPaw } from "react-icons/tb";
+import { TbClock, TbDeviceMobile, TbMail, TbPaw } from "react-icons/tb";
 import { Alert, Breadcrumb, ButtonLink, NavCard } from "@/components/ui";
-import { listCurrentUserCats } from "@/features/auth/presentation/session";
+import {
+  listCurrentUserCats,
+  requireUser,
+} from "@/features/auth/presentation/session";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
+import { getEmailConfig } from "@/features/email-notifications/infrastructure/emailSender";
+import { isSubscribedToEmail } from "@/features/email-notifications/infrastructure/queries";
+import { EmailNotificationToggle } from "@/features/email-notifications/presentation/EmailNotificationToggle";
 import { PushSubscriptionToggle } from "@/features/push/presentation/PushSubscriptionToggle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
@@ -19,7 +26,12 @@ export const metadata: Metadata = {
 };
 
 export default async function NotificationSettingsPage() {
-  const cats = await listCurrentUserCats();
+  const user = await requireUser();
+  const [cats, isEmailSubscribed] = await Promise.all([
+    listCurrentUserCats(),
+    isSubscribedToEmail(user.id),
+  ]);
+  const canSendEmail = getEmailConfig(getCloudflareContext().env) !== null;
 
   return (
     <main className={styles.main}>
@@ -36,7 +48,7 @@ export default async function NotificationSettingsPage() {
           通知設定
         </RecordPageHeading>
         <p className={styles.description}>
-          この端末での受け取り方と、ねこごとのお知らせを設定できます。
+          お知らせの受け取り方と、ねこごとのお知らせを設定できます。
         </p>
       </header>
 
@@ -68,6 +80,27 @@ export default async function NotificationSettingsPage() {
           通知の受け取りは、お使いの端末ごとに設定してください。
         </p>
         <PushSubscriptionToggle />
+      </Surface>
+
+      <Surface
+        title={
+          <span className={styles.sectionTitle}>
+            <TbMail className={styles.sectionIcon} aria-hidden="true" />
+            メールでの通知
+          </span>
+        }
+      >
+        <p className={styles.sectionDescription}>
+          ログインに使っているメールアドレスに届きます。同じ時間のお知らせは、1
+          通にまとめます。
+        </p>
+        {canSendEmail ? (
+          <EmailNotificationToggle defaultSelected={isEmailSubscribed} />
+        ) : (
+          <Alert color="info">
+            メールでの通知はこの環境では設定されていません
+          </Alert>
+        )}
       </Surface>
 
       <Surface
