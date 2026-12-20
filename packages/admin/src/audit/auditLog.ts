@@ -21,7 +21,8 @@ export type AuditAction =
   | "catalog_food_product.update"
   | "catalog_food_product.delete"
   | "inquiry.reply"
-  | "inquiry.close";
+  | "inquiry.close"
+  | "announcement.send";
 
 /** 操作の対象の ID */
 export type AuditTarget = {
@@ -29,6 +30,7 @@ export type AuditTarget = {
   householdId?: string;
   productId?: string;
   inquiryId?: string;
+  announcementId?: string;
 };
 
 /** 操作の内容（変えた権限・結果など）。個人情報・入力した本文は入れない */

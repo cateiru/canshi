@@ -12,6 +12,8 @@ import type {
   AdminHouseholdDetail,
   AdminUser,
   AdminUserDetail,
+  Announcement,
+  AnnouncementSummary,
   CatalogFoodProduct,
   InquiryClosedStatus,
   InquiryDetail,
@@ -131,6 +133,33 @@ export interface CloseInquiryRequest {
  */
 export interface CloseInquiryResponse {
   result: "closed" | "already-closed";
+}
+
+export type AnnouncementSummaryJson = Json<AnnouncementSummary>;
+
+export interface AnnouncementsResponse {
+  /** 送った日時の新しい順 */
+  announcements: AnnouncementSummaryJson[];
+}
+
+export type AnnouncementJson = Json<Announcement>;
+
+export interface AnnouncementResponse {
+  announcement: AnnouncementJson;
+}
+
+/** お知らせを送る。`id` は画面が決める UUID（送り直しても 1 回だけ送る） */
+export interface SendAnnouncementRequest {
+  id: string;
+  title: string;
+  body: string;
+  sendsPush: boolean;
+  sendsEmail: boolean;
+}
+
+/** お知らせを送った結果。同じ `id` で同じ内容を送り直したときは `already-sent` */
+export interface SendAnnouncementResponse {
+  result: "sent" | "already-sent";
 }
 
 export type McpProviderJson = Json<McpProvider>;
