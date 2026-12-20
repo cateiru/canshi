@@ -1,0 +1,387 @@
+// @vitest-environment node
+import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/sql-js";
+import { migrate } from "drizzle-orm/sql-js/migrator";
+import initSqlJs from "sql.js";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { getDb } from "@/db/client";
+import {
+  cats,
+  emailDeliveries,
+  emailSubscriptions,
+  householdMembers,
+  households,
+  type NewNotification,
+  notifications,
+  users,
+} from "@/db/schema";
+import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
+import type { EmailConfig } from "../infrastructure/emailSender";
+
+// sql.js は D1 と同じ SQLite 方言のテスト用スタブ
+let db: ReturnType<typeof getDb>;
+vi.mock("@/db/client", () => ({
+  getDb: () => db,
+}));
+
+const { listEmailRecipients, sendNotificationEmail, sendTestEmail } =
+  await import("./sendEmails");
+
+const NOW = new Date("2026-12-20T09:00:00Z");
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+function before(ms: number): Date {
+  return new Date(NOW.getTime() - ms);
+}
+
+const send =
+  vi.fn<(message: EmailMessageBuilder) => Promise<EmailSendResult>>();
+const config: EmailConfig = {
+  binding: { send } as unknown as SendEmail,
+  from: "noreply@canshi.example",
+  origin: "https://canshi.example",
+};
+
+/** Email Service が断ったときの例外 */
+function emailError(code: string) {
+  return Object.assign(new Error(`rejected: mother@example.com`), { code });
+}
+
+beforeAll(async () => {
+  const SQL = await initSqlJs();
+  const raw = drizzle(new SQL.Database());
+  await migrate(raw, { migrationsFolder: "./drizzle" });
+  db = raw as unknown as ReturnType<typeof getDb>;
+  await db.insert(users).values([
+    { id: "mother", name: "母", email: "mother@example.com" },
+    { id: "father", name: "父", email: "father@example.com" },
+    { id: "neighbor", name: "隣の人", email: "neighbor@example.com" },
+    // 0069 より前に作られ、まだログインし直していないユーザー
+    { id: "no-email", name: "以前の人" },
+  ]);
+  await db.insert(households).values([
+    { id: "home", name: "わが家" },
+    { id: "next-door", name: "隣の家" },
+  ]);
+  await db.insert(householdMembers).values([
+    { householdId: "home", userId: "mother" },
+    { householdId: "home", userId: "father" },
+    { householdId: "home", userId: "no-email" },
+    { householdId: "next-door", userId: "neighbor" },
+  ]);
+  await db.insert(cats).values([
+    { id: "tama", name: "たま", sex: "female", householdId: "home" },
+    { id: "kuro", name: "クロ", sex: "male", householdId: "next-door" },
+  ]);
+});
+
+beforeEach(async () => {
+  vi.restoreAllMocks();
+  send.mockReset();
+  send.mockResolvedValue({ messageId: "message-1" });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await db.delete(emailDeliveries);
+  await db.delete(emailSubscriptions);
+  await db.delete(notifications);
+});
+
+async function subscribe(
+  userId: string,
+  values: Partial<typeof emailSubscriptions.$inferInsert> = {},
+) {
+  await db
+    .insert(emailSubscriptions)
+    .values({ userId, createdAt: before(72 * HOUR_MS), ...values });
+}
+
+async function notify(id: string, values: Partial<NewNotification> = {}) {
+  await db.insert(notifications).values({
+    id,
+    catId: values.householdId || values.userId || values.catId ? null : "tama",
+    kind: "weight_measurement",
+    dedupeKey: id,
+    title: `${id} の見出し`,
+    body: `${id} の本文`,
+    url: `/cats/${id}`,
+    dueAt: before(MINUTE_MS),
+    createdAt: before(MINUTE_MS),
+    ...values,
+  });
+}
+
+async function deliveredIds(userId: string) {
+  const rows = await db
+    .select({ id: emailDeliveries.notificationId })
+    .from(emailDeliveries)
+    .where(eq(emailDeliveries.userId, userId));
+  return rows.map(({ id }) => id).sort();
+}
+
+describe("listEmailRecipients", () => {
+  it("メールをオンにした、お知らせを見られるユーザーだけを選ぶ", async () => {
+    await subscribe("mother");
+    await subscribe("neighbor");
+    await subscribe("no-email");
+    // father は家のメンバーだが、メールをオンにしていない
+    await notify("cat-notification");
+
+    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+  });
+
+  it("家についての通知は家のメンバーに、ユーザーについての通知は本人だけに送る", async () => {
+    await subscribe("mother");
+    await subscribe("father");
+    await subscribe("neighbor");
+    await notify("for-home", { householdId: "home" });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual([
+      "father",
+      "mother",
+    ]);
+
+    await db.delete(notifications);
+    await notify("for-father", { userId: "father" });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual(["father"]);
+  });
+
+  it("メールをオンにする前・24 時間より前のお知らせと、対応済みのお知らせは送らない", async () => {
+    await subscribe("mother", { createdAt: before(HOUR_MS) });
+    await notify("before-subscription", { createdAt: before(2 * HOUR_MS) });
+    await notify("done", { status: "done" });
+    await notify("dismissed", { status: "dismissed" });
+    await subscribe("father");
+    await notify("too-old", { createdAt: before(25 * HOUR_MS) });
+    await db
+      .insert(emailDeliveries)
+      .values({ notificationId: "before-subscription", userId: "father" });
+
+    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+  });
+
+  it("延期したお知らせは、期日が来てから送る", async () => {
+    await subscribe("mother");
+    await notify("snoozed", {
+      status: "snoozed",
+      createdAt: before(48 * HOUR_MS),
+      snoozedUntil: new Date(NOW.getTime() + MINUTE_MS),
+    });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+
+    await db.update(notifications).set({ snoozedUntil: before(0) });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+  });
+
+  it("お知らせがなくても、テストメールを予約したユーザーを返す。期限の切れた予約は除く", async () => {
+    await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
+    await subscribe("father", { testRequestedAt: before(25 * HOUR_MS) });
+
+    expect(await listEmailRecipients(NOW)).toEqual({
+      userIds: [],
+      testUserIds: ["mother"],
+    });
+  });
+
+  it("1 日の上限の残りの数までにし、1 通にまとめたお知らせは 1 通と数える", async () => {
+    await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
+    await subscribe("father");
+    await notify("new");
+    // 1 通に 2 件まとめたメールを、上限の 2 通手前まで送った状態にする
+    await notify("sent-1", { createdAt: before(30 * HOUR_MS) });
+    await notify("sent-2", { createdAt: before(30 * HOUR_MS) });
+    await db.insert(users).values(
+      Array.from({ length: MAX_EMAILS_PER_DAY }, (_, index) => ({
+        id: `other-${index}`,
+        name: "ほかの人",
+      })),
+    );
+    async function setSentCount(count: number) {
+      await db.delete(emailDeliveries);
+      for (let index = 0; index < count; index++) {
+        await db.insert(emailDeliveries).values(
+          ["sent-1", "sent-2"].map((notificationId) => ({
+            notificationId,
+            userId: `other-${index}`,
+            createdAt: before(HOUR_MS),
+          })),
+        );
+      }
+    }
+
+    await setSentCount(MAX_EMAILS_PER_DAY - 2);
+    expect(await listEmailRecipients(NOW)).toEqual({
+      userIds: ["father", "mother"],
+      testUserIds: [],
+    });
+    await setSentCount(MAX_EMAILS_PER_DAY - 1);
+    expect((await listEmailRecipients(NOW)).userIds).toHaveLength(1);
+    await setSentCount(MAX_EMAILS_PER_DAY);
+    expect(await listEmailRecipients(NOW)).toEqual({
+      userIds: [],
+      testUserIds: [],
+    });
+  });
+});
+
+describe("sendNotificationEmail", () => {
+  it("まだ送っていないお知らせを 1 通にまとめて送り、次の実行では送らない", async () => {
+    await subscribe("mother");
+    await notify("first", { dueAt: before(2 * MINUTE_MS) });
+    await notify("second");
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+
+    expect(send).toHaveBeenCalledTimes(1);
+    const [message] = send.mock.calls[0];
+    expect(message.to).toBe("mother@example.com");
+    expect(message.from).toEqual({
+      name: "CANSHI",
+      email: "noreply@canshi.example",
+    });
+    expect(message.subject).toBe("first の見出し ほか1件のお知らせ");
+    expect(message.text).toContain("https://canshi.example/cats/second");
+    expect(message.headers).toEqual({
+      "Auto-Submitted": "auto-generated",
+      "List-Unsubscribe": "<https://canshi.example/settings/notifications>",
+    });
+    expect(await deliveredIds("mother")).toEqual(["first", "second"]);
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("skipped");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("スケジュール実行が重なっても、同じお知らせを二重に送らない", async () => {
+    await subscribe("mother");
+    await notify("first");
+
+    const outcomes = await Promise.all([
+      sendNotificationEmail("mother", NOW, config),
+      sendNotificationEmail("mother", NOW, config),
+    ]);
+
+    expect(outcomes.sort()).toEqual(["sent", "skipped"]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("選んだ後に家から外れた・メールをオフにしたユーザーには送らない", async () => {
+    await subscribe("mother");
+    await subscribe("father");
+    await notify("first");
+    await db
+      .delete(emailSubscriptions)
+      .where(eq(emailSubscriptions.userId, "mother"));
+    const isFatherAtHome = and(
+      eq(householdMembers.householdId, "home"),
+      eq(householdMembers.userId, "father"),
+    );
+    await db.delete(householdMembers).where(isFatherAtHome);
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("skipped");
+    expect(await sendNotificationEmail("father", NOW, config)).toBe("skipped");
+
+    expect(send).not.toHaveBeenCalled();
+    await db
+      .insert(householdMembers)
+      .values({ householdId: "home", userId: "father" });
+  });
+
+  it("一時的な失敗では記録を残さず、次の実行で送り直す", async () => {
+    await subscribe("mother");
+    await notify("first");
+    send.mockRejectedValueOnce(emailError("E_INTERNAL_SERVER_ERROR"));
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+    expect(await deliveredIds("mother")).toEqual([]);
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+  });
+
+  it("送信の上限に達したら、残りのユーザーに送らないよう blocked を返す", async () => {
+    await subscribe("mother");
+    await notify("first");
+    send.mockRejectedValueOnce(emailError("E_DAILY_LIMIT_EXCEEDED"));
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("blocked");
+    expect(await deliveredIds("mother")).toEqual([]);
+  });
+
+  it("送信が止められている宛先には、送り直さない", async () => {
+    await subscribe("mother");
+    await notify("first");
+    send.mockRejectedValueOnce(emailError("E_RECIPIENT_SUPPRESSED"));
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+
+    expect(await deliveredIds("mother")).toEqual(["first"]);
+  });
+
+  it("受け付けられたか分からない例外では、二重に送らないよう送り直さない", async () => {
+    await subscribe("mother");
+    await notify("first");
+    send.mockRejectedValueOnce(new Error("Network connection lost"));
+
+    await expect(sendNotificationEmail("mother", NOW, config)).rejects.toThrow(
+      "Network connection lost",
+    );
+
+    expect(await deliveredIds("mother")).toEqual(["first"]);
+  });
+
+  it("宛先のメールアドレスをログに残さない", async () => {
+    await subscribe("mother");
+    await notify("first");
+    send.mockRejectedValueOnce(emailError("E_VALIDATION_ERROR"));
+
+    await sendNotificationEmail("mother", NOW, config);
+
+    const logged = JSON.stringify([
+      vi.mocked(console.error).mock.calls,
+      vi.mocked(console.warn).mock.calls,
+    ]);
+    expect(logged).toContain("E_VALIDATION_ERROR");
+    expect(logged).not.toContain("mother@example.com");
+  });
+});
+
+describe("sendTestEmail", () => {
+  async function testRequestedAt(userId: string) {
+    const [row] = await db
+      .select({ testRequestedAt: emailSubscriptions.testRequestedAt })
+      .from(emailSubscriptions)
+      .where(eq(emailSubscriptions.userId, userId));
+    return row.testRequestedAt;
+  }
+
+  it("予約されたテストメールを 1 回だけ送る", async () => {
+    await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
+
+    expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
+    expect(await sendTestEmail("mother", NOW, config)).toBe("skipped");
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toMatchObject({
+      to: "mother@example.com",
+      subject: "テストメール",
+    });
+    expect(await testRequestedAt("mother")).toBeNull();
+  });
+
+  it("一時的な失敗では予約を戻し、次の実行で送り直す", async () => {
+    const requestedAt = before(MINUTE_MS);
+    await subscribe("mother", { testRequestedAt: requestedAt });
+    send.mockRejectedValueOnce(emailError("E_RATE_LIMIT_EXCEEDED"));
+
+    expect(await sendTestEmail("mother", NOW, config)).toBe("blocked");
+
+    expect(await testRequestedAt("mother")).toEqual(requestedAt);
+  });
+
+  it("送信が止められている宛先では、予約を消す", async () => {
+    await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
+    send.mockRejectedValueOnce(emailError("E_RECIPIENT_SUPPRESSED"));
+
+    expect(await sendTestEmail("mother", NOW, config)).toBe("failed");
+
+    expect(await testRequestedAt("mother")).toBeNull();
+  });
+});
