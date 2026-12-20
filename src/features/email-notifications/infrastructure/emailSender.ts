@@ -1,4 +1,6 @@
+import { logError } from "@/features/shared/logError";
 import type { EmailMessageContent } from "../domain/emailMessage";
+import { getUnsubscribeSecret } from "./unsubscribeToken";
 
 /** お知らせのメールの差出人の名前 */
 const SENDER_NAME = "CANSHI";
@@ -7,6 +9,7 @@ type EmailEnv = {
   EMAIL?: SendEmail;
   APP_ORIGIN?: string;
   NOTIFICATION_EMAIL_FROM?: string;
+  EMAIL_UNSUBSCRIBE_SECRET?: string;
 };
 
 /** メールの送信に使う設定 */
@@ -16,11 +19,14 @@ export type EmailConfig = {
   from: string;
   /** メールに載せるリンクのオリジン */
   origin: string;
+  /** 配信停止の URL のトークンに署名する鍵 */
+  unsubscribeSecret: string;
 };
 
 /**
  * メールの送信の設定を読む。Workflow のステップはリクエストの外なので、`this.env` を渡す。
- * どれかがない環境（プレビューなど）では null を返す（送信をスキップする）
+ * バインディング・オリジン・差出人のどれかがない環境（プレビューなど）では null を返す（送信をスキップする）。
+ * 配信停止の鍵だけがないのは設定の漏れなので、止める方法のないメールは送らず、エラーを残す
  */
 export function getEmailConfig(env: EmailEnv): EmailConfig | null {
   const {
@@ -28,7 +34,17 @@ export function getEmailConfig(env: EmailEnv): EmailConfig | null {
     APP_ORIGIN: origin,
     NOTIFICATION_EMAIL_FROM: from,
   } = env;
-  return binding && origin && from ? { binding, origin, from } : null;
+  if (!binding || !origin || !from) {
+    return null;
+  }
+  const unsubscribeSecret = getUnsubscribeSecret(env);
+  if (!unsubscribeSecret) {
+    logError(
+      "EMAIL_UNSUBSCRIBE_SECRET がないか短すぎるため、お知らせのメールを送れません",
+    );
+    return null;
+  }
+  return { binding, origin, from, unsubscribeSecret };
 }
 
 /**
@@ -70,7 +86,7 @@ function errorCodeOf(error: unknown): string | null {
 export async function sendEmail(
   { binding, from }: EmailConfig,
   to: string,
-  { subject, text, unsubscribeUrl }: EmailMessageContent,
+  { subject, text, oneClickUnsubscribeUrl }: EmailMessageContent,
 ): Promise<EmailSendResult> {
   try {
     await binding.send({
@@ -80,7 +96,9 @@ export async function sendEmail(
       text,
       headers: {
         "Auto-Submitted": "auto-generated",
-        "List-Unsubscribe": `<${unsubscribeUrl}>`,
+        // メールアプリの「配信停止」だけで止められるようにする（RFC 8058 の One-Click）
+        "List-Unsubscribe": `<${oneClickUnsubscribeUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
     });
     return { outcome: "sent" };

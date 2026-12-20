@@ -49,6 +49,7 @@ const EMAIL = {
   EMAIL: { send: vi.fn() },
   APP_ORIGIN: "https://canshi.example",
   NOTIFICATION_EMAIL_FROM: "noreply@canshi.example",
+  EMAIL_UNSUBSCRIBE_SECRET: "test-email-unsubscribe-secret-0123456789",
 };
 
 /** ステップをその場で 1 回だけ実行する、`WorkflowStep` の代わり */
