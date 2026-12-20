@@ -131,11 +131,7 @@ export async function trackViewTransitions(page: Page) {
      * 集まらないよう、動いているあいだは終わるまで待つ
      */
     clear: async () => {
-      await page.waitForFunction(
-        () =>
-          !(document as { activeViewTransition?: unknown })
-            .activeViewTransition,
-      );
+      await waitForViewTransition(page);
       await page.evaluate(() =>
         (
           window as unknown as { viewTransitionAnimations: Set<string> }
@@ -143,4 +139,18 @@ export async function trackViewTransitions(page: Page) {
       );
     },
   };
+}
+
+/**
+ * ページ移動のクロスフェード（ViewTransition、150ms）が終わるまで待つ。
+ * 動いているあいだはブラウザが遷移の重ね表示でポインタ操作を受け止めるため、
+ * 移った直後の画面を押してもページには届かない。要素のクリックは `pressUntilVisible` の
+ * 押し直しで救えるが、`page.mouse.click` で位置を直接押す場合は押し直す仕組みがないため、
+ * 押す前にこの関数で遷移の終わりを待つ
+ */
+export async function waitForViewTransition(page: Page) {
+  await page.waitForFunction(
+    () =>
+      !(document as { activeViewTransition?: unknown }).activeViewTransition,
+  );
 }

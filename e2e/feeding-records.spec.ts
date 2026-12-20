@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration, pressUntilVisible } from "./helpers";
+import {
+  openCatRegistration,
+  pressUntilVisible,
+  waitForViewTransition,
+} from "./helpers";
 
 test("複数商品のごはん記録とプリセットからの自動入力ができる", async ({
   page,
@@ -142,20 +146,24 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   await expect(modeTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(modeTrigger).toHaveAccessibleDescription("厳格モード");
   // 見出しの文字だけでなく、行の右端の開閉の印を押しても開閉できる。印はボタンの外にあるため、
-  // 見出しのボタンの要素ではなく、印のある位置を押す
-  const chevron = await page
-    .locator("section", { has: modeTrigger })
-    .locator("svg")
-    .last()
-    .boundingBox();
-  if (!chevron) {
-    throw new Error("記録方法の開閉の印が見つからない");
-  }
-  const pressChevron = () =>
-    page.mouse.click(
+  // 見出しのボタンの要素ではなく、印のある位置を押す。位置を直接押す操作は押し直されないため、
+  // ページ移動のクロスフェードが操作を受け止めているあいだは押さず、終わってから位置を取り直して押す
+  // （移った直後に押すと、サーバーが温まって表示が速い回だけクリックが消えて落ちていた）
+  const pressChevron = async () => {
+    await waitForViewTransition(page);
+    const chevron = await page
+      .locator("section", { has: modeTrigger })
+      .locator("svg")
+      .last()
+      .boundingBox();
+    if (!chevron) {
+      throw new Error("記録方法の開閉の印が見つからない");
+    }
+    await page.mouse.click(
       chevron.x + chevron.width / 2,
       chevron.y + chevron.height / 2,
     );
+  };
   await pressChevron();
   await expect(modeTrigger).toHaveAttribute("aria-expanded", "true");
   await pressChevron();
