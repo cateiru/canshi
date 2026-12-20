@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import { PRIVACY_ENACTED_ON } from "@/features/legal/constants";
 import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
-import { PRIVACY_PREAMBLE, PRIVACY_SECTIONS } from "@/features/legal/privacy";
+import {
+  PRIVACY_AMENDMENT,
+  PRIVACY_PREAMBLE,
+  PRIVACY_SECTIONS,
+} from "@/features/legal/privacy";
 import { SELF_CANONICAL_ALTERNATES } from "@/features/shared/selfCanonical";
 
 export const metadata: Metadata = {
@@ -32,6 +36,7 @@ export default async function PrivacyPage({ searchParams }: PrivacyPageProps) {
       sections={PRIVACY_SECTIONS}
       numbering="section"
       enactedOn={PRIVACY_ENACTED_ON}
+      amendment={PRIVACY_AMENDMENT}
       loginHref={await guestLoginHref(callbackUrl)}
     />
   );

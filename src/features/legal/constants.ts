@@ -14,6 +14,15 @@ export const TERMS_ENACTED_ON = "2026-12-10";
 /** プライバシーポリシーを定めた日（`YYYY-MM-DD`）。変えるときの決まりは利用規約と同じ */
 export const PRIVACY_ENACTED_ON = "2026-12-10";
 
+/**
+ * プライバシーポリシーの最後の改定を適用し始める日（`YYYY-MM-DD`）。前もってお知らせするため、
+ * この日より前に本番へ出す。更新情報（`release-notes.json`）に書いた日とそろえる
+ */
+export const PRIVACY_AMENDED_ON = "2026-12-28";
+
+/** 紹介ページ（LP、`packages/lp`）の URL */
+export const LP_URL = "https://about.canshi.app/";
+
 /** 本サービスを終了するときに、前もってお知らせする日数（「本サービスの終了」の条） */
 export const SERVICE_TERMINATION_NOTICE_DAYS = 60;
 

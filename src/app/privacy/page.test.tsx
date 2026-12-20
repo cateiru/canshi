@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "@/features/auth/presentation/session";
 import { CONTACT_EMAIL } from "@/features/legal/constants";
-import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
+import { PRIVACY_AMENDMENT, PRIVACY_SECTIONS } from "@/features/legal/privacy";
 import PrivacyPage, { metadata } from "./page";
 
 vi.mock("@/features/auth/presentation/session", () => ({
@@ -42,10 +42,29 @@ describe("PrivacyPage", () => {
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(
-      PRIVACY_SECTIONS.map(
+    ).toEqual([
+      "2026年12月28日の改定",
+      ...PRIVACY_SECTIONS.map(
         (section, index) => `${index + 1}. ${section.title}`,
       ),
+    ]);
+  });
+
+  it("最後の改定の適用を始める日と、変わることごとに改定前の内容を表示する", async () => {
+    await renderPage();
+
+    const amendment = screen.getByRole("region", { name: /の改定$/ });
+    expect(
+      within(amendment).getByText(/この日より前は、改定前の内容を適用します/),
+    ).toHaveTextContent("2026年12月28日から適用します");
+    expect(within(amendment).getAllByText(/^改定前：/)).toHaveLength(
+      PRIVACY_AMENDMENT.changes.length,
+    );
+    expect(screen.getByText(/^制定日：/)).toHaveTextContent(
+      "制定日：2026年12月10日",
+    );
+    expect(screen.getByText(/^改定日：/)).toHaveTextContent(
+      "改定日：2026年12月28日",
     );
   });
 
