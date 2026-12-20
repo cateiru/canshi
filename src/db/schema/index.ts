@@ -8,6 +8,8 @@ export * from "./catalog-food-products";
 export * from "./cats";
 export * from "./cleaning-records";
 export * from "./cleaning-targets";
+export * from "./email-deliveries";
+export * from "./email-subscriptions";
 export * from "./expense-record-cats";
 export * from "./expense-record-hospital-visits";
 export * from "./expense-records";
