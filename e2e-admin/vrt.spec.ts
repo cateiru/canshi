@@ -8,7 +8,7 @@ import { expect, takeSnapshot, test } from "../e2e/vrt-snapshot";
 // （VRT のワークフローの vrt-admin ジョブでは自動的に実行される）。ローカルの D1 に e2e などで作った
 // データが残っていると、その分も一覧に表示される。
 //
-// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信と解決済みにする操作など）はデータを変えてしまうため実行せず、
+// 書き込み（ログアウトさせる・メンバーの追加・削除・共通のごはん商品の登録・お問い合わせへの返信と解決済みにする操作・お知らせの送信など）はデータを変えてしまうため実行せず、
 // 結果の表示は、書き込みのあとに移動する URL のクエリで再現する（packages/admin/src/client/App.tsx）。
 // 画面は React の SPA で、データは開いてから API で読み込むため、読み込み中の表示（aria-busy）が
 // 消えるのを待ってから撮る
@@ -51,6 +51,18 @@ const PAGES: { title: string; path: string; heading?: string }[] = [
     path: "/inquiries/vrt-inquiry-resolved",
     heading: "お問い合わせの詳細",
   },
+  {
+    title: "お知らせの一覧ページ",
+    path: "/announcements",
+    heading: "お知らせ",
+  },
+  // 送った直後の結果も表示する
+  {
+    title: "お知らせの詳細ページ",
+    path: "/announcements/vrt-announcement-1?sent=1",
+    heading: "お知らせの詳細",
+  },
+  { title: "お知らせを送る", path: "/announcements/new" },
   // シードの ChatGPT との接続と、アイコンを設定していないプロバイダー（agent.example.com）との接続を表示する
   { title: "AIとの接続", path: "/ai-connections" },
 ];
@@ -195,5 +207,26 @@ test("お問い合わせを解決済みにした結果の見た目", async ({ pa
   // 書き込みのあとに移動する URL のクエリで、結果の表示を再現する
   await open(page, "/inquiries/vrt-inquiry-resolved?close=resolved");
   await expect(page.getByRole("status")).toHaveText("解決済みにしました。");
+  await takeSnapshot(page, testInfo);
+});
+
+test("お知らせを送る前の確認の見た目", async ({ page }, testInfo) => {
+  // ボタンを押すときにページがスクロールすると、背景の幕がずれて写るため、フォームが収まる高さにする
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await open(page, "/announcements/new");
+  await page
+    .getByRole("textbox", { name: "タイトル" })
+    .fill("メンテナンスのお知らせ");
+  await page
+    .getByRole("textbox", { name: "本文" })
+    .fill(
+      "メンテナンスのため、次の時間は CANSHI を使えません。\n\n7月1日 2:00〜4:00",
+    );
+  await page.getByText("プッシュ通知で送る", { exact: true }).click();
+  // 確認ダイアログを開くだけで、送らない
+  await page.getByRole("button", { name: "内容を確かめる" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "このお知らせを、すべてのユーザーに送りますか？",
+  );
   await takeSnapshot(page, testInfo);
 });
