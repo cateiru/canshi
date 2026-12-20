@@ -10,4 +10,5 @@ export const NOTIFICATION_KINDS = [
   "feeding_time",
   "feeding_not_recorded",
   "inquiry_replied",
+  "announcement",
 ] as const;
