@@ -23,6 +23,7 @@ import {
   Pagination as SharedPagination,
 } from "@canshi/shared/ui";
 import NextLink from "next/link";
+import { HELP_INDEX_HREF } from "@/features/help/constants";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { LegalDocumentLink } from "@/features/legal/LegalDocumentLink";
 import { version } from "../../../package.json";
@@ -65,6 +66,7 @@ export function MonthNav(props: MonthNavProps) {
 const FOOTER_LINKS = [
   { label: "利用規約", href: TERMS_PATH },
   { label: "プライバシーポリシー", href: PRIVACY_PATH },
+  { label: "ヘルプ", href: HELP_INDEX_HREF },
 ];
 
 /**

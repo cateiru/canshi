@@ -325,6 +325,20 @@ test("別のメールアドレスでログインすると、別のユーザー�
   ).toHaveCount(0);
 });
 
+test("ログイン画面のフッターから、ログインしていなくてもヘルプを開ける", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByRole("navigation", { name: "フッター" })
+    .getByRole("link", { name: "ヘルプ" })
+    .click();
+  await expect(page).toHaveURL("/help");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "ヘルプ" }),
+  ).toBeVisible();
+});
+
 test("フッターから、ログインしていなくても利用規約・プライバシーポリシーを開け、ログイン後の遷移先も失われない", async ({
   page,
 }) => {

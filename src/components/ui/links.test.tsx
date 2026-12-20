@@ -42,7 +42,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
     ).toHaveAttribute("href", "/release-notes");
   });
 
-  it("Footer に利用規約・プライバシーポリシーへのリンクを並べる", () => {
+  it("Footer に利用規約・プライバシーポリシー・ヘルプへのリンクを並べる", () => {
     render(<Footer />);
 
     const nav = screen.getByRole("navigation", { name: "フッター" });
@@ -53,6 +53,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
     ).toEqual([
       ["利用規約", "/terms"],
       ["プライバシーポリシー", "/privacy"],
+      ["ヘルプ", "/help"],
     ]);
   });
 
@@ -72,6 +73,11 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
     expect(
       within(nav).getByRole("link", { name: "プライバシーポリシー" }),
     ).toHaveAttribute("href", "/privacy?callbackUrl=%2Fnotifications");
+    // ヘルプからログイン画面へ戻る導線はないので、遷移先は付けない
+    expect(within(nav).getByRole("link", { name: "ヘルプ" })).toHaveAttribute(
+      "href",
+      "/help",
+    );
     // 更新情報はログインが必要なページなので、遷移先は付けない
     expect(
       screen.getByRole("link", { name: `v${packageJson.version}` }),
