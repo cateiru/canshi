@@ -4,6 +4,7 @@ import type { EmailClaim } from "../domain/emailDeliveryRepository";
 import {
   buildNotificationEmail,
   buildTestEmail,
+  type EmailLinkParams,
   type EmailMessageContent,
   type EmailNotification,
 } from "../domain/emailMessage";
@@ -15,6 +16,7 @@ import {
   listRecipientIds,
   listTestRecipientIds,
 } from "../infrastructure/queries";
+import { signUnsubscribeToken } from "../infrastructure/unsubscribeToken";
 
 /*
  * お知らせのメールの送信（ユースケース）。15 分ごとのスケジュール実行（`src/workflows/notification.ts`）から呼ぶ。
@@ -59,6 +61,7 @@ export async function sendNotificationEmail(
   if (!unsent) {
     return "skipped";
   }
+  const links = await createLinkParams(userId, config);
   const repository = createEmailDeliveryRepository(d1);
   const claim = await repository.claim(
     userId,
@@ -79,7 +82,7 @@ export async function sendNotificationEmail(
     {
       userId,
       address: unsent.address,
-      message: buildNotificationEmail(claimed, config.origin),
+      message: buildNotificationEmail(claimed, links),
       cancel: () => repository.cancelSend(sendId),
       release: () => repository.release(sendId, userId, notificationIds),
     },
@@ -98,6 +101,7 @@ export async function sendTestEmail(
   if (!request) {
     return "skipped";
   }
+  const links = await createLinkParams(userId, config);
   const repository = createEmailDeliveryRepository(d1);
   const { address, requestedAt } = request;
   const claim = await repository.claimTestRequest(userId, requestedAt, now);
@@ -109,12 +113,23 @@ export async function sendTestEmail(
     {
       userId,
       address,
-      message: buildTestEmail(config.origin),
+      message: buildTestEmail(links),
       cancel: () => repository.cancelSend(sendId),
       release: () => repository.restoreTestRequest(sendId, userId, requestedAt),
     },
     config,
   );
+}
+
+/** メールに載せる URL を作る値。作れなかったときに送信の枠を使わないよう、確保する前に呼ぶ */
+async function createLinkParams(
+  userId: string,
+  { origin, unsubscribeSecret }: EmailConfig,
+): Promise<EmailLinkParams> {
+  return {
+    origin,
+    unsubscribeToken: await signUnsubscribeToken(userId, unsubscribeSecret),
+  };
 }
 
 function isNonEmpty<T extends EmailNotification>(

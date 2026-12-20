@@ -95,7 +95,11 @@ test("ログイン中は、ヘルプの手順から自分の家の画面へ進�
   ).toHaveAttribute("href", /^\/cats\/new\?householdId=/);
 
   await page.goto("/help/notifications");
-  await page.getByRole("link", { name: "通知設定", exact: true }).click();
+  // 端末の通知とメールの手順の両方にあるため、先のほうを押す
+  await page
+    .getByRole("link", { name: "通知設定", exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL("/settings/notifications");
 });
 

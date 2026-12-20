@@ -1,0 +1,32 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { setEmailNotificationEnabled } from "../application/mutations";
+import {
+  getUnsubscribeSecret,
+  verifyUnsubscribeToken,
+} from "../infrastructure/unsubscribeToken";
+
+/*
+ * メールの配信停止の URL（`/unsubscribe/<トークン>`、#916）。メールから開くため、ログインのセッションではなく
+ * URL のトークンで認証する。
+ *
+ * レート制限はしない。署名を確かめるまで D1 を読み書きせず、One-Click はメールのサービスが多くの人の分を
+ * 同じ IP アドレスから送るため、IP アドレスで数えると止められない人が出る
+ */
+
+/** トークンのユーザーの ID を返す。使えないトークンなら null */
+export async function readUnsubscribeToken(
+  token: string,
+): Promise<string | null> {
+  const secret = getUnsubscribeSecret(getCloudflareContext().env);
+  return secret ? verifyUnsubscribeToken(token, secret) : null;
+}
+
+/** トークンのユーザーにメールを送らないようにする。すでに止まっていても成功にし、使えないトークンなら false を返す */
+export async function unsubscribeByToken(token: string): Promise<boolean> {
+  const userId = await readUnsubscribeToken(token);
+  if (userId === null) {
+    return false;
+  }
+  await setEmailNotificationEnabled(userId, false);
+  return true;
+}

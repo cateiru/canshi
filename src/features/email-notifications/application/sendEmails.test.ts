@@ -27,6 +27,7 @@ import {
 } from "@/db/schema";
 import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
 import type { EmailConfig } from "../infrastructure/emailSender";
+import { verifyUnsubscribeToken } from "../infrastructure/unsubscribeToken";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブ
 let db: ReturnType<typeof getDb>;
@@ -51,7 +52,18 @@ const config: EmailConfig = {
   binding: { send } as unknown as SendEmail,
   from: "noreply@canshi.example",
   origin: "https://canshi.example",
+  unsubscribeSecret: "test-email-unsubscribe-secret-0123456789",
 };
+
+/** `List-Unsubscribe` の URL のトークンで、メールを止められるユーザーの ID */
+async function unsubscribableUserId({ headers }: EmailMessageBuilder) {
+  const token = headers?.["List-Unsubscribe"]?.match(
+    /^<https:\/\/canshi\.example\/unsubscribe\/([^/]+)\/one-click>$/,
+  )?.[1];
+  return token
+    ? await verifyUnsubscribeToken(token, config.unsubscribeSecret)
+    : null;
+}
 
 /** Email Service が断ったときの例外 */
 function emailError(code: string) {
@@ -277,8 +289,10 @@ describe("sendNotificationEmail", () => {
     expect(message.text).toContain("https://canshi.example/cats/second");
     expect(message.headers).toEqual({
       "Auto-Submitted": "auto-generated",
-      "List-Unsubscribe": "<https://canshi.example/settings/notifications>",
+      "List-Unsubscribe": expect.any(String),
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     });
+    expect(await unsubscribableUserId(message)).toBe("mother");
     expect(await deliveredIds("mother")).toEqual(["first", "second"]);
 
     expect(await sendNotificationEmail("mother", NOW, config)).toBe("skipped");

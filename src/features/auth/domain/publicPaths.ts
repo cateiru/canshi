@@ -36,9 +36,10 @@ const PUBLIC_PAGE_PATHS = [
 /**
  * ログインのセッションではなくトークンで認証するパス（そのパスと、その下のパス）。
  * API（`/api/v1`）の認証は `src/features/api/presentation/app.ts` で、カレンダーの購読 URL
- * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で行う
+ * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で、お知らせのメールの
+ * 配信停止（`/unsubscribe`）の認証は `src/features/email-notifications/presentation/unsubscribe.ts` で行う
  */
-const TOKEN_AUTH_PATHS = ["/api/v1", "/calendar"];
+const TOKEN_AUTH_PATHS = ["/api/v1", "/calendar", "/unsubscribe"];
 
 /** middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
 export function isPublicPath(pathname: string) {
