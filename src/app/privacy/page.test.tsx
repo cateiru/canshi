@@ -50,25 +50,18 @@ describe("PrivacyPage", () => {
     ]);
   });
 
-  it("最後の改定の適用を始める日と、改定前と改定後の差分を表示する", async () => {
+  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", async () => {
     await renderPage();
 
     const amendment = screen.getByRole("region", { name: /の改定$/ });
     expect(
       within(amendment).getByText(/この日より前は、改定前の内容を適用します/),
     ).toHaveTextContent("2026年12月28日から適用します");
-    // 差分は <details> で閉じてある
-    const diff = within(amendment).getByRole("group");
-    expect(diff).not.toHaveAttribute("open");
-    const lines = within(diff)
-      .getAllByRole("listitem", { hidden: true })
-      .map((line) => line.textContent);
-    expect(lines).toContain(
-      "−改定前：Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードのメールの送信、通信の保護と記録",
-    );
-    expect(lines).toContain(
-      "＋改定後：Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードと通知のメールの送信、通信の保護と記録",
-    );
+    expect(
+      within(amendment).getByRole("link", {
+        name: "改定前と改定後の差分を見る",
+      }),
+    ).toHaveAttribute("href", "/privacy/changes");
     expect(screen.getByText(/^制定日：/)).toHaveTextContent(
       "制定日：2026年12月10日",
     );

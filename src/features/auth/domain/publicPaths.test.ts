@@ -18,6 +18,7 @@ describe("isPublicPath", () => {
     "/help/records/poop-records",
     "/terms",
     "/privacy",
+    "/privacy/changes",
     "/settings/appearance",
     // Auth0 でのログイン画面の開発用ページ（本番では 404）
     "/dev/login-page",

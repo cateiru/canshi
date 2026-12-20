@@ -11,10 +11,12 @@
 - `document.ts`: 条・節の型、見出し（「第 N 条（見出し）」「N. 見出し」）・日付の表記、最後の改定で変わった文の書き方（`revised`）
 - `LegalDocumentView.tsx`: ページの中身。条・節ごとに面（`Surface`）に分け、項は番号付きの一覧、号は箇条書きにする。
   番号は並び順から付ける
-- `LegalDiff.tsx`: 最後の改定の、改定前と改定後の差分。`revised` で書いた文だけを並べる
+- `LegalChangesView.tsx`: 最後の改定の、改定前と改定後の差分のページの中身。`revised` で書いた文だけを並べる
+- `legalBreadcrumb.ts`・`LegalDate.tsx`: 上の 2 つの画面で使う、パンくずの項目と日付
 - `InlineLink.tsx`: 本文の中のリンク（`mailto:` や外部のサイトは `next/link` にしない）
 - `guestLoginHref.ts`: 未ログインで開いたときに、パンくずで戻るログイン画面の URL（ログイン後の遷移先を引き継ぐ）
-- ページは `src/app/terms/page.tsx`・`src/app/privacy/page.tsx`
+- ページは `src/app/terms/page.tsx`・`src/app/privacy/page.tsx` と、プライバシーポリシーの差分の
+  `src/app/privacy/changes/page.tsx`（`/privacy/changes`。改定前の文が検索結果に出ないよう `noindex` にし、sitemap.xml にも載せない）
 
 利用規約・プライバシーポリシーへは、ログイン画面（ログイン・新規登録で同意したものとみなす旨の文）・設定の一覧・どのページにもあるフッター（`src/components/ui/links.tsx` の `Footer`）から移動できる。利用規約の「個人情報の取り扱い」の条からも、プライバシーポリシーへ移動できる。
 
@@ -28,7 +30,7 @@
   ページの先頭の「○年○月○日の改定」と、末尾の「改定日」に表示する（プライバシーポリシーは `PRIVACY_AMENDMENT`。利用規約はまだ
   改定していない）
   - 変わった文は、本文の中で `revised` を使い、足した語句を `{ added }`、消した語句を `{ removed }` にして書く。本文（改定後の文）と、
-    ページの先頭の差分の両方をここから作る
+    差分のページの両方をここから作る
   - 次に改定するときは、先に前の改定の `revised` をすべて外して改定後の文だけにしてから、新しく変わる文に付ける。
     印を付け終えたら、`revisionRuns(text, "before")` で復元した文が、公開中の本文と同じかを確かめる
   - 本文は、適用を始める日より前に改定後の文に変えて公開する。ページは日付で出し分けないため、適用の前後どちらに読んでも

@@ -4,6 +4,9 @@ export const TERMS_PATH = "/terms";
 /** プライバシーポリシーのページの URL。ログインしていなくても見られる */
 export const PRIVACY_PATH = "/privacy";
 
+/** プライバシーポリシーの、最後の改定の差分のページの URL。ログインしていなくても見られる */
+export const PRIVACY_CHANGES_PATH = `${PRIVACY_PATH}/changes`;
+
 /**
  * 利用規約を定めた日（`YYYY-MM-DD`）。ページの末尾に制定日として表示する。
  * 規約を変えるときは、変更の効力が生じる日を前もってお知らせし（「本規約の変更」の条）、

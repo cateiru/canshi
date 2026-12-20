@@ -3,6 +3,7 @@ import {
   CONTACT_EMAIL,
   LP_URL,
   PRIVACY_AMENDED_ON,
+  PRIVACY_CHANGES_PATH,
   TERMS_PATH,
 } from "./constants";
 import { type LegalAmendment, type LegalSection, revised } from "./document";
@@ -45,6 +46,7 @@ function LpLink() {
  */
 export const PRIVACY_AMENDMENT: LegalAmendment = {
   effectiveOn: PRIVACY_AMENDED_ON,
+  changesPath: PRIVACY_CHANGES_PATH,
   summary: [
     "通知設定でオンにしたユーザーは、通知を、ログインに使うメールアドレスでも受け取れるようにします（適用を始めた後に追加します）。",
     <>

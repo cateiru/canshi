@@ -36,13 +36,15 @@ export type LegalSection = {
 
 /**
  * 最後の改定。適用を始める日の前に読んだ人にも、いつから何が変わるかが分かるよう、ページの先頭に出す。
- * それまでの内容は、本文の `LegalRevision` から作る差分で見せる
+ * それまでの内容は、本文の `LegalRevision` から作る差分のページ（`changesPath`）で見せる
  */
 export type LegalAmendment = {
   /** 適用を始める日（`YYYY-MM-DD`）。末尾に「改定日」としても出す */
   effectiveOn: string;
   /** 何が変わるかの要約 */
   summary: ReactNode[];
+  /** 改定前と改定後の差分のページの URL */
+  changesPath: string;
 };
 
 /** 本文に、最後の改定で変わった文を書く。例：`revised("ログインのコード", { added: "と通知" }, "のメール")` */

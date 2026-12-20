@@ -15,8 +15,10 @@ import {
   legalSectionHeading,
   revisionRuns,
 } from "./document";
-import { LegalDiff } from "./LegalDiff";
+import { LegalDate } from "./LegalDate";
+import { LegalDocumentLink } from "./LegalDocumentLink";
 import styles from "./LegalDocumentView.module.css";
+import { legalBreadcrumbParents } from "./legalBreadcrumb";
 
 /** 本文の文。最後の改定で変わった文も、改定後の文だけを出す */
 function CurrentText({ text }: { text: LegalText }) {
@@ -52,22 +54,10 @@ function Clause({ clause }: { clause: LegalClause }) {
   );
 }
 
-function LegalDate({ date }: { date: string }) {
-  return <time dateTime={date}>{formatLegalDate(date)}</time>;
-}
-
 /**
  * 最後の改定の内容。適用を始める日の前にも後にも読まれるため、どちらの時点でも通じる文にする
  */
-function Amendment({
-  amendment,
-  sections,
-  numbering,
-}: {
-  amendment: LegalAmendment;
-  sections: LegalSection[];
-  numbering: LegalNumbering;
-}) {
+function Amendment({ amendment }: { amendment: LegalAmendment }) {
   return (
     <Surface
       id="latest-amendment"
@@ -87,7 +77,11 @@ function Amendment({
           <li key={index}>{item}</li>
         ))}
       </ul>
-      <LegalDiff sections={sections} numbering={numbering} />
+      <p>
+        <LegalDocumentLink href={amendment.changesPath}>
+          改定前と改定後の差分を見る
+        </LegalDocumentLink>
+      </p>
     </Surface>
   );
 }
@@ -128,28 +122,13 @@ export function LegalDocumentView({
   return (
     <main className={styles.main}>
       <Breadcrumb
-        items={
-          loginHref
-            ? // 未ログインではトップ・設定を開けないため、ログイン画面へ戻れるようにする
-              [{ label: "ログイン", href: loginHref }, { label: title }]
-            : [
-                { label: "トップ", href: "/home" },
-                { label: "設定", href: "/settings" },
-                { label: title },
-              ]
-        }
+        items={[...legalBreadcrumbParents(loginHref), { label: title }]}
       />
 
       <RecordPageHeading icon={icon}>{title}</RecordPageHeading>
       <p>{preamble}</p>
 
-      {amendment ? (
-        <Amendment
-          amendment={amendment}
-          sections={sections}
-          numbering={numbering}
-        />
-      ) : null}
+      {amendment ? <Amendment amendment={amendment} /> : null}
 
       {sections.map((section, index) => {
         const clauses = section.clauses.filter((clause) =>
