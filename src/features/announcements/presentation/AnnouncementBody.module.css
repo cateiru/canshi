@@ -1,0 +1,9 @@
+/* 入力した改行をそのまま表示する */
+.body {
+  white-space: pre-wrap;
+}
+
+.link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
