@@ -106,6 +106,23 @@ describe("NotificationActions", () => {
     );
   });
 
+  it("運営からのお知らせの通知は延期・無視を出さず、「詳細を見る」と「完了にする」を表示する", () => {
+    render(
+      <NotificationActions
+        notificationId="n1"
+        kind="announcement"
+        url="/announcements/announcement-1"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "詳細を見る" })).toHaveAttribute(
+      "href",
+      "/announcements/announcement-1",
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
+  });
+
   it("お問い合わせへの返信の通知の「完了にする」は、通知だけを完了にする", async () => {
     vi.mocked(markNotificationDoneAction).mockResolvedValue({});
     render(
