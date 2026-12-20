@@ -1,4 +1,9 @@
 import type { Page } from "@playwright/test";
+import { unsubscribePagePath } from "../src/features/email-notifications/domain/unsubscribe";
+import {
+  DEVELOPMENT_UNSUBSCRIBE_SECRET,
+  signUnsubscribeToken,
+} from "../src/features/email-notifications/infrastructure/unsubscribeToken";
 import {
   getHelpTopic,
   HELP_CATEGORIES,
@@ -171,6 +176,42 @@ test.describe("ログインしていないときの利用規約", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "利用規約" }),
     ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
+// お知らせのメールから開くページ。ログインしていなくても、URL のトークンのユーザーのメールを止められる
+test.describe("メールの配信停止のページ", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("見た目", async ({ page }, testInfo) => {
+    // シードでメールでの通知をオンにしているユーザー（e2e/fixtures/vrt-seed.sql の email_subscriptions）
+    const token = await signUnsubscribeToken(
+      "vrt-user",
+      DEVELOPMENT_UNSUBSCRIBE_SECRET,
+    );
+    await page.goto(unsubscribePagePath(token));
+    await expect(
+      page.getByRole("button", { name: "メールでの通知を止める" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("止めた後の見た目", async ({ page }, testInfo) => {
+    const token = await signUnsubscribeToken(
+      "vrt-unsubscribed-user",
+      DEVELOPMENT_UNSUBSCRIBE_SECRET,
+    );
+    await page.goto(unsubscribePagePath(token));
+    await expect(
+      page.getByText("メールでの通知は止まっています。"),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("使えないリンクの見た目", async ({ page }, testInfo) => {
+    await page.goto(unsubscribePagePath("vrt-invalid-token"));
+    await expect(page.getByText("このリンクは使えません。")).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 });

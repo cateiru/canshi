@@ -1,4 +1,12 @@
 import { expect, test } from "@playwright/test";
+import {
+  oneClickUnsubscribePath,
+  unsubscribePagePath,
+} from "../src/features/email-notifications/domain/unsubscribe";
+import {
+  DEVELOPMENT_UNSUBSCRIBE_SECRET,
+  signUnsubscribeToken,
+} from "../src/features/email-notifications/infrastructure/unsubscribeToken";
 import { openCatRegistration, pressUntilVisible } from "./helpers";
 
 test("通知設定（全体・猫ごと）を確認・変更できる", async ({ page }) => {
@@ -72,4 +80,34 @@ test("お知らせをメールでも受け取るかを変え、テストメー�
   await pressUntilVisible(label, label.getByText("オフ"));
   await page.reload();
   await expect(toggle).not.toBeChecked();
+});
+
+// メールから開くため、ログインしていなくてもログイン画面へ送られないことを確かめる。トークンで実際に止まることは、
+// メールをオンにしていないユーザーのトークンでは分からないため、単体テスト（route.test.ts など）で確かめる
+test.describe("ログインしていないとき", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("メールの配信停止の URL を使える", async ({ page, request }) => {
+    const token = await signUnsubscribeToken(
+      "e2e-unsubscribed-user",
+      DEVELOPMENT_UNSUBSCRIBE_SECRET,
+    );
+
+    // メールアプリの「配信停止」で送られるリクエスト。リダイレクトせずに 200 を返す
+    const response = await request.post(oneClickUnsubscribePath(token), {
+      form: { "List-Unsubscribe": "One-Click" },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(200);
+
+    // 「配信停止」に対応していないメールアプリは、同じ URL をブラウザで開く
+    await page.goto(oneClickUnsubscribePath(token));
+    await expect(page).toHaveURL(unsubscribePagePath(token));
+    await expect(
+      page.getByText("メールでの通知は止まっています。"),
+    ).toBeVisible();
+
+    await page.goto(unsubscribePagePath(`${token}x`));
+    await expect(page.getByText("このリンクは使えません。")).toBeVisible();
+  });
 });
