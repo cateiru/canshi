@@ -7,6 +7,13 @@ import type { VapidKeys } from "@block65/webcrypto-web-push";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { notifications } from "@/db/schema";
+import {
+  listEmailRecipients,
+  type SendEmailOutcome,
+  sendNotificationEmail,
+  sendTestEmail,
+} from "@/features/email-notifications/application/sendEmails";
+import { getEmailConfig } from "@/features/email-notifications/infrastructure/emailSender";
 import { generateNotifications } from "@/features/notifications/application/generate";
 import {
   buildPushAccessIndex,
@@ -60,12 +67,30 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
     }
   }
 
-  /** 通知を作り、まだ送っていない通知とテスト通知を送る */
+  /** 通知を作り、まだ送っていない通知とテスト通知を、Push とメールで送る */
   private async generateAndSend(step: WorkflowStep, now: Date): Promise<void> {
     await step.do("generate notifications", async () => {
       await generateNotifications(now, this.env.DB);
     });
 
+    // 片方の失敗やリトライの待ち時間で、もう片方が止まったり遅れたりしないよう、並行して送る
+    const results = await Promise.allSettled([
+      this.sendPushes(step, now),
+      this.sendEmails(step, now),
+    ]);
+    const errors = results.flatMap((result) =>
+      result.status === "rejected" ? [result.reason] : [],
+    );
+    if (errors.length > 1) {
+      throw new AggregateError(errors, "Push とメールの送信に失敗しました");
+    }
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+  }
+
+  /** まだ送っていない通知とテスト通知を、Push で送る */
+  private async sendPushes(step: WorkflowStep, now: Date): Promise<void> {
     const vapid = getVapidKeys(this.env);
     if (!vapid) {
       // VAPID 鍵が未設定の環境（鍵未生成のローカル環境など）では、通知の生成だけ行い
@@ -257,5 +282,64 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
         });
       }
     }
+  }
+
+  /**
+   * まだ送っていない通知とテストメールを、メールでも受け取るユーザーに送る。1 回の実行につき、
+   * 通知はユーザーごとに 1 通にまとめる（`src/features/email-notifications/application/sendEmails.ts`）
+   */
+  private async sendEmails(step: WorkflowStep, now: Date): Promise<void> {
+    const config = getEmailConfig(this.env);
+    if (!config) {
+      return;
+    }
+
+    // ステップの結果は Workflow の記録に残るため、メールアドレスや通知の内容は返さず、ユーザーの ID だけを返す
+    const { userIds, testUserIds } = await step.do(
+      "list email recipients",
+      async () => listEmailRecipients(now, this.env.DB),
+    );
+    const canContinue = await this.sendEmailToEach(
+      step,
+      "email",
+      userIds,
+      (userId) => sendNotificationEmail(userId, now, config, this.env.DB),
+    );
+    if (canContinue) {
+      await this.sendEmailToEach(step, "email test", testUserIds, (userId) =>
+        sendTestEmail(userId, now, config, this.env.DB),
+      );
+    }
+  }
+
+  /**
+   * ユーザーごとに 1 つのステップでメールを送る。ステップのリトライでは待たず、送れなかったものは次の
+   * スケジュール実行で送り直す。送信の上限に達したときなど、どの宛先にも送れないときは、残りの
+   * ユーザーに送らずに false を返す
+   */
+  private async sendEmailToEach(
+    step: WorkflowStep,
+    stepName: string,
+    userIds: string[],
+    send: (userId: string) => Promise<SendEmailOutcome>,
+  ): Promise<boolean> {
+    for (const userId of userIds) {
+      try {
+        const outcome = await step.do(
+          `${stepName} ${userId}`,
+          { retries: { limit: 0, delay: "10 seconds" } },
+          async () => send(userId),
+        );
+        if (outcome === "blocked") {
+          return false;
+        }
+      } catch (error) {
+        // ほかのユーザーへの送信は続ける
+        logError("お知らせのメールの送信の処理に失敗しました", error, {
+          userId,
+        });
+      }
+    }
+    return true;
   }
 }
