@@ -15,6 +15,7 @@ ChatGPT などの外部 AI エージェントからデータを参照できる M
 （デザイントークン・UI コンポーネント）は [`packages/shared`](packages/shared) にまとめています。
 Worker のログを Mackerel に送る Tail Worker は [`packages/log-forwarder`](packages/log-forwarder) にあります。
 CANSHI の紹介ページ（LP）は [`packages/lp`](packages/lp) にあり、Astro で書き出した静的なページを別の Worker で配信します。
+お知らせのメールの HTML のテンプレートは [`packages/email`](packages/email) に React Email で書いています。
 Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access）は [`infra`](infra) の OpenTofu で管理しています。
 
 ## LICENSE

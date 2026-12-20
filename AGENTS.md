@@ -170,6 +170,9 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 - 開発コマンド・ディレクトリ構成は [`README.md`](README.md) を参照。
 - DB 設計規約は [`src/db/README.md`](src/db/README.md) を参照。
+- お知らせのメールの HTML のテンプレートは `packages/email`（`@canshi/email`、React Email）に置き、テキストの本文は
+  `src/features/email-notifications/domain/emailMessage.ts` で作る。文言を変えるときは両方をそろえ、見た目を変えたときは
+  `pnpm vrt:email` で確かめる。詳細は [`packages/email/README.md`](packages/email/README.md) を参照。
 - メインアプリ・管理画面（`packages/admin`）・LP（`packages/lp`）などで共通の実装（デザイントークン・UI コンポーネント）は
   `packages/shared`（`@canshi/shared`）に置く。Next.js・Hono などに依存しないものだけを置き、リンク・ページ移動は
   props（`linkComponent`・`navigate`）で差し込む。メインアプリの画面は今までどおり `@/components/ui`（`next/link` を

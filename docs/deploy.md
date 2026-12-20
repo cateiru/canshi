@@ -530,6 +530,14 @@ wrangler secret put VAPID_SUBJECT
   この 2 つのどれかがない環境（プレビュー）では送らない
 - シークレットの `EMAIL_UNSUBSCRIBE_SECRET`（下の「配信停止」）がないときも、止める方法のないメールになるため送らない
 - ローカル（`wrangler dev`）では実際には送らず、内容がログとファイルに出る
+- 本文は、HTML とテキストの両方を送る（#917。HTML を表示しないメールアプリではテキストが出る）。HTML は
+  `packages/email`（React Email のテンプレート）で、送るときに Workflow の中で作る
+  （`src/features/email-notifications/infrastructure/emailHtml.ts`）。作れなかったときは、エラー
+  「お知らせのメールの HTML を作れなかったため、テキストだけで送ります」を残してテキストだけで送る
+- メールのロゴは、メインアプリの `/icons/icon-192.png` を読み込む。このファイルを消したり、ログインしないと
+  開けないようにしたりしない
+- メインアプリは `packages/email` を使うため、メインアプリの Workers Builds の Build watch paths の Exclude に
+  `packages/email/*` を入れない
 
 ### 配信停止
 
