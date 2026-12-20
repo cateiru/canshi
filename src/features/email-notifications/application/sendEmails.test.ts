@@ -287,6 +287,9 @@ describe("sendNotificationEmail", () => {
     });
     expect(message.subject).toBe("first の見出し ほか1件のお知らせ");
     expect(message.text).toContain("https://canshi.example/cats/second");
+    // HTML を表示するメールアプリには、テキストと同じ内容を HTML でも送る
+    expect(message.html).toContain("新しいお知らせが2件あります");
+    expect(message.html).toContain('href="https://canshi.example/cats/second"');
     expect(message.headers).toEqual({
       "Auto-Submitted": "auto-generated",
       "List-Unsubscribe": expect.any(String),
@@ -411,6 +414,8 @@ describe("sendTestEmail", () => {
     expect(send.mock.calls[0][0]).toMatchObject({
       to: "mother@example.com",
       subject: "テストメール",
+      text: expect.stringContaining("このメールアドレスにこのように届きます"),
+      html: expect.stringContaining("このメールアドレスにこのように届きます"),
     });
     expect(await testRequestedAt("mother")).toBeNull();
   });

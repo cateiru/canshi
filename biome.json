@@ -236,6 +236,32 @@
       }
     },
     {
+      "includes": ["packages/email/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next": "packages/email はメールのテンプレートだけを置き、アプリの実装や特定のフレームワーク（Next.js・Hono）・DB に依存しないでください。送る値は props で受け取ります（packages/email/README.md 参照）",
+                  "hono": "packages/email はメールのテンプレートだけを置き、アプリの実装や特定のフレームワーク（Next.js・Hono）・DB に依存しないでください。送る値は props で受け取ります（packages/email/README.md 参照）",
+                  "drizzle-orm": "packages/email はメールのテンプレートだけを置き、アプリの実装や特定のフレームワーク（Next.js・Hono）・DB に依存しないでください。送る値は props で受け取ります（packages/email/README.md 参照）",
+                  "@opennextjs/cloudflare": "packages/email はメールのテンプレートだけを置き、アプリの実装や特定のフレームワーク（Next.js・Hono）・DB に依存しないでください。送る値は props で受け取ります（packages/email/README.md 参照）"
+                },
+                "patterns": [
+                  {
+                    "group": ["next/**", "hono/**", "drizzle-orm/**", "@/**"],
+                    "message": "packages/email はメールのテンプレートだけを置き、アプリの実装や特定のフレームワーク（Next.js・Hono）・DB に依存しないでください。送る値は props で受け取ります（packages/email/README.md 参照）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/lp/**/*.astro"],
       "linter": {
         "rules": {

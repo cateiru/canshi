@@ -59,6 +59,14 @@ export type EmailSendResult =
   | { outcome: "sent" }
   | { outcome: "suppressed" | "blocked" | "rejected"; code: string };
 
+/**
+ * 送るメール。`html` は `./emailHtml.ts` の `renderEmailHtml` で作った HTML で、作れなかったときは null にして
+ * テキストの本文だけで送る
+ */
+export type OutgoingEmail = Omit<EmailMessageContent, "html"> & {
+  html: string | null;
+};
+
 /** どの宛先にも送れない状態を表すエラーコード。続けて送っても失敗するため、その回の残りは送らない */
 const BLOCKED_ERROR_CODES: ReadonlySet<string> = new Set([
   "E_RATE_LIMIT_EXCEEDED",
@@ -86,7 +94,7 @@ function errorCodeOf(error: unknown): string | null {
 export async function sendEmail(
   { binding, from }: EmailConfig,
   to: string,
-  { subject, text, oneClickUnsubscribeUrl }: EmailMessageContent,
+  { subject, text, html, oneClickUnsubscribeUrl }: OutgoingEmail,
 ): Promise<EmailSendResult> {
   try {
     await binding.send({
@@ -94,6 +102,7 @@ export async function sendEmail(
       from: { name: SENDER_NAME, email: from },
       subject,
       text,
+      ...(html === null ? {} : { html }),
       headers: {
         "Auto-Submitted": "auto-generated",
         // メールアプリの「配信停止」だけで止められるようにする（RFC 8058 の One-Click）
