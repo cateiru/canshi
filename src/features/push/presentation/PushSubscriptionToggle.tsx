@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TbSend } from "react-icons/tb";
-import { Alert, addToast, Button, Checkbox } from "@/components/ui";
-import { getLocalNowParts } from "@/features/shared/datetime";
+import { Alert, addToast } from "@/components/ui";
+import {
+  formatScheduledTime,
+  NotificationChannelToggle,
+} from "@/features/notifications/presentation/NotificationChannelToggle";
 import styles from "./PushSubscriptionToggle.module.css";
 import {
   requestTestPushAction,
@@ -172,10 +174,8 @@ export function PushSubscriptionToggle() {
         showError(result.error);
         return;
       }
-      // 届く予定の時刻は、この端末の時計での HH:MM で知らせる
-      const scheduledTime = getLocalNowParts(new Date(result.scheduledAt)).time;
       addToast({
-        title: `テスト通知を予約しました。${scheduledTime}ごろにこの端末へ届きます（数分遅れることがあります）。`,
+        title: `テスト通知を予約しました。${formatScheduledTime(result.scheduledAt)}ごろにこの端末へ届きます（数分遅れることがあります）。`,
         color: "success",
       });
     } catch {
@@ -218,29 +218,14 @@ export function PushSubscriptionToggle() {
   }
 
   return (
-    <div className={styles.container}>
-      <Checkbox
-        className={styles.toggle}
-        isSelected={isSubscribed}
-        isDisabled={isPending}
-        onChange={handleChange}
-      >
-        <span className={styles.label}>この端末で通知を受け取る</span>
-        <span className={styles.state} aria-hidden="true">
-          {isPending ? "変更中…" : isSubscribed ? "オン" : "オフ"}
-        </span>
-      </Checkbox>
-      {isSubscribed ? (
-        <div className={styles.testPush}>
-          <Button
-            leftIcon={TbSend}
-            isDisabled={isPending || isTestPending}
-            onPress={handleTestPush}
-          >
-            {isTestPending ? "予約しています…" : "テスト通知を送る"}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    <NotificationChannelToggle
+      label="この端末で通知を受け取る"
+      isSelected={isSubscribed}
+      isPending={isPending}
+      onChange={handleChange}
+      testLabel="テスト通知を送る"
+      isTestPending={isTestPending}
+      onTest={handleTestPush}
+    />
   );
 }
