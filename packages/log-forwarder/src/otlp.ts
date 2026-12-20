@@ -17,9 +17,7 @@
  */
 
 export type OtlpAnyValue =
-  | { stringValue: string }
-  | { intValue: string }
-  | { boolValue: boolean };
+  { stringValue: string } | { intValue: string } | { boolValue: boolean };
 
 export type OtlpKeyValue = { key: string; value: OtlpAnyValue };
 

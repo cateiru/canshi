@@ -152,11 +152,7 @@ export function inquiryRepliedDedupeKey(messageId: string) {
 }
 
 export type ReplyToInquiryResult =
-  | "replied"
-  | "already-replied"
-  | "conflict"
-  | "closed"
-  | "not-found";
+  "replied" | "already-replied" | "conflict" | "closed" | "not-found";
 
 /**
  * お問い合わせに運営として返信し、お問い合わせたユーザーへの通知（`inquiry_replied`）を作る。

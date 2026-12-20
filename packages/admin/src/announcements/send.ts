@@ -44,8 +44,7 @@ export function announcementErrors(input: {
 }
 
 export type ParsedAnnouncement =
-  | { ok: true; values: SendAnnouncementRequest }
-  | { ok: false; error: string };
+  { ok: true; values: SendAnnouncementRequest } | { ok: false; error: string };
 
 export function parseAnnouncement(value: unknown): ParsedAnnouncement {
   const { id, title, body, sendsPush, sendsEmail } =

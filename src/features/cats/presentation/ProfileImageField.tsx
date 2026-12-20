@@ -35,9 +35,7 @@ type ProfileImageFieldProps = {
 
 /** 保存時にプロフィール画像をどうするか */
 type Selection =
-  | { type: "keep" }
-  | { type: "set"; assetId: string }
-  | { type: "remove" };
+  { type: "keep" } | { type: "set"; assetId: string } | { type: "remove" };
 
 /**
  * 猫のプロフィール画像・ユーザーのアイコン画像の入力欄。画像を選ぶと切り抜き用のモーダルを開き、

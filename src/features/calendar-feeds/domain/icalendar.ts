@@ -5,8 +5,7 @@
 
 /** 予定の開始・終了。日付だけ（終日）か、時刻のある瞬間（実際の UTC）か */
 export type CalendarEventTime =
-  | { kind: "date"; date: string }
-  | { kind: "dateTime"; at: Date };
+  { kind: "date"; date: string } | { kind: "dateTime"; at: Date };
 
 /** カレンダーの予定（VEVENT）の中身 */
 export type CalendarEvent = {

@@ -11,8 +11,7 @@ import { createFeedingScheduleRepository } from "../infrastructure/feedingSchedu
  */
 
 export type FeedingScheduleMutationResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 const NOT_MEMBER_ERROR = "この家のメンバーではないため変更できませんでした";
 

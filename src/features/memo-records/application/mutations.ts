@@ -20,8 +20,7 @@ type MemoRecordCat = { id: string; householdId: string };
 export type SaveMemoRecordFailure = "labelNotFound" | "rejected";
 
 export type SaveMemoRecordResult =
-  | { id: string }
-  | { failure: SaveMemoRecordFailure };
+  { id: string } | { failure: SaveMemoRecordFailure };
 
 /** 入力から記録の中身を作る。`labelIds` に猫の家のラベルではないものがあれば null */
 async function toContent(

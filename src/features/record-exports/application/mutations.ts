@@ -23,8 +23,7 @@ import {
  */
 
 export type RequestRecordExportResult =
-  | { ok: true; recordExportId: string }
-  | { ok: false; error: string };
+  { ok: true; recordExportId: string } | { ok: false; error: string };
 
 export const RECORD_EXPORT_RUNNING_ERROR =
   "ほかの出力を処理中のため、出力できませんでした。完了してからもう一度お試しください。";
@@ -124,8 +123,7 @@ export async function failRecordExport(
 }
 
 export type DeleteRecordExportResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * 出力を削除する。家のメンバーなら誰でも削除できる。処理中の出力は削除できない（処理中のまま
