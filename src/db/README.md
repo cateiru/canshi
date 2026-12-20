@@ -489,7 +489,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - Push は、猫についての通知はその猫の家のメンバー、家についての通知はその家のメンバー、ユーザーについての通知は
     そのユーザー本人の購読にだけ送る（`src/features/push/domain/targets.ts`）
   - メール（#717）の宛先も同じ規則で、`email_subscriptions` に行があるユーザーにだけ送る。オンにしたら行を作り、
-    オフにしたら消す。宛先は `users.email` で、`email_subscriptions` には持たない。`test_requested_at` は
+    オフにしたときと、メールの配信停止の URL（`/unsubscribe/<トークン>`、#916）から止めたときに消す。URL のトークンは
+    署名した JWT で、DB には保存しない。宛先は `users.email` で、`email_subscriptions` には持たない。`test_requested_at` は
     予約されたテストメールで、送る前に NULL に戻す
     - 送った通知は `email_deliveries`（`notification_id` + `user_id` の複合主キー）に残す。スケジュール実行が重なっても
       二重に送らないよう、行は送る前に `INSERT ... SELECT ... ON CONFLICT DO NOTHING` で作って確保し、

@@ -58,6 +58,7 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 - D1・R2 のバインディング名（`wrangler.toml` で定義）
 - ログイン（Auth0）の設定と、メールアドレスをハッシュにする SALT（「ログインと家」節の
   「ログイン（Auth0）」を参照）
+- お知らせのメールの配信停止の URL に署名する鍵（「お知らせのメール」節の「配信停止」を参照）
 - OpenAI API キー（第3段階の AI 機能実装時に追加）
 
 ## デプロイ手順
@@ -523,11 +524,39 @@ wrangler secret put VAPID_SUBJECT
 中で送り、1 回の実行につきユーザーごとに 1 通にまとめる。
 
 - 差出人は `noreply@canshi.app`。送信ドメインは `infra/email.tf` で作ってあり、ログインのコードのメール（Auth0）と共通
-- `wrangler.toml` の `[[send_email]]`（`EMAIL`）で送る。API トークンなどのシークレットは要らない。差出人は
+- `wrangler.toml` の `[[send_email]]`（`EMAIL`）で送る。送信に API トークンは要らない。差出人は
   `allowed_sender_addresses` で `noreply@canshi.app` だけに絞っている
 - `[vars]` の `APP_ORIGIN` はメールに載せるリンクのオリジン、`NOTIFICATION_EMAIL_FROM` は差出人。バインディングと
   この 2 つのどれかがない環境（プレビュー）では送らない
+- シークレットの `EMAIL_UNSUBSCRIBE_SECRET`（下の「配信停止」）がないときも、止める方法のないメールになるため送らない
 - ローカル（`wrangler dev`）では実際には送らず、内容がログとファイルに出る
+
+### 配信停止
+
+メールの `List-Unsubscribe` ヘッダーと本文の最後に、ログインしなくてもそのユーザーのメールを止められる URL を
+載せている（#916）。
+
+| URL | 使うところ | 動き |
+| --- | --- | --- |
+| `/unsubscribe/<トークン>/one-click` | `List-Unsubscribe` ヘッダー | メールアプリの「配信停止」からの POST で、すぐに止める（RFC 8058 の One-Click。`List-Unsubscribe-Post` も付ける）。ブラウザで開いたときは下のページへ送る |
+| `/unsubscribe/<トークン>` | 本文の最後 | 止めるかを確かめるページ。リンクの検査や先読みで止まらないよう、ボタンを押したときに止める |
+
+- トークンは、ユーザーの ID を HS256 で署名した JWT
+  （`src/features/email-notifications/infrastructure/unsubscribeToken.ts`）。できるのはメールを止めることだけで、
+  古いメールからも止められるよう期限は付けない
+- 署名の鍵は `EMAIL_UNSUBSCRIBE_SECRET`（32 文字以上）。デプロイ環境ごとに 1 回、乱数で作って設定する
+
+  ```sh
+  openssl rand -base64 48 | wrangler secret put EMAIL_UNSUBSCRIBE_SECRET
+  ```
+
+- 鍵がない・短すぎると、お知らせのメールは止まり、「EMAIL_UNSUBSCRIBE_SECRET がないか短すぎるため、お知らせのメールを
+  送れません」のエラーがログに残る。ローカル（`next dev`・`wrangler dev`）では、未設定なら開発用の鍵を使う
+- **鍵を変えると、それまでに送ったメールの URL がすべて使えなくなる。** 漏れたときのほかは変えない
+- URL を含むリクエストのログは、Mackerel にはトークンを伏せて送る（`packages/log-forwarder/src/otlp.ts`）
+- メールアプリが「配信停止」を出すには、2 つのヘッダーが DKIM の署名に含まれている必要がある。ヘッダーを変えたときは、
+  テストメールの原文（Gmail の「メッセージのソースを表示」）で、`DKIM-Signature` の `h=` に `List-Unsubscribe` と
+  `List-Unsubscribe-Post` が入っていて、DKIM が `PASS` になっていることを確かめる
 
 ### 送信の上限
 
