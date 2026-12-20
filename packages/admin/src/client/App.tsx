@@ -1,6 +1,9 @@
 import { Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { AiConnectionsPage } from "./pages/AiConnectionsPage";
+import { AnnouncementDetailPage } from "./pages/AnnouncementDetailPage";
+import { AnnouncementNewPage } from "./pages/AnnouncementNewPage";
+import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { CatalogFoodProductEditPage } from "./pages/CatalogFoodProductEditPage";
 import { CatalogFoodProductNewPage } from "./pages/CatalogFoodProductNewPage";
 import { CatalogFoodProductsPage } from "./pages/CatalogFoodProductsPage";
@@ -40,6 +43,12 @@ export function App() {
         />
         <Route path="inquiries" element={<InquiriesPage />} />
         <Route path="inquiries/:inquiryId" element={<InquiryDetailPage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
+        <Route path="announcements/new" element={<AnnouncementNewPage />} />
+        <Route
+          path="announcements/:announcementId"
+          element={<AnnouncementDetailPage />}
+        />
         <Route path="ai-connections" element={<AiConnectionsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

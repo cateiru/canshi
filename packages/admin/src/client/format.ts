@@ -21,6 +21,11 @@ export function formatDateTime(date: string | Date) {
   return dateTimeFormat.format(new Date(date));
 }
 
+/** お知らせを、プッシュ通知・メールでも送るか */
+export function channelLabel(isEnabled: boolean) {
+  return isEnabled ? "あり" : "なし";
+}
+
 const USER_ROLE_LABEL: Record<string, string> = {
   admin: "管理者",
   member: "一般",
