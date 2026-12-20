@@ -9,6 +9,12 @@ import {
 } from "../domain/emailMessage";
 import { createEmailDeliveryRepository } from "../infrastructure/emailDeliveryRepository";
 import { type EmailConfig, sendEmail } from "../infrastructure/emailSender";
+import {
+  findTestRequest,
+  findUnsentEmail,
+  listRecipientIds,
+  listTestRecipientIds,
+} from "../infrastructure/queries";
 
 /*
  * お知らせのメールの送信（ユースケース）。15 分ごとのスケジュール実行（`src/workflows/notification.ts`）から呼ぶ。
@@ -31,11 +37,10 @@ export async function listEmailRecipients(
   now: Date,
   d1?: D1Database,
 ): Promise<EmailRecipients> {
-  const repository = createEmailDeliveryRepository(d1);
-  await repository.deleteExpiredSends(now);
+  await createEmailDeliveryRepository(d1).deleteExpiredSends(now);
   return {
-    userIds: await repository.listRecipientIds(now, MAX_EMAILS_PER_DAY),
-    testUserIds: await repository.listTestRecipientIds(now, MAX_EMAILS_PER_DAY),
+    userIds: await listRecipientIds(now, MAX_EMAILS_PER_DAY, d1),
+    testUserIds: await listTestRecipientIds(now, MAX_EMAILS_PER_DAY, d1),
   };
 }
 
@@ -50,11 +55,11 @@ export async function sendNotificationEmail(
   config: EmailConfig,
   d1?: D1Database,
 ): Promise<SendEmailOutcome> {
-  const repository = createEmailDeliveryRepository(d1);
-  const unsent = await repository.findUnsentEmail(userId, now);
+  const unsent = await findUnsentEmail(userId, now, d1);
   if (!unsent) {
     return "skipped";
   }
+  const repository = createEmailDeliveryRepository(d1);
   const claim = await repository.claim(
     userId,
     unsent.notifications.map(({ id }) => id),
@@ -89,11 +94,11 @@ export async function sendTestEmail(
   config: EmailConfig,
   d1?: D1Database,
 ): Promise<SendEmailOutcome> {
-  const repository = createEmailDeliveryRepository(d1);
-  const request = await repository.findTestRequest(userId, now);
+  const request = await findTestRequest(userId, now, d1);
   if (!request) {
     return "skipped";
   }
+  const repository = createEmailDeliveryRepository(d1);
   const { address, requestedAt } = request;
   const claim = await repository.claimTestRequest(userId, requestedAt, now);
   if (claim.status !== "claimed") {
