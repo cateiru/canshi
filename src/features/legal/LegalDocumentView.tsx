@@ -1,41 +1,51 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { Breadcrumb } from "@/components/ui";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {
   formatLegalDate,
+  hasItems,
+  isInForce,
   type LegalAmendment,
   type LegalClause,
   type LegalNumbering,
   type LegalSection,
+  type LegalText,
   legalSectionHeading,
+  revisionRuns,
 } from "./document";
+import { LegalDiff } from "./LegalDiff";
 import styles from "./LegalDocumentView.module.css";
 
-function hasItems(
-  clause: LegalClause,
-): clause is Extract<LegalClause, { items: unknown }> {
-  return (
-    typeof clause === "object" &&
-    clause !== null &&
-    "lead" in clause &&
-    "items" in clause
-  );
+/** 本文の文。最後の改定で変わった文も、改定後の文だけを出す */
+function CurrentText({ text }: { text: LegalText }) {
+  return revisionRuns(text, "after").map(({ content }, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
+    <Fragment key={index}>{content}</Fragment>
+  ));
 }
 
 function Clause({ clause }: { clause: LegalClause }) {
   if (!hasItems(clause)) {
-    return <p>{clause}</p>;
+    return (
+      <p>
+        <CurrentText text={clause} />
+      </p>
+    );
   }
   return (
     <>
-      <p>{clause.lead}</p>
+      <p>
+        <CurrentText text={clause.lead} />
+      </p>
       <ul className={styles.items}>
-        {clause.items.map((item, index) => (
+        {clause.items.filter(isInForce).map((item, index) => (
           // 号は並び順が変わらない固定の文なので、位置をキーにする
           // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
-          <li key={index}>{item}</li>
+          <li key={index}>
+            <CurrentText text={item} />
+          </li>
         ))}
       </ul>
     </>
@@ -49,7 +59,15 @@ function LegalDate({ date }: { date: string }) {
 /**
  * 最後の改定の内容。適用を始める日の前にも後にも読まれるため、どちらの時点でも通じる文にする
  */
-function Amendment({ amendment }: { amendment: LegalAmendment }) {
+function Amendment({
+  amendment,
+  sections,
+  numbering,
+}: {
+  amendment: LegalAmendment;
+  sections: LegalSection[];
+  numbering: LegalNumbering;
+}) {
   return (
     <Surface
       id="latest-amendment"
@@ -62,16 +80,14 @@ function Amendment({ amendment }: { amendment: LegalAmendment }) {
         <LegalDate date={amendment.effectiveOn} />
         から適用します。この日より前は、改定前の内容を適用します。変わるのは次の点で、ほかの内容は変わりません。
       </p>
-      <ul className={styles.changes}>
-        {amendment.changes.map(({ summary, before }, index) => (
+      <ul className={styles.items}>
+        {amendment.summary.map((item, index) => (
           // 並び順が変わらない固定の文なので、位置をキーにする
           // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
-          <li key={index}>
-            <p>{summary}</p>
-            <p className={styles.before}>改定前：{before}</p>
-          </li>
+          <li key={index}>{item}</li>
         ))}
       </ul>
+      <LegalDiff sections={sections} numbering={numbering} />
     </Surface>
   );
 }
@@ -127,31 +143,42 @@ export function LegalDocumentView({
       <RecordPageHeading icon={icon}>{title}</RecordPageHeading>
       <p>{preamble}</p>
 
-      {amendment ? <Amendment amendment={amendment} /> : null}
+      {amendment ? (
+        <Amendment
+          amendment={amendment}
+          sections={sections}
+          numbering={numbering}
+        />
+      ) : null}
 
-      {sections.map((section, index) => (
-        <Surface
-          key={section.id}
-          id={section.id}
-          title={legalSectionHeading(numbering, index, section.title)}
-          titleId={`${section.id}-heading`}
-          gap="sm"
-        >
-          {section.clauses.length === 1 ? (
-            <Clause clause={section.clauses[0]} />
-          ) : (
-            <ol className={styles.clauses}>
-              {section.clauses.map((clause, clauseIndex) => (
-                // 項は並び順が番号になる固定の文なので、位置をキーにする
-                // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
-                <li key={clauseIndex}>
-                  <Clause clause={clause} />
-                </li>
-              ))}
-            </ol>
-          )}
-        </Surface>
-      ))}
+      {sections.map((section, index) => {
+        const clauses = section.clauses.filter((clause) =>
+          isInForce(hasItems(clause) ? clause.lead : clause),
+        );
+        return (
+          <Surface
+            key={section.id}
+            id={section.id}
+            title={legalSectionHeading(numbering, index, section.title)}
+            titleId={`${section.id}-heading`}
+            gap="sm"
+          >
+            {clauses.length === 1 ? (
+              <Clause clause={clauses[0]} />
+            ) : (
+              <ol className={styles.clauses}>
+                {clauses.map((clause, clauseIndex) => (
+                  // 項は並び順が番号になる固定の文なので、位置をキーにする
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
+                  <li key={clauseIndex}>
+                    <Clause clause={clause} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Surface>
+        );
+      })}
 
       <div className={styles.dates}>
         <p>
