@@ -1,7 +1,6 @@
 /** テストメールの予約の結果 */
 export type RequestTestEmailResult =
-  | { outcome: "requested" }
-  | { outcome: "not-subscribed" };
+  { outcome: "requested" } | { outcome: "not-subscribed" };
 
 /**
  * お知らせをメールでも受け取るユーザーの保存先。実装は

@@ -14,8 +14,7 @@ import { countHouseholdCats } from "../infrastructure/queries";
  */
 
 export type HouseholdManagementResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /** 家を作成し、作成したユーザーをその家のオーナーにする */
 export async function createHousehold(

@@ -388,8 +388,7 @@ export async function updateUserRole(
 }
 
 export type HouseholdMemberChangeResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * ユーザーを家のメンバー（`member`）として追加する。家・ユーザーが存在し、まだその家の

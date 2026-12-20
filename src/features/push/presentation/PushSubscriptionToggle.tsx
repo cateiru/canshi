@@ -16,11 +16,7 @@ import {
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
 type SupportState =
-  | "checking"
-  | "unsupported"
-  | "ios-not-installed"
-  | "unconfigured"
-  | "ready";
+  "checking" | "unsupported" | "ios-not-installed" | "unconfigured" | "ready";
 
 function isIosSafari(): boolean {
   const ua = navigator.userAgent;

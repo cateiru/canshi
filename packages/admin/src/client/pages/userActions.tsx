@@ -23,8 +23,7 @@ const ROLE_OPTIONS = USER_ROLES.map((role) => ({
 
 /** 操作の結果を表示する、詳細の URL のクエリ */
 export type UserChangeResult =
-  | { roleChange: "updated" | "update-failed" }
-  | { loggedOut: "1" };
+  { roleChange: "updated" | "update-failed" } | { loggedOut: "1" };
 
 /** 権限はアプリ全体の権限で、管理画面に入れるかどうかとは関係しないことの説明 */
 export function UserRoleLead() {

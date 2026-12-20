@@ -7,8 +7,7 @@ import { isUuid } from "../uuid";
  */
 
 export type ParsedInquiryReply =
-  | { ok: true; messageId: string; body: string }
-  | { ok: false; error: string };
+  { ok: true; messageId: string; body: string } | { ok: false; error: string };
 
 /** 返信の本文の誤り。メインアプリのお問い合わせの入力の規則（`inquiryMessageFormSchema`）と同じ文言にする */
 export function inquiryReplyBodyError(body: string): string | null {

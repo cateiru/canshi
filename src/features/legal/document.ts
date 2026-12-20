@@ -2,9 +2,7 @@ import type { ReactNode } from "react";
 
 /** 改定で変わった文の一部。印のないものは、改定の前後で変わらない語句 */
 export type RevisionPart =
-  | ReactNode
-  | { added: ReactNode }
-  | { removed: ReactNode };
+  ReactNode | { added: ReactNode } | { removed: ReactNode };
 
 /**
  * 改定で変わった文。足した語句・消した語句に印を付けて並べ、本文（改定後の文）と、改定前と改定後の

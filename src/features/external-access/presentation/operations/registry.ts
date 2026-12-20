@@ -8,11 +8,7 @@ import type { ZodRawShape, z } from "zod";
 
 /** 操作に失敗した理由の種類。API では HTTP のステータスに対応させる */
 export type OperationErrorCode =
-  | "invalid_request"
-  | "unauthorized"
-  | "forbidden"
-  | "not_found"
-  | "conflict";
+  "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict";
 
 export interface OperationError {
   code: OperationErrorCode;

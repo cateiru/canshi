@@ -23,9 +23,7 @@ export async function markNotificationDone(
 }
 
 export type MarkCleaningNotificationDoneResult =
-  | "done"
-  | "not-found"
-  | "target-inactive";
+  "done" | "not-found" | "target-inactive";
 
 /**
  * 掃除の通知（`cleaning_due`）を完了にすると同時に、その掃除対象へ「今すぐ掃除した」
@@ -73,9 +71,7 @@ export async function markCleaningNotificationDone(
 }
 
 export type ResolveSymptomNotificationResult =
-  | "resolved"
-  | "not-found"
-  | "symptom-not-found";
+  "resolved" | "not-found" | "symptom-not-found";
 
 /**
  * 症状の確認通知（`symptom_ongoing`）に「解消した」と答えたときに呼ぶ。通知を完了にすると

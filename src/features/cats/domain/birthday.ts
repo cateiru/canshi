@@ -15,8 +15,7 @@ export function toLocalCalendarDate(date: Date): CalendarDate {
 
 /** お祝いする節目。1歳以上は毎年の誕生日、1歳未満は毎月の記念日 */
 export type BirthdayMilestone =
-  | { kind: "yearly"; years: number }
-  | { kind: "monthly"; months: number };
+  { kind: "yearly"; years: number } | { kind: "monthly"; months: number };
 
 function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();

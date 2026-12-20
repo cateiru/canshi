@@ -158,8 +158,7 @@ export async function deleteHouseholdAction(
 }
 
 export type CreateHouseholdInvitationActionResult =
-  | { ok: true; path: string; expiresAt: Date }
-  | { ok: false; error: string };
+  { ok: true; path: string; expiresAt: Date } | { ok: false; error: string };
 
 /**
  * 家への招待 URL を発行する。URL のオリジンは Host ヘッダーに頼らず、呼び出し側（ブラウザ）で

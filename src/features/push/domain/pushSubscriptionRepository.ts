@@ -2,8 +2,7 @@ import type { PushSubscriptionKeys } from "./pushSubscription";
 
 /** テスト通知の予約の結果 */
 export type RequestTestPushResult =
-  | { outcome: "requested" }
-  | { outcome: "not-subscribed" };
+  { outcome: "requested" } | { outcome: "not-subscribed" };
 
 /**
  * Push 購読の保存先。実装は `../infrastructure/pushSubscriptionRepository.ts`

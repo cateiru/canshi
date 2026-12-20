@@ -14,8 +14,7 @@ import { createInquiryRepository } from "../infrastructure/inquiryRepository";
  */
 
 export type CreateInquiryResult =
-  | { status: "created"; inquiryId: string }
-  | { status: "limit-reached" };
+  { status: "created"; inquiryId: string } | { status: "limit-reached" };
 
 /**
  * お問い合わせを送る。返信を待っているお問い合わせが上限（`MAX_AWAITING_INQUIRIES`）に

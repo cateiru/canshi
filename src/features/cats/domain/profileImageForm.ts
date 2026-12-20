@@ -11,9 +11,7 @@ export const PROFILE_IMAGE_ACTION_FIELD = "profileImageAction";
 export const PROFILE_IMAGE_ASSET_ID_FIELD = "profileImageAssetId";
 
 export type ProfileImageChange =
-  | { type: "keep" }
-  | { type: "set"; assetId: string }
-  | { type: "remove" };
+  { type: "keep" } | { type: "set"; assetId: string } | { type: "remove" };
 
 const ASSET_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 

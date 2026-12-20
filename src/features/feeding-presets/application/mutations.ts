@@ -21,9 +21,7 @@ const PRODUCT_NOT_FOUND_ERROR = "選択された商品が見つかりません�
 
 /** 家に追加できなかったときは `householdError`、それ以外の失敗は `error` */
 export type SaveFeedingPresetResult =
-  | { id: string }
-  | { householdError: string }
-  | { error: string };
+  { id: string } | { householdError: string } | { error: string };
 
 /** 明細の商品がすべてプリセットと同じ家の商品であれば true */
 async function areProductsInHousehold(

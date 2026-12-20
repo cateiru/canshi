@@ -16,8 +16,7 @@ import { createMemoLabelRepository } from "../infrastructure/memoLabelRepository
 export type SaveMemoLabelFailure = "notFound" | "duplicateName";
 
 export type SaveMemoLabelResult =
-  | { id: string }
-  | { failure: SaveMemoLabelFailure };
+  { id: string } | { failure: SaveMemoLabelFailure };
 
 /** 家にラベルを追加する。登録後に家は変えられない */
 export async function createMemoLabel(

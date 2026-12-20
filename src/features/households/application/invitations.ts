@@ -14,8 +14,7 @@ import { createHouseholdInvitationRepository } from "../infrastructure/household
  */
 
 export type CreateHouseholdInvitationResult =
-  | { ok: true; token: string; expiresAt: Date }
-  | { ok: false; error: string };
+  { ok: true; token: string; expiresAt: Date } | { ok: false; error: string };
 
 /**
  * 家への招待を発行し、URL に含めるトークンを返す。家のオーナーだけが発行できる。
@@ -48,8 +47,7 @@ export async function createHouseholdInvitation(
 }
 
 export type RevokeHouseholdInvitationResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * まだ使われていない招待を無効化する（行を削除する）。家のオーナーだけが無効化でき、
@@ -91,8 +89,7 @@ export async function getHouseholdInvitationPreview(
 }
 
 export type AcceptHouseholdInvitationResult =
-  | { ok: true; householdId: string }
-  | { ok: false; error: string };
+  { ok: true; householdId: string } | { ok: false; error: string };
 
 /**
  * 招待を使って家に参加する。1 つの招待で参加できるのは 1 人だけ。
