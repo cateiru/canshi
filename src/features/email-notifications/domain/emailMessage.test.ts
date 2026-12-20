@@ -38,6 +38,32 @@ describe("buildNotificationEmail", () => {
     );
   });
 
+  it("HTML の本文には、テキストと同じお知らせと配信停止のページを、オリジン付きの URL で渡す", () => {
+    const { html } = buildNotificationEmail(
+      [birthday, { ...shampoo, title: "クロの\nシャンプー" }],
+      LINKS,
+    );
+
+    expect(html).toEqual({
+      template: "notification",
+      notifications: [
+        {
+          title: "たまの3歳の誕生日",
+          body: "たまが3歳になりました",
+          url: "https://canshi.example/cats/cat-1",
+        },
+        {
+          title: "クロの シャンプー",
+          body: "前回のシャンプーから3ヶ月が経過しました",
+          url: "https://canshi.example/cats/cat-2/shampoo-records",
+        },
+      ],
+      appUrl: "https://canshi.example",
+      unsubscribeUrl:
+        "https://canshi.example/unsubscribe/header.payload.signature",
+    });
+  });
+
   it("複数なら 1 通にまとめ、件名にほかの件数を入れる", () => {
     const { subject, text } = buildNotificationEmail(
       [birthday, shampoo, { ...shampoo, title: "3 件目" }],
@@ -64,12 +90,19 @@ describe("buildNotificationEmail", () => {
 
 describe("buildTestEmail", () => {
   it("メールを止められるよう、配信停止のページを案内する", () => {
-    const { subject, text, oneClickUnsubscribeUrl } = buildTestEmail(LINKS);
+    const { subject, text, html, oneClickUnsubscribeUrl } =
+      buildTestEmail(LINKS);
 
     expect(subject).toBe("テストメール");
     expect(text).toContain(
       "\nhttps://canshi.example/unsubscribe/header.payload.signature\n",
     );
+    expect(html).toEqual({
+      template: "test",
+      appUrl: "https://canshi.example",
+      unsubscribeUrl:
+        "https://canshi.example/unsubscribe/header.payload.signature",
+    });
     expect(oneClickUnsubscribeUrl).toBe(
       "https://canshi.example/unsubscribe/header.payload.signature/one-click",
     );

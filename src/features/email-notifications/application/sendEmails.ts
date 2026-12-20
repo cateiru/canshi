@@ -9,6 +9,7 @@ import {
   type EmailNotification,
 } from "../domain/emailMessage";
 import { createEmailDeliveryRepository } from "../infrastructure/emailDeliveryRepository";
+import { renderEmailHtml } from "../infrastructure/emailHtml";
 import { type EmailConfig, sendEmail } from "../infrastructure/emailSender";
 import {
   findTestRequest,
@@ -169,7 +170,10 @@ async function deliver(
   },
   config: EmailConfig,
 ): Promise<SendEmailOutcome> {
-  const result = await sendEmail(config, address, message);
+  const result = await sendEmail(config, address, {
+    ...message,
+    html: renderEmailHtml(message.html),
+  });
   if (result.outcome === "sent") {
     return "sent";
   }

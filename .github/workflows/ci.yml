@@ -50,6 +50,12 @@ jobs:
       - name: Test (shared)
         run: pnpm --filter @canshi/shared test
 
+      - name: Type check (email)
+        run: pnpm --filter @canshi/email typecheck
+
+      - name: Test (email)
+        run: pnpm --filter @canshi/email test
+
       - name: Type check (log-forwarder)
         run: pnpm --filter @canshi/log-forwarder typecheck
 
