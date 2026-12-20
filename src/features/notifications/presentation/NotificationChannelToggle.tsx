@@ -30,7 +30,7 @@ export function NotificationChannelToggle({
   onTest,
 }: Props) {
   return (
-    <div className={styles.container}>
+    <div className={styles.card} data-selected={isSelected || undefined}>
       <Checkbox
         className={styles.toggle}
         isSelected={isSelected}
@@ -43,15 +43,15 @@ export function NotificationChannelToggle({
         </span>
       </Checkbox>
       {isSelected ? (
-        <div className={styles.test}>
-          <Button
-            leftIcon={TbSend}
-            isDisabled={isPending || isTestPending}
-            onPress={onTest}
-          >
-            {isTestPending ? "予約しています…" : testLabel}
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          className={styles.test}
+          leftIcon={TbSend}
+          isDisabled={isPending || isTestPending}
+          onPress={onTest}
+        >
+          {isTestPending ? "予約しています…" : testLabel}
+        </Button>
       ) : null}
     </div>
   );
