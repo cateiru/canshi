@@ -21,7 +21,7 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | Access のアプリケーション 4 つ（管理画面・3 つのプレビュー（メインアプリ・管理画面・LP）） | 管理する（作り直せないようにしている） | `access.tf` |
 | Access の再利用可能なポリシー 1 つ（`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
 | D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーと Email Service の送信ドメインは対象外。「タグ」節） | `tags.tf` |
-| Email Service の送信ドメイン（`canshi.app`。Auth0 が認証のメールを送る） | 管理する | `email.tf` |
+| Email Service の送信ドメイン（`canshi.app`。Auth0 の認証のメールと、メインアプリのお知らせのメールを送る） | 管理する | `email.tf` |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
 | Worker（`canshi`・`canshi-admin`・`canshi-lp`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く。ない Worker があると plan が失敗する） | `main.tf` |
