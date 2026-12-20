@@ -1,9 +1,17 @@
 // @vitest-environment node
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { getDb } from "@/db/client";
 import {
   cats,
@@ -54,6 +62,27 @@ beforeAll(async () => {
   const raw = drizzle(new SQL.Database());
   await migrate(raw, { migrationsFolder: "./drizzle" });
   db = raw as unknown as ReturnType<typeof getDb>;
+  // sql.js は `db.batch`（D1 専用）を持たないため、D1 と同じく 1 つのトランザクションで順に実行して補う
+  let queue: Promise<unknown> = Promise.resolve();
+  // biome-ignore lint/suspicious/noExplicitAny: テスト用に D1 の batch を簡易実装する
+  (db as any).batch = (statements: PromiseLike<unknown>[]) => {
+    const result = queue.then(async () => {
+      raw.run(sql`BEGIN`);
+      try {
+        const results: unknown[] = [];
+        for (const statement of statements) {
+          results.push(await statement);
+        }
+        raw.run(sql`COMMIT`);
+        return results;
+      } catch (error) {
+        raw.run(sql`ROLLBACK`);
+        throw error;
+      }
+    });
+    queue = result.catch(() => {});
+    return result;
+  };
   await db.insert(users).values([
     { id: "mother", name: "母", email: "mother@example.com" },
     { id: "father", name: "父", email: "father@example.com" },
@@ -391,4 +420,55 @@ describe("1 日に送る上限", () => {
     await listEmailRecipients(NOW);
     expect(await db.$count(emailSends)).toBe(0);
   });
+});
+
+describe("送る前の D1 の失敗", () => {
+  /** テーブルへの書き込みを失敗させる */
+  async function failOn(event: string) {
+    await db.run(
+      sql.raw(
+        `CREATE TRIGGER fail BEFORE ${event} BEGIN SELECT RAISE(ABORT, 'D1_ERROR'); END`,
+      ),
+    );
+  }
+
+  afterEach(async () => {
+    await db.run(sql`DROP TRIGGER IF EXISTS fail`);
+  });
+
+  it.each(["INSERT ON email_sends", "INSERT ON email_deliveries"])(
+    "お知らせと送信の枠のどちらかを確保できなければ、両方を残さず次の実行で送る（%s）",
+    async (event) => {
+      await subscribe("mother");
+      await notify("first");
+      await failOn(event);
+
+      await expect(
+        sendNotificationEmail("mother", NOW, config),
+      ).rejects.toThrow();
+
+      expect(send).not.toHaveBeenCalled();
+      expect(await deliveredIds("mother")).toEqual([]);
+      expect(await db.$count(emailSends)).toBe(0);
+
+      await db.run(sql`DROP TRIGGER fail`);
+      expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+    },
+  );
+
+  it.each(["INSERT ON email_sends", "UPDATE ON email_subscriptions"])(
+    "テストメールの予約と送信の枠のどちらかを確保できなければ、予約を残して次の実行で送る（%s）",
+    async (event) => {
+      await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
+      await failOn(event);
+
+      await expect(sendTestEmail("mother", NOW, config)).rejects.toThrow();
+
+      expect(send).not.toHaveBeenCalled();
+      expect(await db.$count(emailSends)).toBe(0);
+
+      await db.run(sql`DROP TRIGGER fail`);
+      expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
+    },
+  );
 });

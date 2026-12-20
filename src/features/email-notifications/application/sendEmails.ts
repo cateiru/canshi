@@ -1,6 +1,6 @@
 import { logError, logWarning } from "@/features/shared/logError";
 import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
-import type { EmailDeliveryRepository } from "../domain/emailDeliveryRepository";
+import type { EmailClaim } from "../domain/emailDeliveryRepository";
 import {
   buildNotificationEmail,
   buildTestEmail,
@@ -55,14 +55,18 @@ export async function sendNotificationEmail(
   if (!unsent) {
     return "skipped";
   }
-  const claimedIds = new Set(
-    await repository.claim(
-      userId,
-      unsent.notifications.map(({ id }) => id),
-      now,
-    ),
+  const claim = await repository.claim(
+    userId,
+    unsent.notifications.map(({ id }) => id),
+    now,
   );
-  const claimed = unsent.notifications.filter(({ id }) => claimedIds.has(id));
+  if (claim.status !== "claimed") {
+    return unclaimedOutcome(claim.status);
+  }
+  const { sendId, notificationIds } = claim;
+  const claimed = unsent.notifications.filter(({ id }) =>
+    notificationIds.includes(id),
+  );
   if (!isNonEmpty(claimed)) {
     return "skipped";
   }
@@ -71,11 +75,10 @@ export async function sendNotificationEmail(
       userId,
       address: unsent.address,
       message: buildNotificationEmail(claimed, config.origin),
-      now,
-      release: () => repository.release(userId, [...claimedIds]),
+      cancel: () => repository.cancelSend(sendId),
+      release: () => repository.release(sendId, userId, notificationIds),
     },
     config,
-    repository,
   );
 }
 
@@ -88,22 +91,24 @@ export async function sendTestEmail(
 ): Promise<SendEmailOutcome> {
   const repository = createEmailDeliveryRepository(d1);
   const request = await repository.findTestRequest(userId, now);
-  if (
-    !request ||
-    !(await repository.claimTestRequest(userId, request.requestedAt))
-  ) {
+  if (!request) {
     return "skipped";
   }
+  const { address, requestedAt } = request;
+  const claim = await repository.claimTestRequest(userId, requestedAt, now);
+  if (claim.status !== "claimed") {
+    return unclaimedOutcome(claim.status);
+  }
+  const { sendId } = claim;
   return deliver(
     {
       userId,
-      address: request.address,
+      address,
       message: buildTestEmail(config.origin),
-      now,
-      release: () => repository.restoreTestRequest(userId, request.requestedAt),
+      cancel: () => repository.cancelSend(sendId),
+      release: () => repository.restoreTestRequest(sendId, userId, requestedAt),
     },
     config,
-    repository,
   );
 }
 
@@ -113,44 +118,48 @@ function isNonEmpty<T extends EmailNotification>(
   return items.length > 0;
 }
 
+/** 確保できなかったときの結果。1 日に送る上限に達していたら、残りのユーザーにも送らない */
+function unclaimedOutcome(
+  status: Exclude<EmailClaim["status"], "claimed">,
+): SendEmailOutcome {
+  if (status === "unavailable") {
+    return "skipped";
+  }
+  logWarning("お知らせのメールが 1 日の上限に達しています");
+  return "blocked";
+}
+
 /**
- * 確保したメールを、1 日に送る上限の枠を取って送る。`release` は、送り直せるように確保を解く処理。
- * エラーのメッセージには宛先のアドレスが入りうるため、エラーコードだけをログに残す
+ * 確保したメールを送る。`release` は、送り直せるように確保を解く処理、`cancel` は、確保したまま送信の枠だけを
+ * 返す処理。エラーのメッセージには宛先のアドレスが入りうるため、エラーコードだけをログに残す
  */
 async function deliver(
   {
     userId,
     address,
     message,
-    now,
+    cancel,
     release,
   }: {
     userId: string;
     address: string;
     message: EmailMessageContent;
-    now: Date;
+    cancel: () => Promise<void>;
     release: () => Promise<void>;
   },
   config: EmailConfig,
-  repository: EmailDeliveryRepository,
 ): Promise<SendEmailOutcome> {
-  const sendId = await repository.reserveSend(now);
-  if (!sendId) {
-    logWarning("お知らせのメールが 1 日の上限に達しています");
-    await release();
-    return "blocked";
-  }
   const result = await sendEmail(config, address, message);
   if (result.outcome === "sent") {
     return "sent";
   }
-  await repository.cancelSend(sendId);
   if (result.outcome === "suppressed") {
     // 送り直しても届かないため、確保したままにして次の実行で送らない
     logWarning("送信が止められている宛先のため、メールを送りませんでした", {
       userId,
       code: result.code,
     });
+    await cancel();
     return "failed";
   }
   logError("お知らせのメールの送信に失敗しました", undefined, {
