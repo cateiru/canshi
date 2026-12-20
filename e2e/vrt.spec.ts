@@ -1193,6 +1193,15 @@ test("解決済みのお問い合わせの会話ページの見た目", async ({
   await takeSnapshot(page, testInfo);
 });
 
+// 運営からのお知らせの詳細（e2e/fixtures/vrt-seed.sql の vrt-announcement-1）。本文の改行と URL のリンクを撮る
+test("運営からのお知らせの詳細ページの見た目", async ({ page }, testInfo) => {
+  await page.goto("/announcements/vrt-announcement-1");
+  await expect(
+    page.getByRole("heading", { name: "プライバシーポリシーを改定します" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
 test("見た目設定ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings/appearance");
   await expect(
