@@ -23,11 +23,12 @@ import {
 /**
  * ユーザーが参照できる猫（所属する家の猫）の ID を返すサブクエリ。
  * `inArray(table.catId, accessibleCatIdsQuery(db, userId))` のように、
- * 猫に紐付くテーブルをユーザーの猫に絞り込むときに使う
+ * 猫に紐付くテーブルをユーザーの猫に絞り込むときに使う。
+ * `userId` には、外側のクエリのユーザーの列も渡せる
  */
 export function accessibleCatIdsQuery(
   db: ReturnType<typeof getDb>,
-  userId: string,
+  userId: string | SQLWrapper,
 ) {
   return db
     .select({ id: cats.id })
@@ -41,11 +42,11 @@ export function accessibleCatIdsQuery(
 
 /**
  * ユーザーが所属する家の ID を返すサブクエリ。家についての通知（`notifications.household_id`）
- * のように、家に属するデータの絞り込みに使う
+ * のように、家に属するデータの絞り込みに使う。`userId` には、外側のクエリのユーザーの列も渡せる
  */
 export function accessibleHouseholdIdsQuery(
   db: ReturnType<typeof getDb>,
-  userId: string,
+  userId: string | SQLWrapper,
 ) {
   return db
     .select({ id: householdMembers.householdId })

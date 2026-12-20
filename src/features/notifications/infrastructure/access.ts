@@ -1,4 +1,4 @@
-import { eq, inArray, or } from "drizzle-orm";
+import { eq, inArray, or, type SQLWrapper } from "drizzle-orm";
 import type { getDb } from "@/db/client";
 import { notifications } from "@/db/schema";
 import {
@@ -17,10 +17,11 @@ export const ACCESSIBLE_NOTIFICATIONS_CONDITION_PARAMETERS = 3;
  * 家についての通知はユーザーが所属する家の通知、ユーザーについての通知はユーザー本人宛ての
  * 通知に限る。別の家・別のユーザーの通知は、存在しない通知と同じく一覧・更新の対象にしない。
  * バインドパラメーターとして userId を `ACCESSIBLE_NOTIFICATIONS_CONDITION_PARAMETERS` 個使う
+ * （`userId` に外側のクエリのユーザーの列を渡したときは使わない）
  */
 export function accessibleNotificationsCondition(
   db: ReturnType<typeof getDb>,
-  userId: string,
+  userId: string | SQLWrapper,
 ) {
   return or(
     inArray(notifications.catId, accessibleCatIdsQuery(db, userId)),
