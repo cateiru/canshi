@@ -42,11 +42,42 @@ describe("PrivacyPage", () => {
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
-    ).toEqual(
-      PRIVACY_SECTIONS.map(
+    ).toEqual([
+      "2026年12月28日の改定",
+      ...PRIVACY_SECTIONS.map(
         (section, index) => `${index + 1}. ${section.title}`,
       ),
+    ]);
+  });
+
+  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", async () => {
+    await renderPage();
+
+    const amendment = screen.getByRole("region", { name: /の改定$/ });
+    expect(
+      within(amendment).getByText(/この日より前は、改定前の内容を適用します/),
+    ).toHaveTextContent("2026年12月28日から適用します");
+    expect(
+      within(amendment).getByRole("link", {
+        name: "改定前と改定後の差分を見る",
+      }),
+    ).toHaveAttribute("href", "/privacy/changes");
+    expect(screen.getByText(/^制定日：/)).toHaveTextContent(
+      "制定日：2026年12月10日",
     );
+    expect(screen.getByText(/^改定日：/)).toHaveTextContent(
+      "改定日：2026年12月28日",
+    );
+  });
+
+  it("本文には、改定後の文だけを表示する", async () => {
+    await renderPage();
+
+    const analytics = screen.getByRole("region", { name: /アクセス解析$/ });
+    expect(analytics).toHaveTextContent(
+      "ログインして使うアプリ（canshi.app）では、アクセス解析のツールを使っていません。",
+    );
+    expect(analytics).not.toHaveTextContent("本サービスは、今は");
   });
 
   it("開示などの請求は、お問い合わせとメールで受け付けると書く", async () => {

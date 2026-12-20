@@ -1,6 +1,6 @@
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
-import { CONTACT_EMAIL, TERMS_PATH } from "./constants";
-import type { LegalSection } from "./document";
+import { CONTACT_EMAIL, LP_URL, TERMS_PATH } from "./constants";
+import { type LegalSection, revised } from "./document";
 import { InlineLink } from "./InlineLink";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 
@@ -10,6 +10,10 @@ const PPC_FOREIGN_SYSTEMS_URL =
 
 const CLOUDFLARE_PRIVACY_POLICY_URL =
   "https://www.cloudflare.com/ja-jp/privacypolicy/";
+
+/** Cloudflare Web Analytics の説明（Cookie を使わないこと・個人を見分けないこと） */
+const CLOUDFLARE_WEB_ANALYTICS_URL =
+  "https://www.cloudflare.com/ja-jp/web-analytics/";
 
 const OKTA_PRIVACY_POLICY_URL = "https://www.okta.com/privacy-policy/";
 
@@ -25,10 +29,16 @@ function ContactLinks() {
   );
 }
 
+/** 紹介ページ（LP）へのリンク */
+export function LpLink() {
+  return <InlineLink href={LP_URL}>about.canshi.app</InlineLink>;
+}
+
 /** 前文 */
 export const PRIVACY_PREAMBLE =
   "CANSHI（以下「本サービス」といいます）の運営者（以下「運営者」といいます）は、本サービスで取得した個人情報を、個人情報の保護に関する法律（以下「個人情報保護法」といいます）その他の関係する法令と、このプライバシーポリシー（以下「本ポリシー」といいます）に従って取り扱います。本ポリシーでは、本サービスを利用する方を「ユーザー」、個人情報によって識別される特定の個人を「本人」といいます。";
 
+/** 本文。最後の改定で変わった文は `revised` で書く（次に改定するときの手順は README.md） */
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     id: "collected-information",
@@ -40,7 +50,18 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           "アカウントの情報：ログインに使うメールアドレス、ユーザーが設定した名前とアイコンの画像",
           "ねこと記録の情報：ねこのプロフィール、ごはん・体調・通院・支出などの記録、写真・動画、メモ、家の名前とメンバー・招待の情報",
           "お問い合わせの内容",
-          "利用に伴って取得する情報：ログイン中の端末や通知を受け取る端末のブラウザー・端末に関する情報（User-Agent）、通知を届けるための購読の情報（宛先と暗号化の鍵）、記録を作成・編集した日時と人、AI のアプリなどの外部のサービスとの接続や API のトークンを使った日時、API を使ったときの IP アドレスと User-Agent、本サービスにアクセスしたときの IP アドレスなどの通信の記録",
+          revised(
+            "利用に伴って取得する情報：ログイン中の端末や通知を受け取る端末のブラウザー・端末に関する情報（User-Agent）、通知を届けるための購読の情報（宛先と暗号化の鍵）、",
+            {
+              added:
+                "通知をメールで受け取るかの設定と、同じ通知を二重に送らないための送信の記録、",
+            },
+            "記録を作成・編集した日時と人、AI のアプリなどの外部のサービスとの接続や API のトークンを使った日時、API を使ったときの IP アドレスと User-Agent、本サービスにアクセスしたときの IP アドレスなどの通信の記録",
+          ),
+          revised({
+            added:
+              "本サービスの紹介ページを見たときの情報：「Cookie・端末のストレージとアクセス解析」に書いた、アクセス解析のための情報",
+          }),
         ],
       },
       "本サービスの登録や利用にあたって、パスワード、住所、電話番号、クレジットカードなどの決済の情報の入力は求めません。ログインには、メールアドレスに届くコードを使います。名前は本名でなくてもかまいません。メモやお問い合わせなどの自由に書ける欄にも、必要のない個人情報は書かないでください。",
@@ -101,7 +122,11 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       {
         lead: "運営者は、本サービスを提供するため、次の事業者に個人情報の取り扱いの一部を任せています。運営者は、任せた個人情報が安全に扱われるよう、これらの事業者を必要かつ適切に監督します。",
         items: [
-          "Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードのメールの送信、通信の保護と記録",
+          revised(
+            "Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコード",
+            { added: "と通知" },
+            "のメールの送信、通信の保護と記録",
+          ),
           "Auth0（米国の Okta, Inc.）：ログインのときのメールアドレスの確認と、ログイン用のコードの発行",
           "Mackerel（日本の株式会社はてな）：運営者が管理画面で行った操作の記録（操作の対象のユーザーの ID などを含みます）の保存",
         ],
@@ -127,7 +152,16 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           </>,
         ],
       },
-      "通知は、ユーザーが使っているブラウザーの提供元（Google、Apple、Mozilla など）のプッシュ通知の仕組みを通して届けます。届けるために、通知の購読の情報（宛先）を使います。通知の内容は暗号化して送ります。",
+      revised(
+        { added: "プッシュ" },
+        "通知は、ユーザーが使っているブラウザーの提供元（Google、Apple、Mozilla など）の",
+        { removed: "プッシュ通知の" },
+        "仕組みを通して届けます。届けるために、通知の購読の情報（宛先）を使います。通知の内容は暗号化して送ります。",
+      ),
+      revised({
+        added:
+          "ユーザーが通知設定で「メールでも受け取る」をオンにしたときだけ、通知をログインに使うメールアドレスにも送ります。メールには、ねこの名前、症状、お手入れの時期などの通知の内容と、本サービスへのリンクが含まれます。メールは Cloudflare と、ユーザーが使っているメールのサービスを通して届きます。プッシュ通知と違い、これらの事業者が内容を読み取れる形で送ります。メールでの受け取りは、通知設定でいつでも止められます。",
+      }),
     ],
   },
   {
@@ -136,7 +170,64 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     clauses: [
       "本サービスは、Cookie を、ログインの状態を保つこと、ログインの途中の一時的な情報、見た目の設定（文字の大きさ・配色など）、はじめてガイドの進み具合に使います。",
       "端末のストレージ（localStorage）は、まとまりの開閉やお知らせを閉じたことなど、その端末の中だけで使う表示の設定に使います。",
-      "本サービスは、今はアクセス解析のツール（Google アナリティクスなど）を使っていません。使い始めるときは、使うページ、送る情報、送ることを止める方法を本ポリシーに書き、本ポリシーの変更としてお知らせします。",
+      {
+        lead: revised({
+          added: (
+            <>
+              本サービスの紹介ページ（
+              <LpLink />
+              ）では、見られているページや表示の速さを知って改善するため、Cloudflare,
+              Inc. のアクセス解析のツール（
+              <InlineLink href={CLOUDFLARE_WEB_ANALYTICS_URL}>
+                Cloudflare Web Analytics
+              </InlineLink>
+              ）を使います。紹介ページを開くと、ブラウザーから Cloudflare, Inc.
+              に次の情報を送り、Cloudflare, Inc.
+              が集計した結果を運営者が見ます。
+            </>
+          ),
+        }),
+        items: [
+          revised({
+            added:
+              "見たページの URL と、そのページを開く前に見ていたページ（参照元）の URL。どちらも「?」や「#」より後ろは除きます",
+          }),
+          revised({
+            added:
+              "ブラウザーと OS の種類・バージョンなどの、ブラウザー・端末に関する情報（User-Agent）",
+          }),
+          revised({
+            added:
+              "ページの表示や操作への反応にかかった時間、表示のずれの大きさ、その対象になったページの中の部品、操作やページの移動の種類",
+          }),
+          revised({
+            added:
+              "ページを開くたびに作るランダムな番号（開き直すと変わります）",
+          }),
+          revised({
+            added:
+              "通信に伴って伝わる IP アドレス（どの国から見られたかの集計に使われます）",
+          }),
+        ],
+      },
+      revised({
+        added:
+          "このアクセス解析は、Cookie や端末のストレージを使いません。Cloudflare, Inc. は、IP アドレスやブラウザーの情報などを使って個人を見分けることはしないと説明しています。",
+      }),
+      revised({
+        added:
+          "アクセス解析の情報を送りたくないときは、ブラウザーの設定で JavaScript を無効にするか、広告やトラッキングを防ぐ機能・拡張機能で cloudflareinsights.com への通信を止めてください。止めても、紹介ページはそのまま読めます。",
+      }),
+      revised(
+        { removed: "本サービスは、今は" },
+        { added: "ログインして使うアプリ（canshi.app）では、" },
+        "アクセス解析のツール",
+        { removed: "（Google アナリティクスなど）" },
+        "を使っていません。",
+        { removed: "使い始めるときは" },
+        { added: "使うページやツールを変えるときは" },
+        "、使うページ、送る情報、送ることを止める方法を本ポリシーに書き、本ポリシーの変更としてお知らせします。",
+      ),
     ],
   },
   {
@@ -145,7 +236,13 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     clauses: [
       "運営者は、利用目的に必要な間、個人情報を保存し、必要がなくなったときは遅滞なく消すよう努めます。",
       "ユーザーが退会したときは、ログインに使うメールアドレス、アイコンの画像、ログイン中の端末や通知の購読の情報、API のトークンとその使用の記録など、そのユーザーのアカウントの情報を、本サービスと Auth0 から消します。ただし、家で共有している記録や、記録を作成・編集した履歴（そのユーザーの名前を含みます）は、その家のほかのメンバーのために残ることがあります。",
-      "データベースの復元のための記録（最長 30 日）と、本サービスの通信の記録（最長 7 日）に残った情報は、その期間がたつと消えます。外部のサービスの記録は、そのサービスで決められた期間がたつと消えます。",
+      revised(
+        "データベースの復元のための記録（最長 30 日）と、本サービスの通信の記録（最長 7 日）に残った情報は、その期間がたつと消えます。外部のサービスの記録は、そのサービスで決められた期間がたつと消えます。",
+        {
+          added:
+            "ただし、メールが届かなかったときや、迷惑メールとして報告されたときは、Cloudflare がそのメールアドレスへの送信を止めるため、メールアドレスを期限なく保存することがあります。",
+        },
+      ),
     ],
   },
   {
