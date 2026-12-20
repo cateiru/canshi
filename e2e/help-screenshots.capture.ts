@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -16,7 +15,12 @@ import {
   encodeMcpConsentRequest,
   MCP_CONSENT_HEADER,
 } from "../src/features/mcp/presentation/consent";
-import { fillAndKeep, pressUntilVisible, quitTourGuide } from "./helpers";
+import {
+  executeSql,
+  fillAndKeep,
+  pressUntilVisible,
+  quitTourGuide,
+} from "./helpers";
 
 // ヘルプ（`/help/*`）に載せるスクリーンショットを撮る。`pnpm help:screenshots` で実行する
 // （playwright.help-screenshots.config.ts）。
@@ -228,29 +232,6 @@ async function captureInvitationAsInvitee(
   } finally {
     await context.close();
   }
-}
-
-/**
- * ローカルの D1 に SQL を流す。dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することが
- * あるため、少し待ってやり直す（e2e/auth.setup.ts と同じ）
- */
-async function executeSql(command: string) {
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        command,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
 }
 
 /**

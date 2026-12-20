@@ -1,30 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { DEVELOPMENT_LOGIN_EMAIL } from "../src/features/auth/infrastructure/developmentLogin";
-import { pressUntilVisible } from "./helpers";
-
-/**
- * ローカルの D1 に SQL を流す。dev サーバーが同じ D1 を使っているため、書き込みが重なると
- * SQLITE_BUSY で失敗することがあり、少し待ってやり直す
- */
-async function executeSql(command: string) {
-  await expect(async () => {
-    execFileSync(
-      "node_modules/.bin/wrangler",
-      [
-        "d1",
-        "execute",
-        "DB",
-        "--local",
-        "--persist-to",
-        ".wrangler/state",
-        "--command",
-        command,
-      ],
-      { stdio: "inherit" },
-    );
-  }).toPass({ intervals: [1_000, 2_000, 5_000], timeout: 60_000 });
-}
+import { executeSql, pressUntilVisible } from "./helpers";
 
 /**
  * テストで作ったお問い合わせを消す。ローカルでは e2e と VRT が同じユーザーを使うため、返信を待っている

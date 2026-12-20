@@ -14,6 +14,7 @@ import {
 } from "vitest";
 import type { getDb } from "@/db/client";
 import {
+  announcements,
   cats,
   emailDeliveries,
   emailSends,
@@ -221,6 +222,29 @@ describe("listEmailRecipients", () => {
 
     await db.update(notifications).set({ snoozedUntil: before(0) });
     expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+  });
+
+  it("運営からのお知らせは、メールで送ると選んだものだけを送る", async () => {
+    await subscribe("mother");
+    await db.insert(announcements).values([
+      { id: "a-push", title: "", body: "", sendsPush: true, sendsEmail: false },
+      { id: "a-mail", title: "", body: "", sendsPush: false, sendsEmail: true },
+    ]);
+    await notify("push-only", {
+      userId: "mother",
+      kind: "announcement",
+      referenceId: "a-push",
+    });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+
+    await notify("by-mail", {
+      userId: "mother",
+      kind: "announcement",
+      referenceId: "a-mail",
+    });
+    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+    expect(await deliveredIds("mother")).toEqual(["by-mail"]);
   });
 
   it("お知らせがなくても、テストメールを予約したユーザーを返す。期限の切れた予約は除く", async () => {

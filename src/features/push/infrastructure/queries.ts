@@ -1,12 +1,25 @@
-import { and, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
+import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
   cats,
   householdMembers,
   notifications,
+  type PushDelivery,
   pushDeliveries,
   pushSubscriptions,
 } from "@/db/schema";
+import { sendableOnChannel } from "@/features/announcements/infrastructure/channels";
 import type { UserCatAccess, UserHouseholdAccess } from "../domain/targets";
 
 /** 通知を送りうる購読（ユーザーに紐付いたもの）の一覧 */
@@ -69,29 +82,51 @@ export async function listHouseholdAccessesOfSubscribers(
 /**
  * 指定した通知に対して、すでに送信が完了している (notification_id, subscription_id) の組。
  * 前回のスケジュール実行で一部の購読だけ送信できた通知を再試行する際、成功済みの購読へ
- * 重複送信しないために使う（`src/workflows/notification.ts` 参照）
+ * 重複送信しないために使う（`src/workflows/notification.ts` 参照）。運営からのお知らせではユーザーの数だけ
+ * 通知が同時にできるため、ID を D1 のバインドパラメーターの上限に収まるよう分けて読む
  */
 export async function listPushDeliveries(
   notificationIds: string[],
   d1?: D1Database,
 ) {
-  if (notificationIds.length === 0) {
-    return [];
-  }
   const db = getDb(d1);
-  return db
-    .select({
-      notificationId: pushDeliveries.notificationId,
-      subscriptionId: pushDeliveries.subscriptionId,
-    })
-    .from(pushDeliveries)
-    .where(inArray(pushDeliveries.notificationId, notificationIds));
+  const chunks: Pick<PushDelivery, "notificationId" | "subscriptionId">[][] =
+    [];
+  for (const ids of chunkForBoundParameters(notificationIds)) {
+    chunks.push(
+      await db
+        .select({
+          notificationId: pushDeliveries.notificationId,
+          subscriptionId: pushDeliveries.subscriptionId,
+        })
+        .from(pushDeliveries)
+        .where(inArray(pushDeliveries.notificationId, ids)),
+    );
+  }
+  return chunks.flat();
+}
+
+/** 通知を、Push で送り終えたもの（これ以上送らないもの）にする */
+export async function markNotificationsPushed(
+  notificationIds: string[],
+  pushedAt: Date,
+  d1?: D1Database,
+): Promise<void> {
+  const db = getDb(d1);
+  // `set` の送信日時の分（1 個）を予約する
+  for (const ids of chunkForBoundParameters(notificationIds, 1)) {
+    await db
+      .update(notifications)
+      .set({ pushedAt })
+      .where(inArray(notifications.id, ids));
+  }
 }
 
 /**
  * まだ Push 送信していない（`pushed_at` が NULL）未対応の通知一覧。
  * `src/features/notifications/infrastructure/queries.ts` の `listPendingNotifications` と同じ
- * 未対応判定に、送信済みかどうかの条件を加えたもの
+ * 未対応判定に、送信済みかどうかの条件を加えたもの。Push で送らないと選んだ運営からのお知らせは含めない。
+ * お知らせはユーザーの数だけ同時にできるため、ごはんの時間などの通知が遅れないよう最後に並べる
  */
 export async function listUnpushedNotifications(now: Date, d1?: D1Database) {
   const db = getDb(d1);
@@ -101,6 +136,7 @@ export async function listUnpushedNotifications(now: Date, d1?: D1Database) {
     .where(
       and(
         isNull(notifications.pushedAt),
+        sendableOnChannel(db, "push"),
         or(
           eq(notifications.status, "pending"),
           and(
@@ -109,5 +145,9 @@ export async function listUnpushedNotifications(now: Date, d1?: D1Database) {
           ),
         ),
       ),
+    )
+    .orderBy(
+      sql`${notifications.kind} = 'announcement'`,
+      asc(notifications.createdAt),
     );
 }

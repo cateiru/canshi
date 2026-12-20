@@ -561,6 +561,13 @@
       "when": 1797728077346,
       "tag": "0079_email_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1797754994758,
+      "tag": "0080_announcements",
+      "breakpoints": true
     }
   ]
 }

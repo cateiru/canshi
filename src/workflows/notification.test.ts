@@ -26,6 +26,7 @@ vi.mock("@/features/push/infrastructure/queries", () => ({
   listCatAccessesOfSubscribers: async () => [],
   listHouseholdAccessesOfSubscribers: async () => [],
   listPushDeliveries: async () => [],
+  markNotificationsPushed: vi.fn(),
 }));
 vi.mock("@/features/push/infrastructure/sendTestPush", () => ({
   listPushTestTargets: async () => [],

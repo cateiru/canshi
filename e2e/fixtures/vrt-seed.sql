@@ -452,6 +452,23 @@ VALUES
     'アプリの文字をもう少し大きくしたいです。',
     strftime('%s', '2024-06-15 08:00:00'));
 
+-- 運営からのお知らせ（#806）。詳細のページ（/announcements/vrt-announcement-1）で、本文の改行と URL のリンクを撮る。
+-- 通知（notifications）を作ると、ヘッダーの未読の件数がすべてのページに出るため、お知らせだけを作る
+INSERT INTO announcements (id, title, body, sends_push, sends_email, created_at)
+VALUES
+  ('vrt-announcement-1', 'プライバシーポリシーを改定します',
+    'いつも CANSHI をご利用いただきありがとうございます。
+プライバシーポリシーを改定し、2024年7月1日から適用します。
+
+変わるところは、次のページで見られます。
+https://canshi.app/privacy/changes
+
+ご不明な点は、設定の「お問い合わせ」からお知らせください。',
+    1, 1, strftime('%s', '2024-06-23 03:00:00')),
+  ('vrt-announcement-2', 'メンテナンスのお知らせ',
+    '2024年6月25日 2:00〜4:00 のあいだ、メンテナンスのため CANSHI を使えなくなります。',
+    1, 0, strftime('%s', '2024-06-20 03:00:00'));
+
 -- 通知設定の「メールでの通知」を、オンの状態（テストメールのボタンが出る）で撮る
 INSERT INTO email_subscriptions (user_id, created_at)
 VALUES ('vrt-user', strftime('%s', '2024-06-01 00:00:00'));

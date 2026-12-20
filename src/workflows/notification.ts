@@ -4,9 +4,7 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import type { VapidKeys } from "@block65/webcrypto-web-push";
-import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { notifications } from "@/db/schema";
 import {
   listEmailRecipients,
   type SendEmailOutcome,
@@ -25,6 +23,7 @@ import {
   listPushDeliveries,
   listPushSubscriptions,
   listUnpushedNotifications,
+  markNotificationsPushed,
 } from "@/features/push/infrastructure/queries";
 import { sendPushToSubscription } from "@/features/push/infrastructure/sendPush";
 import {
@@ -210,26 +209,22 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
     }
 
     await step.do("mark notifications as pushed", async () => {
-      const db = getDb(this.env.DB);
-      const pushedAt = new Date();
-      for (const notification of pending) {
-        // この実行時点で存在した送り先の購読すべてが、送信済みか削除済みになっている場合だけ
-        // 送信済みとして確定する。未解決の組み合わせが残る通知は pushedAt を更新せず、
-        // 次回のスケジュール実行でその購読だけを対象に再試行する。送り先がない通知
-        // （家のメンバーが誰も購読していない）は、そのまま送信済みにする
-        const allResolved = targetsOf(notification).every(
+      // この実行時点で存在した送り先の購読すべてが、送信済みか削除済みになっている場合だけ
+      // 送信済みとして確定する。未解決の組み合わせが残る通知は pushedAt を更新せず、
+      // 次回のスケジュール実行でその購読だけを対象に再試行する。送り先がない通知
+      // （家のメンバーが誰も購読していない）は、そのまま送信済みにする
+      const resolved = pending.filter((notification) =>
+        targetsOf(notification).every(
           (subscription) =>
             removedSubscriptionIds.has(subscription.id) ||
             delivered.has(deliveryKey(notification.id, subscription.id)),
-        );
-        if (!allResolved) {
-          continue;
-        }
-        await db
-          .update(notifications)
-          .set({ pushedAt })
-          .where(eq(notifications.id, notification.id));
-      }
+        ),
+      );
+      await markNotificationsPushed(
+        resolved.map((notification) => notification.id),
+        new Date(),
+        this.env.DB,
+      );
     });
   }
 

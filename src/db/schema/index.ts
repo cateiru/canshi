@@ -1,5 +1,6 @@
 export * from "./access-permission-columns";
 export * from "./ai-evaluations";
+export * from "./announcements";
 export * from "./api-access-logs";
 export * from "./api-tokens";
 export * from "./brushing-records";

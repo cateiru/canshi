@@ -2,19 +2,26 @@
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import {
+  announcements,
   cats,
   householdMembers,
   households,
+  type NewNotification,
+  notifications,
+  pushDeliveries,
   pushSubscriptions,
   users,
 } from "@/db/schema";
 import {
   listCatAccessesOfSubscribers,
   listHouseholdAccessesOfSubscribers,
+  listPushDeliveries,
   listPushSubscriptions,
+  listUnpushedNotifications,
+  markNotificationsPushed,
 } from "./queries";
 
 // `src/features/notifications/queries.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
@@ -88,5 +95,103 @@ describe("listHouseholdAccessesOfSubscribers", () => {
         .map(({ userId, householdId }) => `${userId}:${householdId}`)
         .sort(),
     ).toEqual(["neighbor:other", "owner:home"]);
+  });
+});
+
+const NOW = new Date("2026-12-28T00:00:00Z");
+
+function before(minutes: number): Date {
+  return new Date(NOW.getTime() - minutes * 60 * 1000);
+}
+
+function notification(
+  id: string,
+  values: Partial<NewNotification> = {},
+): NewNotification {
+  return {
+    id,
+    userId: "owner",
+    kind: "announcement",
+    dedupeKey: id,
+    title: id,
+    body: "本文",
+    url: "/",
+    dueAt: NOW,
+    createdAt: before(1),
+    ...values,
+  };
+}
+
+describe("listUnpushedNotifications", () => {
+  beforeEach(async () => {
+    await db.delete(notifications);
+    await db.delete(announcements);
+  });
+
+  it("Push で送らないと選んだお知らせを除き、お知らせはほかの通知の後に並べる", async () => {
+    await db.insert(announcements).values([
+      { id: "a-push", title: "", body: "", sendsPush: true, sendsEmail: false },
+      { id: "a-mail", title: "", body: "", sendsPush: false, sendsEmail: true },
+    ]);
+    await db.insert(notifications).values([
+      notification("push", { referenceId: "a-push", createdAt: before(30) }),
+      notification("mail-only", { referenceId: "a-mail" }),
+      notification("inquiry", {
+        kind: "inquiry_replied",
+        referenceId: "inquiry-1",
+      }),
+      notification("feeding", {
+        userId: null,
+        householdId: "home",
+        kind: "feeding_time",
+        createdAt: before(2),
+      }),
+      notification("pushed", { referenceId: "a-push", pushedAt: before(1) }),
+      notification("done", { referenceId: "a-push", status: "done" }),
+    ]);
+
+    const unpushed = await listUnpushedNotifications(NOW);
+
+    expect(unpushed.map(({ id }) => id)).toEqual([
+      "feeding",
+      "inquiry",
+      "push",
+    ]);
+  });
+});
+
+describe("お知らせを全員に送るときの、上限を超える数の通知", () => {
+  const ids = Array.from({ length: 150 }, (_, index) => `many-${index}`);
+
+  beforeEach(async () => {
+    await db.delete(notifications);
+    for (const id of ids) {
+      await db.insert(notifications).values(notification(id));
+    }
+  });
+
+  it("listPushDeliveries は、分けて読んだ送信の記録をすべて返す", async () => {
+    await db.insert(pushDeliveries).values([
+      { notificationId: "many-0", subscriptionId: "owner-phone" },
+      { notificationId: "many-149", subscriptionId: "owner-phone" },
+    ]);
+
+    const deliveries = await listPushDeliveries(ids);
+
+    expect(deliveries.map(({ notificationId }) => notificationId)).toEqual([
+      "many-0",
+      "many-149",
+    ]);
+    await expect(listPushDeliveries([])).resolves.toEqual([]);
+  });
+
+  it("markNotificationsPushed は、指定した通知だけを送信済みにする", async () => {
+    await markNotificationsPushed(ids.slice(0, 149), NOW);
+
+    const rows = await db.select().from(notifications);
+    expect(
+      rows.filter(({ pushedAt }) => pushedAt === null).map(({ id }) => id),
+    ).toEqual(["many-149"]);
+    expect(rows[0]?.pushedAt).toEqual(NOW);
   });
 });

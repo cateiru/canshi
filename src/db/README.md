@@ -435,6 +435,20 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 運営が終える前に送った返信の送り直し（同じ ID・同じ本文）は、終えた後も追加済みとして扱い、通知などは変えない
 - お問い合わせ・メッセージの削除は持たない
 
+## 運営からのお知らせ（`announcements`）
+
+- 規約の変更・新機能・メンテナンスの予告などを、管理画面（`packages/admin`）からすべてのユーザーに送るお知らせ（#806、`0080`）。
+  タイトル（`title`）と本文（`body`、プレーンテキスト）、プッシュ通知・メールでも送るか（`sends_push`・`sends_email`）を持つ。
+  行があるお知らせはすべて送ったもので、下書き・予約・編集・取り消しは持たない
+- 送るときに、そのときのすべてのユーザーへの通知（`notifications.user_id`、`announcement`、`reference_id` は `announcements.id`）を、
+  お知らせの INSERT と同じ batch の `INSERT ... SELECT` で作る（`packages/admin/src/db/announcements.ts`）。送った後に登録した
+  ユーザーには届かない。重複を防ぐキーはお知らせとユーザーごと（`announcement:{お知らせの ID}:{ユーザーの ID}`）、
+  URL は詳細のページ（`/announcements/{ID}`、`src/app/announcements/[announcementId]/page.tsx`）
+- 詳細のページは、ログインしていれば誰でも読める。通知のほかに開く導線は持たない
+- `sends_push`・`sends_email` が偽のお知らせの通知は、プッシュ・メールで送る通知を読む条件で除く
+  （`src/features/announcements/infrastructure/channels.ts`）。真のときも、届くのはユーザーが端末の通知・メールでの通知を
+  オンにしているときだけ
+
 ## 画像・動画（`media_assets`）
 
 - 画像・動画は個別の記録テーブルにカラムを持たせず、`media_assets` テーブルで一元管理する
@@ -466,7 +480,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - `notifications` は、猫についての通知では `cat_id`、家についての通知（猫を問わないもの）では `household_id`、
   ユーザーについての通知（本人だけに届けるもの）では `user_id` を持ち、どれか 1 つだけを必ず持つ
   （CHECK 制約 `notifications_target_check`）
-  - ユーザーについての通知は、お問い合わせへの運営の返信（`inquiry_replied`、「お問い合わせ」の節を参照）。
+  - ユーザーについての通知は、お問い合わせへの運営の返信（`inquiry_replied`、「お問い合わせ」の節を参照）と、
+    運営からのお知らせ（`announcement`、「運営からのお知らせ」の節を参照）。
     `0077` までは、共通のごはん商品のリクエストの完了（`catalog_request_completed`）もあった
   - 一覧・操作は、ユーザーの家の猫の通知と、ユーザーが所属する家の通知、ユーザー本人宛ての通知に限る
     （`src/features/notifications/infrastructure/access.ts`）。通知センターで猫を選んで絞り込んだときは、家・ユーザーについての
