@@ -8,6 +8,7 @@ import type { getDb } from "@/db/client";
 import {
   cats,
   emailDeliveries,
+  emailSends,
   emailSubscriptions,
   householdMembers,
   households,
@@ -83,6 +84,7 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
   await db.delete(emailDeliveries);
+  await db.delete(emailSends);
   await db.delete(emailSubscriptions);
   await db.delete(notifications);
 });
@@ -179,46 +181,6 @@ describe("listEmailRecipients", () => {
     expect(await listEmailRecipients(NOW)).toEqual({
       userIds: [],
       testUserIds: ["mother"],
-    });
-  });
-
-  it("1 日の上限の残りの数までにし、1 通にまとめたお知らせは 1 通と数える", async () => {
-    await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
-    await subscribe("father");
-    await notify("new");
-    // 1 通に 2 件まとめたメールを、上限の 2 通手前まで送った状態にする
-    await notify("sent-1", { createdAt: before(30 * HOUR_MS) });
-    await notify("sent-2", { createdAt: before(30 * HOUR_MS) });
-    await db.insert(users).values(
-      Array.from({ length: MAX_EMAILS_PER_DAY }, (_, index) => ({
-        id: `other-${index}`,
-        name: "ほかの人",
-      })),
-    );
-    async function setSentCount(count: number) {
-      await db.delete(emailDeliveries);
-      for (let index = 0; index < count; index++) {
-        await db.insert(emailDeliveries).values(
-          ["sent-1", "sent-2"].map((notificationId) => ({
-            notificationId,
-            userId: `other-${index}`,
-            createdAt: before(HOUR_MS),
-          })),
-        );
-      }
-    }
-
-    await setSentCount(MAX_EMAILS_PER_DAY - 2);
-    expect(await listEmailRecipients(NOW)).toEqual({
-      userIds: ["father", "mother"],
-      testUserIds: [],
-    });
-    await setSentCount(MAX_EMAILS_PER_DAY - 1);
-    expect((await listEmailRecipients(NOW)).userIds).toHaveLength(1);
-    await setSentCount(MAX_EMAILS_PER_DAY);
-    expect(await listEmailRecipients(NOW)).toEqual({
-      userIds: [],
-      testUserIds: [],
     });
   });
 });
@@ -383,5 +345,50 @@ describe("sendTestEmail", () => {
     expect(await sendTestEmail("mother", NOW, config)).toBe("failed");
 
     expect(await testRequestedAt("mother")).toBeNull();
+  });
+});
+
+describe("1 日に送る上限", () => {
+  async function fillSends(count: number, createdAt: Date) {
+    await db
+      .insert(emailSends)
+      .values(Array.from({ length: count }, () => ({ createdAt })));
+  }
+
+  it("テストメールも含めて上限まで送ったら、送らずに次の実行へ残す", async () => {
+    const requestedAt = before(MINUTE_MS);
+    await subscribe("mother", { testRequestedAt: requestedAt });
+    await notify("first");
+    await fillSends(MAX_EMAILS_PER_DAY - 1, before(HOUR_MS));
+
+    // 最後の 1 通の枠をテストメールが使う
+    expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("blocked");
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await deliveredIds("mother")).toEqual([]);
+  });
+
+  it("送った後に通知を延期しても、送った数は減らない", async () => {
+    await subscribe("mother");
+    await notify("first");
+    await sendNotificationEmail("mother", NOW, config);
+
+    await db.delete(emailDeliveries);
+
+    expect(await db.$count(emailSends)).toBe(1);
+  });
+
+  it("受け付けられなかったメールと、24 時間より前のメールは数えない", async () => {
+    await subscribe("mother");
+    await notify("first");
+    await fillSends(MAX_EMAILS_PER_DAY, before(25 * HOUR_MS));
+    send.mockRejectedValueOnce(emailError("E_INTERNAL_SERVER_ERROR"));
+
+    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+    expect(await db.$count(emailSends)).toBe(MAX_EMAILS_PER_DAY);
+
+    await listEmailRecipients(NOW);
+    expect(await db.$count(emailSends)).toBe(0);
   });
 });

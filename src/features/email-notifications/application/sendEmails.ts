@@ -1,5 +1,6 @@
 import { logError, logWarning } from "@/features/shared/logError";
 import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
+import type { EmailDeliveryRepository } from "../domain/emailDeliveryRepository";
 import {
   buildNotificationEmail,
   buildTestEmail,
@@ -25,24 +26,17 @@ export type EmailRecipients = {
 /** 1 人分の送信の結果。`blocked` は、どの宛先にも送れない状態のため、残りのユーザーにも送らない */
 export type SendEmailOutcome = "sent" | "skipped" | "failed" | "blocked";
 
-/** この回にメールを送るユーザーを、1 日に送る上限（`MAX_EMAILS_PER_DAY`）の残りの数まで選ぶ */
+/** この回にメールを送るユーザーを選ぶ。1 日に送る上限（`MAX_EMAILS_PER_DAY`）の数より多くは選ばない */
 export async function listEmailRecipients(
   now: Date,
   d1?: D1Database,
 ): Promise<EmailRecipients> {
   const repository = createEmailDeliveryRepository(d1);
-  const remaining =
-    MAX_EMAILS_PER_DAY - (await repository.countRecentEmails(now));
-  if (remaining <= 0) {
-    logWarning("お知らせのメールが 1 日の上限に達しています");
-    return { userIds: [], testUserIds: [] };
-  }
-  const userIds = await repository.listRecipientIds(now, remaining);
-  const testUserIds =
-    remaining > userIds.length
-      ? await repository.listTestRecipientIds(now, remaining - userIds.length)
-      : [];
-  return { userIds, testUserIds };
+  await repository.deleteExpiredSends(now);
+  return {
+    userIds: await repository.listRecipientIds(now, MAX_EMAILS_PER_DAY),
+    testUserIds: await repository.listTestRecipientIds(now, MAX_EMAILS_PER_DAY),
+  };
 }
 
 /**
@@ -73,11 +67,15 @@ export async function sendNotificationEmail(
     return "skipped";
   }
   return deliver(
-    userId,
-    unsent.address,
-    buildNotificationEmail(claimed, config.origin),
+    {
+      userId,
+      address: unsent.address,
+      message: buildNotificationEmail(claimed, config.origin),
+      now,
+      release: () => repository.release(userId, [...claimedIds]),
+    },
     config,
-    () => repository.release(userId, [...claimedIds]),
+    repository,
   );
 }
 
@@ -97,11 +95,15 @@ export async function sendTestEmail(
     return "skipped";
   }
   return deliver(
-    userId,
-    request.address,
-    buildTestEmail(config.origin),
+    {
+      userId,
+      address: request.address,
+      message: buildTestEmail(config.origin),
+      now,
+      release: () => repository.restoreTestRequest(userId, request.requestedAt),
+    },
     config,
-    () => repository.restoreTestRequest(userId, request.requestedAt),
+    repository,
   );
 }
 
@@ -112,20 +114,37 @@ function isNonEmpty<T extends EmailNotification>(
 }
 
 /**
- * 確保したメールを送る。`release` は、送り直せるように確保を解く処理。エラーのメッセージには宛先の
- * アドレスが入りうるため、エラーコードだけをログに残す
+ * 確保したメールを、1 日に送る上限の枠を取って送る。`release` は、送り直せるように確保を解く処理。
+ * エラーのメッセージには宛先のアドレスが入りうるため、エラーコードだけをログに残す
  */
 async function deliver(
-  userId: string,
-  address: string,
-  message: EmailMessageContent,
+  {
+    userId,
+    address,
+    message,
+    now,
+    release,
+  }: {
+    userId: string;
+    address: string;
+    message: EmailMessageContent;
+    now: Date;
+    release: () => Promise<void>;
+  },
   config: EmailConfig,
-  release: () => Promise<void>,
+  repository: EmailDeliveryRepository,
 ): Promise<SendEmailOutcome> {
+  const sendId = await repository.reserveSend(now);
+  if (!sendId) {
+    logWarning("お知らせのメールが 1 日の上限に達しています");
+    await release();
+    return "blocked";
+  }
   const result = await sendEmail(config, address, message);
   if (result.outcome === "sent") {
     return "sent";
   }
+  await repository.cancelSend(sendId);
   if (result.outcome === "suppressed") {
     // 送り直しても届かないため、確保したままにして次の実行で送らない
     logWarning("送信が止められている宛先のため、メールを送りませんでした", {

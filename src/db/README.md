@@ -460,7 +460,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - `user_icon` は記録への添付ではないため `MEDIA_RECORD_TYPES` に含めず、`POST /api/media` から直接アップロードさせない
   - 参照できるのは本人と同じ家のメンバー、削除できるのは本人だけ（`src/features/media/application/access.ts`）
 
-## 通知（`notifications`・`notification_settings`・`notification_preferences`・`email_subscriptions`・`email_deliveries`）
+## 通知（`notifications`・`notification_settings`・`notification_preferences`・`email_subscriptions`・`email_deliveries`・`email_sends`）
 
 - `28` で追加した、通知条件の判定結果を保持するテーブル群
 - `notifications` は、猫についての通知では `cat_id`、家についての通知（猫を問わないもの）では `household_id`、
@@ -481,8 +481,10 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
       Email Service が受け付けなかったときに消して次の実行で送り直す。行を作れた実行だけが送る
     - 送るのは、メールをオンにした後、24 時間以内に未対応になった通知だけ（延期した通知は期日が来たときに未対応になる）。
       古い通知をいつまでも送り直さないようにするため、`notifications.pushed_at` のような完了の列は持たない
-    - 1 通にまとめた通知の行は 1 つの文で作り、`created_at` が同じになる。`user_id` と `created_at` の組の数を、
-      1 日に送った通数として数える（`src/features/email-notifications/infrastructure/emailDeliveryRepository.ts`）
+    - 1 日に送る上限（「[お知らせのメール](../../docs/deploy.md#お知らせのメール)」の節を参照）を数えるため、送ったメール
+      1 通ごとに `email_sends` に行を作る。送る前に、直近 24 時間の行が上限より少ないときだけ作れる
+      `INSERT ... SELECT` で枠を取り、Email Service が受け付けなかったら消す。テストメールも数え、通知の延期や削除で
+      数が変わらないよう `email_deliveries` とは分けている。24 時間を過ぎた行は、スケジュール実行のたびに消す
   - `0044` で `cat_id` の NOT NULL を外すため、`0059` で `user_id` を足して CHECK 制約を変えるためにテーブルを
     作り直した。D1 では外部キー制約を無効にできず、DROP TABLE の暗黙の DELETE で `push_deliveries` の行が
     CASCADE で消えるため、退避してから戻している。次に作り直すときは `email_deliveries` も退避する

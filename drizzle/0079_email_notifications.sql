@@ -7,7 +7,12 @@ CREATE TABLE `email_deliveries` (
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE INDEX `email_deliveries_created_at_idx` ON `email_deliveries` (`created_at`);--> statement-breakpoint
+CREATE TABLE `email_sends` (
+	`id` text PRIMARY KEY NOT NULL,
+	`created_at` integer DEFAULT (unixepoch()) NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `email_sends_created_at_idx` ON `email_sends` (`created_at`);--> statement-breakpoint
 CREATE TABLE `email_subscriptions` (
 	`user_id` text PRIMARY KEY NOT NULL,
 	`test_requested_at` integer,

@@ -1,12 +1,13 @@
 import {
   and,
   asc,
-  countDistinct,
+  count,
   eq,
   gte,
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   min,
   notExists,
@@ -16,6 +17,7 @@ import {
 import { getDb } from "@/db/client";
 import {
   emailDeliveries,
+  emailSends,
   emailSubscriptions,
   notifications,
   users,
@@ -23,6 +25,7 @@ import {
 import { accessibleNotificationsCondition } from "@/features/notifications/infrastructure/access";
 import {
   EMAIL_MAX_AGE_HOURS,
+  MAX_EMAILS_PER_DAY,
   MAX_NOTIFICATIONS_PER_EMAIL,
 } from "../domain/defaults";
 import type { EmailDeliveryRepository } from "../domain/emailDeliveryRepository";
@@ -87,17 +90,38 @@ export function createEmailDeliveryRepository(
   }
 
   return {
-    async countRecentEmails(now) {
-      // 1 通にまとめたお知らせの行は 1 つの文で作るため、ユーザーと作成日時の組が 1 通にあたる
-      const [row] = await db
-        .select({
-          count: countDistinct(
-            sql`${emailDeliveries.userId} || ':' || ${emailDeliveries.createdAt}`,
-          ),
-        })
-        .from(emailDeliveries)
-        .where(gte(emailDeliveries.createdAt, hoursBefore(now, 24)));
-      return row.count;
+    async reserveSend(now) {
+      const id = crypto.randomUUID();
+      // 数えることと枠を取ることを 1 つの文にして、スケジュール実行が重なっても上限を超えないようにする
+      const rows = await db
+        .insert(emailSends)
+        .select(
+          db
+            .select({
+              id: sql`${id}`.as("id"),
+              createdAt: sql`(unixepoch())`.as("createdAt"),
+            })
+            .from(
+              db
+                .select({ count: count().as("count") })
+                .from(emailSends)
+                .where(gte(emailSends.createdAt, hoursBefore(now, 24)))
+                .as("recent"),
+            )
+            .where(sql`"recent"."count" < ${MAX_EMAILS_PER_DAY}`),
+        )
+        .returning({ id: emailSends.id });
+      return rows.length > 0 ? id : null;
+    },
+
+    async cancelSend(sendId) {
+      await db.delete(emailSends).where(eq(emailSends.id, sendId));
+    },
+
+    async deleteExpiredSends(now) {
+      await db
+        .delete(emailSends)
+        .where(lt(emailSends.createdAt, hoursBefore(now, 24)));
     },
 
     async listRecipientIds(now, limit) {

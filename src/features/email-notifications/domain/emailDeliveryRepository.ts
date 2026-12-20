@@ -17,8 +17,15 @@ export type EmailTestRequest = { address: string; requestedAt: Date };
  * `EMAIL_MAX_AGE_HOURS` 以内に未対応になったもの（延期したものは期日が来たとき）だけにする
  */
 export interface EmailDeliveryRepository {
-  /** 直近 24 時間に送ったお知らせのメールの数 */
-  countRecentEmails(now: Date): Promise<number>;
+  /**
+   * メールを 1 通送る前に、1 日に送る上限（`MAX_EMAILS_PER_DAY`）の枠を 1 つ取り、枠の ID を返す。
+   * 直近 24 時間に上限まで送っていたら null
+   */
+  reserveSend(now: Date): Promise<string | null>;
+  /** 受け付けられなかったメールの枠を返す */
+  cancelSend(sendId: string): Promise<void>;
+  /** 24 時間を過ぎて、上限の数に入らなくなった枠を消す */
+  deleteExpiredSends(now: Date): Promise<void>;
   /** 送る対象のお知らせがあるユーザーの ID を、待っている時間の長い順に `limit` 件まで返す */
   listRecipientIds(now: Date, limit: number): Promise<string[]>;
   /** テストメールを予約しているユーザーの ID を、予約の古い順に `limit` 件まで返す */

@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  index,
   integer,
   primaryKey,
   sqliteTable,
@@ -14,8 +13,7 @@ import { users } from "./users";
  * もう送らないという意味で使う。スケジュール実行が重なっても二重に送らないよう、行は送る前に作り、
  * 送れなかったときに消す（`src/features/email-notifications/application/sendEmails.ts`）。
  *
- * 1 通にまとめた通知の行は、1 つの文で作るため `created_at` が同じになる。通知・ユーザーを消したら
- * 一緒に消し、通知を延期したときも消して、期日が来たら送り直す
+ * 通知・ユーザーを消したら一緒に消し、通知を延期したときも消して、期日が来たら送り直す
  */
 export const emailDeliveries = sqliteTable(
   "email_deliveries",
@@ -30,11 +28,7 @@ export const emailDeliveries = sqliteTable(
       .notNull()
       .default(sql`(unixepoch())`),
   },
-  (table) => [
-    primaryKey({ columns: [table.notificationId, table.userId] }),
-    // 直近 1 日に送った数を数えるため
-    index("email_deliveries_created_at_idx").on(table.createdAt),
-  ],
+  (table) => [primaryKey({ columns: [table.notificationId, table.userId] })],
 );
 
 export type EmailDelivery = typeof emailDeliveries.$inferSelect;

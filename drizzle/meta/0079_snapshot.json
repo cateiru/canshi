@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d9237840-13b0-429d-b3dc-e064f5b11183",
+  "id": "0ffe333e-f469-418e-8cfe-05694e176419",
   "prevId": "dccd2d47-86a5-4598-9738-97353518c8ce",
   "tables": {
     "ai_evaluations": {
@@ -1053,15 +1053,7 @@
           "default": "(unixepoch())"
         }
       },
-      "indexes": {
-        "email_deliveries_created_at_idx": {
-          "name": "email_deliveries_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "email_deliveries_notification_id_notifications_id_fk": {
           "name": "email_deliveries_notification_id_notifications_id_fk",
@@ -1099,6 +1091,39 @@
           "name": "email_deliveries_notification_id_user_id_pk"
         }
       },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "email_sends": {
+      "name": "email_sends",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        }
+      },
+      "indexes": {
+        "email_sends_created_at_idx": {
+          "name": "email_sends_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
