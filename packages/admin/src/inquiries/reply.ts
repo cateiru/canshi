@@ -1,12 +1,10 @@
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "../models";
+import { isUuid } from "../uuid";
 
 /**
  * お問い合わせへの返信の入力（`POST /api/inquiries/:inquiryId/replies` の JSON）を読む。
  * 画面（返信のフォーム）とサーバーの両方で使うため、D1・Drizzle・Workers の型に依存させない
  */
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type ParsedInquiryReply =
   | { ok: true; messageId: string; body: string }
@@ -29,7 +27,7 @@ export function parseInquiryReply(value: unknown): ParsedInquiryReply {
     typeof value === "object" && value !== null
       ? (value as Record<string, unknown>)
       : {};
-  if (typeof messageId !== "string" || !UUID_PATTERN.test(messageId)) {
+  if (!isUuid(messageId)) {
     return { ok: false, error: "返信の ID が正しくありません" };
   }
   if (typeof body !== "string") {
