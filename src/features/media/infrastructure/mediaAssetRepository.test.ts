@@ -70,15 +70,22 @@ beforeEach(async () => {
       deletedAt: new Date("2026-07-02T00:00:00Z"),
     },
   ]);
-  await db.insert(foodProducts).values({
-    id: "food",
+  const foodProduct = {
     householdId: "home",
     name: "カリカリ",
     kcalPer100g: 380,
     packageAmountG: 500,
     nutritionType: "complete",
     textureType: "dry",
-  });
+  } as const;
+  await db.insert(foodProducts).values([
+    { ...foodProduct, id: "food" },
+    {
+      ...foodProduct,
+      id: "archived-food",
+      archivedAt: new Date("2026-07-02T00:00:00Z"),
+    },
+  ]);
 });
 
 function mediaRow(id: string, recordType: string, recordId: string) {
@@ -187,6 +194,23 @@ describe("createMediaAssetRepository().assign", () => {
       ),
     ).toEqual([]);
     expect((await findAsset("draft-deleted")).recordType).toBe(
+      PENDING_MEDIA_RECORD_TYPE,
+    );
+  });
+
+  it("保管庫のごはん商品には紐付けず、下書きのまま残す", async () => {
+    await insertPending("draft");
+
+    expect(
+      await createMediaAssetRepository().assign(
+        "food_product",
+        "archived-food",
+        null,
+        [{ id: "draft", sortOrder: 0, isPending: true }],
+        "owner",
+      ),
+    ).toEqual([]);
+    expect((await findAsset("draft")).recordType).toBe(
       PENDING_MEDIA_RECORD_TYPE,
     );
   });

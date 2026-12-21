@@ -35,8 +35,12 @@ export async function syncRecordMedia(
   // 更新・削除の WHERE に所属の条件を含め、R2 は行を論理削除してから非同期で掃除する方式にする
   // 必要があり、全記録の添付にかかわる設計の変更になるため見送っている（PR #257 のレビューを参照）。
   // 記録が論理削除された場合は、付け替えの文（`assign`）の中で記録が削除されずにあることを確かめ、
-  // 削除済みの記録へは添付しない
-  if (!owner || !(await canAccessMediaRecordOwner(userId, owner))) {
+  // 削除済みの記録へは添付しない。保存の後に保管庫へ移されたごはん商品の画像も、同じく変えない
+  if (
+    !owner ||
+    owner.isReadOnly ||
+    !(await canAccessMediaRecordOwner(userId, owner))
+  ) {
     return { error: "添付先の記録が見つかりませんでした" };
   }
 
@@ -52,8 +56,8 @@ export async function syncRecordMedia(
     pendingIds: pending.map((asset) => asset.id),
   });
 
-  // 付け替えを先にし、記録が削除されていて付け替えられなかったときは、外された添付も削除しない
-  // （削除済みの記録の添付には手を付けない）
+  // 付け替えを先にし、記録が削除されていて（ごはん商品が保管庫へ移されていて）付け替えられなかったときは、
+  // 外された添付も削除しない（削除済みの記録・保管庫の商品の添付には手を付けない）
   const assignedIds = await repository.assign(
     recordType,
     recordId,
@@ -64,11 +68,11 @@ export async function syncRecordMedia(
   const unassigned = plan.assign.filter(
     (item) => !assignedIds.includes(item.id),
   );
-  if (
-    unassigned.length > 0 &&
-    !(await resolveMediaRecordOwner(recordType, recordId))
-  ) {
-    return { error: "添付先の記録が見つかりませんでした" };
+  if (unassigned.length > 0) {
+    const latestOwner = await resolveMediaRecordOwner(recordType, recordId);
+    if (!latestOwner || latestOwner.isReadOnly) {
+      return { error: "添付先の記録が見つかりませんでした" };
+    }
   }
 
   await deleteMediaAssetRows(
