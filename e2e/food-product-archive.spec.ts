@@ -88,7 +88,8 @@ test("プリセットに使われているごはん商品は、理由を表示�
   await option.click();
   await page.getByLabel("与える量（g）").fill("30");
   await page.getByRole("button", { name: "登録する" }).click();
-  await expect(page).toHaveURL(/feeding-presets$/);
+  // dev サーバーが別の画面をコンパイルしているあいだは、保存した後の一覧の表示に時間がかかる
+  await expect(page).toHaveURL(/feeding-presets$/, { timeout: 15_000 });
 
   await page.goto("/food-products");
   const dialog = await openArchiveDialog(page, productName);
