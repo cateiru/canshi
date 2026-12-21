@@ -114,7 +114,8 @@ VALUES ('vrt-cat-busy', 'VRT記録多数猫', 'unknown', NULL, NULL, NULL, 'brow
 -- 共通のごはん商品（管理画面から登録し、ごはん商品の登録時に検索して家に追加する）。
 -- vrt-catalog-1 は VRT の家に追加済み（vrt-food-1 の追加元）、vrt-catalog-2 は未追加で、
 -- 検索結果の「追加済み」と「追加する」の両方を再現する。vrt-catalog-2 は内容量の候補を 2 つ持ち、
--- 追加するボタンの内容量のメニューを再現する。画像は R2 に置けないため持たない
+-- 追加するボタンの内容量のメニューを再現する。vrt-catalog-3 は追加した商品（vrt-food-archived）が保管庫にあり、
+-- 「保管庫から戻す」を再現する。画像は R2 に置けないため持たない
 INSERT INTO catalog_food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, package_unit, nutrition_type, texture_type, life_stages, target_breed, package_sizes, created_at, updated_at)
 VALUES
   ('vrt-catalog-1', 'VRTテストフード', 'VRTフーズ', 350, 1000, NULL, 'complete', 'dry', '["adult","senior"]', 'ペルシャ',
@@ -122,12 +123,20 @@ VALUES
     strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00')),
   ('vrt-catalog-2', 'VRTまぐろパウチ', 'VRTフーズ', 70, 40, '袋', 'general', 'wet', '["kitten"]', NULL,
     '[{"amountG":40,"unit":"袋"},{"amountG":160,"unit":null}]',
+    strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00')),
+  ('vrt-catalog-3', 'VRTキトンフード', 'VRTフーズ', 400, 800, NULL, 'complete', 'dry', '["kitten"]', NULL,
+    '[{"amountG":800,"unit":null}]',
     strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
 
 -- メーカー名・対象の猫・猫種も入れ、商品一覧のカードで表示されるケースを再現する
 INSERT INTO food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, nutrition_type, texture_type, life_stages, target_breed, catalog_food_product_id, created_at, updated_at)
 VALUES ('vrt-food-1', 'VRTテストフード', 'VRTフーズ', 350, 1000, 'complete', 'dry', '["adult","senior"]', 'ペルシャ', 'vrt-catalog-1',
   strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
+
+-- 保管庫に移した商品。保管庫のページと、検索結果の「保管庫から戻す」にだけ出て、一覧・選択肢には出ない
+INSERT INTO food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, nutrition_type, texture_type, life_stages, target_breed, catalog_food_product_id, created_at, updated_at, archived_at)
+VALUES ('vrt-food-archived', 'VRTキトンフード', 'VRTフーズ', 400, 800, 'complete', 'dry', '["kitten"]', NULL, 'vrt-catalog-3',
+  strftime('%s', '2024-05-01 00:00:00'), strftime('%s', '2024-05-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
 
 -- 掃除記録: target-1 は記録あり、target-2 は記録なし（ネストした一覧の両ケースに使う）。
 -- target-1 は前回の実施が 2024-06-01 で実行日には常に期限超過になるため、通知時刻も
