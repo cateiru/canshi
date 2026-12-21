@@ -6,6 +6,7 @@ import {
   catalogFoodProducts,
   foodProducts,
 } from "@/db/schema";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
 import { mediaUrl } from "@/features/media/domain/view";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
@@ -105,13 +106,27 @@ export async function getCatalogFoodProduct(
   return product ?? null;
 }
 
-/** 家にすでに追加した共通のごはん商品の ID（ユーザーが家に所属していることは呼び出し元で確認する） */
-export async function listAddedCatalogFoodProductIds(
+/** 共通のごはん商品から家に追加した商品 */
+export type AddedCatalogFoodProduct = {
+  foodProductId: string;
+  /** 保管庫にあるか。重ねて追加はできないため、使うには保管庫から戻す */
+  isArchived: boolean;
+};
+
+/**
+ * 共通のごはん商品の ID → 家にすでに追加した商品（ユーザーが家に所属していることは呼び出し元で確認する）。
+ * 同じ家に同じ共通のごはん商品は 1 件しか追加できない（一意インデックス）
+ */
+export async function listAddedCatalogFoodProducts(
   householdId: string,
-): Promise<Set<string>> {
+): Promise<Map<string, AddedCatalogFoodProduct>> {
   const db = getDb();
   const rows = await db
-    .selectDistinct({ id: foodProducts.catalogFoodProductId })
+    .select({
+      catalogFoodProductId: foodProducts.catalogFoodProductId,
+      foodProductId: foodProducts.id,
+      archivedAt: foodProducts.archivedAt,
+    })
     .from(foodProducts)
     .where(
       and(
@@ -119,7 +134,21 @@ export async function listAddedCatalogFoodProductIds(
         isNotNull(foodProducts.catalogFoodProductId),
       ),
     );
-  return new Set(rows.flatMap((row) => (row.id ? [row.id] : [])));
+  return new Map(
+    rows.flatMap(({ catalogFoodProductId, foodProductId, archivedAt }) =>
+      catalogFoodProductId
+        ? [
+            [
+              catalogFoodProductId,
+              {
+                foodProductId,
+                isArchived: isArchivedFoodProduct({ archivedAt }),
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
 }
 
 /**

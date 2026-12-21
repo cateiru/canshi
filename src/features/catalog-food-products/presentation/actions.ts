@@ -16,7 +16,7 @@ import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import { parsePackageSizeValue } from "../domain/packageSizes";
 import {
   getCatalogFoodProduct,
-  listAddedCatalogFoodProductIds,
+  listAddedCatalogFoodProducts,
 } from "../infrastructure/queries";
 
 /**
@@ -60,7 +60,7 @@ async function copyCatalogImage(
  * 内容量はフォームの `packageSize`（`toPackageSizeValue`）で選んだ候補にする。
  * 同じ家にはすでに追加した商品を重ねて追加しない（別の内容量を選んでも追加しない）。
  * 追加できたら（追加済みのときも）家のごはん商品一覧（`returnToHousehold` があればその家の一覧）を
- * `redirectTo` で返す
+ * `redirectTo` で返す。追加済みの商品が保管庫にあるときは、理由を返す
  */
 export async function addCatalogFoodProductAction(
   catalogFoodProductId: string,
@@ -88,13 +88,18 @@ export async function addCatalogFoodProductAction(
     : "/food-products";
   if (!createdId) {
     if (await getHouseholdForUser(user.id, householdId)) {
-      // すでに追加済みなら、追加できたときと同じく一覧へ移動する（画像も追加済みのものを使う）
-      if (
-        (await listAddedCatalogFoodProductIds(householdId)).has(
-          catalogFoodProductId,
-        )
-      ) {
-        return { redirectTo: returnTo };
+      // すでに追加済みなら、追加できたときと同じく一覧へ移動する（画像も追加済みのものを使う）。
+      // 保管庫にあるときは一覧に出ないため、移動せずに理由を返す
+      const added = (await listAddedCatalogFoodProducts(householdId)).get(
+        catalogFoodProductId,
+      );
+      if (added) {
+        return added.isArchived
+          ? {
+              error:
+                "この商品は保管庫にあります。使うときは保管庫から戻してください",
+            }
+          : { redirectTo: returnTo };
       }
       // 家に所属していて商品もあるなら、選んだ内容量が候補になかった
       if (await getCatalogFoodProduct(catalogFoodProductId)) {
