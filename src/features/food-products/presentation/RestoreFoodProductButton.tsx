@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { TbArchiveOff } from "react-icons/tb";
 import { addToast, Button } from "@/components/ui";
 import type { ArchiveFoodProductActionResult } from "./actions";
+import styles from "./RestoreFoodProductButton.module.css";
 
 type RestoreFoodProductButtonProps = {
   action: () => Promise<ArchiveFoodProductActionResult>;
@@ -40,6 +41,7 @@ export function RestoreFoodProductButton({
   return (
     <Button
       variant="secondary"
+      className={styles.restore}
       leftIcon={TbArchiveOff}
       isDisabled={isPending}
       aria-label={`「${foodProductName}」を保管庫から戻す`}

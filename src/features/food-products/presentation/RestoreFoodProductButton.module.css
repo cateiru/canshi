@@ -1,0 +1,4 @@
+/* 副ボタンの面はカードの面と同じ色で区別がつかないため、少し濃くする */
+button.restore {
+  background-color: color-mix(in srgb, var(--color-ink) 10%, var(--color-bg));
+}
