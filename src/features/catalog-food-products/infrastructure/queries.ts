@@ -119,8 +119,9 @@ export type AddedCatalogFoodProduct = {
  */
 export async function listAddedCatalogFoodProducts(
   householdId: string,
+  d1?: D1Database,
 ): Promise<Map<string, AddedCatalogFoodProduct>> {
-  const db = getDb();
+  const db = getDb(d1);
   const rows = await db
     .select({
       catalogFoodProductId: foodProducts.catalogFoodProductId,

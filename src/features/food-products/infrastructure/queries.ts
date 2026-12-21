@@ -19,8 +19,8 @@ import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
  * 家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
  * 保管庫の商品は含まない
  */
-export async function listFoodProducts(householdId: string) {
-  const db = getDb();
+export async function listFoodProducts(householdId: string, d1?: D1Database) {
+  const db = getDb(d1);
   return db
     .select()
     .from(foodProducts)
@@ -41,10 +41,11 @@ export async function listFoodProducts(householdId: string) {
 export async function listFoodProductsForRecordEdit(
   householdId: string,
   recordFoodProductIds: string[],
+  d1?: D1Database,
 ) {
   const [active, used] = await Promise.all([
-    listFoodProducts(householdId),
-    listFoodProductsByIds(householdId, [...new Set(recordFoodProductIds)]),
+    listFoodProducts(householdId, d1),
+    listFoodProductsByIds(householdId, [...new Set(recordFoodProductIds)], d1),
   ]);
   return [...active, ...used.filter(isArchivedFoodProduct)];
 }
@@ -97,8 +98,11 @@ export async function listFoodProductsForUser(userId: string) {
 }
 
 /** ユーザーが所属する家の、保管庫にあるごはん商品の一覧。保管庫に移した新しい順 */
-export async function listArchivedFoodProductsForUser(userId: string) {
-  const db = getDb();
+export async function listArchivedFoodProductsForUser(
+  userId: string,
+  d1?: D1Database,
+) {
+  const db = getDb(d1);
   const rows = await db
     .select({ foodProduct: foodProducts })
     .from(foodProducts)
@@ -212,8 +216,9 @@ export async function listFoodProductUsages(
  */
 export async function listFoodProductIdsInPresets(
   productIds: string[],
+  d1?: D1Database,
 ): Promise<Set<string>> {
-  const db = getDb();
+  const db = getDb(d1);
   const ids = new Set<string>();
   for (const chunk of chunkForBoundParameters(productIds)) {
     const rows = await db
