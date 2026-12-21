@@ -12,7 +12,7 @@ import { updateFeedingRecordAction } from "@/features/feeding-records/presentati
 import { FeedingRecordForm } from "@/features/feeding-records/presentation/FeedingRecordForm";
 import {
   listFoodProductImageUrls,
-  listFoodProducts,
+  listFoodProductsForRecordEdit,
 } from "@/features/food-products/infrastructure/queries";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "../../page.module.css";
@@ -42,7 +42,11 @@ export default async function EditFeedingRecordPage({
 
   const [foodProducts, recentlyUsedFoodProductIds, presets] = await Promise.all(
     [
-      listFoodProducts(cat.householdId),
+      // 記録がもともと使っている商品は、保管庫にあっても選択肢に残す
+      listFoodProductsForRecordEdit(
+        cat.householdId,
+        feedingRecord.items.map((item) => item.foodProductId),
+      ),
       listRecentlyUsedFoodProductIds(catId, cat.householdId),
       listFeedingPresets(cat.householdId),
     ],

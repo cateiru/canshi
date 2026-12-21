@@ -6,6 +6,7 @@ import {
 } from "../domain/feedingRecord";
 import type { FeedingRecordFormInput } from "../domain/schema";
 import { createFeedingRecordRepository } from "../infrastructure/feedingRecordRepository";
+import { listFeedingRecordItemRows } from "../infrastructure/queries";
 
 /*
  * ごはん記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
@@ -21,7 +22,7 @@ type FeedingRecordCat = { id: string; householdId: string | null };
 const HOUSEHOLD_CHANGED_ERROR =
   "ねこの家が変わったため保存できませんでした。もう一度やり直してください";
 
-/** 記録を追加する。明細の商品は猫の家の商品に限る */
+/** 記録を追加する。明細の商品は猫の家の商品に限り、保管庫の商品は選べない */
 export async function createFeedingRecord(
   cat: FeedingRecordCat,
   data: FeedingRecordFormInput,
@@ -57,7 +58,7 @@ export async function createFeedingRecord(
 }
 
 /**
- * 猫の記録を更新する。明細の商品は猫の家の商品に限る
+ * 猫の記録を更新する。明細の商品は猫の家の商品に限る。保管庫の商品は、記録がもともと使っているものだけ残せる
  */
 export async function updateFeedingRecord(
   cat: FeedingRecordCat,
@@ -77,6 +78,7 @@ export async function updateFeedingRecord(
     data,
     await repository.findFoodProducts(feedingRecordFoodProductIds(data)),
     householdId,
+    (await listFeedingRecordItemRows(id, d1)).map((item) => item.foodProductId),
   );
   if ("error" in built) {
     return { error: built.error };

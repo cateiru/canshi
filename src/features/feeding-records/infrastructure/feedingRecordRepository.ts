@@ -145,6 +145,7 @@ export function createFeedingRecordRepository(
           id: foodProducts.id,
           householdId: foodProducts.householdId,
           kcalPer100g: foodProducts.kcalPer100g,
+          archivedAt: foodProducts.archivedAt,
         })
         .from(foodProducts)
         .where(inArray(foodProducts.id, ids));
