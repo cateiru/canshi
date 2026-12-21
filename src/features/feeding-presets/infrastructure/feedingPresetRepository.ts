@@ -3,9 +3,9 @@ import { getDb } from "@/db/client";
 import {
   feedingPresetItems,
   feedingPresets,
-  foodProducts,
   householdMembers,
 } from "@/db/schema";
+import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 import {
   type FeedingPresetContent,
@@ -21,17 +21,9 @@ function memberRow(householdId: string, userId: string) {
   );
 }
 
-/**
- * 明細の商品がどれも保管庫にないときだけ真になる条件。一部の明細だけが保存されないよう、同じ batch の
- * すべての文に入れる。商品の ID は、数によらずバインドパラメーター 1 個で済むよう JSON で渡す
- */
+/** 明細の商品がどれも保管庫にないときだけ真になる条件。同じ batch のすべての文に入れる */
 function noArchivedProductCondition(content: FeedingPresetContent) {
-  const foodProductIds = JSON.stringify(feedingPresetFoodProductIds(content));
-  return sql`NOT EXISTS (
-    SELECT 1 FROM ${foodProducts}
-    WHERE ${foodProducts.id} IN (SELECT value FROM json_each(${foodProductIds}))
-      AND ${foodProducts.archivedAt} IS NOT NULL
-  )`;
+  return noArchivedFoodProductCondition(feedingPresetFoodProductIds(content));
 }
 
 /** D1 に保存する `FeedingPresetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */

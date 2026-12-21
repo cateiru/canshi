@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { writableCatCondition } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
@@ -9,7 +9,11 @@ import {
   foodProducts,
   notifications,
 } from "@/db/schema";
-import type { FeedingRecordItemContent } from "../domain/feedingRecord";
+import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
+import type {
+  FeedingRecordContent,
+  FeedingRecordItemContent,
+} from "../domain/feedingRecord";
 import type { FeedingRecordRepository } from "../domain/feedingRecordRepository";
 
 /**
@@ -51,9 +55,33 @@ function liveRecordCondition(catId: string, feedingRecordId: string) {
   )`;
 }
 
+/**
+ * 明細に、保管庫の商品を新しく選んでいないときだけ真になる条件。記録（`feedingRecordId`）が
+ * そのとき使っている商品は、保管庫にあっても残せる（追加する記録にはまだ明細がないため、保管庫の商品は
+ * 1 つも選べない）。
+ *
+ * 更新では同じ batch のすべての文に入れる。古い明細を消す前に新しい明細を入れるため、条件の結果は
+ * batch の途中で変わらない（満たすときは新しい明細にも同じ商品があり、満たさないときは明細が変わらない）
+ */
+function noNewArchivedProductCondition(
+  feedingRecordId: string,
+  content: FeedingRecordContent,
+) {
+  return noArchivedFoodProductCondition(
+    content.items.map((item) => item.foodProductId),
+    sql`SELECT ${feedingRecordItems.foodProductId} FROM ${feedingRecordItems}
+      WHERE ${feedingRecordItems.feedingRecordId} = ${feedingRecordId}`,
+  );
+}
+
 /** `timestamp` 列に INSERT ... SELECT で入れる値（UNIX 秒） */
 function toUnixSeconds(date: Date) {
   return Math.floor(date.getTime() / 1000);
+}
+
+/** 明細に、保存する行の ID を付ける */
+function withItemIds(items: FeedingRecordItemContent[]) {
+  return items.map((item) => ({ ...item, id: crypto.randomUUID() }));
 }
 
 /** D1 に保存する `FeedingRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
@@ -64,18 +92,20 @@ export function createFeedingRecordRepository(
 
   // 明細は 1 行ずつ INSERT ... SELECT にし、猫が確認した時点の家にいるときだけ挿入する。1 行ずつのため
   // D1 のバインド上限も超えない。呼び出し側で同じ batch に並べて原子性を保つ。
-  // INSERT ... SELECT では列の既定値が使われないため ID はここで作り、列はテーブル定義と同じ並びにする
+  // INSERT ... SELECT では列の既定値が使われないため ID は `withItemIds` で作り、列はテーブル定義と同じ
+  // 並びにする
   function insertItems(
     feedingRecordId: string,
     catId: string,
     householdId: string,
-    items: FeedingRecordItemContent[],
+    items: (FeedingRecordItemContent & { id: string })[],
+    condition?: SQL,
   ) {
     return items.map((item) =>
       db.insert(feedingRecordItems).select((qb) =>
         qb
           .select({
-            id: sql`${crypto.randomUUID()}`.as("id"),
+            id: sql`${item.id}`.as("id"),
             feedingRecordId: sql`${feedingRecordId}`.as("feeding_record_id"),
             foodProductId: sql`${item.foodProductId}`.as("food_product_id"),
             givenAmountG: sql`${item.givenAmountG ?? null}`.as(
@@ -103,6 +133,7 @@ export function createFeedingRecordRepository(
             and(
               catInHouseholdRow(catId, householdId),
               liveRecordCondition(catId, feedingRecordId),
+              condition,
             ),
           ),
       ),
@@ -115,6 +146,7 @@ export function createFeedingRecordRepository(
     householdId: string,
     feedingRecordId: string,
     complete: boolean,
+    condition?: SQL,
   ) {
     if (!complete) {
       return [];
@@ -133,6 +165,7 @@ export function createFeedingRecordRepository(
             inArray(notifications.status, ["pending", "snoozed"]),
             catInHouseholdCondition(catId, householdId),
             liveRecordCondition(catId, feedingRecordId),
+            condition,
           ),
         ),
     ];
@@ -174,7 +207,8 @@ export function createFeedingRecordRepository(
       actor,
     ) {
       const feedingRecordId = crypto.randomUUID();
-      // 記録も明細と同じく、猫が確認した時点の家にいて、メモリーへ移されていないときだけ挿入する
+      // 記録は、猫が確認した時点の家にいてメモリーへ移されておらず、保管庫の商品を選んでいないときだけ
+      // 挿入する。後の文は、先頭で挿入した記録があるときだけ書き込む
       const [created] = await db.batch([
         db
           .insert(feedingRecords)
@@ -193,7 +227,12 @@ export function createFeedingRecordRepository(
                 deletedAt: sql`null`.as("deleted_at"),
               })
               .from(cats)
-              .where(catInHouseholdRow(catId, householdId)),
+              .where(
+                and(
+                  catInHouseholdRow(catId, householdId),
+                  noNewArchivedProductCondition(feedingRecordId, content),
+                ),
+              ),
           )
           .returning({ id: feedingRecords.id }),
         insertRecordChangeLog(
@@ -206,7 +245,12 @@ export function createFeedingRecordRepository(
           },
           liveRecordCondition(catId, feedingRecordId),
         ),
-        ...insertItems(feedingRecordId, catId, householdId, content.items),
+        ...insertItems(
+          feedingRecordId,
+          catId,
+          householdId,
+          withItemIds(content.items),
+        ),
         ...completeNotifications(
           catId,
           householdId,
@@ -225,8 +269,10 @@ export function createFeedingRecordRepository(
       completeNotificationsOnSave,
       actor,
     ) {
-      // 更新・明細の削除と挿入・通知の完了のいずれも、猫が確認した時点の家にいてメモリーへ移されておらず、
-      // 記録が削除されていないときだけ行う
+      // 更新・明細の挿入と削除・通知の完了のいずれも、猫が確認した時点の家にいてメモリーへ移されておらず、
+      // 記録が削除されておらず、保管庫の商品を新しく選んでいないときだけ行う
+      const items = withItemIds(content.items);
+      const productsCondition = noNewArchivedProductCondition(id, content);
       const [updated] = await db.batch([
         db
           .update(feedingRecords)
@@ -242,6 +288,7 @@ export function createFeedingRecordRepository(
               eq(feedingRecords.catId, catId),
               isNull(feedingRecords.deletedAt),
               catInHouseholdCondition(catId, householdId),
+              productsCondition,
             ),
           )
           .returning({ id: feedingRecords.id }),
@@ -256,23 +303,27 @@ export function createFeedingRecordRepository(
           and(
             catInHouseholdCondition(catId, householdId),
             liveRecordCondition(catId, id),
+            productsCondition,
           ),
         ),
-        db
-          .delete(feedingRecordItems)
-          .where(
-            and(
-              eq(feedingRecordItems.feedingRecordId, id),
-              catInHouseholdCondition(catId, householdId),
-              liveRecordCondition(catId, id),
-            ),
+        ...insertItems(id, catId, householdId, items, productsCondition),
+        db.delete(feedingRecordItems).where(
+          and(
+            eq(feedingRecordItems.feedingRecordId, id),
+            sql`${feedingRecordItems.id} NOT IN (
+                SELECT value FROM json_each(${JSON.stringify(items.map((item) => item.id))})
+              )`,
+            catInHouseholdCondition(catId, householdId),
+            liveRecordCondition(catId, id),
+            productsCondition,
           ),
-        ...insertItems(id, catId, householdId, content.items),
+        ),
         ...completeNotifications(
           catId,
           householdId,
           id,
           completeNotificationsOnSave,
+          productsCondition,
         ),
       ]);
       return updated.length > 0;
