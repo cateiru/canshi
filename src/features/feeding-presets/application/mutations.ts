@@ -1,4 +1,6 @@
 import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/features/cats/domain/cat";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
+import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/features/food-products/domain/labels";
 import { listFoodProductsByIds } from "@/features/food-products/infrastructure/queries";
 import {
   type FeedingPresetContent,
@@ -23,18 +25,26 @@ const PRODUCT_NOT_FOUND_ERROR = "選択された商品が見つかりません�
 export type SaveFeedingPresetResult =
   { id: string } | { householdError: string } | { error: string };
 
-/** 明細の商品がすべてプリセットと同じ家の商品であれば true */
-async function areProductsInHousehold(
+/**
+ * 明細の商品をプリセットに使えない理由。プリセットと同じ家の商品で、保管庫にないものに限る。
+ * すべて使えれば null
+ */
+async function findProductsError(
   householdId: string,
   content: FeedingPresetContent,
   d1?: D1Database,
-) {
+): Promise<string | null> {
   const foodProductIds = feedingPresetFoodProductIds(content);
   const products = await listFoodProductsByIds(householdId, foodProductIds, d1);
-  return products.length === foodProductIds.length;
+  if (products.length !== foodProductIds.length) {
+    return PRODUCT_NOT_FOUND_ERROR;
+  }
+  return products.some(isArchivedFoodProduct)
+    ? ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR
+    : null;
 }
 
-/** 家のプリセットを追加する。明細はその家の商品に限る。登録後に家は変えられない */
+/** 家のプリセットを追加する。明細はその家の、保管庫にない商品に限る。登録後に家は変えられない */
 export async function createFeedingPreset(
   userId: string,
   householdId: string,
@@ -42,8 +52,9 @@ export async function createFeedingPreset(
   d1?: D1Database,
 ): Promise<SaveFeedingPresetResult> {
   const content = toFeedingPresetContent(data);
-  if (!(await areProductsInHousehold(householdId, content, d1))) {
-    return { error: PRODUCT_NOT_FOUND_ERROR };
+  const productsError = await findProductsError(householdId, content, d1);
+  if (productsError) {
+    return { error: productsError };
   }
 
   const id = await createFeedingPresetRepository(d1).addForMember(
@@ -52,7 +63,9 @@ export async function createFeedingPreset(
     content,
   );
   if (id == null) {
-    return { householdError: HOUSEHOLD_NOT_ALLOWED_ERROR };
+    // 最初の確認の後に商品が保管庫へ移された場合も、リポジトリの文の中の確認で追加されない
+    const error = await findProductsError(householdId, content, d1);
+    return error ? { error } : { householdError: HOUSEHOLD_NOT_ALLOWED_ERROR };
   }
   return { id };
 }
@@ -73,13 +86,18 @@ export async function updateFeedingPreset(
     return { error: FEEDING_PRESET_NOT_FOUND_ERROR };
   }
   const content = toFeedingPresetContent(data);
-  if (!(await areProductsInHousehold(householdId, content, d1))) {
-    return { error: PRODUCT_NOT_FOUND_ERROR };
+  const productsError = await findProductsError(householdId, content, d1);
+  if (productsError) {
+    return { error: productsError };
   }
 
-  // 最初の確認の後に家から外された場合は、リポジトリの文の中の確認で書き換わらない
+  // 最初の確認の後に家から外された・商品が保管庫へ移された場合は、リポジトリの文の中の確認で書き換わらない
   if (!(await repository.updateForMember(userId, householdId, id, content))) {
-    return { error: FEEDING_PRESET_NOT_FOUND_ERROR };
+    return {
+      error:
+        (await findProductsError(householdId, content, d1)) ??
+        FEEDING_PRESET_NOT_FOUND_ERROR,
+    };
   }
   return { id };
 }

@@ -3,10 +3,14 @@ import { getDb } from "@/db/client";
 import {
   feedingPresetItems,
   feedingPresets,
+  foodProducts,
   householdMembers,
 } from "@/db/schema";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
-import type { FeedingPresetItemContent } from "../domain/feedingPreset";
+import {
+  type FeedingPresetContent,
+  feedingPresetFoodProductIds,
+} from "../domain/feedingPreset";
 import type { FeedingPresetRepository } from "../domain/feedingPresetRepository";
 
 /** `userId` が家のメンバーであるときだけ 1 行を返す、INSERT ... SELECT の取得元 */
@@ -17,23 +21,36 @@ function memberRow(householdId: string, userId: string) {
   );
 }
 
+/**
+ * 明細の商品がどれも保管庫にないときだけ真になる条件。一部の明細だけが保存されないよう、同じ batch の
+ * すべての文に入れる。商品の ID は、数によらずバインドパラメーター 1 個で済むよう JSON で渡す
+ */
+function noArchivedProductCondition(content: FeedingPresetContent) {
+  const foodProductIds = JSON.stringify(feedingPresetFoodProductIds(content));
+  return sql`NOT EXISTS (
+    SELECT 1 FROM ${foodProducts}
+    WHERE ${foodProducts.id} IN (SELECT value FROM json_each(${foodProductIds}))
+      AND ${foodProducts.archivedAt} IS NOT NULL
+  )`;
+}
+
 /** D1 に保存する `FeedingPresetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createFeedingPresetRepository(
   d1?: D1Database,
 ): FeedingPresetRepository {
   const db = getDb(d1);
 
-  // 判定と書き込みの間に家から外された場合に明細だけが書き換わらないよう、明細は 1 行ずつ
-  // INSERT ... SELECT にし、プリセットの家のメンバーの行があるときだけ挿入する。1 行ずつのため
+  // 判定と書き込みの間に家から外された・商品が保管庫へ移された場合に明細だけが書き換わらないよう、明細は
+  // 1 行ずつ INSERT ... SELECT にし、プリセットの家のメンバーの行があるときだけ挿入する。1 行ずつのため
   // D1 のバインド上限も超えない。呼び出し側で同じ batch に並べて原子性を保つ。
   // INSERT ... SELECT では列の既定値が使われないため ID はここで作り、列はテーブル定義と同じ並びにする
   function insertItems(
     presetId: string,
     householdId: string,
     userId: string,
-    items: FeedingPresetItemContent[],
+    content: FeedingPresetContent,
   ) {
-    return items.map((item) =>
+    return content.items.map((item) =>
       db.insert(feedingPresetItems).select((qb) =>
         qb
           .select({
@@ -49,7 +66,12 @@ export function createFeedingPresetRepository(
             sortOrder: sql`${item.sortOrder ?? 0}`.as("sort_order"),
           })
           .from(householdMembers)
-          .where(memberRow(householdId, userId)),
+          .where(
+            and(
+              memberRow(householdId, userId),
+              noArchivedProductCondition(content),
+            ),
+          ),
       ),
     );
   }
@@ -72,7 +94,7 @@ export function createFeedingPresetRepository(
 
     async addForMember(userId, householdId, content) {
       const presetId = crypto.randomUUID();
-      // プリセットも明細と同じく、登録先の家のメンバーの行があるときだけ挿入する
+      // プリセットも明細と同じく、登録先の家のメンバーの行があり、保管庫の商品がないときだけ挿入する
       const [created] = await db.batch([
         db
           .insert(feedingPresets)
@@ -87,17 +109,22 @@ export function createFeedingPresetRepository(
                 updatedAt: sql`(unixepoch())`.as("updated_at"),
               })
               .from(householdMembers)
-              .where(memberRow(householdId, userId)),
+              .where(
+                and(
+                  memberRow(householdId, userId),
+                  noArchivedProductCondition(content),
+                ),
+              ),
           )
           .returning({ id: feedingPresets.id }),
-        ...insertItems(presetId, householdId, userId, content.items),
+        ...insertItems(presetId, householdId, userId, content),
       ]);
       return created.length > 0 ? presetId : null;
     },
 
     async updateForMember(userId, householdId, id, content) {
-      // 更新・明細の削除と挿入のいずれも、プリセットの家のメンバーであることを文の中で確かめる
-      // （家は登録後に変わらない）
+      // 更新・明細の削除と挿入のいずれも、プリセットの家のメンバーであることと、保管庫の商品がないことを
+      // 文の中で確かめる（家は登録後に変わらない）
       const [updated] = await db.batch([
         db
           .update(feedingPresets)
@@ -110,6 +137,7 @@ export function createFeedingPresetRepository(
             and(
               eq(feedingPresets.id, id),
               isHouseholdMemberCondition(feedingPresets.householdId, userId),
+              noArchivedProductCondition(content),
             ),
           )
           .returning({ id: feedingPresets.id }),
@@ -119,9 +147,10 @@ export function createFeedingPresetRepository(
             and(
               eq(feedingPresetItems.presetId, id),
               isHouseholdMemberCondition(householdId, userId),
+              noArchivedProductCondition(content),
             ),
           ),
-        ...insertItems(id, householdId, userId, content.items),
+        ...insertItems(id, householdId, userId, content),
       ]);
       return updated.length > 0;
     },
