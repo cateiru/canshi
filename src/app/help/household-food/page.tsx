@@ -80,6 +80,43 @@ export default function HouseholdFoodHelpPage() {
         />
       </Surface>
 
+      <Surface title="使わなくなったごはん商品を保管庫に移す" gap="md">
+        <p>
+          もう食べていないキトン用のごはんなど、使わなくなった商品は保管庫に移せます。保管庫の商品は、ごはん商品一覧や、ごはんを記録するときの選択肢に表示されません。これまでのごはんの記録は変わりません。
+        </p>
+        <HelpSteps
+          steps={[
+            {
+              title:
+                "「ごはん商品一覧」で、商品の「保管庫に移動する」（箱のアイコン）を押し、「移動する」を押します",
+              action: <HelpShortcuts target="food-products" />,
+              body: (
+                <p>
+                  ごはんプリセットに使っている商品は移せません。先にプリセットを編集して別の商品に変えるか、プリセットを削除してください。
+                </p>
+              ),
+              screenshot: {
+                name: "food-product-archive-dialog",
+                alt: "ごはん商品を保管庫に移動するか確かめるダイアログ。「移動する」と「キャンセル」が並んでいる",
+              },
+            },
+            {
+              title:
+                "また使うときは、「ごはん商品一覧」の「保管庫」を開き、商品の「戻す」を押します",
+              body: (
+                <p>
+                  保管庫にあるあいだは、商品の編集・削除はできません。変えたいときは、先に保管庫から戻してください。
+                </p>
+              ),
+              screenshot: {
+                name: "food-product-archive",
+                alt: "ごはん商品の保管庫の画面。保管庫に移した商品と、「戻す」ボタンが表示されている",
+              },
+            },
+          ]}
+        />
+      </Surface>
+
       <Surface title="ごはんの時間を登録する" gap="md">
         <HelpSteps
           steps={[
