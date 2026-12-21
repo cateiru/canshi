@@ -14,80 +14,8 @@
   margin-top: var(--space-2);
 }
 
-.cardActions {
-  composes: actions from "../../features/shared/PageLayout.module.css";
-}
-
 .emptyState {
   composes: emptyState from "../../features/shared/PageLayout.module.css";
-}
-
-.productCard {
-  composes: surface from "../../features/shared/Surface.module.css";
-}
-
-.productHeader {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.productHeader > :first-child {
-  width: 48px;
-  height: 48px;
-}
-
-.productName {
-  flex: 1;
-  min-width: 120px;
-}
-
-.productTitle {
-  font-size: var(--text-md);
-}
-
-.manufacturer {
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.cardActions {
-  margin-left: auto;
-}
-
-.category {
-  margin: var(--space-3) 0;
-  color: var(--color-ink-muted);
-}
-
-.target {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: 12px;
-  background: var(--color-bg);
-}
-
-.summary dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-}
-
-.summary dd span {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-regular);
 }
 
 .households {

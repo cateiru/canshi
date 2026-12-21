@@ -4,14 +4,7 @@ import type { Metadata } from "next";
 import { TbPencil, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, IconButtonLink } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
-import {
-  FOOD_PRODUCT_IN_USE_MESSAGE,
-  formatFoodProductTarget,
-  kcalPer100Unit,
-  NUTRITION_TYPE_LABEL,
-  packageAmountParts,
-  TEXTURE_TYPE_LABEL,
-} from "@/features/food-products/domain/labels";
+import { FOOD_PRODUCT_IN_USE_MESSAGE } from "@/features/food-products/domain/labels";
 import {
   listFoodProductImageUrls,
   listFoodProductsForUser,
@@ -19,7 +12,7 @@ import {
 } from "@/features/food-products/infrastructure/queries";
 import { deleteFoodProductAction } from "@/features/food-products/presentation/actions";
 import { DeleteFoodProductButton } from "@/features/food-products/presentation/DeleteFoodProductButton";
-import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
+import { FoodProductCard } from "@/features/food-products/presentation/FoodProductCard";
 import { listHouseholdsForUser } from "@/features/households/infrastructure/queries";
 import { groupByHousehold } from "@/features/households/presentation/groupCats";
 import { HouseholdSections } from "@/features/households/presentation/HouseholdSections";
@@ -141,34 +134,15 @@ export default async function FoodProductsPage({
             ) : (
               <ul className={styles.list}>
                 {items.map((foodProduct) => {
-                  const target = formatFoodProductTarget(foodProduct);
                   const usage = usages.get(foodProduct.id);
-                  const packageAmount = packageAmountParts(
-                    foodProduct.packageAmountG,
-                    foodProduct.amountUnit,
-                  );
                   return (
                     <li key={foodProduct.id}>
-                      <article
+                      <FoodProductCard
                         className={styles.productCard}
-                        aria-label={foodProduct.name}
-                      >
-                        <div className={styles.productHeader}>
-                          <FoodProductImage
-                            name={foodProduct.name}
-                            thumbnailUrl={imageUrls[foodProduct.id]}
-                          />
-                          <div className={styles.productName}>
-                            <h2 className={styles.productTitle}>
-                              {foodProduct.name}
-                            </h2>
-                            {foodProduct.manufacturer ? (
-                              <p className={styles.manufacturer}>
-                                {foodProduct.manufacturer}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className={styles.cardActions}>
+                        foodProduct={foodProduct}
+                        thumbnailUrl={imageUrls[foodProduct.id]}
+                        actions={
+                          <>
                             <IconButtonLink
                               href={`/food-products/${foodProduct.id}/edit`}
                               icon={TbPencil}
@@ -187,39 +161,9 @@ export default async function FoodProductsPage({
                                   : undefined
                               }
                             />
-                          </div>
-                        </div>
-                        <p className={styles.category}>
-                          {NUTRITION_TYPE_LABEL[foodProduct.nutritionType]} ・{" "}
-                          {TEXTURE_TYPE_LABEL[foodProduct.textureType]}
-                        </p>
-                        {target ? (
-                          <p className={styles.target}>対象：{target}</p>
-                        ) : null}
-                        <dl className={styles.summary}>
-                          <div>
-                            <dt>カロリー</dt>
-                            <dd>
-                              {foodProduct.kcalPer100g}
-                              <span>
-                                {kcalPer100Unit(foodProduct.amountUnit)}
-                              </span>
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>内容量</dt>
-                            <dd>
-                              {packageAmount.value}
-                              <span>
-                                {packageAmount.unit}
-                                {foodProduct.packageUnit
-                                  ? `/${foodProduct.packageUnit}`
-                                  : null}
-                              </span>
-                            </dd>
-                          </div>
-                        </dl>
-                      </article>
+                          </>
+                        }
+                      />
                     </li>
                   );
                 })}
