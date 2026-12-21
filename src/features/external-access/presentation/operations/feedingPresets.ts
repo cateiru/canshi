@@ -39,7 +39,7 @@ const PRESET_DESCRIPTION =
   "プリセットは、ごはんの記録で選ぶ商品と量の組み合わせ。" +
   'mode="strict"（厳格モード）では各商品に givenAmountG（与える量。商品の amountUnit の単位で g か ml）を、' +
   'mode="approximate"（あいまいモード）では givenAmountLevel（less=少なめ、normal=普通、more=多め）を指定する。' +
-  "商品はプリセットの家のごはん商品に限る。";
+  "商品はプリセットの家のごはん商品に限り、保管庫に移した商品は選べない。";
 
 const presetFields = {
   name: z.string().optional().describe("プリセット名（100文字以内）"),

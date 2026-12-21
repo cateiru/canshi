@@ -1089,7 +1089,8 @@ const feedingRecordOperation = defineRecordOperation({
     "商品の単位（list_food_products の amountUnit。g か ml）で指定し、推定摂取量・推定カロリーを計算する。" +
     'mode="approximate"（あいまいモード）では givenAmountLevel（less=少なめ、normal=普通、more=多め）と' +
     "leftoverLevel（none=完食、little=少し残し、most=ほとんど残し）を指定する。" +
-    "商品は猫の家のごはん商品に限る。編集で items を指定すると、商品の明細をすべて置き換える。",
+    "商品は猫の家のごはん商品に限り、保管庫に移した商品は選べない（編集する記録がもともと使っている商品は残せる）。" +
+    "編集で items を指定すると、商品の明細をすべて置き換える。",
   fields: {
     occurredDate: dateField("記録日"),
     occurredTime: timeField("記録時刻"),
