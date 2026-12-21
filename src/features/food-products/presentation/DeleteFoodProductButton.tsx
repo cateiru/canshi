@@ -15,12 +15,15 @@ type DeleteFoodProductButtonProps = {
    * 渡すと、確認ダイアログで削除の代わりに理由だけを表示する
    */
   inUseMessage?: string;
+  /** 削除できない理由に続けて表示する案内 */
+  inUseHint?: string;
 };
 
 export function DeleteFoodProductButton({
   action,
   foodProductName,
   inUseMessage,
+  inUseHint,
 }: DeleteFoodProductButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -49,7 +52,10 @@ export function DeleteFoodProductButton({
       />
       <Modal open={open} title="商品の削除" onClose={() => setOpen(false)}>
         {inUseMessage ? (
-          <p>{inUseMessage}。</p>
+          <>
+            <p>{inUseMessage}。</p>
+            {inUseHint ? <p className={styles.hint}>{inUseHint}</p> : null}
+          </>
         ) : (
           <>
             <p>

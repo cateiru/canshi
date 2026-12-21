@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Breadcrumb } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { getFoodProductForUser } from "@/features/food-products/infrastructure/queries";
 import { updateFoodProductAction } from "@/features/food-products/presentation/actions";
@@ -36,6 +37,10 @@ export default async function EditFoodProductPage({
 
   if (!foodProduct) {
     notFound();
+  }
+  // 保管庫の商品は編集できない。一覧を開いた後に保管庫へ移されたときなどは、戻せるよう保管庫へ移動する
+  if (isArchivedFoodProduct(foodProduct)) {
+    redirect("/food-products/archive");
   }
 
   const mediaAssets = await listMediaAssetsByRecord(

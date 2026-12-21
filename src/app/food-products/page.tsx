@@ -1,18 +1,29 @@
 import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import type { Metadata } from "next";
-import { TbPencil, TbPlus } from "react-icons/tb";
+import { TbArchive, TbPencil, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, IconButtonLink } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
-import { FOOD_PRODUCT_IN_USE_MESSAGE } from "@/features/food-products/domain/labels";
 import {
+  FOOD_PRODUCT_ARCHIVE_HINT,
+  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
+  FOOD_PRODUCT_IN_USE_MESSAGE,
+} from "@/features/food-products/domain/labels";
+import {
+  listArchivedFoodProductsForUser,
+  listFoodProductIdsInPresets,
   listFoodProductImageUrls,
   listFoodProductsForUser,
   listFoodProductUsages,
 } from "@/features/food-products/infrastructure/queries";
-import { deleteFoodProductAction } from "@/features/food-products/presentation/actions";
+import { ArchiveFoodProductButton } from "@/features/food-products/presentation/ArchiveFoodProductButton";
+import {
+  archiveFoodProductAction,
+  deleteFoodProductAction,
+} from "@/features/food-products/presentation/actions";
 import { DeleteFoodProductButton } from "@/features/food-products/presentation/DeleteFoodProductButton";
 import { FoodProductCard } from "@/features/food-products/presentation/FoodProductCard";
+import { withHouseholdId } from "@/features/food-products/presentation/paths";
 import { listHouseholdsForUser } from "@/features/households/infrastructure/queries";
 import { groupByHousehold } from "@/features/households/presentation/groupCats";
 import { HouseholdSections } from "@/features/households/presentation/HouseholdSections";
@@ -45,9 +56,10 @@ export default async function FoodProductsPage({
 }: FoodProductsPageProps) {
   const { householdId } = await searchParams;
   const user = await requireUser();
-  const [householdList, foodProductList] = await Promise.all([
+  const [householdList, foodProductList, archivedList] = await Promise.all([
     listHouseholdsForUser(user.id),
     listFoodProductsForUser(user.id),
+    listArchivedFoodProductsForUser(user.id),
   ]);
   const filterHousehold = findFilterHousehold(householdList, householdId);
   const groups = groupByHousehold(
@@ -57,10 +69,12 @@ export default async function FoodProductsPage({
   const productIds = groups.flatMap(({ items }) =>
     items.map((foodProduct) => foodProduct.id),
   );
-  // ごはん記録・プリセットに使われている商品は削除できないため、削除ボタンで理由を表示する
-  const [imageUrls, usages] = await Promise.all([
+  // ごはん記録・プリセットに使われている商品は削除できず、プリセットに使われている商品は保管庫に
+  // 移せないため、それぞれのボタンで理由を表示する
+  const [imageUrls, usages, idsInPresets] = await Promise.all([
     listFoodProductImageUrls(productIds),
     listFoodProductUsages(productIds),
+    listFoodProductIdsInPresets(productIds),
   ]);
 
   return (
@@ -84,17 +98,22 @@ export default async function FoodProductsPage({
         <RecordPageHeading icon={FoodProductIcon}>
           ごはん商品一覧
         </RecordPageHeading>
-        <ButtonLink
-          href={
-            filterHousehold
-              ? `/food-products/add?householdId=${encodeURIComponent(filterHousehold.id)}`
-              : "/food-products/add"
-          }
-          variant="primary"
-          leftIcon={TbPlus}
-        >
-          商品を登録する
-        </ButtonLink>
+        <div className={styles.headerActions}>
+          <ButtonLink
+            href={withHouseholdId("/food-products/archive", filterHousehold)}
+            variant="secondary"
+            leftIcon={TbArchive}
+          >
+            保管庫
+          </ButtonLink>
+          <ButtonLink
+            href={withHouseholdId("/food-products/add", filterHousehold)}
+            variant="primary"
+            leftIcon={TbPlus}
+          >
+            商品を登録する
+          </ButtonLink>
+        </div>
       </div>
 
       {groups.length === 0 ? (
@@ -120,16 +139,37 @@ export default async function FoodProductsPage({
                   aria-hidden="true"
                   size={32}
                 />
-                <p>まだごはん商品が登録されていません。</p>
-                <div className={styles.emptyActions}>
-                  {/* 登録画面でこの家を最初から選んでおく */}
-                  <ButtonLink
-                    href={`/food-products/add?householdId=${encodeURIComponent(household.id)}`}
-                    variant="primary"
-                  >
-                    最初の商品を登録する
-                  </ButtonLink>
-                </div>
+                {archivedList.some(
+                  (foodProduct) => foodProduct.householdId === household.id,
+                ) ? (
+                  <>
+                    <p>ごはん商品はすべて保管庫にあります。</p>
+                    <div className={styles.emptyActions}>
+                      <ButtonLink
+                        href={withHouseholdId(
+                          "/food-products/archive",
+                          household,
+                        )}
+                        leftIcon={TbArchive}
+                      >
+                        保管庫を見る
+                      </ButtonLink>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>まだごはん商品が登録されていません。</p>
+                    <div className={styles.emptyActions}>
+                      {/* 登録画面でこの家を最初から選んでおく */}
+                      <ButtonLink
+                        href={withHouseholdId("/food-products/add", household)}
+                        variant="primary"
+                      >
+                        最初の商品を登録する
+                      </ButtonLink>
+                    </div>
+                  </>
+                )}
               </Surface>
             ) : (
               <ul className={styles.list}>
@@ -149,6 +189,18 @@ export default async function FoodProductsPage({
                               aria-label="編集する"
                               title="編集する"
                             />
+                            <ArchiveFoodProductButton
+                              action={archiveFoodProductAction.bind(
+                                null,
+                                foodProduct.id,
+                              )}
+                              foodProductName={foodProduct.name}
+                              inPresetMessage={
+                                idsInPresets.has(foodProduct.id)
+                                  ? FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE
+                                  : undefined
+                              }
+                            />
                             <DeleteFoodProductButton
                               action={deleteFoodProductAction.bind(
                                 null,
@@ -158,6 +210,11 @@ export default async function FoodProductsPage({
                               inUseMessage={
                                 usage
                                   ? FOOD_PRODUCT_IN_USE_MESSAGE[usage]
+                                  : undefined
+                              }
+                              inUseHint={
+                                usage === "feedingRecord"
+                                  ? FOOD_PRODUCT_ARCHIVE_HINT
                                   : undefined
                               }
                             />

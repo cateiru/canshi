@@ -6,6 +6,10 @@
   composes: header from "../../features/shared/PageLayout.module.css";
 }
 
+.headerActions {
+  composes: actions from "../../features/shared/PageLayout.module.css";
+}
+
 .list {
   composes: list from "../../features/shared/PageLayout.module.css";
 }
