@@ -39,6 +39,27 @@ export async function fillAndKeep(locator: Locator, value: string) {
 }
 
 /**
+ * 撮影日で変わる文字（経過日数・日時など）を、固定の `text` に見せる。文字だけを持つ要素に使う。
+ * `textContent` を書き換えると、`page.goto` の直後のハイドレーション前だったときに React が文字の違いを
+ * 見つけてページ全体を描き直し、文字が元に戻るうえ、`<html>` に入れた `--scrollbar-width` も消えて本文が
+ * 横にずれる（#880）。ハイドレーションの前でも後でも同じ見た目になるよう、元の文字は残したまま CSS で隠し、
+ * 擬似要素で固定の文字を出す
+ */
+export async function showFixedText(locator: Locator, text: string) {
+  await locator.evaluate((element, fixedText) => {
+    const { fontSize } = getComputedStyle(element);
+    element.setAttribute("data-fixed-text", fixedText);
+    const selector = `[data-fixed-text="${CSS.escape(fixedText)}"]`;
+    const style = document.createElement("style");
+    style.textContent = `
+      ${selector} { font-size: 0 !important; }
+      ${selector}::before { content: attr(data-fixed-text); font-size: ${fontSize}; }
+    `;
+    document.head.appendChild(style);
+  }, text);
+}
+
+/**
  * ボタンを押し、ダイアログなど押して出るもの（`opened`）が見えるまで押し直す。
  * react-aria の Button は onPress で開くため、`page.goto` の直後のハイドレーション前に押すと何も起こらない。
  * CI が遅いときに開かないまま落ちることがあるため（#829）、押してから `timeout` だけ待っても見えなければ押し直す。

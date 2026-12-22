@@ -19,7 +19,12 @@ import {
   TOUR_COOKIE_NAME,
   type TourPosition,
 } from "../src/features/tour/domain/tour";
-import { fillAndKeep, pressUntilVisible, skipWelcomeModal } from "./helpers";
+import {
+  fillAndKeep,
+  pressUntilVisible,
+  showFixedText,
+  skipWelcomeModal,
+} from "./helpers";
 import { expect, takeSnapshot, test } from "./vrt-snapshot";
 
 // ビジュアルリグレッションテスト (reg-suit)。
@@ -328,12 +333,8 @@ test("猫一覧ページの見た目", async ({ page }, testInfo) => {
   );
   await expect(age).toBeVisible();
   await expect(timeSinceAdoption).toBeVisible();
-  await age.evaluate((element) => {
-    element.textContent = "11歳5ヶ月";
-  });
-  await timeSinceAdoption.evaluate((element) => {
-    element.textContent = "お迎えから11年3ヶ月";
-  });
+  await showFixedText(age, "11歳5ヶ月");
+  await showFixedText(timeSinceAdoption, "お迎えから11年3ヶ月");
 
   await takeSnapshot(page, testInfo);
 });
@@ -1867,9 +1868,7 @@ for (const { label, path, heading } of FLAT_RECORD_LISTS) {
       // 既存のベースライン撮影日 (2026-09-22) の値）。
       const elapsedDays = page.locator('[class*="elapsed"] strong');
       await expect(elapsedDays).toHaveText(/^\d+$/);
-      await elapsedDays.evaluate((element) => {
-        element.textContent = "836";
-      });
+      await showFixedText(elapsedDays, "836");
     }
 
     await takeSnapshot(page, testInfo);
