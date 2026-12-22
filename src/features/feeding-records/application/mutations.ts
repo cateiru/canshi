@@ -6,6 +6,7 @@ import {
 } from "../domain/feedingRecord";
 import type { FeedingRecordFormInput } from "../domain/schema";
 import { createFeedingRecordRepository } from "../infrastructure/feedingRecordRepository";
+import { listFeedingRecordItemRows } from "../infrastructure/queries";
 
 /*
  * ごはん記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
@@ -21,7 +22,15 @@ type FeedingRecordCat = { id: string; householdId: string | null };
 const HOUSEHOLD_CHANGED_ERROR =
   "ねこの家が変わったため保存できませんでした。もう一度やり直してください";
 
-/** 記録を追加する。明細の商品は猫の家の商品に限る */
+/**
+ * リポジトリの文の中の確認で保存されなかった理由。商品を読み直して中身を作れなければその理由
+ * （確認の後に商品が保管庫へ移されたなど）、作れれば猫の家が変わったとみなす
+ */
+function saveFailureReason(rebuilt: ReturnType<typeof toFeedingRecordContent>) {
+  return "error" in rebuilt ? rebuilt.error : HOUSEHOLD_CHANGED_ERROR;
+}
+
+/** 記録を追加する。明細の商品は猫の家の商品に限り、保管庫の商品は選べない */
 export async function createFeedingRecord(
   cat: FeedingRecordCat,
   data: FeedingRecordFormInput,
@@ -30,11 +39,13 @@ export async function createFeedingRecord(
 ): Promise<SaveFeedingRecordResult> {
   const repository = createFeedingRecordRepository(d1);
   const householdId = cat.householdId;
-  const built = toFeedingRecordContent(
-    data,
-    await repository.findFoodProducts(feedingRecordFoodProductIds(data)),
-    householdId,
-  );
+  const buildContent = async () =>
+    toFeedingRecordContent(
+      data,
+      await repository.findFoodProducts(feedingRecordFoodProductIds(data)),
+      householdId,
+    );
+  const built = await buildContent();
   if ("error" in built) {
     return { error: built.error };
   }
@@ -51,13 +62,13 @@ export async function createFeedingRecord(
     actor,
   );
   if (id == null) {
-    return { error: HOUSEHOLD_CHANGED_ERROR };
+    return { error: saveFailureReason(await buildContent()) };
   }
   return { id };
 }
 
 /**
- * 猫の記録を更新する。明細の商品は猫の家の商品に限る
+ * 猫の記録を更新する。明細の商品は猫の家の商品に限る。保管庫の商品は、記録がもともと使っているものだけ残せる
  */
 export async function updateFeedingRecord(
   cat: FeedingRecordCat,
@@ -73,11 +84,16 @@ export async function updateFeedingRecord(
   }
 
   const householdId = cat.householdId;
-  const built = toFeedingRecordContent(
-    data,
-    await repository.findFoodProducts(feedingRecordFoodProductIds(data)),
-    householdId,
-  );
+  const buildContent = async () =>
+    toFeedingRecordContent(
+      data,
+      await repository.findFoodProducts(feedingRecordFoodProductIds(data)),
+      householdId,
+      (await listFeedingRecordItemRows(id, d1)).map(
+        (item) => item.foodProductId,
+      ),
+    );
+  const built = await buildContent();
   if ("error" in built) {
     return { error: built.error };
   }
@@ -99,7 +115,7 @@ export async function updateFeedingRecord(
     actor,
   );
   if (!updated) {
-    return { error: HOUSEHOLD_CHANGED_ERROR };
+    return { error: saveFailureReason(await buildContent()) };
   }
   return { id };
 }

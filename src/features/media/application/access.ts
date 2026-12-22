@@ -43,7 +43,7 @@ export async function canAccessMediaRecordOwner(
 
 /**
  * ユーザーが添付先のレコードに、新しく添付を加えてよいかを判定する。参照できるレコードのうち、
- * メモリーへ移した猫に紐付くレコードには加えない
+ * メモリーへ移した猫に紐付くレコード・保管庫のごはん商品には加えない
  */
 export async function canAttachToMediaRecordOwner(
   userId: string,
@@ -53,7 +53,7 @@ export async function canAttachToMediaRecordOwner(
     const cat = await getCatForUser(userId, owner.catId);
     return cat != null && !isMemorialCat(cat);
   }
-  return canAccessMediaRecordOwner(userId, owner);
+  return !owner.isReadOnly && canAccessMediaRecordOwner(userId, owner);
 }
 
 /**
@@ -98,7 +98,8 @@ export async function canAccessMediaAsset(
 /**
  * ユーザーがメディアを削除してよいかを判定する。ユーザーのアイコン画像は、同じ家のメンバーでも
  * 本人以外には削除させない。共通のごはん商品の画像は管理画面（と、AI との接続での差し替え）
- * だけが削除し、メインアプリのユーザーには削除させない。メモリーへ移した猫のメディアも削除させない。
+ * だけが削除し、メインアプリのユーザーには削除させない。メモリーへ移した猫のメディアと、保管庫の
+ * ごはん商品の画像も削除させない。
  * それ以外は参照できるメディアなら削除できる
  */
 export async function canDeleteMediaAsset(
@@ -117,6 +118,14 @@ export async function canDeleteMediaAsset(
     if (cat != null && isMemorialCat(cat)) {
       return false;
     }
+  }
+  // 保管庫のごはん商品の画像も、参照はできても、保管庫から戻すまで削除はさせない
+  if (asset.recordType === FOOD_PRODUCT_MEDIA_TYPE) {
+    const owner = await resolveMediaRecordOwner(
+      asset.recordType,
+      asset.recordId,
+    );
+    return owner != null && canAttachToMediaRecordOwner(userId, owner);
   }
   return canAccessMediaAsset(userId, asset);
 }

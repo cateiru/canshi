@@ -370,7 +370,8 @@ test("ごはん商品の登録方法の選択ページの見た目", async ({ pa
   await takeSnapshot(page, testInfo);
 });
 
-// 「VRT」で検索し、家に追加済みの商品（追加済み）と未追加の商品（追加する）を並べる。
+// 「VRT」で検索し、家に追加済みの商品（追加済み）・追加した後に保管庫へ移した商品（保管庫から戻す）・
+// 未追加の商品（追加する）を並べる。
 // 最後に、探している商品をお問い合わせからリクエストするリンクを置く
 test("共通のごはん商品の検索ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/food-products/search?householdId=vrt-household&q=VRT");
@@ -381,6 +382,11 @@ test("共通のごはん商品の検索ページの見た目", async ({ page }, 
     page
       .getByRole("article", { name: "VRTテストフード" })
       .getByText("追加済み"),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("article", { name: "VRTキトンフード" })
+      .getByText("保管庫から戻す"),
   ).toBeVisible();
   await expect(
     page.getByText("探している商品が見つかりませんか？"),
@@ -443,6 +449,34 @@ test("使われているごはん商品の削除ダイアログの見た目", as
     dialog.getByText("この商品を使ったごはん記録があるため削除できません。"),
   ).toBeVisible();
   await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
+// フィクスチャの商品はプリセットに使われているため、保管庫に移せない理由を表示する
+test("プリセットに使われているごはん商品の保管庫への移動ダイアログの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/food-products?householdId=vrt-household");
+  const dialog = page.getByRole("dialog", { name: "保管庫に移動" });
+  await pressUntilVisible(
+    page
+      .getByRole("article", { name: "VRTテストフード" })
+      .getByRole("button", { name: "保管庫に移動する" }),
+    dialog,
+  );
+  await expect(
+    dialog.getByText(
+      "この商品を使ったプリセットがあるため保管庫に移動できません。",
+    ),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
+test("ごはん商品の保管庫ページの見た目", async ({ page }, testInfo) => {
+  await page.goto("/food-products/archive?householdId=vrt-household");
+  await expect(
+    page.getByRole("article", { name: "VRTキトンフード" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
 });
 
 test("家の設定から開いたごはんプリセット一覧ページの見た目", async ({

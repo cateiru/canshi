@@ -59,6 +59,22 @@ export const FOOD_PRODUCT_IN_USE_MESSAGE: Record<FoodProductUsage, string> = {
   feedingPreset: "この商品を使ったプリセットがあるため削除できません",
 };
 
+/** ごはん記録に使われていて削除できない商品の、削除のダイアログに添える案内 */
+export const FOOD_PRODUCT_ARCHIVE_HINT =
+  "もう使わない商品は、保管庫に移動すると、ごはんを記録するときの選択肢に表示されなくなります。";
+
+/** 保管庫の商品を編集・削除しようとしたときの文言 */
+export const FOOD_PRODUCT_ARCHIVED_MESSAGE =
+  "この商品は保管庫にあるため編集・削除できません。先に保管庫から戻してください";
+
+/** プリセットに使われている商品を保管庫に移そうとしたときに、移せない理由として表示する文言 */
+export const FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE =
+  "この商品を使ったプリセットがあるため保管庫に移動できません";
+
+/** ごはん記録・プリセットの明細に、保管庫の商品が新しく選ばれたときの文言 */
+export const ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR =
+  "選択された商品は保管庫にあります。保管庫から戻すか、別の商品を選んでください";
+
 /**
  * 内容量の数値と単位。1000g 以上は kg、1000ml 以上は L にする（1500g → 「1.5」「kg」）。
  * 割り算で出る誤差（1100.1 / 1000 = 1.1001000000000001 など）は丸めて消す

@@ -22,6 +22,7 @@ import {
   foodProducts,
   householdMembers,
   households,
+  recordChangeLogs,
   users,
 } from "@/db/schema";
 
@@ -72,12 +73,22 @@ async function asUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
 }
 
 const {
+  archiveFoodProductAction,
   createFoodProductAction,
   updateFoodProductAction,
   deleteFoodProductAction,
+  restoreFoodProductAction,
 } = await import("./actions");
-const { listFoodProducts, listFoodProductUsages, listFoodProductsForUser } =
-  await import("../infrastructure/queries");
+const {
+  listArchivedFoodProductsForUser,
+  listFoodProductIdsInPresets,
+  listFoodProducts,
+  listFoodProductsByHouseholdIds,
+  listFoodProductsForRecordEdit,
+  listFoodProductUsages,
+  listFoodProductsForUser,
+} = await import("../infrastructure/queries");
+const { deleteFoodProductForUser } = await import("../application/mutations");
 const {
   createFeedingPresetAction,
   updateFeedingPresetAction,
@@ -125,7 +136,10 @@ function presetForm(
     ...values,
   });
 }
-function recordForm(foodProductId: string) {
+function recordForm(
+  foodProductId: string,
+  values: Record<string, string> = {},
+) {
   return form({
     occurredDate: "2026-10-08",
     occurredTime: "08:00",
@@ -133,6 +147,7 @@ function recordForm(foodProductId: string) {
     "items.0.foodProductId": foodProductId,
     "items.0.givenAmountG": "30",
     "items.0.leftoverAmountG": "0",
+    ...values,
   });
 }
 async function addProduct(id: string, householdId: string | null) {
@@ -408,6 +423,332 @@ describe("使われているごはん商品", () => {
           .where(eq(feedingRecordItems.feedingRecordId, "deleted-meal"))
       ).map((item) => item.id),
     ).toEqual(["deleted-meal-record"]);
+  });
+});
+
+describe("保管庫", () => {
+  async function findProduct(id: string) {
+    const [product] = await db
+      .select()
+      .from(foodProducts)
+      .where(eq(foodProducts.id, id));
+    return product;
+  }
+  async function archive(id: string, archivedAt = new Date("2026-10-05")) {
+    await db
+      .update(foodProducts)
+      .set({ archivedAt })
+      .where(eq(foodProducts.id, id));
+  }
+  const ids = (products: { id: string }[]) =>
+    products.map((product) => product.id);
+
+  it("移した商品は一覧・選択肢に出さず、保管庫にだけ出す。戻すと元どおりになる", async () => {
+    await addProduct("food-kitten", "household-1");
+    const before = await findProduct("food-kitten");
+
+    expect(await archiveFoodProductAction("food-kitten")).toEqual({});
+    expect(ids(await listFoodProductsForUser("user-1"))).toEqual(["food-1"]);
+    expect(ids(await listFoodProducts("household-1"))).toEqual(["food-1"]);
+    expect(ids(await listFoodProductsByHouseholdIds(["household-1"]))).toEqual([
+      "food-1",
+    ]);
+    expect(ids(await listArchivedFoodProductsForUser("user-1"))).toEqual([
+      "food-kitten",
+    ]);
+    // ほかの家のメンバーの保管庫には出さない
+    expect(await listArchivedFoodProductsForUser("user-2")).toEqual([]);
+    // すでに保管庫にある商品をもう一度移しても、移した日時は変えない
+    await archive("food-kitten");
+    expect(await archiveFoodProductAction("food-kitten")).toEqual({});
+    expect((await findProduct("food-kitten")).archivedAt).toEqual(
+      new Date("2026-10-05"),
+    );
+
+    expect(await restoreFoodProductAction("food-kitten")).toEqual({});
+    expect(await findProduct("food-kitten")).toEqual(before);
+    expect(await listArchivedFoodProductsForUser("user-1")).toEqual([]);
+    // すでに戻っている商品を戻しても、エラーにしない
+    expect(await restoreFoodProductAction("food-kitten")).toEqual({});
+  });
+
+  it("保管庫には、移した新しい順に並べる", async () => {
+    await addProduct("food-a", "household-1");
+    await addProduct("food-b", "household-1");
+    await archive("food-a", new Date("2026-10-02"));
+    await archive("food-b", new Date("2026-10-03"));
+    await archive("food-1", new Date("2026-10-01"));
+
+    expect(ids(await listArchivedFoodProductsForUser("user-1"))).toEqual([
+      "food-b",
+      "food-a",
+      "food-1",
+    ]);
+  });
+
+  it("別の家の商品は移すことも戻すこともできない", async () => {
+    expect(await archiveFoodProductAction("food-2")).toEqual({
+      error: "商品が見つかりませんでした",
+    });
+    expect((await findProduct("food-2")).archivedAt).toBeNull();
+
+    await archive("food-2");
+    expect(await restoreFoodProductAction("food-2")).toEqual({
+      error: "商品が見つかりませんでした",
+    });
+    expect((await findProduct("food-2")).archivedAt).not.toBeNull();
+  });
+
+  it("保管庫の商品は編集・削除できず、画像も消さない", async () => {
+    await archive("food-1");
+    // 削除済みの記録の明細も、商品を削除しないときは残す
+    await db.insert(feedingRecords).values({
+      id: "deleted-meal",
+      catId: "tama",
+      occurredAt: new Date("2026-10-02T08:00:00Z"),
+      deletedAt: new Date("2026-10-03T00:00:00Z"),
+    });
+    await db.insert(feedingRecordItems).values({
+      feedingRecordId: "deleted-meal",
+      foodProductId: "food-1",
+      sortOrder: 0,
+    });
+    const error =
+      "この商品は保管庫にあるため編集・削除できません。先に保管庫から戻してください";
+
+    expect(
+      await updateFoodProductAction("food-1", {}, productForm({ name: "改" })),
+    ).toEqual({ formError: error });
+    expect(await deleteFoodProductAction("food-1")).toEqual({ error });
+    expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
+    // 確認の後に保管庫へ移された場合も、削除の文の中の確認で何も消さない
+    expect(await deleteFoodProductForUser("user-1", "food-1")).toBe("archived");
+    expect(await findProduct("food-1")).toMatchObject({ name: "food-1" });
+    expect(await db.select().from(feedingRecordItems)).toHaveLength(1);
+  });
+
+  it("ごはん記録に使われていても移せるが、プリセットに使われている商品は移さず理由を返す", async () => {
+    await addProduct("food-both", "household-1");
+    await db.insert(feedingRecords).values({
+      id: "meal",
+      catId: "tama",
+      occurredAt: new Date("2026-10-01T08:00:00Z"),
+    });
+    await db.insert(feedingRecordItems).values([
+      { feedingRecordId: "meal", foodProductId: "food-1", sortOrder: 0 },
+      { feedingRecordId: "meal", foodProductId: "food-both", sortOrder: 1 },
+    ]);
+    await db
+      .insert(feedingPresets)
+      .values({ id: "preset-1", householdId: "household-1", name: "朝" });
+    await db
+      .insert(feedingPresetItems)
+      .values({ presetId: "preset-1", foodProductId: "food-both" });
+
+    // ごはん記録にも使われている商品でも、プリセットに使われていることがわかる
+    expect(await listFoodProductIdsInPresets(["food-1", "food-both"])).toEqual(
+      new Set(["food-both"]),
+    );
+    expect(await archiveFoodProductAction("food-1")).toEqual({});
+    expect(await archiveFoodProductAction("food-both")).toEqual({
+      error: "この商品を使ったプリセットがあるため保管庫に移動できません",
+    });
+    expect((await findProduct("food-both")).archivedAt).toBeNull();
+  });
+
+  it("ごはん記録には新しく選べないが、もともと使っている記録の編集では残せる", async () => {
+    await expect(
+      createFeedingRecordAction("tama", {}, recordForm("food-1")),
+    ).resolves.toEqual({ redirectTo: "/cats/tama/feeding-records" });
+    const [meal] = await db.select().from(feedingRecords);
+    await addProduct("food-other", "household-1");
+    await archive("food-1");
+    await archive("food-other");
+    const formError =
+      "選択された商品は保管庫にあります。保管庫から戻すか、別の商品を選んでください";
+
+    expect(
+      await createFeedingRecordAction("tama", {}, recordForm("food-1")),
+    ).toEqual({ formError });
+    expect(await db.select().from(feedingRecords)).toHaveLength(1);
+
+    // 編集の選択肢には、記録が使っている保管庫の商品だけを足す
+    await addProduct("food-active", "household-1");
+    expect(
+      ids(await listFoodProductsForRecordEdit("household-1", ["food-1"])),
+    ).toEqual(["food-active", "food-1"]);
+    const edited = recordForm("food-1");
+    edited.set("items.0.givenAmountG", "50");
+    expect(
+      await updateFeedingRecordAction("tama", meal.id, {}, edited),
+    ).toEqual({ redirectTo: "/cats/tama/feeding-records" });
+    expect(await db.select().from(feedingRecordItems)).toMatchObject([
+      { foodProductId: "food-1", givenAmountG: 50 },
+    ]);
+    // もともと使っていない保管庫の商品には変えられない
+    expect(
+      await updateFeedingRecordAction(
+        "tama",
+        meal.id,
+        {},
+        recordForm("food-other"),
+      ),
+    ).toEqual({ formError });
+    expect(await db.select().from(feedingRecordItems)).toMatchObject([
+      { foodProductId: "food-1", givenAmountG: 50 },
+    ]);
+  });
+
+  it("ごはん記録の確認の後に、新しく選んだ商品が保管庫へ移された場合は何も書き込まない", async () => {
+    await addProduct("food-kitten", "household-1");
+    await createFeedingRecordAction("tama", {}, recordForm("food-1"));
+    const [meal] = await db.select().from(feedingRecords);
+    // 記録がもともと使っている商品は、保管庫にあっても残せる
+    await archive("food-1");
+    const values = {
+      occurredTime: "09:00",
+      "items.0.givenAmountG": "50",
+      "items.1.foodProductId": "food-kitten",
+      "items.1.givenAmountG": "10",
+      "items.1.leftoverAmountG": "0",
+    };
+    const formError =
+      "選択された商品は保管庫にあります。保管庫から戻すか、別の商品を選んでください";
+    const before = {
+      records: await db.select().from(feedingRecords),
+      items: await db.select().from(feedingRecordItems),
+      logs: await db.select().from(recordChangeLogs),
+    };
+    const expectUnchanged = async () => {
+      expect({
+        records: await db.select().from(feedingRecords),
+        items: await db.select().from(feedingRecordItems),
+        logs: await db.select().from(recordChangeLogs),
+      }).toEqual(before);
+    };
+
+    beforeBatch = () => archive("food-kitten");
+    expect(
+      await updateFeedingRecordAction(
+        "tama",
+        meal.id,
+        {},
+        recordForm("food-1", values),
+      ),
+    ).toEqual({ formError });
+    await expectUnchanged();
+
+    await db
+      .update(foodProducts)
+      .set({ archivedAt: null })
+      .where(eq(foodProducts.id, "food-kitten"));
+    expect(
+      await createFeedingRecordAction("tama", {}, recordForm("food-kitten")),
+    ).toEqual({ formError });
+    await expectUnchanged();
+
+    // 移されなければ、もともと使っている保管庫の商品と一緒に保存でき、古い明細は残らない
+    beforeBatch = undefined;
+    await db
+      .update(foodProducts)
+      .set({ archivedAt: null })
+      .where(eq(foodProducts.id, "food-kitten"));
+    expect(
+      await updateFeedingRecordAction(
+        "tama",
+        meal.id,
+        {},
+        recordForm("food-1", values),
+      ),
+    ).toEqual({ redirectTo: "/cats/tama/feeding-records" });
+    expect(
+      await db
+        .select()
+        .from(feedingRecordItems)
+        .orderBy(feedingRecordItems.sortOrder),
+    ).toMatchObject([
+      { foodProductId: "food-1", givenAmountG: 50 },
+      { foodProductId: "food-kitten", givenAmountG: 10 },
+    ]);
+  });
+
+  it("最近与えた商品（記録フォームの初期選択）には含めない", async () => {
+    await addProduct("food-active", "household-1");
+    for (const [id, foodProductId, day] of [
+      ["meal-1", "food-active", "01"],
+      ["meal-2", "food-1", "02"],
+    ]) {
+      await db.insert(feedingRecords).values({
+        id,
+        catId: "tama",
+        occurredAt: new Date(`2026-10-${day}T08:00:00Z`),
+      });
+      await db
+        .insert(feedingRecordItems)
+        .values({ feedingRecordId: id, foodProductId, sortOrder: 0 });
+    }
+    await archive("food-1");
+
+    expect(await listRecentlyUsedFoodProductIds("tama", "household-1")).toEqual(
+      ["food-active"],
+    );
+  });
+
+  it("プリセットには選べず、確認の後に移された場合も明細を欠けさせない", async () => {
+    await addProduct("food-kitten", "household-1");
+    await db
+      .insert(feedingPresets)
+      .values({ id: "preset-1", householdId: "household-1", name: "朝" });
+    await db.insert(feedingPresetItems).values({
+      presetId: "preset-1",
+      foodProductId: "food-1",
+      givenAmountG: 20,
+    });
+    const formError =
+      "選択された商品は保管庫にあります。保管庫から戻すか、別の商品を選んでください";
+    const values = {
+      householdId: "household-1",
+      "items.1.foodProductId": "food-kitten",
+      "items.1.givenAmountG": "10",
+    };
+    const expectUnchanged = async () => {
+      expect(await db.select().from(feedingPresets)).toMatchObject([
+        { id: "preset-1", name: "朝" },
+      ]);
+      expect(await db.select().from(feedingPresetItems)).toMatchObject([
+        { presetId: "preset-1", foodProductId: "food-1", givenAmountG: 20 },
+      ]);
+    };
+
+    // 確認の後、保存の直前に保管庫へ移された場合
+    beforeBatch = () => archive("food-kitten");
+    expect(
+      await createFeedingPresetAction({}, presetForm("food-1", values)),
+    ).toEqual({ formError });
+    await expectUnchanged();
+    await db.update(foodProducts).set({ archivedAt: null });
+    expect(
+      await updateFeedingPresetAction(
+        "preset-1",
+        {},
+        presetForm("food-1", values),
+      ),
+    ).toEqual({ formError });
+    await expectUnchanged();
+
+    // はじめから保管庫にある場合
+    beforeBatch = undefined;
+    expect(
+      await createFeedingPresetAction({}, presetForm("food-1", values)),
+    ).toEqual({ formError });
+    expect(
+      await updateFeedingPresetAction(
+        "preset-1",
+        {},
+        presetForm("food-1", values),
+      ),
+    ).toEqual({ formError });
+    await expectUnchanged();
   });
 });
 

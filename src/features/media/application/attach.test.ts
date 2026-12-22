@@ -5,7 +5,14 @@ import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import { cats, households, mediaAssets, poopRecords, users } from "@/db/schema";
+import {
+  cats,
+  foodProducts,
+  households,
+  mediaAssets,
+  poopRecords,
+  users,
+} from "@/db/schema";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
 import { deleteMediaAssetRows } from "../infrastructure/storage";
@@ -113,6 +120,44 @@ describe("syncRecordMedia", () => {
     );
 
     expect(result).toEqual({ error: "添付先の記録が見つかりませんでした" });
+    expect((await findAsset("draft")).recordType).toBe(
+      PENDING_MEDIA_RECORD_TYPE,
+    );
+    expect(vi.mocked(deleteMediaAssetRows)).not.toHaveBeenCalled();
+  });
+
+  it("ごはん商品が保管庫へ移されていたら、確認の前でも後でも画像を変えない", async () => {
+    await db.insert(foodProducts).values({
+      id: "food",
+      householdId: "home",
+      name: "キトン",
+      kcalPer100g: 380,
+      packageAmountG: 500,
+      nutritionType: "complete",
+      textureType: "dry",
+      archivedAt: new Date("2026-07-02T00:00:00Z"),
+    });
+    await db.insert(mediaAssets).values({
+      id: "food-image",
+      uploadedByUserId: "owner",
+      recordType: "food_product",
+      recordId: "food",
+      objectKey: "food_product/food/food-image",
+      mimeType: "image/png",
+    });
+    const sync = () =>
+      syncRecordMedia("food_product", "food", ["draft"], "owner");
+    const error = "添付先の記録が見つかりませんでした";
+
+    expect(await sync()).toEqual({ error });
+    // 事前の確認では保管庫になかったことにし、その後に移された状態で書き込ませる
+    vi.mocked(resolveMediaRecordOwner).mockResolvedValueOnce({
+      catId: null,
+      householdId: "home",
+      isReadOnly: false,
+    });
+    expect(await sync()).toEqual({ error });
+
     expect((await findAsset("draft")).recordType).toBe(
       PENDING_MEDIA_RECORD_TYPE,
     );

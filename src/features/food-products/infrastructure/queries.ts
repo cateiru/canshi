@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
@@ -11,23 +11,48 @@ import {
 } from "@/db/schema";
 import { mediaThumbnailUrl } from "@/features/media/domain/view";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
+import { isArchivedFoodProduct } from "../domain/foodProduct";
 import type { FoodProductUsage } from "../domain/labels";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 
 /**
- * 家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）
+ * 家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
+ * 保管庫の商品は含まない
  */
-export async function listFoodProducts(householdId: string) {
-  const db = getDb();
+export async function listFoodProducts(householdId: string, d1?: D1Database) {
+  const db = getDb(d1);
   return db
     .select()
     .from(foodProducts)
-    .where(eq(foodProducts.householdId, householdId))
+    .where(
+      and(
+        eq(foodProducts.householdId, householdId),
+        isNull(foodProducts.archivedAt),
+      ),
+    )
     .orderBy(desc(foodProducts.createdAt));
 }
 
 /**
- * 複数の家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）
+ * ごはん記録の編集で選べる商品。家の商品（保管庫の商品を除く）に、記録がもともと使っている
+ * 保管庫の商品（`recordFoodProductIds`）を足す。商品を保管庫に移した後も、過去の記録の量や日時を
+ * 直して保存できるようにするため
+ */
+export async function listFoodProductsForRecordEdit(
+  householdId: string,
+  recordFoodProductIds: string[],
+  d1?: D1Database,
+) {
+  const [active, used] = await Promise.all([
+    listFoodProducts(householdId, d1),
+    listFoodProductsByIds(householdId, [...new Set(recordFoodProductIds)], d1),
+  ]);
+  return [...active, ...used.filter(isArchivedFoodProduct)];
+}
+
+/**
+ * 複数の家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
+ * 保管庫の商品は含まない
  */
 export async function listFoodProductsByHouseholdIds(
   householdIds: string[],
@@ -41,14 +66,19 @@ export async function listFoodProductsByHouseholdIds(
       ...(await db
         .select()
         .from(foodProducts)
-        .where(inArray(foodProducts.householdId, ids))),
+        .where(
+          and(
+            inArray(foodProducts.householdId, ids),
+            isNull(foodProducts.archivedAt),
+          ),
+        )),
     );
   }
   return products.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 /**
- * ユーザーが所属する家のごはん商品の一覧。新しく登録した順。
+ * ユーザーが所属する家のごはん商品の一覧。新しく登録した順。保管庫の商品は含まない。
  * 商品一覧・プリセットの登録画面で、家ごとにまとめて表示するために使う
  */
 export async function listFoodProductsForUser(userId: string) {
@@ -60,12 +90,40 @@ export async function listFoodProductsForUser(userId: string) {
       householdMembers,
       eq(foodProducts.householdId, householdMembers.householdId),
     )
-    .where(eq(householdMembers.userId, userId))
+    .where(
+      and(eq(householdMembers.userId, userId), isNull(foodProducts.archivedAt)),
+    )
     .orderBy(desc(foodProducts.createdAt));
   return rows.map((row) => row.foodProduct);
 }
 
-/** ユーザーが所属する家のごはん商品であれば返す。存在しない・別の家の商品なら null */
+/** ユーザーが所属する家の、保管庫にあるごはん商品の一覧。保管庫に移した新しい順 */
+export async function listArchivedFoodProductsForUser(
+  userId: string,
+  d1?: D1Database,
+) {
+  const db = getDb(d1);
+  const rows = await db
+    .select({ foodProduct: foodProducts })
+    .from(foodProducts)
+    .innerJoin(
+      householdMembers,
+      eq(foodProducts.householdId, householdMembers.householdId),
+    )
+    .where(
+      and(
+        eq(householdMembers.userId, userId),
+        isNotNull(foodProducts.archivedAt),
+      ),
+    )
+    .orderBy(desc(foodProducts.archivedAt), desc(foodProducts.createdAt));
+  return rows.map((row) => row.foodProduct);
+}
+
+/**
+ * ユーザーが所属する家のごはん商品であれば返す。存在しない・別の家の商品なら null。
+ * 保管庫の商品も返す（保管庫にあるかは `isArchivedFoodProduct` で確かめる）
+ */
 export async function getFoodProductForUser(
   userId: string,
   id: string,
@@ -86,7 +144,7 @@ export async function getFoodProductForUser(
 
 /**
  * 指定した ID のうち、家のごはん商品だけを返す。ごはん記録・プリセットの明細に、
- * 別の家の商品を指定されていないかを確かめるために使う
+ * 別の家の商品を指定されていないかを確かめるために使う。保管庫の商品も返す
  */
 export async function listFoodProductsByIds(
   householdId: string,
@@ -124,7 +182,7 @@ export async function listFoodProductUsages(
   const db = getDb();
   const usages = new Map<string, FoodProductUsage>();
   for (const chunk of chunkForBoundParameters(productIds)) {
-    const [recordRows, presetRows] = await Promise.all([
+    const [recordRows, presetProductIds] = await Promise.all([
       db
         .selectDistinct({ foodProductId: feedingRecordItems.foodProductId })
         .from(feedingRecordItems)
@@ -139,12 +197,9 @@ export async function listFoodProductUsages(
             isNull(feedingRecords.deletedAt),
           ),
         ),
-      db
-        .selectDistinct({ foodProductId: feedingPresetItems.foodProductId })
-        .from(feedingPresetItems)
-        .where(inArray(feedingPresetItems.foodProductId, chunk)),
+      listFoodProductIdsInPresets(chunk),
     ]);
-    for (const { foodProductId } of presetRows) {
+    for (const foodProductId of presetProductIds) {
       usages.set(foodProductId, "feedingPreset");
     }
     for (const { foodProductId } of recordRows) {
@@ -152,6 +207,29 @@ export async function listFoodProductUsages(
     }
   }
   return usages;
+}
+
+/**
+ * 指定した商品のうち、プリセットに使われている商品の ID。使われている商品は保管庫に移せないため、
+ * 一覧で移せるかを出し分けるのに使う（`listFoodProductUsages` は、ごはん記録にも使われている商品では
+ * プリセットに使われていることを返さない）
+ */
+export async function listFoodProductIdsInPresets(
+  productIds: string[],
+  d1?: D1Database,
+): Promise<Set<string>> {
+  const db = getDb(d1);
+  const ids = new Set<string>();
+  for (const chunk of chunkForBoundParameters(productIds)) {
+    const rows = await db
+      .selectDistinct({ foodProductId: feedingPresetItems.foodProductId })
+      .from(feedingPresetItems)
+      .where(inArray(feedingPresetItems.foodProductId, chunk));
+    for (const { foodProductId } of rows) {
+      ids.add(foodProductId);
+    }
+  }
+  return ids;
 }
 
 /**

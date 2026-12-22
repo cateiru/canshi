@@ -238,6 +238,15 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     紐付けない）。NULL の商品・プリセットはどのユーザーからも見えないため、`scripts/link-household.mts`
     （`pnpm household:link`）で家に紐付ける
   - 家ごとの一覧用に `(household_id, created_at)` のインデックスを設定する
+- もう使わないごはん商品は、家のメンバーが保管庫へ移せる（`food_products.archived_at`、#909・`0081`）。NULL は保管庫にない商品
+  - 保管庫の商品は、一覧・ごはん記録とプリセットの選択肢・外部接続の `list_food_products` に出さない
+    （`src/features/food-products/infrastructure/queries.ts`）。過去のごはん記録・グラフ・CSV には、これまでどおり出す
+  - 保管庫から戻すまで、画像も含めて編集・削除できない。書き換えの文の中でも `archived_at IS NULL` を確かめる
+  - ごはん記録には新しく選べないが、記録がもともと使っている商品は、その記録の編集で残せる
+  - プリセットに使われている商品は保管庫へ移せず、保管庫の商品はプリセットに使えない（プリセットから選んだときに、
+    選べない商品が入力されないようにするため）。確認の後に同時に変えられても崩れないよう、どちらも書き込みの文の中で確かめる
+  - 共通のごはん商品の追加元（`catalog_food_product_id`）は残すため、保管庫にあるあいだも同じ商品を重ねて追加できない。
+    検索結果では「追加済み」の代わりに「保管庫から戻す」を出す
 - ごはん商品はメーカー名（`manufacturer`）・種類（`texture_type`、`dry`・`wet`・`soup`）・対象の猫
   （`life_stages`）・対象の猫種（`target_breed`）を持つ（`0046`）。共通のごはん商品（次の節）を検索で
   絞り込める形で持つ

@@ -82,6 +82,11 @@ export const foodProducts = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
+    /**
+     * 保管庫に移した日時（#909）。NULL は保管庫にない商品。保管庫の商品は、一覧と、ごはん記録・
+     * プリセットの選択肢に出さず、保管庫から戻すまで編集・削除できない
+     */
+    archivedAt: integer("archived_at", { mode: "timestamp" }),
   },
   (table) => [
     index("food_products_household_id_created_at_idx").on(

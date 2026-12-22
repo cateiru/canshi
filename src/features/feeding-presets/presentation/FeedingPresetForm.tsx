@@ -150,7 +150,7 @@ export function FeedingPresetForm({
       ) : null}
       {householdFoodProducts.length === 0 ? (
         <p className={styles.errorMessage}>
-          この家にはまだごはん商品が登録されていません。先に商品を登録してください。
+          この家には選べるごはん商品がありません。先に商品を登録するか、保管庫から戻してください。
         </p>
       ) : null}
 

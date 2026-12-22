@@ -172,7 +172,7 @@ test("共通のごはん商品を検索した結果の見た目", async ({ page 
     page,
     `/food-products?manufacturer=${encodeURIComponent("VRTフーズ")}&q=${encodeURIComponent("まぐろ")}`,
   );
-  await expect(page.getByText("2 件中 1 件")).toBeVisible();
+  await expect(page.getByText("3 件中 1 件")).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
 

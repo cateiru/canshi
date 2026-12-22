@@ -1163,6 +1163,39 @@ describe("ごはん商品", () => {
     });
   });
 
+  it("保管庫の商品は一覧に含めず、編集も断る", async () => {
+    await allow(operations("foodProduct:read", "foodProduct:update"));
+    await db.insert(foodProducts).values([
+      { id: "product-1", householdId: "house-1", ...PRODUCT },
+      {
+        id: "product-archived",
+        householdId: "house-1",
+        ...PRODUCT,
+        archivedAt: new Date("2026-10-05T00:00:00Z"),
+      },
+    ] as (typeof foodProducts.$inferInsert)[]);
+
+    expect(
+      (
+        (await call("list_food_products")).value as {
+          foodProducts: { id: string }[];
+        }
+      ).foodProducts.map(({ id }) => id),
+    ).toEqual(["product-1"]);
+    const denied = await call("update_food_product", {
+      id: "product-archived",
+      kcalPer100g: 90,
+      image: PNG_BASE64,
+    });
+    expect(denied.error).toContain("この商品は保管庫にあるため");
+    expect(storeMediaAsset).not.toHaveBeenCalled();
+    const [product] = await db
+      .select()
+      .from(foodProducts)
+      .where(eq(foodProducts.id, "product-archived"));
+    expect(product.kcalPer100g).toBe(PRODUCT.kcalPer100g);
+  });
+
   it("量の単位は省略すると g で追加し、編集で省略すると今の単位のまま", async () => {
     await allow(
       operations(

@@ -27,6 +27,7 @@ function createFoodProduct(overrides: Partial<FoodProduct>): FoodProduct {
     catalogFoodProductId: null,
     createdAt: new Date("2026-09-30T00:00:00Z"),
     updatedAt: new Date("2026-09-30T00:00:00Z"),
+    archivedAt: null,
     ...overrides,
   };
 }
@@ -52,6 +53,56 @@ describe("FeedingRecordForm", () => {
     );
 
     expect(screen.getByText("内容量: 14g/本")).toBeInTheDocument();
+  });
+
+  it("記録がもともと使っている保管庫の商品は、保管庫とわかる名前で選んだままにし、足した行には選ばない", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[
+          createFoodProduct({
+            id: "food-archived",
+            name: "キトン",
+            archivedAt: new Date("2026-10-05T00:00:00Z"),
+          }),
+          createFoodProduct({}),
+        ]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        feedingRecord={{
+          id: "record-1",
+          catId: "tama",
+          occurredAt: new Date("2026-10-01T08:00:00Z"),
+          mode: "strict",
+          memo: null,
+          items: [
+            {
+              id: "item-1",
+              foodProductId: "food-archived",
+              foodProductName: "キトン",
+              amountUnit: "g",
+              givenAmountG: 20,
+              leftoverAmountG: 0,
+              estimatedIntakeG: 20,
+              estimatedKcal: 80,
+              givenAmountLevel: null,
+              leftoverLevel: null,
+            },
+          ],
+        }}
+        submitLabel="更新する"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+
+    const selected = (name: string) =>
+      within(screen.getByRole("group", { name })).getByRole("button", {
+        name: /商品$/,
+      });
+    expect(selected("商品 1")).toHaveTextContent("キトン（保管庫）");
+    expect(selected("商品 2")).toHaveTextContent("ちゃおちゅーる");
   });
 
   it("単位のない商品は商品全体の内容量を表示する", () => {

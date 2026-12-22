@@ -1,25 +1,29 @@
 import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import type { Metadata } from "next";
-import { TbPencil, TbPlus } from "react-icons/tb";
+import { TbArchive, TbPencil, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, IconButtonLink } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
 import {
+  FOOD_PRODUCT_ARCHIVE_HINT,
+  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
   FOOD_PRODUCT_IN_USE_MESSAGE,
-  formatFoodProductTarget,
-  kcalPer100Unit,
-  NUTRITION_TYPE_LABEL,
-  packageAmountParts,
-  TEXTURE_TYPE_LABEL,
 } from "@/features/food-products/domain/labels";
 import {
+  listArchivedFoodProductsForUser,
+  listFoodProductIdsInPresets,
   listFoodProductImageUrls,
   listFoodProductsForUser,
   listFoodProductUsages,
 } from "@/features/food-products/infrastructure/queries";
-import { deleteFoodProductAction } from "@/features/food-products/presentation/actions";
+import { ArchiveFoodProductButton } from "@/features/food-products/presentation/ArchiveFoodProductButton";
+import {
+  archiveFoodProductAction,
+  deleteFoodProductAction,
+} from "@/features/food-products/presentation/actions";
 import { DeleteFoodProductButton } from "@/features/food-products/presentation/DeleteFoodProductButton";
-import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
+import { FoodProductCard } from "@/features/food-products/presentation/FoodProductCard";
+import { withHouseholdId } from "@/features/food-products/presentation/paths";
 import { listHouseholdsForUser } from "@/features/households/infrastructure/queries";
 import { groupByHousehold } from "@/features/households/presentation/groupCats";
 import { HouseholdSections } from "@/features/households/presentation/HouseholdSections";
@@ -52,9 +56,10 @@ export default async function FoodProductsPage({
 }: FoodProductsPageProps) {
   const { householdId } = await searchParams;
   const user = await requireUser();
-  const [householdList, foodProductList] = await Promise.all([
+  const [householdList, foodProductList, archivedList] = await Promise.all([
     listHouseholdsForUser(user.id),
     listFoodProductsForUser(user.id),
+    listArchivedFoodProductsForUser(user.id),
   ]);
   const filterHousehold = findFilterHousehold(householdList, householdId);
   const groups = groupByHousehold(
@@ -64,10 +69,12 @@ export default async function FoodProductsPage({
   const productIds = groups.flatMap(({ items }) =>
     items.map((foodProduct) => foodProduct.id),
   );
-  // ごはん記録・プリセットに使われている商品は削除できないため、削除ボタンで理由を表示する
-  const [imageUrls, usages] = await Promise.all([
+  // ごはん記録・プリセットに使われている商品は削除できず、プリセットに使われている商品は保管庫に
+  // 移せないため、それぞれのボタンで理由を表示する
+  const [imageUrls, usages, idsInPresets] = await Promise.all([
     listFoodProductImageUrls(productIds),
     listFoodProductUsages(productIds),
+    listFoodProductIdsInPresets(productIds),
   ]);
 
   return (
@@ -91,17 +98,22 @@ export default async function FoodProductsPage({
         <RecordPageHeading icon={FoodProductIcon}>
           ごはん商品一覧
         </RecordPageHeading>
-        <ButtonLink
-          href={
-            filterHousehold
-              ? `/food-products/add?householdId=${encodeURIComponent(filterHousehold.id)}`
-              : "/food-products/add"
-          }
-          variant="primary"
-          leftIcon={TbPlus}
-        >
-          商品を登録する
-        </ButtonLink>
+        <div className={styles.headerActions}>
+          <ButtonLink
+            href={withHouseholdId("/food-products/archive", filterHousehold)}
+            variant="secondary"
+            leftIcon={TbArchive}
+          >
+            保管庫
+          </ButtonLink>
+          <ButtonLink
+            href={withHouseholdId("/food-products/add", filterHousehold)}
+            variant="primary"
+            leftIcon={TbPlus}
+          >
+            商品を登録する
+          </ButtonLink>
+        </div>
       </div>
 
       {groups.length === 0 ? (
@@ -127,53 +139,67 @@ export default async function FoodProductsPage({
                   aria-hidden="true"
                   size={32}
                 />
-                <p>まだごはん商品が登録されていません。</p>
-                <div className={styles.emptyActions}>
-                  {/* 登録画面でこの家を最初から選んでおく */}
-                  <ButtonLink
-                    href={`/food-products/add?householdId=${encodeURIComponent(household.id)}`}
-                    variant="primary"
-                  >
-                    最初の商品を登録する
-                  </ButtonLink>
-                </div>
+                {archivedList.some(
+                  (foodProduct) => foodProduct.householdId === household.id,
+                ) ? (
+                  <>
+                    <p>ごはん商品はすべて保管庫にあります。</p>
+                    <div className={styles.emptyActions}>
+                      <ButtonLink
+                        href={withHouseholdId(
+                          "/food-products/archive",
+                          household,
+                        )}
+                        leftIcon={TbArchive}
+                      >
+                        保管庫を見る
+                      </ButtonLink>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>まだごはん商品が登録されていません。</p>
+                    <div className={styles.emptyActions}>
+                      {/* 登録画面でこの家を最初から選んでおく */}
+                      <ButtonLink
+                        href={withHouseholdId("/food-products/add", household)}
+                        variant="primary"
+                      >
+                        最初の商品を登録する
+                      </ButtonLink>
+                    </div>
+                  </>
+                )}
               </Surface>
             ) : (
               <ul className={styles.list}>
                 {items.map((foodProduct) => {
-                  const target = formatFoodProductTarget(foodProduct);
                   const usage = usages.get(foodProduct.id);
-                  const packageAmount = packageAmountParts(
-                    foodProduct.packageAmountG,
-                    foodProduct.amountUnit,
-                  );
                   return (
                     <li key={foodProduct.id}>
-                      <article
+                      <FoodProductCard
                         className={styles.productCard}
-                        aria-label={foodProduct.name}
-                      >
-                        <div className={styles.productHeader}>
-                          <FoodProductImage
-                            name={foodProduct.name}
-                            thumbnailUrl={imageUrls[foodProduct.id]}
-                          />
-                          <div className={styles.productName}>
-                            <h2 className={styles.productTitle}>
-                              {foodProduct.name}
-                            </h2>
-                            {foodProduct.manufacturer ? (
-                              <p className={styles.manufacturer}>
-                                {foodProduct.manufacturer}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className={styles.cardActions}>
+                        foodProduct={foodProduct}
+                        thumbnailUrl={imageUrls[foodProduct.id]}
+                        actions={
+                          <>
                             <IconButtonLink
                               href={`/food-products/${foodProduct.id}/edit`}
                               icon={TbPencil}
                               aria-label="編集する"
                               title="編集する"
+                            />
+                            <ArchiveFoodProductButton
+                              action={archiveFoodProductAction.bind(
+                                null,
+                                foodProduct.id,
+                              )}
+                              foodProductName={foodProduct.name}
+                              inPresetMessage={
+                                idsInPresets.has(foodProduct.id)
+                                  ? FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE
+                                  : undefined
+                              }
                             />
                             <DeleteFoodProductButton
                               action={deleteFoodProductAction.bind(
@@ -186,40 +212,15 @@ export default async function FoodProductsPage({
                                   ? FOOD_PRODUCT_IN_USE_MESSAGE[usage]
                                   : undefined
                               }
+                              inUseHint={
+                                usage === "feedingRecord"
+                                  ? FOOD_PRODUCT_ARCHIVE_HINT
+                                  : undefined
+                              }
                             />
-                          </div>
-                        </div>
-                        <p className={styles.category}>
-                          {NUTRITION_TYPE_LABEL[foodProduct.nutritionType]} ・{" "}
-                          {TEXTURE_TYPE_LABEL[foodProduct.textureType]}
-                        </p>
-                        {target ? (
-                          <p className={styles.target}>対象：{target}</p>
-                        ) : null}
-                        <dl className={styles.summary}>
-                          <div>
-                            <dt>カロリー</dt>
-                            <dd>
-                              {foodProduct.kcalPer100g}
-                              <span>
-                                {kcalPer100Unit(foodProduct.amountUnit)}
-                              </span>
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>内容量</dt>
-                            <dd>
-                              {packageAmount.value}
-                              <span>
-                                {packageAmount.unit}
-                                {foodProduct.packageUnit
-                                  ? `/${foodProduct.packageUnit}`
-                                  : null}
-                              </span>
-                            </dd>
-                          </div>
-                        </dl>
-                      </article>
+                          </>
+                        }
+                      />
                     </li>
                   );
                 })}

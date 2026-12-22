@@ -150,10 +150,8 @@ export async function getFeedingRecordById(
 }
 
 /**
- * 記録フォームの初期選択に使うため、直近使用した商品の ID を新しい順・重複なしで返す。
- */
-/**
- * 猫に最近与えた商品の ID。記録フォームの選択肢と揃えるため、猫の家の商品に限る
+ * 記録フォームの初期選択に使うため、猫に最近与えた商品の ID を新しい順・重複なしで返す。
+ * 記録フォームの選択肢と揃えるため、猫の家の商品に限り、保管庫の商品は除く
  */
 export async function listRecentlyUsedFoodProductIds(
   catId: string,
@@ -179,6 +177,7 @@ export async function listRecentlyUsedFoodProductIds(
         eq(feedingRecords.catId, catId),
         isNull(feedingRecords.deletedAt),
         eq(foodProducts.householdId, householdId),
+        isNull(foodProducts.archivedAt),
       ),
     )
     .orderBy(desc(feedingRecords.occurredAt))

@@ -146,6 +146,7 @@ describe("FoodProductForm", () => {
           catalogFoodProductId: null,
           createdAt: new Date("2026-11-01T00:00:00Z"),
           updatedAt: new Date("2026-11-01T00:00:00Z"),
+          archivedAt: null,
         }}
         mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="更新する"

@@ -18,6 +18,8 @@ export const HELP_SCREENSHOT_NAMES = [
   "cat-detail",
   "food-product-add",
   "food-product-new",
+  "food-product-archive-dialog",
+  "food-product-archive",
   "feeding-schedules",
   "feeding-preset-new",
   "feeding-mode-strict",

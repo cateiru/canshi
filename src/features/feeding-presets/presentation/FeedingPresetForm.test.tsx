@@ -25,6 +25,7 @@ const foodProduct: FoodProduct = {
   catalogFoodProductId: null,
   createdAt: new Date("2026-09-30T00:00:00Z"),
   updatedAt: new Date("2026-09-30T00:00:00Z"),
+  archivedAt: null,
 };
 
 function renderForm() {

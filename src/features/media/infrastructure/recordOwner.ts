@@ -11,6 +11,7 @@ import {
   symptoms,
   vomitRecords,
 } from "@/db/schema";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
 import { isMediaRecordType, type MediaRecordType } from "../domain/recordTypes";
 
 export type MediaRecordOwner = {
@@ -21,6 +22,11 @@ export type MediaRecordOwner = {
    * 家に属さないレコードでは省略する
    */
   householdId?: string | null;
+  /**
+   * 参照はできても、添付を変えられないレコード（保管庫のごはん商品）なら true。
+   * 保管庫の商品は、画像も含めて戻すまで編集できない
+   */
+  isReadOnly?: boolean;
 };
 
 /**
@@ -115,11 +121,20 @@ export async function resolveMediaRecordOwner(
     case "food_product": {
       // ごはん商品は家の猫で共通のため、特定の猫には紐付けず家で判定する
       const [row] = await db
-        .select({ householdId: foodProducts.householdId })
+        .select({
+          householdId: foodProducts.householdId,
+          archivedAt: foodProducts.archivedAt,
+        })
         .from(foodProducts)
         .where(eq(foodProducts.id, recordId))
         .limit(1);
-      return row ? { catId: null, householdId: row.householdId } : null;
+      return row
+        ? {
+            catId: null,
+            householdId: row.householdId,
+            isReadOnly: isArchivedFoodProduct(row),
+          }
+        : null;
     }
     default: {
       const exhaustiveCheck: never = recordType;
@@ -133,7 +148,7 @@ export async function resolveMediaRecordOwner(
  * `media_assets` を記録に紐付ける文（作成・付け替え）の WHERE に含め、`resolveMediaRecordOwner` での
  * 確認の後に記録が論理削除された場合に、削除済みの記録へ新しく添付されないようにする
  * （`media_assets.record_id` は種別との組で参照するため外部キーがなく、制約では防げない）。
- * 論理削除しないレコード（猫のプロフィール・ごはん商品）は実在だけを確かめる。
+ * 論理削除しないレコードは、猫のプロフィールでは実在だけを、ごはん商品では保管庫に移されていないことも確かめる。
  * 記録の種別でないもの（下書き・開発用・共通のごはん商品・ユーザーのアイコン）には条件を付けない
  */
 export function liveMediaRecordCondition(
@@ -161,7 +176,7 @@ export function liveMediaRecordCondition(
     case "cat_profile":
       return sql`EXISTS (SELECT 1 FROM ${cats} WHERE ${cats.id} = ${recordId})`;
     case "food_product":
-      return sql`EXISTS (SELECT 1 FROM ${foodProducts} WHERE ${foodProducts.id} = ${recordId})`;
+      return sql`EXISTS (SELECT 1 FROM ${foodProducts} WHERE ${foodProducts.id} = ${recordId} AND ${foodProducts.archivedAt} IS NULL)`;
     default: {
       const exhaustiveCheck: never = recordType;
       return exhaustiveCheck;

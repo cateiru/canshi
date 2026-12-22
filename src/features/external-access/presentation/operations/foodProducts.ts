@@ -8,6 +8,7 @@ import {
   createFoodProduct,
   updateFoodProduct,
 } from "@/features/food-products/application/mutations";
+import { FOOD_PRODUCT_ARCHIVED_MESSAGE } from "@/features/food-products/domain/labels";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { foodProductFormSchema } from "@/features/food-products/domain/schema";
 import {
@@ -205,7 +206,8 @@ export function registerFoodProductOperations(
       description:
         "家に登録されているごはん商品の一覧を新しい順に取得する。" +
         "ごはんの記録・プリセットの foodProductId に使う。householdId を指定するとその家の商品に絞り込む。" +
-        "ユーザーがごはん商品の読み取りを許可している家の商品だけを含む。",
+        "ユーザーがごはん商品の読み取りを許可している家の商品だけを含む。" +
+        "保管庫に移した商品（もう使わない商品）は含まない。",
       inputSchema: {
         householdId: z
           .string()
@@ -302,6 +304,7 @@ export function registerFoodProductOperations(
       title: "ごはん商品を編集",
       description:
         "ごはん商品を 1 件編集する。指定した項目だけを変更し、省略した項目は今の値のまま。" +
+        "保管庫に移した商品は編集できない（保管庫から戻すのは CANSHI の画面で行う）。" +
         PRODUCT_DESCRIPTION,
       inputSchema: {
         id: z.string().describe("商品の ID（list_food_products で取得できる）"),
@@ -353,15 +356,16 @@ export function registerFoodProductOperations(
       if (image === null) {
         return errorResult(INVALID_IMAGE_ERROR);
       }
-      if (
-        !(await updateFoodProduct(
-          resolved.userId,
-          args.id,
-          parsed.data,
-          ctx.env.DB,
-        ))
-      ) {
-        return errorResult(notFound);
+      const result = await updateFoodProduct(
+        resolved.userId,
+        args.id,
+        parsed.data,
+        ctx.env.DB,
+      );
+      if (result !== "ok") {
+        return errorResult(
+          result === "archived" ? FOOD_PRODUCT_ARCHIVED_MESSAGE : notFound,
+        );
       }
       if (image) {
         const imageError = await replaceFoodProductImage(

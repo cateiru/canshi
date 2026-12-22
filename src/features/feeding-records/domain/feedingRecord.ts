@@ -3,6 +3,8 @@ import type {
   FeedingRecordItem,
   FoodProduct,
 } from "@/db/schema";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
+import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/features/food-products/domain/labels";
 import { NOTIFY_TIMEZONE } from "@/features/notifications/domain/defaults";
 import { getNaiveLocalNow } from "@/features/notifications/domain/rules/localDate";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
@@ -39,10 +41,10 @@ export type FeedingRecordContent = Pick<
   items: FeedingRecordItemContent[];
 };
 
-/** 明細の推定カロリーの計算に使う商品の項目 */
+/** 明細に選べるかの確認と、推定カロリーの計算に使う商品の項目 */
 export type FeedingRecordFoodProduct = Pick<
   FoodProduct,
-  "id" | "householdId" | "kcalPer100g"
+  "id" | "householdId" | "kcalPer100g" | "archivedAt"
 >;
 
 /** 入力が参照する商品の ID（重複を除く） */
@@ -54,12 +56,15 @@ export function feedingRecordFoodProductIds(
 
 /**
  * 入力から記録の中身を作る。明細の商品は、猫の家（`householdId`）の商品に限る。
- * `products` は入力が参照する商品（`feedingRecordFoodProductIds`）のうち、見つかったもの
+ * `products` は入力が参照する商品（`feedingRecordFoodProductIds`）のうち、見つかったもの。
+ * 保管庫の商品は選べない。ただし編集する記録がもともと使っている商品（`currentFoodProductIds`）は、
+ * 保管庫に移した後も量や日時を直せるよう、そのまま残せる
  */
 export function toFeedingRecordContent(
   input: FeedingRecordFormInput,
   products: FeedingRecordFoodProduct[],
   householdId: string | null,
+  currentFoodProductIds: string[] = [],
 ): { error: string } | { content: FeedingRecordContent } {
   const foodProductIds = feedingRecordFoodProductIds(input);
   const productById = new Map(
@@ -72,6 +77,15 @@ export function toFeedingRecordContent(
 
   if (productById.size !== foodProductIds.length) {
     return { error: "選択された商品が見つかりませんでした" };
+  }
+  if (
+    products.some(
+      (product) =>
+        isArchivedFoodProduct(product) &&
+        !currentFoodProductIds.includes(product.id),
+    )
+  ) {
+    return { error: ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR };
   }
 
   const occurredAt = combineDateTimeUtc(input.occurredDate, input.occurredTime);

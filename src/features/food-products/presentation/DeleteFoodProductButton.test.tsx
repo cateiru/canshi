@@ -38,13 +38,14 @@ describe("DeleteFoodProductButton", () => {
         action={action}
         foodProductName="モンプチ"
         inUseMessage="この商品を使ったごはん記録があるため削除できません"
+        inUseHint="保管庫に移動できます。"
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
     const dialog = screen.getByRole("dialog", { name: "商品の削除" });
     expect(dialog).toHaveTextContent(
-      "この商品を使ったごはん記録があるため削除できません。",
+      "この商品を使ったごはん記録があるため削除できません。保管庫に移動できます。",
     );
     expect(dialog).not.toHaveTextContent("削除しますか");
     expect(

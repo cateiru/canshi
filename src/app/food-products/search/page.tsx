@@ -19,7 +19,7 @@ import {
 } from "@/features/catalog-food-products/domain/search";
 import {
   CATALOG_SEARCH_LIMIT,
-  listAddedCatalogFoodProductIds,
+  listAddedCatalogFoodProducts,
   listCatalogFoodProductImageUrls,
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";
@@ -32,11 +32,13 @@ import {
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
 } from "@/features/food-products/domain/labels";
+import { restoreFoodProductAction } from "@/features/food-products/presentation/actions";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import {
   foodProductsBreadcrumbItems,
   withHouseholdId,
 } from "@/features/food-products/presentation/paths";
+import { RestoreFoodProductButton } from "@/features/food-products/presentation/RestoreFoodProductButton";
 import { listHouseholdsForUser } from "@/features/households/infrastructure/queries";
 import { findFilterHousehold } from "@/features/households/presentation/householdFilter";
 import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
@@ -98,9 +100,9 @@ export default async function SearchFoodProductsPage({
     );
   }
 
-  const [{ items, hasMore }, addedIds] = await Promise.all([
+  const [{ items, hasMore }, addedProducts] = await Promise.all([
     searchCatalogFoodProducts(criteria),
-    listAddedCatalogFoodProductIds(household.id),
+    listAddedCatalogFoodProducts(household.id),
   ]);
   const imageUrls = await listCatalogFoodProductImageUrls(
     items.map((item) => item.id),
@@ -191,6 +193,7 @@ export default async function SearchFoodProductsPage({
             {items.map((item) => {
               const target = formatFoodProductTarget(item);
               const packageSizes = catalogPackageSizes(item);
+              const added = addedProducts.get(item.id);
               return (
                 <li key={item.id}>
                   <article className={styles.card} aria-label={item.name}>
@@ -220,7 +223,17 @@ export default async function SearchFoodProductsPage({
                       ) : null}
                     </div>
                     <div className={styles.action}>
-                      {addedIds.has(item.id) ? (
+                      {added?.isArchived ? (
+                        // 重ねて追加はできないため、保管庫にあることを伝えて、その場で戻せるようにする
+                        <RestoreFoodProductButton
+                          action={restoreFoodProductAction.bind(
+                            null,
+                            added.foodProductId,
+                          )}
+                          foodProductName={item.name}
+                          label="保管庫から戻す"
+                        />
+                      ) : added ? (
                         <Badge color="success">追加済み</Badge>
                       ) : (
                         <AddCatalogFoodProductButton

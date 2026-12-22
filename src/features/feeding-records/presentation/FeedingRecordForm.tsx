@@ -31,6 +31,7 @@ import type {
   FeedingPresetItemWithProduct,
   FeedingPresetWithItems,
 } from "@/features/feeding-presets/infrastructure/queries";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
 import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
@@ -64,6 +65,9 @@ type FeedingRecordFormProps = {
     state: FeedingRecordFormState,
     formData: FormData,
   ) => Promise<FeedingRecordFormState>;
+  /**
+   * 選べる商品。編集では、記録がもともと使っている保管庫の商品も含む（それ以外の保管庫の商品は含まない）
+   */
   foodProducts: FoodProduct[];
   /** 商品 ID → 商品画像の URL（画像のない商品は含まない） */
   foodProductImageUrls: Record<string, string>;
@@ -121,8 +125,12 @@ export function FeedingRecordForm({
     initialState,
   );
 
+  // 追加する行の初期選択。保管庫の商品は、もともと使っている行にだけ残し、新しい行では選んでおかない
+  const firstFoodProductId =
+    foodProducts.find((foodProduct) => !isArchivedFoodProduct(foodProduct))
+      ?.id ?? "";
   const defaultFoodProductId =
-    recentlyUsedFoodProductIds[0] ?? foodProducts[0]?.id ?? "";
+    recentlyUsedFoodProductIds[0] ?? firstFoodProductId;
 
   const [mode, setMode] = useState<FeedingMode>(
     feedingRecord?.mode ?? "strict",
@@ -155,7 +163,9 @@ export function FeedingRecordForm({
 
   const foodProductOptions = foodProducts.map((foodProduct) => ({
     value: foodProduct.id,
-    label: foodProduct.name,
+    label: isArchivedFoodProduct(foodProduct)
+      ? `${foodProduct.name}（保管庫）`
+      : foodProduct.name,
   }));
 
   const updateItem = (index: number, patch: Partial<ItemRow>) => {
@@ -419,7 +429,7 @@ export function FeedingRecordForm({
         type="button"
         variant="secondary"
         className={styles.addButton}
-        onPress={() => addItem(foodProducts[0]?.id ?? "")}
+        onPress={() => addItem(firstFoodProductId)}
         leftIcon={TbPlus}
       >
         商品を追加する

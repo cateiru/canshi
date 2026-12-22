@@ -43,6 +43,8 @@ const INVITEE_NAME = "ねこ好きの家族";
 const HOUSEHOLD_NAME = "わが家";
 const CAT_NAME = "こむぎ";
 const FOOD_PRODUCT_NAME = "ドライフード チキン味";
+/** 保管庫に移す商品 */
+const ARCHIVED_FOOD_PRODUCT_NAME = "キトン用ドライフード";
 const PRESET_NAME = "朝ごはん";
 
 const JAPANESE_FONT_CSS_URL =
@@ -425,6 +427,44 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await page.getByRole("button", { name: "登録する" }).click();
   await expect(page).toHaveURL(/food-products/);
   await expect(page.getByText(FOOD_PRODUCT_NAME)).toBeVisible();
+
+  // 保管庫。移した商品は、このあとの画面の選択肢には出ない
+  await page.goto(`/food-products/new?householdId=${householdId}`);
+  await fill(page, "商品名", ARCHIVED_FOOD_PRODUCT_NAME);
+  await fill(page, "メーカー名（任意）", "ねこフード");
+  await fill(page, "カロリー（kcal/100g）", "400");
+  await fill(page, "内容量（g）", "800");
+  await page.getByRole("button", { name: "登録する" }).click();
+  await page.waitForURL(
+    (url) => url.pathname === "/food-products" && url.search !== "",
+  );
+  await page
+    .getByRole("article", { name: ARCHIVED_FOOD_PRODUCT_NAME })
+    .getByRole("button", { name: "保管庫に移動する" })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "保管庫に移動" }),
+  ).toBeVisible();
+  const archiveButton = page.getByRole("button", {
+    name: "移動する",
+    exact: true,
+  });
+  await highlight(archiveButton);
+  await capture(page, "food-product-archive-dialog");
+  await archiveButton.click();
+  await expect(
+    page.getByRole("article", { name: ARCHIVED_FOOD_PRODUCT_NAME }),
+  ).toHaveCount(0);
+  await page.goto(`/food-products/archive?householdId=${householdId}`);
+  await expect(
+    page.getByRole("article", { name: ARCHIVED_FOOD_PRODUCT_NAME }),
+  ).toBeVisible();
+  await highlight(
+    page.getByRole("button", {
+      name: `「${ARCHIVED_FOOD_PRODUCT_NAME}」を保管庫から戻す`,
+    }),
+  );
+  await capture(page, "food-product-archive");
 
   await page.goto(`/settings/households/${householdId}/feeding-schedules`);
   for (const time of ["07:00", "19:00"]) {

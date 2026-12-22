@@ -39,7 +39,7 @@ vi.mock("@/features/media/infrastructure/storage", () => ({
 }));
 
 const {
-  listAddedCatalogFoodProductIds,
+  listAddedCatalogFoodProducts,
   listCatalogFoodProductImageUrls,
   searchCatalogFoodProducts,
 } = await import("../infrastructure/queries");
@@ -252,11 +252,11 @@ describe("addCatalogFoodProductAction", () => {
         catId: null,
       }),
     );
-    expect(await listAddedCatalogFoodProductIds("household-1")).toEqual(
-      new Set(["wet-kitten"]),
-    );
-    expect(await listAddedCatalogFoodProductIds("household-2")).toEqual(
-      new Set(),
+    expect([
+      ...(await listAddedCatalogFoodProducts("household-1")).keys(),
+    ]).toEqual(["wet-kitten"]);
+    expect(await listAddedCatalogFoodProducts("household-2")).toEqual(
+      new Map(),
     );
   });
 
@@ -340,9 +340,36 @@ describe("addCatalogFoodProductAction", () => {
         }),
       ),
     ).toEqual({ redirectTo: expect.any(String) });
-    expect(await listAddedCatalogFoodProductIds("household-1")).toEqual(
-      new Set(["dry-adult"]),
+    expect([
+      ...(await listAddedCatalogFoodProducts("household-1")).keys(),
+    ]).toEqual(["dry-adult"]);
+  });
+
+  it("追加した商品が保管庫にあるときは、重ねて追加せず、保管庫にあることを返す", async () => {
+    const add = () =>
+      addCatalogFoodProductAction(
+        "dry-adult",
+        {},
+        addForm({ packageSize: "[500,null]", householdId: "household-1" }),
+      );
+    await add();
+    const [added] = await db.select().from(foodProducts);
+    expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
+      new Map([["dry-adult", { foodProductId: added.id, isArchived: false }]]),
     );
+
+    await db
+      .update(foodProducts)
+      .set({ archivedAt: new Date("2026-10-05T00:00:00Z") })
+      .where(eq(foodProducts.id, added.id));
+
+    expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
+      new Map([["dry-adult", { foodProductId: added.id, isArchived: true }]]),
+    );
+    expect(await add()).toEqual({
+      error: "この商品は保管庫にあります。使うときは保管庫から戻してください",
+    });
+    expect(await db.select().from(foodProducts)).toHaveLength(1);
   });
 
   it("所属していない家・存在しない商品には追加しない", async () => {

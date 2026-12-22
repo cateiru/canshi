@@ -24,7 +24,7 @@ vi.mock("@/features/households/infrastructure/queries", () => ({
     [userId, otherUserId].sort().join() === "user-1,user-3",
 }));
 // 支出 expense-1・商品 food-1 は household-1 のもの、expense-legacy・food-legacy は
-// 家に未所属のものとする
+// 家に未所属のもの、food-archived は household-1 の保管庫のものとする
 vi.mock("../infrastructure/recordOwner", () => ({
   resolveMediaRecordOwner: async (_recordType: string, recordId: string) =>
     ({
@@ -32,6 +32,11 @@ vi.mock("../infrastructure/recordOwner", () => ({
       "expense-legacy": { catId: null, householdId: null },
       "food-1": { catId: null, householdId: "household-1" },
       "food-legacy": { catId: null, householdId: null },
+      "food-archived": {
+        catId: null,
+        householdId: "household-1",
+        isReadOnly: true,
+      },
     })[recordId] ?? null,
 }));
 
@@ -182,5 +187,39 @@ describe("メモリーへ移した猫のメディア", () => {
     expect(await canAttachToMediaRecordOwner("user-2", { catId: "tama" })).toBe(
       false,
     );
+  });
+});
+
+describe("保管庫のごはん商品の画像", () => {
+  const asset = {
+    catId: null,
+    recordType: "food_product",
+    recordId: "food-archived",
+    uploadedByUserId: "user-1",
+  };
+  const owner = { catId: null, householdId: "household-1" };
+
+  it("家のメンバーは参照できるが、削除・追加はできない", async () => {
+    expect(await canAccessMediaAsset("user-1", asset)).toBe(true);
+    expect(await canDeleteMediaAsset("user-1", asset)).toBe(false);
+    expect(
+      await canAttachToMediaRecordOwner("user-1", {
+        ...owner,
+        isReadOnly: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("保管庫にない商品の画像は、家のメンバーだけが削除・追加できる", async () => {
+    const active = { ...asset, recordId: "food-1" };
+    expect(await canDeleteMediaAsset("user-1", active)).toBe(true);
+    expect(await canDeleteMediaAsset("user-2", active)).toBe(false);
+    expect(
+      await canAttachToMediaRecordOwner("user-1", {
+        ...owner,
+        isReadOnly: false,
+      }),
+    ).toBe(true);
+    expect(await canAttachToMediaRecordOwner("user-2", owner)).toBe(false);
   });
 });
