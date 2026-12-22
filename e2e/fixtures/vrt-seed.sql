@@ -58,6 +58,14 @@ VALUES ('vrt-invite-household', 'VRT招待元の家',
 INSERT INTO household_members (household_id, user_id, role, created_at)
 VALUES ('vrt-invite-household', 'vrt-inviter', 'owner', strftime('%s', '2024-06-02 00:00:00'));
 
+-- 「家から抜ける」の撮影用。通常の VRT ユーザーの所属は変えず、別のユーザーでログインする。
+INSERT INTO users (id, name, role, email, created_at, updated_at)
+VALUES ('vrt-member', 'VRTメンバー', 'member', 'vrt-member@example.com',
+  strftime('%s', '2024-06-03 00:00:00'), strftime('%s', '2024-06-03 00:00:00'));
+
+INSERT INTO household_members (household_id, user_id, role, created_at)
+VALUES ('vrt-invite-household', 'vrt-member', 'member', strftime('%s', '2024-06-03 00:00:00'));
+
 -- VRT招待者のログインセッション（管理画面の VRT（e2e-admin/vrt.spec.ts）で、ユーザー一覧に
 -- 有効なセッションの数を、ユーザーの詳細にログイン中の端末と「すべての端末からログアウト」の
 -- ボタンを表示する用）。期限は実行日に関わらず期限内になるよう遠い未来にする。トークンを持つ端末はないため、

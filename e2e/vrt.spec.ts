@@ -1012,6 +1012,36 @@ test("家の作成ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
+test.describe("一般メンバーの家の詳細設定", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/login");
+    await fillAndKeep(
+      page.getByLabel("メールアドレス（開発用）"),
+      "vrt-member@example.com",
+    );
+    await page.getByRole("button", { name: "ログイン" }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    await page.goto("/settings/households/vrt-invite-household");
+  });
+
+  test("家から抜けるボタンの見た目", async ({ page }, testInfo) => {
+    await expect(
+      page.getByRole("button", { name: "家から抜ける" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("家から抜ける確認ダイアログの見た目", async ({ page }, testInfo) => {
+    await pressUntilVisible(
+      page.getByRole("button", { name: "家から抜ける" }),
+      page.getByRole("dialog", { name: "家から抜ける" }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+});
+
 // 招待 URL のダイアログを撮るときは実際に招待を発行するため、家の詳細設定ページの撮影と
 // 重ならないよう直列にし、撮影後に発行した招待を無効化して元に戻す
 test.describe("家の詳細設定", () => {
