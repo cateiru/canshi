@@ -19,7 +19,12 @@ import {
   TOUR_COOKIE_NAME,
   type TourPosition,
 } from "../src/features/tour/domain/tour";
-import { fillAndKeep, pressUntilVisible, skipWelcomeModal } from "./helpers";
+import {
+  fillAndKeep,
+  pressUntilVisible,
+  showFixedText,
+  skipWelcomeModal,
+} from "./helpers";
 import { expect, takeSnapshot, test } from "./vrt-snapshot";
 
 // ビジュアルリグレッションテスト (reg-suit)。
@@ -328,12 +333,8 @@ test("猫一覧ページの見た目", async ({ page }, testInfo) => {
   );
   await expect(age).toBeVisible();
   await expect(timeSinceAdoption).toBeVisible();
-  await age.evaluate((element) => {
-    element.textContent = "11歳5ヶ月";
-  });
-  await timeSinceAdoption.evaluate((element) => {
-    element.textContent = "お迎えから11年3ヶ月";
-  });
+  await showFixedText(age, "11歳5ヶ月");
+  await showFixedText(timeSinceAdoption, "お迎えから11年3ヶ月");
 
   await takeSnapshot(page, testInfo);
 });
@@ -677,15 +678,11 @@ test.describe("カレンダー連携", () => {
    * 写るため、マスク（ダイアログの上にも塗られる）ではなく文字を置き換える
    */
   async function fixFeedDates(page: Page) {
-    // ハイドレーションの前に置き換えると React が描き直して元に戻すため、読み込みが落ち着いてから置き換える
-    await page.waitForLoadState("networkidle");
     const dates = page.locator('[class*="details"] dd');
-    await dates.evaluateAll((elements) =>
-      elements.forEach((element) => {
-        element.textContent = "2026-12-04 12:00";
-      }),
-    );
-    await expect(dates).toHaveText(["2026-12-04 12:00", "2026-12-04 12:00"]);
+    await expect(dates).toHaveCount(2);
+    for (const date of await dates.all()) {
+      await showFixedText(date, "2026-12-04 12:00");
+    }
   }
 
   /** 発行済みなら停止して、未発行に戻す（前の実行が途中で止まったときのため） */
@@ -1867,9 +1864,7 @@ for (const { label, path, heading } of FLAT_RECORD_LISTS) {
       // 既存のベースライン撮影日 (2026-09-22) の値）。
       const elapsedDays = page.locator('[class*="elapsed"] strong');
       await expect(elapsedDays).toHaveText(/^\d+$/);
-      await elapsedDays.evaluate((element) => {
-        element.textContent = "836";
-      });
+      await showFixedText(elapsedDays, "836");
     }
 
     await takeSnapshot(page, testInfo);
