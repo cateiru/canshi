@@ -26,6 +26,7 @@ import {
   skipWelcomeModal,
 } from "./helpers";
 import { expect, takeSnapshot, test } from "./vrt-snapshot";
+import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 
 // ビジュアルリグレッションテスト (reg-suit)。
 //
@@ -50,15 +51,8 @@ import { expect, takeSnapshot, test } from "./vrt-snapshot";
 //   タイムラインをメモリーへ移した日で区切る表示用
 //
 // 以下は対象外 (意図的な除外):
-// - "/" : 登録済みの猫の数によってリダイレクト先が変わる (top-page.spec.ts 参照)
-// - "/notifications" : 表示するたびに `generateNotifications` で通知を生成する副作用があり、
-//   登録済みの猫のデータにも依存する
 // - "/release-notes" : release-notes.json を追記するたびに差分が出るため、同じ表示を
 //   固定のダミーデータで描く "/dev/release-notes" を代わりに撮る
-// - "/dev/media" : `recordId` の初期値が `crypto.randomUUID()` で、フォームに
-//   そのまま表示されるため実行するたびにスナップショットが変わってしまう
-// - 猫ごとの記録の「編集」ページ (weight-records/[id]/edit 等): 今回のスコープでは
-//   猫自体の編集ページのみを対象にし、記録単位の編集ページは対象外にした
 // - 通院記録・掃除記録の「データがあるケース」に表示されるカレンダーグラフは
 //   直近365日のヒートマップで実行日時に依存するため、その部分だけ ignoreSelectors
 //   で除外している（ページ自体は対象にする）
@@ -318,10 +312,7 @@ for (const topic of HELP_CATEGORIES.flatMap((category) => category.topics)) {
   });
 }
 
-test("猫一覧ページの見た目", async ({ page }, testInfo) => {
-  await page.goto("/cats");
-  await expect(page.getByRole("heading", { name: "ねこ一覧" })).toBeVisible();
-
+async function fixCatListAges(page: Page) {
   // 固定フィクスチャの年齢とお迎えからの期間は撮影日で変わる。
   // 既存のベースラインを撮影した 2026-09-22 の表示に揃える。
   const catDetails = page
@@ -335,7 +326,79 @@ test("猫一覧ページの見た目", async ({ page }, testInfo) => {
   await expect(timeSinceAdoption).toBeVisible();
   await showFixedText(age, "11歳5ヶ月");
   await showFixedText(timeSinceAdoption, "お迎えから11年3ヶ月");
+}
 
+test("猫一覧ページの見た目", async ({ page }, testInfo) => {
+  await page.goto("/cats");
+  await expect(page.getByRole("heading", { name: "ねこ一覧" })).toBeVisible();
+  await fixCatListAges(page);
+  await takeSnapshot(page, testInfo);
+});
+
+test("猫一覧の「追加する」メニューを開いたときの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/cats");
+  await fixCatListAges(page);
+  const menu = page.getByRole("menu");
+  await pressUntilVisible(page.getByRole("button", { name: "追加する" }), menu);
+  await expect(
+    menu.getByRole("menuitem", { name: "ねこを登録する" }),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole("menuitem", { name: "家を作成する" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+test("トップページ（ねこが2匹以上いるユーザー）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/cats$/);
+  await fixCatListAges(page);
+  await takeSnapshot(page, testInfo);
+});
+
+test.describe("トップページ（ねこがいないユーザー）", () => {
+  test.use({ storageState: VRT_MEMBER_AUTH });
+
+  test("ホームに移るときの見た目", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole("heading", { name: "CANSHI" })).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
+test.describe("トップページ（ねこが1匹いるユーザー）", () => {
+  test.use({ storageState: VRT_OWNER_AUTH });
+
+  test("ねこの詳細に移るときの見た目", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/cats\/vrt-cat-media$/);
+    await expect(
+      page.getByRole("heading", { name: "VRTメディア猫", exact: true }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
+test("猫登録ページの生まれた月が未入力のときの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/cats/new");
+  const precision = page.getByLabel("生年月日のわかる範囲");
+  const yearMonth = page.getByRole("option", { name: "年月のみ" });
+  await fillAndKeep(
+    page.getByRole("textbox", { name: "名前", exact: true }),
+    "VRT登録猫",
+  );
+  await pressUntilVisible(precision, yearMonth);
+  await yearMonth.click();
+  await fillAndKeep(page.getByLabel("生まれた年（西暦）"), "2020");
+  await page.getByRole("button", { name: "登録する" }).click();
+  await expect(page.getByText("生まれた月を選択してください")).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
 
@@ -359,6 +422,14 @@ test("ごはん商品登録ページの見た目", async ({ page }, testInfo) =>
   await page.goto("/food-products/new");
   await expect(
     page.getByRole("heading", { name: "ごはん商品を登録する" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+test("ごはん商品の編集ページの見た目", async ({ page }, testInfo) => {
+  await page.goto("/food-products/vrt-food-1/edit");
+  await expect(
+    page.getByRole("heading", { name: "VRTテストフードを編集する" }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
@@ -521,6 +592,34 @@ test("ごはんプリセット登録ページ（あいまいモード）の見�
   await takeSnapshot(page, testInfo);
 });
 
+for (const { id, mode, name } of [
+  { id: "vrt-preset-strict", mode: "厳格モード", name: "VRT朝ごはん" },
+  { id: "vrt-preset-approximate", mode: "あいまいモード", name: "VRTおやつ" },
+]) {
+  test(`ごはんプリセットの編集ページ（${mode}）の見た目`, async ({
+    page,
+  }, testInfo) => {
+    await page.goto(`/feeding-presets/${id}/edit`);
+    await expect(
+      page.getByRole("heading", { name: "ごはんプリセットを編集する" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "プリセット名" }),
+    ).toHaveValue(name);
+    await takeSnapshot(page, testInfo);
+  });
+}
+
+test("プリセットの削除ダイアログの見た目", async ({ page }, testInfo) => {
+  await page.goto("/feeding-presets");
+  const preset = page.getByRole("article", { name: "VRT朝ごはん" });
+  await pressUntilVisible(
+    preset.getByRole("button", { name: "削除する" }),
+    page.getByRole("dialog", { name: "プリセットの削除" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
 test("設定ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings");
   await expect(
@@ -539,6 +638,42 @@ test.describe("アカウント設定", () => {
       page.getByRole("heading", { level: 1, name: "アカウント設定" }),
     ).toBeVisible();
     await takeSnapshot(page, testInfo);
+  });
+});
+
+test.describe("ログイン中の端末の確認ダイアログ", () => {
+  // この端末のログイン日時だけを固定し、別の端末はフィクスチャの日時を表示する。
+  test.use({ storageState: VRT_OWNER_AUTH });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/settings/account");
+    const currentDevice = page.getByRole("row").filter({ hasText: "この端末" });
+    await expect(currentDevice).toBeVisible();
+    await showFixedText(
+      currentDevice.getByRole("cell").first(),
+      "2024-06-03 09:00",
+    );
+  });
+
+  test("すべての端末からログアウトする確認の見た目", async ({
+    page,
+  }, testInfo) => {
+    await pressUntilVisible(
+      page.getByRole("button", { name: "すべての端末からログアウト" }),
+      page.getByRole("dialog", {
+        name: "すべての端末からログアウトしますか？",
+      }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+
+  test("別の端末をログアウトする確認の見た目", async ({ page }, testInfo) => {
+    const devices = page.getByRole("table", { name: "ログイン中の端末" });
+    await pressUntilVisible(
+      devices.getByRole("button", { name: "ログアウト", exact: true }),
+      page.getByRole("dialog", { name: "端末をログアウトしますか？" }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
   });
 });
 
@@ -799,6 +934,18 @@ test("AIとの接続ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
+test("AIとの接続を解除する確認ダイアログの見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/settings/ai-connections");
+  const connection = page.getByRole("region", { name: "ChatGPTとの接続" });
+  await pressUntilVisible(
+    connection.getByRole("button", { name: "解除", exact: true }),
+    page.getByRole("dialog", { name: "接続を解除しますか？" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
 test("AIとの接続の読み取る範囲ページの見た目", async ({ page }, testInfo) => {
   // e2e/fixtures/vrt-seed.sql の接続
   await page.goto("/settings/ai-connections/vrtGrant");
@@ -910,6 +1057,14 @@ test("プロフィールの編集ページの見た目", async ({ page }, testIn
   await takeSnapshot(page, testInfo);
 });
 
+test("プロフィールの名前が空欄のときの見た目", async ({ page }, testInfo) => {
+  await page.goto("/settings/account/profile");
+  await fillAndKeep(page.getByRole("textbox", { name: "名前" }), " ");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page.getByText("名前を入力してください")).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
 test("家の設定ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings/households");
   await expect(
@@ -924,6 +1079,15 @@ test("ごはんの時間ページの見た目", async ({ page }, testInfo) => {
     page.getByRole("heading", { level: 1, name: "ごはんの時間" }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
+});
+
+test("ごはんの時間の削除ダイアログの見た目", async ({ page }, testInfo) => {
+  await page.goto("/settings/households/vrt-household/feeding-schedules");
+  await pressUntilVisible(
+    page.getByRole("button", { name: "07:00のごはんの時間を削除する" }),
+    page.getByRole("dialog", { name: "ごはんの時間の削除" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
 test.describe("メモのラベルページ", () => {
@@ -1004,12 +1168,80 @@ test("記録の出力ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
+test("記録の出力の削除ダイアログの見た目", async ({ page }, testInfo) => {
+  await page.goto("/settings/households/vrt-household/record-exports");
+  const completed = page.getByRole("article").filter({
+    has: page.getByRole("link", { name: "ダウンロード" }),
+  });
+  await pressUntilVisible(
+    completed.getByRole("button", { name: /に依頼した出力を削除する$/ }),
+    page.getByRole("dialog", { name: "出力の削除" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
 test("家の作成ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings/households/new");
   await expect(
     page.getByRole("heading", { level: 1, name: "家を作成する" }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
+});
+
+test.describe("一般メンバーの家の詳細設定", () => {
+  test.use({ storageState: VRT_MEMBER_AUTH });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/settings/households/vrt-invite-household");
+  });
+
+  test("家から抜けるボタンの見た目", async ({ page }, testInfo) => {
+    await expect(
+      page.getByRole("button", { name: "家から抜ける" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("家から抜ける確認ダイアログの見た目", async ({ page }, testInfo) => {
+    await pressUntilVisible(
+      page.getByRole("button", { name: "家から抜ける" }),
+      page.getByRole("dialog", { name: "家から抜ける" }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+});
+
+test.describe("オーナーから見た家のメンバー", () => {
+  test.use({ storageState: VRT_OWNER_AUTH });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/settings/households/vrt-invite-household");
+  });
+
+  test("メンバーの操作ボタンの見た目", async ({ page }, testInfo) => {
+    const member = page.getByRole("row", { name: /VRTメンバー/ });
+    await expect(
+      member.getByRole("button", { name: "オーナーにする" }),
+    ).toBeVisible();
+    await expect(
+      member.getByRole("button", { name: "家から外す" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  for (const { button, title } of [
+    { button: "オーナーにする", title: "オーナーの移譲" },
+    { button: "家から外す", title: "メンバーを外す" },
+  ]) {
+    test(`${title}ダイアログの見た目`, async ({ page }, testInfo) => {
+      const member = page.getByRole("row", { name: /VRTメンバー/ });
+      await pressUntilVisible(
+        member.getByRole("button", { name: button }),
+        page.getByRole("dialog", { name: title }),
+      );
+      await takeSnapshot(page, testInfo, { fullPage: false });
+    });
+  }
 });
 
 // 招待 URL のダイアログを撮るときは実際に招待を発行するため、家の詳細設定ページの撮影と
@@ -1030,6 +1262,21 @@ test.describe("家の詳細設定", () => {
         .getByRole("row"),
     ).toHaveCount(1);
     await takeSnapshot(page, testInfo);
+  });
+
+  test("招待の無効化ダイアログの見た目", async ({ page }, testInfo) => {
+    await page.goto("/settings/households/vrt-household");
+    const invitations = page.getByRole("table", {
+      name: "まだ使われていない招待",
+    });
+    const invitation = invitations
+      .getByRole("row")
+      .filter({ hasText: "2024-06-01" });
+    await pressUntilVisible(
+      invitation.getByRole("button", { name: "無効化する" }),
+      page.getByRole("dialog", { name: "招待の無効化" }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
   });
 
   test("招待 URL のダイアログの見た目", async ({ page }, testInfo) => {
@@ -1202,6 +1449,60 @@ test("通知設定ページ（この端末で通知を受け取っている）�
   ).toBeChecked();
   await expect(
     page.getByRole("button", { name: "テスト通知を送る" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+test("Push通知に対応していないブラウザでの通知設定の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "PushManager");
+  });
+  await page.goto("/settings/notifications");
+  await expect(
+    page.getByText("このブラウザは通知の購読に対応していません"),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+test("Push通知の許可を拒否したときの見た目", async ({ page }, testInfo) => {
+  await stubPushSubscription(page, null);
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, "requestPermission", {
+      value: async () => "denied",
+    });
+  });
+  await page.goto("/settings/notifications");
+  await pressUntilVisible(
+    page.getByText("この端末で通知を受け取る", { exact: true }),
+    page.getByText(
+      "通知が許可されませんでした。ブラウザの設定から通知を許可してください",
+    ),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
+test("猫ごとの通知設定ページの見た目", async ({ page }, testInfo) => {
+  await page.goto(`/cats/${CAT}/notification-settings`);
+  await expect(
+    page.getByRole("heading", { name: "VRTテスト猫の通知設定" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "トイレ掃除の通知を有効にする" }),
+  ).toBeChecked();
+  await takeSnapshot(page, testInfo);
+});
+
+test("猫ごとの通知設定ページ（メモリー）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto(`/cats/${MEMORIAL_CAT}/notification-settings`);
+  await expect(
+    page.getByRole("heading", { name: "VRT思い出猫の通知設定" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/メモリーに移したため、このねこのお知らせは届きません。/),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
 });
@@ -1626,6 +1927,25 @@ test("猫の編集ページ（メモリー）の見た目", async ({ page }, tes
     page.getByRole("button", { name: "メモリーから戻す" }),
   ).toBeVisible();
   await takeSnapshot(page, testInfo);
+});
+
+test("ねこの削除ダイアログの見た目", async ({ page }, testInfo) => {
+  // 誕生日や記録件数で背景が変わらない、記録のないねこを対象にする。
+  await page.goto(`/cats/${EMPTY_CAT}`);
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する", exact: true }),
+    page.getByRole("dialog", { name: "ねこの削除" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
+test("メモリーから戻すダイアログの見た目", async ({ page }, testInfo) => {
+  await page.goto(`/cats/${MEMORIAL_CAT}/edit`);
+  await pressUntilVisible(
+    page.getByRole("button", { name: "メモリーから戻す" }),
+    page.getByRole("dialog", { name: "メモリーから戻す" }),
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
 test("体重記録（メモリー）の見た目", async ({ page }, testInfo) => {

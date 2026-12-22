@@ -1,5 +1,20 @@
-import type { PlaywrightTestConfig } from "@playwright/test";
+import type { PlaywrightTestConfig, Project } from "@playwright/test";
 import { devices } from "@playwright/test";
+
+// すべてのページはログインが必要なため、先にセッションを保存する
+export const setupProject: Project = {
+  name: "setup",
+  testMatch: /auth\.setup\.ts$/,
+};
+
+export const chromiumProject: Project = {
+  name: "chromium",
+  use: {
+    ...devices["Desktop Chrome"],
+    storageState: "e2e/.auth/user.json",
+  },
+  dependencies: ["setup"],
+};
 
 // 通常の e2e (playwright.config.ts) と VRT (playwright.vrt.config.ts) で共通の設定
 export const baseConfig: PlaywrightTestConfig = {
@@ -14,22 +29,7 @@ export const baseConfig: PlaywrightTestConfig = {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
   },
-  projects: [
-    // すべてのページはログインが必要なため、先にログインしてセッションを保存する
-    // （e2e/auth.setup.ts）
-    {
-      name: "setup",
-      testMatch: /auth\.setup\.ts$/,
-    },
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        storageState: "e2e/.auth/user.json",
-      },
-      dependencies: ["setup"],
-    },
-  ],
+  projects: [setupProject, chromiumProject],
   webServer: {
     command: "pnpm dev",
     url: "http://localhost:3000",

@@ -5,7 +5,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * ローカルの D1 に SQL を流す。dev サーバーが同じ D1 を使っているため、書き込みが重なると
  * SQLITE_BUSY で失敗することがあり、少し待ってやり直す
  */
-export async function executeSql(command: string) {
+export async function executeSql(source: string | { file: string }) {
+  const input =
+    typeof source === "string"
+      ? ["--command", source]
+      : ["--file", source.file];
   await expect(async () => {
     execFileSync(
       "node_modules/.bin/wrangler",
@@ -16,8 +20,7 @@ export async function executeSql(command: string) {
         "--local",
         "--persist-to",
         ".wrangler/state",
-        "--command",
-        command,
+        ...input,
       ],
       { stdio: "inherit" },
     );
