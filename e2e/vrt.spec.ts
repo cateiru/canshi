@@ -678,15 +678,11 @@ test.describe("カレンダー連携", () => {
    * 写るため、マスク（ダイアログの上にも塗られる）ではなく文字を置き換える
    */
   async function fixFeedDates(page: Page) {
-    // ハイドレーションの前に置き換えると React が描き直して元に戻すため、読み込みが落ち着いてから置き換える
-    await page.waitForLoadState("networkidle");
     const dates = page.locator('[class*="details"] dd');
-    await dates.evaluateAll((elements) =>
-      elements.forEach((element) => {
-        element.textContent = "2026-12-04 12:00";
-      }),
-    );
-    await expect(dates).toHaveText(["2026-12-04 12:00", "2026-12-04 12:00"]);
+    await expect(dates).toHaveCount(2);
+    for (const date of await dates.all()) {
+      await showFixedText(date, "2026-12-04 12:00");
+    }
   }
 
   /** 発行済みなら停止して、未発行に戻す（前の実行が途中で止まったときのため） */
