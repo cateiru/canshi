@@ -4,6 +4,7 @@ import { Breadcrumb, ButtonLink } from "@/components/ui";
 import { getAccessibleCat } from "@/features/auth/presentation/session";
 import { formatMemorialDate } from "@/features/cats/domain/memorial";
 import {
+  deleteCatAction,
   memorializeCatAction,
   restoreCatFromMemorialAction,
   updateCatAction,
@@ -11,6 +12,7 @@ import {
 import { CatForm } from "@/features/cats/presentation/CatForm";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
 import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
+import { DeleteCatButton } from "@/features/cats/presentation/DeleteCatButton";
 import {
   MemorializeCatButton,
   RestoreCatFromMemorialButton,
@@ -50,7 +52,19 @@ export default async function EditCatPage({ params }: EditCatPageProps) {
     />
   );
 
-  // メモリーへ移した猫は、プロフィールを変えられない。メモリーから戻す操作だけを置く
+  const deleteSection = (
+    <Surface title="ねこの削除" titleId="cat-delete-heading" gap="md">
+      <p>ねこを削除すると、このねこの記録と写真もすべて削除されます。</p>
+      <div>
+        <DeleteCatButton
+          action={deleteCatAction.bind(null, cat.id)}
+          catName={cat.name}
+        />
+      </div>
+    </Surface>
+  );
+
+  // メモリーへ移した猫は、プロフィールを変えられない。メモリーから戻す操作と削除だけを置く
   if (cat.memorialDate) {
     return (
       <main className={styles.main}>
@@ -71,6 +85,8 @@ export default async function EditCatPage({ params }: EditCatPageProps) {
             catName={cat.name}
           />
         </div>
+
+        {deleteSection}
       </main>
     );
   }
@@ -110,6 +126,8 @@ export default async function EditCatPage({ params }: EditCatPageProps) {
           />
         </div>
       </Surface>
+
+      {deleteSection}
     </main>
   );
 }

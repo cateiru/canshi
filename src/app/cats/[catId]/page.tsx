@@ -22,7 +22,6 @@ import {
   formatMemorialDate,
   getAgeReferenceDate,
 } from "@/features/cats/domain/memorial";
-import { deleteCatAction } from "@/features/cats/presentation/actions";
 import { BirthdayCelebration } from "@/features/cats/presentation/BirthdayCelebration";
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
@@ -30,7 +29,6 @@ import {
   catAvatarTransition,
   catNameTransition,
 } from "@/features/cats/presentation/catTransition";
-import { DeleteCatButton } from "@/features/cats/presentation/DeleteCatButton";
 import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
 import { MemorialNotice } from "@/features/cats/presentation/MemorialNotice";
 import { RecordNavGrid } from "@/features/cats/presentation/RecordNavGrid";
@@ -147,13 +145,6 @@ export default async function CatDetailPage({ params }: CatDetailPageProps) {
         </Heading>
         <RecordNavGrid catId={cat.id} />
       </section>
-
-      <div className={styles.actions}>
-        <DeleteCatButton
-          action={deleteCatAction.bind(null, cat.id)}
-          catName={cat.name}
-        />
-      </div>
     </main>
   );
 }
