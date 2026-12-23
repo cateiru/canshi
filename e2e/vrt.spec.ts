@@ -46,7 +46,7 @@ import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 //   表示上限を超えて「+1」になるケース用
 //   水の記録は 51 件登録し、記録一覧のページング（1 ページ 50 件）の表示にも使う
 // - APPROXIMATE_CAT: あいまいモードのごはん記録だけを登録した猫。ごはん記録一覧・
-//   タイムラインのあいまいモード表示用
+//   タイムラインのあいまいモード表示用。きょう・きのうの記録もあり、一覧の日付の見出しにも使う
 // - MEMORIAL_CAT: メモリー（思い出）へ移した猫。記録の追加・編集の導線を出さない表示と、
 //   タイムラインをメモリーへ移した日で区切る表示用
 //
@@ -2130,7 +2130,8 @@ test("ごはん記録一覧（カロリーのグラフ）の見た目", async ({
   await takeSnapshot(page, testInfo);
 });
 
-// あいまいモードの記録は段階の量に加えて、基準量から推定した食べた量・カロリーも表示する
+// あいまいモードの記録は段階の量に加えて、基準量から推定した食べた量・カロリーも表示する。
+// 日付の見出しが「きょう」「きのう」「2024年6月15日（土）」と並ぶ見た目もここで撮る
 test("ごはん記録一覧（あいまいモードの記録だけのケース）の見た目", async ({
   page,
 }, testInfo) => {
@@ -2138,7 +2139,7 @@ test("ごはん記録一覧（あいまいモードの記録だけのケース�
   await expect(
     page.getByRole("heading", { name: "VRTあいまい猫のごはん記録" }),
   ).toBeVisible();
-  await expect(page.getByText("あいまいモード")).toBeVisible();
+  await expect(page.getByText("あいまいモード")).toHaveCount(3);
   await takeSnapshot(page, testInfo);
 });
 

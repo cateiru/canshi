@@ -17,6 +17,8 @@
 --   タイムラインのあいまいモード表示用）。vrt-cat-populated の「各記録種別を1件ずつ」を
 --   崩さないよう別の猫にしている。猫一覧で vrt-cat-busy のさらに後ろに並ぶよう
 --   created_at は他の3匹より前にする。
+--   あわせて、ごはん記録一覧の日付の見出し（きょう・きのう・それより前の日付）を撮るため、
+--   きょうときのうの記録も登録する。
 --
 -- ごはんプリセットは厳格モード・あいまいモードを1件ずつ登録する（プリセット一覧と、
 -- 記録フォームのプリセット選択ボタンの表示用）。
@@ -25,6 +27,8 @@
 -- 「今日」からの相対計算をしないもの（占める割合の大半）に限定しているため、
 -- 固定値であればスナップショットは実行日に関わらず安定する
 -- (e2e/vrt.spec.ts のコメントで対象外にしているページを参照)。
+-- vrt-cat-approximate のきょう・きのうの記録だけは、シードを流した日（日本時間）から求める。
+-- 見出しに日付が出ず、時刻も固定のため、流した日のうちに撮れば同じ見た目になる。
 
 -- 猫はすべて VRT 用の家に所属させる。`/login` の開発用ログインで VRT ユーザーとして
 -- ログインできるよう、e2e/auth.setup.ts がログインに使うメールアドレス（e2e@example.com）を
@@ -192,10 +196,18 @@ VALUES ('vrt-cat-approximate', 'VRTあいまい猫', 'unknown', NULL, NULL, NULL
 
 INSERT INTO feeding_records (id, cat_id, occurred_at, mode, given_amount_rate, leftover_rate, created_at, updated_at)
 VALUES ('vrt-feeding-approximate-1', 'vrt-cat-approximate', strftime('%s', '2024-06-15 08:00:00'), 'approximate', 5, 5,
+  strftime('%s', '2024-06-15 08:00:00'), strftime('%s', '2024-06-15 08:00:00')),
+  ('vrt-feeding-approximate-yesterday', 'vrt-cat-approximate',
+  strftime('%s', date('now', '+9 hours', '-1 day') || ' 18:30:00'), 'approximate', 5, 5,
+  strftime('%s', '2024-06-15 08:00:00'), strftime('%s', '2024-06-15 08:00:00')),
+  ('vrt-feeding-approximate-today', 'vrt-cat-approximate',
+  strftime('%s', date('now', '+9 hours') || ' 08:00:00'), 'approximate', 5, 5,
   strftime('%s', '2024-06-15 08:00:00'), strftime('%s', '2024-06-15 08:00:00'));
 
 INSERT INTO feeding_record_items (id, feeding_record_id, food_product_id, given_amount_level, leftover_level, base_amount, estimated_intake_g, estimated_kcal, sort_order)
-VALUES ('vrt-feeding-approximate-item-1', 'vrt-feeding-approximate-1', 'vrt-food-1', 'normal', 'little', 50, 47.5, 166.25, 0);
+VALUES ('vrt-feeding-approximate-item-1', 'vrt-feeding-approximate-1', 'vrt-food-1', 'normal', 'little', 50, 47.5, 166.25, 0),
+  ('vrt-feeding-approximate-item-yesterday', 'vrt-feeding-approximate-yesterday', 'vrt-food-1', 'normal', 'little', 50, 47.5, 166.25, 0),
+  ('vrt-feeding-approximate-item-today', 'vrt-feeding-approximate-today', 'vrt-food-1', 'normal', 'little', 50, 47.5, 166.25, 0);
 
 INSERT INTO feeding_presets (id, name, mode, created_at, updated_at)
 VALUES ('vrt-preset-strict', 'VRT朝ごはん', 'strict',

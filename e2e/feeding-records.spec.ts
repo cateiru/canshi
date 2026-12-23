@@ -13,6 +13,10 @@ test("複数商品のごはん記録とプリセットからの自動入力が�
   const wetProductName = `ウェットNg-${Date.now()}`;
   const dryProductName = `カリカリNg-${Date.now()}`;
   const presetName = `朝ごはんセット-${Date.now()}`;
+  // 一覧の見出し（きょう）を確定させるため、日付は JST の「今日」を使う
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 
   await openCatRegistration(page);
   await page.getByLabel("名前").fill(catName);
@@ -57,9 +61,13 @@ test("複数商品のごはん記録とプリセットからの自動入力が�
   await expect(page.getByLabel("与えた量（g）").nth(1)).toHaveValue("20");
 
   await page.getByLabel("残した量（g）").first().fill("5");
+  await page.getByLabel("日付", { exact: true }).fill(today);
   await page.getByRole("button", { name: "記録する" }).click();
 
   await expect(page).toHaveURL(/feeding-records$/);
+  await expect(
+    page.getByRole("heading", { name: "きょう", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(wetProductName)).toBeVisible();
   await expect(page.getByText(dryProductName)).toBeVisible();
   const summary = page.getByLabel("食事の合計（推定）");

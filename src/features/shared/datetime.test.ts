@@ -42,8 +42,8 @@ describe("formatDateHeadingUtc", () => {
 describe("getRelativeDayLabelUtc", () => {
   it("今日と昨日だけにラベルを付ける", () => {
     const now = new Date("2026-09-23T00:30:00.000Z");
-    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("今日");
-    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("昨日");
+    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("きょう");
+    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("きのう");
     expect(getRelativeDayLabelUtc("2026-09-21", now)).toBeNull();
     expect(getRelativeDayLabelUtc("2026-09-24", now)).toBeNull();
   });
@@ -54,13 +54,13 @@ describe("getRelativeDayLabelUtc", () => {
         "2025-12-31",
         new Date("2026-01-01T00:30:00.000Z"),
       ),
-    ).toBe("昨日");
+    ).toBe("きのう");
   });
 
   it("JST の日付が変わった直後も今日を判定できる", () => {
     const now = getNaiveUtcNow(new Date("2026-09-22T15:30:00.000Z"));
-    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("今日");
-    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("昨日");
+    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("きょう");
+    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("きのう");
   });
 });
 
