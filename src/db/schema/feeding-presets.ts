@@ -28,6 +28,9 @@ export const feedingPresets = sqliteTable(
     name: text("name").notNull(),
     // プリセットを選んだときに記録フォームへ反映する記録方法（feeding_records.mode と同じ）
     mode: text("mode", { enum: FEEDING_MODES }).notNull().default("strict"),
+    // あいまいモードの増減率（%。feeding_records と同じ）。厳格モードのプリセットでは null
+    givenAmountRate: real("given_amount_rate"),
+    leftoverRate: real("leftover_rate"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -61,6 +64,8 @@ export const feedingPresetItems = sqliteTable("feeding_preset_items", {
   // givenAmountG（グラム）、あいまいモードのプリセットでは givenAmountLevel（段階）を持つ
   givenAmountG: real("given_amount_g"),
   givenAmountLevel: text("given_amount_level", { enum: GIVEN_AMOUNT_LEVELS }),
+  // あいまいモードの基準量（feeding_record_items.base_amount と同じ）。厳格モードのプリセットでは null
+  baseAmount: real("base_amount"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 

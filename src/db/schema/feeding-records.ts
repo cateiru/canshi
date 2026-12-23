@@ -29,6 +29,9 @@ export const feedingRecords = sqliteTable(
       .references(() => cats.id),
     occurredAt: integer("occurred_at", { mode: "timestamp" }).notNull(),
     mode: text("mode", { enum: FEEDING_MODES }).notNull().default("strict"),
+    // あいまいモードの段階を量に直すときの増減率（%）。厳格モードの記録と、増減率を持つ前の記録では null
+    givenAmountRate: real("given_amount_rate"),
+    leftoverRate: real("leftover_rate"),
     memo: text("memo"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
@@ -64,15 +67,19 @@ export const feedingRecordItems = sqliteTable(
     foodProductId: text("food_product_id")
       .notNull()
       .references(() => foodProducts.id),
-    // グラム単位の量・推定値は厳格モードの記録でだけ持ち、あいまいモードの記録では null
+    // 量った量は厳格モードの記録でだけ持ち、あいまいモードの記録では null
     givenAmountG: real("given_amount_g"),
     leftoverAmountG: real("leftover_amount_g"),
-    // 商品のカロリー改定後も過去記録の値が変わらないよう、保存時に計算した値を保持する
+    // 商品のカロリー改定後も過去記録の値が変わらないよう、保存時に計算した値を保持する。
+    // あいまいモードの記録では基準量・増減率と段階から計算し、基準量がなければ null
     estimatedIntakeG: real("estimated_intake_g"),
     estimatedKcal: real("estimated_kcal"),
     // 段階での量はあいまいモードの記録でだけ持ち、厳格モードの記録では null
     givenAmountLevel: text("given_amount_level", { enum: GIVEN_AMOUNT_LEVELS }),
     leftoverLevel: text("leftover_level", { enum: LEFTOVER_LEVELS }),
+    // あいまいモードの「普通」にあたる量（商品の単位。g か ml）。厳格モードの記録と、基準量を
+    // 指定していない記録（基準量を持つ前の記録・外部接続で省略した記録）では null
+    baseAmount: real("base_amount"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [
