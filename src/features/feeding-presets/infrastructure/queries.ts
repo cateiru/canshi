@@ -25,6 +25,8 @@ export type FeedingPresetItemWithProduct = {
   givenAmountG: number | null;
   /** 与える量（段階）。厳格モードのプリセットでは null */
   givenAmountLevel: GivenAmountLevel | null;
+  /** あいまいモードの基準量（商品の単位）。厳格モード・基準量のない商品では null */
+  baseAmount: number | null;
 };
 
 export type FeedingPresetWithItems = {
@@ -33,6 +35,9 @@ export type FeedingPresetWithItems = {
   householdId: string;
   name: string;
   mode: FeedingMode;
+  /** あいまいモードの増減率（%）。厳格モード・増減率を持つ前のプリセットでは null */
+  givenAmountRate: number | null;
+  leftoverRate: number | null;
   items: FeedingPresetItemWithProduct[];
 };
 
@@ -43,16 +48,15 @@ const presetColumns = {
   householdId: feedingPresets.householdId,
   name: feedingPresets.name,
   mode: feedingPresets.mode,
+  givenAmountRate: feedingPresets.givenAmountRate,
+  leftoverRate: feedingPresets.leftoverRate,
 };
 
 /** 家に属するプリセットだけを扱うため、`householdId` が NULL の行を除いて型を絞る */
 function withHousehold(
-  presets: {
-    id: string;
+  presets: (Omit<FeedingPresetHeader, "householdId"> & {
     householdId: string | null;
-    name: string;
-    mode: FeedingMode;
-  }[],
+  })[],
 ): FeedingPresetHeader[] {
   return presets.flatMap(({ householdId, ...preset }) =>
     householdId == null ? [] : [{ ...preset, householdId }],
@@ -76,6 +80,7 @@ async function attachItems(
       amountUnit: foodProducts.amountUnit,
       givenAmountG: feedingPresetItems.givenAmountG,
       givenAmountLevel: feedingPresetItems.givenAmountLevel,
+      baseAmount: feedingPresetItems.baseAmount,
       sortOrder: feedingPresetItems.sortOrder,
     })
     .from(feedingPresetItems)
@@ -106,6 +111,7 @@ async function attachItems(
       amountUnit: row.amountUnit,
       givenAmountG: row.givenAmountG,
       givenAmountLevel: row.givenAmountLevel,
+      baseAmount: row.baseAmount,
     });
     itemsByPresetId.set(row.presetId, list);
   }
@@ -209,6 +215,8 @@ export type FeedingPresetItemSummary = {
   amountUnit: FoodAmountUnit;
   givenAmountG: number | null;
   givenAmountLevel: GivenAmountLevel | null;
+  /** あいまいモードの基準量（商品の単位） */
+  baseAmount: number | null;
 };
 
 /** 複数のプリセットの明細。プリセットごとの並び順 */
@@ -228,6 +236,7 @@ export async function listFeedingPresetItemSummaries(
           amountUnit: foodProducts.amountUnit,
           givenAmountG: feedingPresetItems.givenAmountG,
           givenAmountLevel: feedingPresetItems.givenAmountLevel,
+          baseAmount: feedingPresetItems.baseAmount,
         })
         .from(feedingPresetItems)
         .innerJoin(

@@ -220,10 +220,14 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 厳格モードの明細は `given_amount_g`・`leftover_amount_g`・`estimated_intake_g`・`estimated_kcal`
     を持ち、`given_amount_level`・`leftover_level` は NULL
   - あいまいモードの明細は段階での量 `given_amount_level`（`less`・`normal`・`more`）と
-    `leftover_level`（`none`・`little`・`most`）を持ち、グラム単位の量・推定値はすべて NULL。
-    摂取量・カロリーを計算しないため、グラフの集計からも除外する
+    `leftover_level`（`none`・`little`・`most`）、「普通」にあたる基準量 `base_amount`（商品の単位）を持ち、
+    量った量の `given_amount_g`・`leftover_amount_g` は NULL。`estimated_intake_g`・`estimated_kcal` は、
+    基準量と記録の増減率（`feeding_records.given_amount_rate`・`leftover_rate`。%）から保存時に計算する
+    （`src/features/feeding-records/domain/approximateAmounts.ts`）
+  - 基準量は画面では必須だが、外部接続（MCP・API）では互換のため省略できる。基準量のない明細
+    （基準量を持つ前の記録を含む）は推定値も NULL で、推定値のない明細を含む記録は合計・グラフの集計から除外する
 - `feeding_presets.mode` も同様で、厳格モードのプリセットの明細は `given_amount_g`、
-  あいまいモードのプリセットの明細は `given_amount_level` を持つ
+  あいまいモードのプリセットは `given_amount_rate`・`leftover_rate`、その明細は `given_amount_level`・`base_amount` を持つ
 - ごはん商品（`food_products`）とプリセット（`feeding_presets`）は家（`household_id`）に属し、その家の
   猫で共通のため `cat_id` を持たない
   - 商品・プリセットは登録時に選んだ家に属し、登録後に家は変えない。一覧は所属する家ごとにまとめて表示し、

@@ -126,6 +126,7 @@ export function createFeedingRecordRepository(
             leftoverLevel: sql`${item.leftoverLevel ?? null}`.as(
               "leftover_level",
             ),
+            baseAmount: sql`${item.baseAmount ?? null}`.as("base_amount"),
             sortOrder: sql`${item.sortOrder ?? 0}`.as("sort_order"),
           })
           .from(cats)
@@ -221,6 +222,12 @@ export function createFeedingRecordRepository(
                   "occurred_at",
                 ),
                 mode: sql`${content.mode}`.as("mode"),
+                givenAmountRate: sql`${content.givenAmountRate ?? null}`.as(
+                  "given_amount_rate",
+                ),
+                leftoverRate: sql`${content.leftoverRate ?? null}`.as(
+                  "leftover_rate",
+                ),
                 memo: sql`${content.memo ?? null}`.as("memo"),
                 createdAt: sql`(unixepoch())`.as("created_at"),
                 updatedAt: sql`(unixepoch())`.as("updated_at"),
@@ -279,6 +286,8 @@ export function createFeedingRecordRepository(
           .set({
             occurredAt: content.occurredAt,
             mode: content.mode,
+            givenAmountRate: content.givenAmountRate,
+            leftoverRate: content.leftoverRate,
             memo: content.memo,
             updatedAt: new Date(),
           })

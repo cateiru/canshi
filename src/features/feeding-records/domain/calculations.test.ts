@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateEstimatedIntakeG,
   calculateEstimatedKcal,
+  hasFeedingEstimates,
   listIntakeTotals,
   roundKcal,
   sumFeedingTotals,
@@ -99,12 +100,30 @@ describe("sumFeedingTotals", () => {
     ).toBe(4.9);
   });
 
+  it("小数の量を足しても、浮動小数の誤差を出さない", () => {
+    const item = (estimatedIntakeG: number) => ({
+      amountUnit: "g" as const,
+      estimatedIntakeG,
+      estimatedKcal: 0,
+    });
+    expect(sumFeedingTotals([item(0.1), item(0.2)]).totalIntakeG).toBe(0.3);
+  });
+
   it("推定値を持たない（null の）商品は 0 として扱う", () => {
     expect(
       sumFeedingTotals([
         { amountUnit: "g", estimatedIntakeG: null, estimatedKcal: null },
       ]),
     ).toEqual({ totalIntakeG: 0, totalIntakeMl: null, totalKcal: 0 });
+  });
+});
+
+describe("hasFeedingEstimates", () => {
+  it("推定値のない商品が 1 つでもあれば false。食べた量が 0 の商品は推定値があるとみなす", () => {
+    const eaten = { estimatedIntakeG: 0, estimatedKcal: 0 };
+    const unknown = { estimatedIntakeG: null, estimatedKcal: null };
+    expect(hasFeedingEstimates([eaten])).toBe(true);
+    expect(hasFeedingEstimates([eaten, unknown])).toBe(false);
   });
 });
 

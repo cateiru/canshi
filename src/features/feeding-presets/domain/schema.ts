@@ -1,5 +1,10 @@
 import { z } from "zod";
 import { GIVEN_AMOUNT_LEVELS } from "@/db/schema";
+import {
+  approximateRatesShape,
+  baseAmountSchema,
+  requireBaseAmounts,
+} from "@/features/feeding-records/domain/approximateSchema";
 
 // FormData から渡る未入力値（空文字・null）を z.coerce.number() が 0 として
 // 解釈してしまわないよう、事前に undefined へ正規化してから必須チェックさせる
@@ -21,12 +26,13 @@ export const strictFeedingPresetItemFormSchema = z.object({
   ),
 });
 
-/** あいまいモードのプリセットの商品ごとの与える量（段階） */
+/** あいまいモードのプリセットの商品ごとの与える量（段階）と、「普通」にあたる基準量 */
 export const approximateFeedingPresetItemFormSchema = z.object({
   foodProductId: foodProductIdSchema,
   givenAmountLevel: z.enum(GIVEN_AMOUNT_LEVELS, {
     error: "与える量を選択してください",
   }),
+  baseAmount: baseAmountSchema,
 });
 
 const nameSchema = z
@@ -49,6 +55,7 @@ export const feedingPresetFormSchema = z.discriminatedUnion(
     z.object({
       name: nameSchema,
       mode: z.literal("approximate"),
+      ...approximateRatesShape,
       items: z
         .array(approximateFeedingPresetItemFormSchema)
         .min(1, "商品を1つ以上追加してください"),
@@ -56,6 +63,10 @@ export const feedingPresetFormSchema = z.discriminatedUnion(
   ],
   { error: "記録方法を選択してください" },
 );
+
+/** 画面のフォームの入力。あいまいモードの基準量を必須にする */
+export const feedingPresetScreenFormSchema =
+  feedingPresetFormSchema.superRefine(requireBaseAmounts);
 
 export type FeedingPresetFormInput = z.infer<typeof feedingPresetFormSchema>;
 
@@ -68,7 +79,10 @@ export type FeedingPresetItemFieldErrors = Partial<
 >;
 
 export type FeedingPresetFormFieldErrors = Partial<
-  Record<"name" | "mode" | "items", string[]>
+  Record<
+    "name" | "mode" | "givenAmountRate" | "leftoverRate" | "items",
+    string[]
+  >
 > & {
   itemErrors?: FeedingPresetItemFieldErrors[];
 };

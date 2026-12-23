@@ -31,11 +31,24 @@ type FeedingTotalsItem = {
 };
 
 /**
+ * すべての商品に推定値があるか。あいまいモードの記録は、基準量のない商品（基準量を持つ前の記録・
+ * 外部接続で省略した記録）の推定値を持たない。一部だけを足すと実際より少なく見えるため、
+ * 1 つでも欠けていれば合計・グラフに含めない
+ */
+export function hasFeedingEstimates(
+  items: Pick<FeedingTotalsItem, "estimatedIntakeG" | "estimatedKcal">[],
+): boolean {
+  return items.every(
+    (item) => item.estimatedIntakeG != null && item.estimatedKcal != null,
+  );
+}
+
+/**
  * 1回の食事（またはその日の食事）の推定摂取量・カロリーの合計。カロリーは小数第二位で四捨五入する。
  * 推定摂取量は g と ml を足さず、g の商品を「食べた量」（`totalIntakeG`）、ml の商品を「飲んだ量」
  * （`totalIntakeMl`）として単位ごとに足す。その単位の商品がなければ null にする。
- * あいまいモードの記録は推定値を持たない（null）ため、呼び出し側で厳格モードの
- * 記録に限って使うこと
+ * 基準量のないあいまいモードの記録は推定値を持たない（null）ため、呼び出し側で
+ * `hasFeedingEstimates` の記録に限って使うこと
  */
 export function sumFeedingTotals(items: FeedingTotalsItem[]): {
   totalIntakeG: number | null;
@@ -45,9 +58,11 @@ export function sumFeedingTotals(items: FeedingTotalsItem[]): {
   const sumIntake = (unit: FoodAmountUnit) => {
     const unitItems = items.filter((item) => item.amountUnit === unit);
     return unitItems.length > 0
-      ? unitItems.reduce(
-          (total, item) => total + (item.estimatedIntakeG ?? 0),
-          0,
+      ? // 小数の量を足し合わせると乗る二進数の誤差（0.30000000000000004 など）を除く
+        Number(
+          unitItems
+            .reduce((total, item) => total + (item.estimatedIntakeG ?? 0), 0)
+            .toPrecision(12),
         )
       : null;
   };
