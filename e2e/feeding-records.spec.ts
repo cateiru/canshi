@@ -94,7 +94,7 @@ test("複数商品のごはん記録とプリセットからの自動入力が�
   await deleteCat(page, catName);
 });
 
-test("あいまいモードのプリセットからごはんを段階で記録できる", async ({
+test("あいまいモードのプリセットからごはんを段階で記録し、基準量から食べた量とカロリーを計算できる", async ({
   page,
 }) => {
   const catName = `あいまい猫-${Date.now()}`;
@@ -122,11 +122,14 @@ test("あいまいモードのプリセットからごはんを段階で記録�
     .getByRole("radiogroup", { name: "与える量" })
     .getByText("少なめ", { exact: true })
     .click();
+  await page.getByLabel("基準量（g）").fill("50");
+  await page.getByLabel("与える量の増減率（%）").fill("10");
+  await expect(page.getByText("推定: 与える量 45g")).toBeVisible();
   await page.getByRole("button", { name: "登録する" }).click();
   await expect(page).toHaveURL(/feeding-presets$/);
   const preset = page.getByRole("article", { name: presetName });
   await expect(preset.getByText("あいまいモード")).toBeVisible();
-  await expect(preset.getByText("少なめ", { exact: true })).toBeVisible();
+  await expect(preset.getByText("少なめ（基準量 50g）")).toBeVisible();
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
@@ -176,6 +179,17 @@ test("あいまいモードのプリセットからごはんを段階で記録�
     .getByRole("radiogroup", { name: "残した量" })
     .getByText("少し残し", { exact: true })
     .click();
+  await expect(
+    page.getByText("推定: 与えた量 45g・残した量 2.3g"),
+  ).toBeVisible();
+
+  // 商品を足すと、その商品の基準量は空になる。記録方法を閉じたまま送ろうとしても、開いて空の欄を示す
+  await page.getByRole("button", { name: "商品を追加する" }).click();
+  await expect(modeTrigger).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "記録する" }).click();
+  await expect(modeTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator('input[name="items.1.baseAmount"]')).toBeFocused();
+  await page.getByRole("button", { name: "商品 2を削除" }).click();
   await page.getByRole("button", { name: "記録する" }).click();
 
   await expect(page).toHaveURL(/feeding-records$/);
@@ -183,14 +197,18 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   await expect(page.getByText("あいまいモード")).toBeVisible();
   await expect(page.getByText("少なめ", { exact: true })).toBeVisible();
   await expect(page.getByText("少し残し", { exact: true })).toBeVisible();
-  // あいまいモードは食べた量・カロリーを計算しないため、合計とグラフを表示しない
-  await expect(page.getByLabel("食事の合計（推定）")).toHaveCount(0);
-  await expect(page.getByText("ごはんの推移")).toHaveCount(0);
+  // 基準量 50g の「少なめ」（45g）から 5% を残した 42.75g と、その 380kcal/100g
+  const totals = page.getByLabel("食事の合計（推定）");
+  await expect(totals.getByText("42.8g")).toBeVisible();
+  await expect(totals.getByText("162.5kcal")).toBeVisible();
+  await expect(page.getByText("ごはんの推移")).toBeVisible();
 
   await page.getByRole("link", { name: "編集する", exact: true }).click();
   const approximateMode = page.getByRole("radio", { name: "あいまいモード" });
   await pressUntilVisible(modeTrigger, approximateMode);
   await expect(approximateMode).toBeChecked();
+  await expect(page.getByLabel("基準量（g）")).toHaveValue("50");
+  await expect(page.getByLabel("与えた量の増減率（%）")).toHaveValue("10");
   await expect(
     page
       .getByRole("radiogroup", { name: "残した量" })
