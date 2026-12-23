@@ -125,6 +125,11 @@ import {
   type PermissionRecordType,
 } from "../../domain/permissionRules";
 import {
+  APPROXIMATE_ESTIMATE_DESCRIPTION,
+  approximateRateFields,
+  BASE_AMOUNT_DESCRIPTION,
+} from "./approximateFeeding";
+import {
   catNotFoundError,
   type OperationAccess,
   type OperationContext,
@@ -1077,6 +1082,7 @@ const feedingItemSchema = z.object({
     .enum(LEFTOVER_LEVELS)
     .optional()
     .describe("残した量（あいまいモード）"),
+  baseAmount: z.number().optional().describe(BASE_AMOUNT_DESCRIPTION),
 });
 
 const feedingRecordOperation = defineRecordOperation({
@@ -1089,12 +1095,14 @@ const feedingRecordOperation = defineRecordOperation({
     "商品の単位（list_food_products の amountUnit。g か ml）で指定し、推定摂取量・推定カロリーを計算する。" +
     'mode="approximate"（あいまいモード）では givenAmountLevel（less=少なめ、normal=普通、more=多め）と' +
     "leftoverLevel（none=完食、little=少し残し、most=ほとんど残し）を指定する。" +
+    APPROXIMATE_ESTIMATE_DESCRIPTION +
     "商品は猫の家のごはん商品に限り、保管庫に移した商品は選べない（編集する記録がもともと使っている商品は残せる）。" +
     "編集で items を指定すると、商品の明細をすべて置き換える。",
   fields: {
     occurredDate: dateField("記録日"),
     occurredTime: timeField("記録時刻"),
     mode: z.enum(["strict", "approximate"]).optional(),
+    ...approximateRateFields,
     items: z.array(feedingItemSchema).optional(),
     memo: optionalText("備考", 500),
   },
@@ -1109,6 +1117,8 @@ const feedingRecordOperation = defineRecordOperation({
       values: {
         ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
         mode: row.mode,
+        givenAmountRate: row.givenAmountRate ?? undefined,
+        leftoverRate: row.leftoverRate ?? undefined,
         memo: toOptionalValue(row.memo),
         items: items.map((item) => ({
           foodProductId: item.foodProductId,
@@ -1116,6 +1126,7 @@ const feedingRecordOperation = defineRecordOperation({
           leftoverAmountG: item.leftoverAmountG ?? undefined,
           givenAmountLevel: item.givenAmountLevel ?? undefined,
           leftoverLevel: item.leftoverLevel ?? undefined,
+          baseAmount: item.baseAmount ?? undefined,
         })),
       },
     };
