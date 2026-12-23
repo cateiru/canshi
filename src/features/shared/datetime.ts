@@ -30,18 +30,21 @@ export function formatDateHeadingUtc(date: Date): string {
   return `${year}年${month}月${day}日（${weekday}）`;
 }
 
-/** 記録の日付と、同じ naive UTC 基準の現在日時を比較する。 */
+/**
+ * 記録一覧の日付区切り見出しで、きょう・きのうの日付の代わりに出す文字を返す。それ以外の日は `null`。
+ * `now` は記録の日付と同じ naive UTC 基準の現在日時（`getNaiveUtcNow`）を渡す
+ */
 export function getRelativeDayLabelUtc(
   dateKey: string,
   now: Date,
-): "今日" | "昨日" | null {
+): "きょう" | "きのう" | null {
   if (dateKey === splitDateTimeUtc(now).date) {
-    return "今日";
+    return "きょう";
   }
 
   const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   if (dateKey === splitDateTimeUtc(yesterday).date) {
-    return "昨日";
+    return "きのう";
   }
 
   return null;

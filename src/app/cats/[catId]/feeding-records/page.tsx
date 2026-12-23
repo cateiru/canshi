@@ -160,17 +160,10 @@ export default async function FeedingRecordsPage({
                 </span>
                 <h2 className={styles.dateHeading}>
                   <time dateTime={group.dateKey}>
-                    {formatDateHeadingUtc(group.records[0].occurredAt)}
+                    {getRelativeDayLabelUtc(group.dateKey, now) ??
+                      formatDateHeadingUtc(group.records[0].occurredAt)}
                   </time>
-                  {getRelativeDayLabelUtc(group.dateKey, now) && (
-                    <span className={styles.relativeDate}>
-                      {getRelativeDayLabelUtc(group.dateKey, now)}
-                    </span>
-                  )}
                 </h2>
-                <Badge color="accent" className={styles.recordCount}>
-                  {group.records.length}件の記録
-                </Badge>
               </div>
               <ul className={styles.dateRecords}>
                 {group.records.map((record) => {
