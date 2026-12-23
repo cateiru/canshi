@@ -72,7 +72,7 @@ export default async function FeedingPresetsHelpPage({
             {FEEDING_MODE_LABEL.approximate}
             」）。あいまいモードでは、与えた量を「
             {Object.values(GIVEN_AMOUNT_LEVEL_LABEL).join("・")}
-            」の段階で登録します。記録方法の違いは
+            」の段階で、基準量・増減率と合わせて登録します。記録方法の違いは
             <Link href={FEEDING_MODE_HELP_HREF} className={styles.inlineLink}>
               「{FEEDING_MODE_LABEL.strict}」「{FEEDING_MODE_LABEL.approximate}
               」とは？
