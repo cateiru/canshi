@@ -140,7 +140,7 @@ export type FeedingExportRow = FeedingRecord &
 
 /**
  * ごはん記録。商品ごとに 1 行にし、同じ記録の行は同じ ID にする。
- * 量・推定摂取量は商品の単位（g・ml）の値で、単位の列に書く
+ * 量・推定摂取量・基準量は商品の単位（g・ml）の値で、単位の列に書く
  */
 export function feedingCsvFile(rows: FeedingExportRow[]): CsvFile {
   const columns = [
@@ -157,6 +157,9 @@ export function feedingCsvFile(rows: FeedingExportRow[]): CsvFile {
     "与えた量（段階）",
     "残した量（段階）",
     "備考",
+    "基準量",
+    "与えた量の増減率（%）",
+    "残した量の増減率（%）",
   ];
   const lines: CsvCell[][] = rows.flatMap((record) => {
     const head = [
@@ -167,7 +170,14 @@ export function feedingCsvFile(rows: FeedingExportRow[]): CsvFile {
     ];
     if (record.items.length === 0) {
       return [
-        [...head, null, null, null, null, null, null, null, null, record.memo],
+        [
+          ...head,
+          ...Array<null>(8).fill(null),
+          record.memo,
+          null,
+          record.givenAmountRate,
+          record.leftoverRate,
+        ],
       ];
     }
     return record.items.map((item) => [
@@ -183,6 +193,9 @@ export function feedingCsvFile(rows: FeedingExportRow[]): CsvFile {
         : null,
       item.leftoverLevel ? LEFTOVER_LEVEL_LABEL[item.leftoverLevel] : null,
       record.memo,
+      item.baseAmount,
+      record.givenAmountRate,
+      record.leftoverRate,
     ]);
   });
   return {
