@@ -130,7 +130,7 @@ describe("withMcpAuthorize", () => {
     const { next, fetch } = setup();
 
     await fetch(
-      new Request(`${ORIGIN}/home`, {
+      new Request(`${ORIGIN}/cats`, {
         headers: { [MCP_CONSENT_HEADER]: "spoofed" },
       }),
     );

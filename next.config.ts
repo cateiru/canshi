@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // screenshot({ mask }) はマスク対象要素の bounding box を矩形で塗りつぶす仕組みのため
   // 効かず、実際には差分として検出されてしまっていた
   devIndicators: false,
+  // 以前のホーム（/home）はなくし、ねこ一覧をトップにした。ブックマークなどの古い URL から来ても開けるようにする
+  async redirects() {
+    return [{ source: "/home", destination: "/cats", permanent: false }];
+  },
   turbopack: {
     resolveAlias: {
       // `?module` 付きの import では package.json の exports が解決されないため、実ファイルに向ける

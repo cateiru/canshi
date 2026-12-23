@@ -84,7 +84,7 @@ describe("家についての通知", () => {
         dedupeKey: `dedupe-${crypto.randomUUID()}`,
         title: "家へのお知らせ",
         body: "家へのお知らせです",
-        url: "/home",
+        url: "/cats",
         dueAt: new Date(),
       })
       .returning();

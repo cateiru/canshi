@@ -3,6 +3,7 @@ import { listCurrentUserCats } from "@/features/auth/presentation/session";
 
 export const dynamic = "force-dynamic";
 
+/** トップはねこ一覧。ねこが 1 匹だけなら、一覧を経由せずにそのねこの詳細を開く */
 export default async function RootPage() {
   const catList = await listCurrentUserCats();
 
@@ -10,9 +11,5 @@ export default async function RootPage() {
     redirect(`/cats/${catList[0].id}`);
   }
 
-  if (catList.length >= 2) {
-    redirect("/cats");
-  }
-
-  redirect("/home");
+  redirect("/cats");
 }

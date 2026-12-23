@@ -199,14 +199,14 @@ describe("isWelcomeHiddenPath", () => {
   it("ウェルカムモーダルは、ガイドのパネルと同じページで出さない", () => {
     expect(isWelcomeHiddenPath("welcome", "/login")).toBe(true);
     expect(isWelcomeHiddenPath("welcome", "/invitations/token")).toBe(true);
-    expect(isWelcomeHiddenPath("welcome", "/home")).toBe(false);
+    expect(isWelcomeHiddenPath("welcome", "/cats")).toBe(false);
   });
 
   it("招待 URL から登録したときのお礼のモーダルは、招待のページでも出す", () => {
     expect(isWelcomeHiddenPath("welcome-invited", "/invitations/token")).toBe(
       false,
     );
-    expect(isWelcomeHiddenPath("welcome-invited", "/home")).toBe(false);
+    expect(isWelcomeHiddenPath("welcome-invited", "/cats")).toBe(false);
     expect(isWelcomeHiddenPath("welcome-invited", "/login")).toBe(true);
     expect(isWelcomeHiddenPath("welcome-invited", "/oauth/authorize")).toBe(
       true,

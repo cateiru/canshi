@@ -54,7 +54,7 @@ export function WelcomeModalPreview() {
           onSkip={async () => {
             setOpened(null);
             setResult(
-              "「もっていない」を選びました。本物では、ホームへ移ってはじめてガイドをはじめます。",
+              "「もっていない」を選びました。本物では、ねこ一覧へ移ってはじめてガイドをはじめます。",
             );
           }}
           onApply={async (invitationUrl) => {

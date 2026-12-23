@@ -37,7 +37,6 @@ describe("isPublicPath", () => {
 
   it.each([
     "/",
-    "/home",
     "/cats",
     "/cats/abc/poop-records",
     "/settings",

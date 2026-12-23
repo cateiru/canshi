@@ -35,10 +35,10 @@ function buildCat(id: string): Cat {
 }
 
 describe("RootPage", () => {
-  it("猫が登録されていない場合は /home にリダイレクトする", async () => {
+  it("猫が登録されていない場合は猫一覧にリダイレクトする", async () => {
     vi.mocked(listCurrentUserCats).mockResolvedValue([]);
 
-    await expect(RootPage()).rejects.toThrow("REDIRECT:/home");
+    await expect(RootPage()).rejects.toThrow("REDIRECT:/cats");
   });
 
   it("猫が1匹だけ登録されている場合はその猫の詳細ページにリダイレクトする", async () => {
