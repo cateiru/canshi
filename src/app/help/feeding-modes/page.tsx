@@ -48,14 +48,14 @@ const comparisonRows: HelpComparisonRow[] = [
     label: "食べた量の計算",
     cells: [
       { available: true, note: "推定" },
-      { available: true, note: "基準量から推定" },
+      { available: "partial", note: "基準量から推定" },
     ],
   },
   {
     label: "カロリーの計算",
     cells: [
       { available: true, note: "推定" },
-      { available: true, note: "基準量から推定" },
+      { available: "partial", note: "基準量から推定" },
     ],
   },
   {
@@ -72,7 +72,11 @@ const comparisonRows: HelpComparisonRow[] = [
   },
   {
     label: "AI エージェントで確認",
-    cells: [{ available: true }, { available: true }],
+    cells: [
+      { available: true },
+      // 段階と推定値は読めるが、量った量は持たないため
+      { available: "partial", note: "おおよその量" },
+    ],
   },
 ];
 
