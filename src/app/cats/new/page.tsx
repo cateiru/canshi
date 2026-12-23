@@ -34,7 +34,6 @@ export default async function NewCatPage({ searchParams }: NewCatPageProps) {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
           { label: "ねこ一覧", href: "/cats" },
           { label: "ねこを登録する" },
         ]}

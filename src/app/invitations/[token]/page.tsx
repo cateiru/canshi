@@ -84,7 +84,7 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
               householdName={preview.householdName}
               action={acceptHouseholdInvitationAction.bind(null, token)}
             />
-            <ButtonLink href="/home">キャンセル</ButtonLink>
+            <ButtonLink href="/cats">キャンセル</ButtonLink>
           </div>
         </Surface>
       ) : preview.status === "member" ? (
@@ -109,7 +109,7 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
             招待した人に、新しい招待 URL を発行してもらってください。
           </p>
           <div className={styles.actions}>
-            <ButtonLink href="/home">トップへ</ButtonLink>
+            <ButtonLink href="/cats">トップへ</ButtonLink>
           </div>
         </Surface>
       )}

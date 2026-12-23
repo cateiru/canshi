@@ -108,14 +108,14 @@ export async function applyInvitationUrlAction(
 
 /**
  * ウェルカムモーダルで「招待 URL をもっていない」を選ぶ。モーダルを閉じて、はじめてガイドを家の作成から
- * はじめ、ホームへ移る
+ * はじめ、ねこ一覧へ移る
  */
 export async function skipInvitationAction(): Promise<void> {
   const user = await requireUser();
   if ((await readTourCookieState(user.id)) === TOUR_WELCOME) {
     await writeTourPosition(user.id, TOUR_STEPS[0]);
   }
-  redirect("/home");
+  redirect("/cats");
 }
 
 /**

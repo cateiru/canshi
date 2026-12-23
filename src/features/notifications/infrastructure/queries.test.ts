@@ -148,7 +148,7 @@ describe("通知の家による絞り込み", () => {
         dedupeKey: `dedupe-${householdId}`,
         title: "家へのお知らせ",
         body: "家へのお知らせです",
-        url: "/home",
+        url: "/cats",
         dueAt: new Date("2026-08-31T00:00:00.000Z"),
       })),
     );
@@ -178,7 +178,7 @@ describe("通知の家による絞り込み", () => {
       kind: "weight_measurement" as const,
       title: "お知らせ",
       body: "お知らせです",
-      url: "/home",
+      url: "/cats",
       dueAt: new Date("2026-09-01T00:00:00.000Z"),
     };
     await expect(

@@ -6,7 +6,7 @@ export function legalBreadcrumbParents(loginHref: string | undefined) {
   return loginHref
     ? [{ label: "ログイン", href: loginHref }]
     : [
-        { label: "トップ", href: "/home" },
+        { label: "トップ", href: "/cats" },
         { label: "設定", href: "/settings" },
       ];
 }

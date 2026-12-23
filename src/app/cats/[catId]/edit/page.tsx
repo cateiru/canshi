@@ -44,7 +44,6 @@ export default async function EditCatPage({ params }: EditCatPageProps) {
   const breadcrumb = (
     <Breadcrumb
       items={[
-        { label: "トップ", href: "/home" },
         { label: "ねこ一覧", href: "/cats" },
         { label: cat.name, href: `/cats/${cat.id}` },
         { label: "編集する" },

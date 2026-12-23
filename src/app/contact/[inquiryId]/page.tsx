@@ -53,7 +53,7 @@ export default async function InquiryPage({ params }: InquiryPageProps) {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "お問い合わせ", href: INQUIRIES_PATH },
           { label: formatTimestampJst(inquiry.createdAt) },

@@ -33,7 +33,7 @@ export default async function ApiTokensPage() {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "外部接続", href: "/settings/external-connections" },
           { label: "APIトークン" },

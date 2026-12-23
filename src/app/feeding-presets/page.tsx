@@ -64,7 +64,7 @@ export default async function FeedingPresetsPage({
                 "ごはんプリセット一覧",
               )
             : [
-                { label: "トップ", href: "/home" },
+                { label: "トップ", href: "/cats" },
                 { label: "設定", href: "/settings" },
                 { label: "ごはんプリセット一覧" },
               ]

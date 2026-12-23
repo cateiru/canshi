@@ -123,7 +123,7 @@ export async function openCatRegistration(page: Page) {
 
 /**
  * はじめてログインしたユーザーに出るウェルカムモーダルで「もっていない」を選ぶ。
- * モーダルが閉じてホームへ移り、はじめてガイドがはじまる。
+ * モーダルが閉じてねこ一覧へ移り、はじめてガイドがはじまる。
  * ハイドレーション前に押すと反応しないため、モーダルが消えるまで押し直す
  */
 export async function skipWelcomeModal(page: Page) {
@@ -137,12 +137,12 @@ export async function skipWelcomeModal(page: Page) {
     }
     await expect(dialog).toBeHidden({ timeout: 2000 });
   }).toPass();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/cats$/);
 }
 
 /**
  * はじめてログインしたユーザーに出る、ウェルカムモーダルを閉じて「はじめてガイド」をやめる。
- * ウェルカムモーダルで「もっていない」を選ぶとホームへ移るため、そのあとの画面は呼び出し側で開き直す。
+ * ウェルカムモーダルで「もっていない」を選ぶとねこ一覧へ移るため、そのあとの画面は呼び出し側で開き直す。
  * ハイドレーション前に押すと反応しないため、パネルが消えるまで押し直す
  */
 export async function quitTourGuide(page: Page) {

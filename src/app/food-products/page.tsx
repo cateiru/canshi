@@ -87,7 +87,7 @@ export default async function FoodProductsPage({
                 "ごはん商品一覧",
               )
             : [
-                { label: "トップ", href: "/home" },
+                { label: "トップ", href: "/cats" },
                 { label: "設定", href: "/settings" },
                 { label: "ごはん商品一覧" },
               ]

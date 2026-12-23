@@ -5,7 +5,6 @@ import { ViewTransition } from "react";
 import { TbPlus, TbSettings } from "react-icons/tb";
 import {
   Badge,
-  Breadcrumb,
   ButtonLink,
   Collapsible,
   IconButtonLink,
@@ -121,10 +120,6 @@ export default async function CatsPage() {
           .filter((cat) => !isMemorialCat(cat))
           .map(toBirthdayCelebrationCat)}
       />
-      <Breadcrumb
-        items={[{ label: "トップ", href: "/home" }, { label: "ねこ一覧" }]}
-      />
-
       <div className={styles.header}>
         <RecordPageHeading icon={CatIcon}>ねこ一覧</RecordPageHeading>
         {/* 家がないと猫を登録できないため、家を作成するまでは下の案内から家を作成してもらう */}

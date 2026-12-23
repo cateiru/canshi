@@ -262,7 +262,7 @@ describe("deleteHousehold", () => {
       dedupeKey: `${householdId}-feeding`,
       title: "ごはんの時間です",
       body: "",
-      url: "/home",
+      url: "/cats",
       dueAt: new Date("2024-06-01T00:00:00Z"),
     });
     await db.insert(pushDeliveries).values({

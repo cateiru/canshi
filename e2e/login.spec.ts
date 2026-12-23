@@ -310,7 +310,7 @@ test("別のメールアドレスでログインすると、別のユーザー�
   await page.getByRole("button", { name: "ログイン" }).click();
   await expect(page).toHaveURL(/\/settings\/account\/profile$/);
   // はじめてログインしたユーザーにはウェルカムモーダルが出るため、「もっていない」を選んで閉じる
-  // （ホームへ移るため、プロフィールの画面を開き直す）
+  // （ねこ一覧へ移るため、プロフィールの画面を開き直す）
   await skipWelcomeModal(page);
   await page.goto("/settings/account/profile");
 

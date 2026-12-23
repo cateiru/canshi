@@ -24,7 +24,7 @@ export function foodProductsBreadcrumbItems(
         withHouseholdId("/food-products", household),
       )
     : [
-        { label: "トップ", href: "/home" },
+        { label: "トップ", href: "/cats" },
         { label: "設定", href: "/settings" },
         { label: "ごはん商品一覧", href: "/food-products" },
       ];

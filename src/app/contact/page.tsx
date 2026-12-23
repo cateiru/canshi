@@ -69,7 +69,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "お問い合わせ" },
         ]}

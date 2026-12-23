@@ -15,7 +15,7 @@ export default function HelpIndexPage() {
   return (
     <main className={styles.main}>
       <Breadcrumb
-        items={[{ label: "トップ", href: "/home" }, { label: "ヘルプ" }]}
+        items={[{ label: "トップ", href: "/cats" }, { label: "ヘルプ" }]}
       />
 
       <RecordPageHeading icon={HelpIcon}>ヘルプ</RecordPageHeading>

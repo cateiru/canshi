@@ -215,12 +215,6 @@ test.describe("メールの配信停止のページ", () => {
   });
 });
 
-test("ホームページの見た目", async ({ page }, testInfo) => {
-  await page.goto("/home");
-  await expect(page.getByRole("heading", { name: "CANSHI" })).toBeVisible();
-  await takeSnapshot(page, testInfo);
-});
-
 // フィクスチャのユーザーは、はじめてガイドのステップをすべて登録済みのため、ガイドをはじめる欄は出ない
 // （出る見た目は「はじめてガイド」の「ヘルプ一覧（ガイドをはじめる欄）の見た目」で撮る）
 test("ヘルプ一覧ページの見た目", async ({ page }, testInfo) => {
@@ -363,10 +357,10 @@ test("トップページ（ねこが2匹以上いるユーザー）の見た目"
 test.describe("トップページ（ねこがいないユーザー）", () => {
   test.use({ storageState: VRT_MEMBER_AUTH });
 
-  test("ホームに移るときの見た目", async ({ page }, testInfo) => {
+  test("ねこ一覧に移るときの見た目", async ({ page }, testInfo) => {
     await page.goto("/");
-    await expect(page).toHaveURL(/\/home$/);
-    await expect(page.getByRole("heading", { name: "CANSHI" })).toBeVisible();
+    await expect(page).toHaveURL(/\/cats$/);
+    await expect(page.getByRole("heading", { name: "ねこ一覧" })).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 });
@@ -2679,7 +2673,7 @@ test.describe("はじめてガイド", () => {
         `vrt-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
       );
       await page.getByRole("button", { name: "ログイン" }).click();
-      await expect(page).toHaveURL(/\/home$/);
+      await expect(page).toHaveURL(/\/cats$/);
     }
 
     /**
@@ -2787,7 +2781,7 @@ test.describe("はじめてガイド", () => {
     test("家の作成（登録済み）の見た目", async ({ page }, testInfo) => {
       await loginAsNewUser(page);
       await createHousehold(page);
-      await page.goto("/home");
+      await page.goto("/cats");
       await expect(
         guideOf(page).getByRole("heading", { name: "家の準備ができました" }),
       ).toBeVisible();
@@ -2798,7 +2792,7 @@ test.describe("はじめてガイド", () => {
       await loginAsNewUser(page);
       await createHousehold(page);
       await setTourPosition(page, "cat");
-      await page.goto("/home");
+      await page.goto("/cats");
       await expect(
         guideOf(page).getByRole("heading", { name: "ねこを登録しましょう" }),
       ).toBeVisible();
@@ -2822,7 +2816,7 @@ test.describe("はじめてガイド", () => {
       await loginAsNewUser(page);
       await createHousehold(page);
       await setTourPosition(page, "food");
-      await page.goto("/home");
+      await page.goto("/cats");
       await expect(
         guideOf(page).getByRole("heading", { name: "ごはんを登録しましょう" }),
       ).toBeVisible();
@@ -2848,7 +2842,7 @@ test.describe("はじめてガイド", () => {
       await loginAsNewUser(page);
       await createHousehold(page);
       await setTourPosition(page, "feeding");
-      await page.goto("/home");
+      await page.goto("/cats");
       await expect(
         guideOf(page).getByRole("link", { name: "ごはんの時間を設定する" }),
       ).toBeVisible();
@@ -2899,7 +2893,7 @@ test.describe("はじめてガイド", () => {
             ).toBeVisible({ timeout: 2000 });
           }).toPass();
           // 追加した時刻の表示を撮影に含めないよう、ガイドの見た目だけが変わる別のページで撮る
-          await page.goto("/home");
+          await page.goto("/cats");
           await expect(
             guideOf(page).getByRole("link", {
               name: "ごはんの時間を確認する",
@@ -2968,7 +2962,10 @@ test.describe("はじめてガイド", () => {
 
     test("ガイドをやめたあとの見た目", async ({ page }, testInfo) => {
       await loginAsNewUser(page);
+      // 家のないねこ一覧は短く、フッターのマスクが画面の下のトーストを隠すため、長いページで撮る
+      await page.goto("/help/create-household");
       const guide = guideOf(page);
+      await expect(guide).toBeVisible();
       // ハイドレーション前に押すと反応しないため、パネルが消えるまで押し直す
       await expect(async () => {
         if (await guide.isVisible()) {
@@ -2988,7 +2985,8 @@ test.describe("はじめてガイド", () => {
   test.describe("登録済みの状態", () => {
     test("ねこの登録（登録済み）の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "cat", VRT_USER_ID);
-      await page.goto("/home");
+      await page.goto("/cats");
+      await fixCatListAges(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "ねこを登録しました" }),
       ).toBeVisible();
@@ -2997,7 +2995,8 @@ test.describe("はじめてガイド", () => {
 
     test("ごはんの登録（登録済み）の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "food", VRT_USER_ID);
-      await page.goto("/home");
+      await page.goto("/cats");
+      await fixCatListAges(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "ごはんを登録しました" }),
       ).toBeVisible();
@@ -3008,7 +3007,8 @@ test.describe("はじめてガイド", () => {
       page,
     }, testInfo) => {
       await setTourPosition(page, "feeding", VRT_USER_ID);
-      await page.goto("/home");
+      await page.goto("/cats");
+      await fixCatListAges(page);
       await expect(
         guideOf(page).getByRole("heading", {
           name: "ごはんの時間・プリセットを登録しました",
@@ -3019,7 +3019,8 @@ test.describe("はじめてガイド", () => {
 
     test("完了の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "done", VRT_USER_ID);
-      await page.goto("/home");
+      await page.goto("/cats");
+      await fixCatListAges(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "準備ができました" }),
       ).toBeVisible();

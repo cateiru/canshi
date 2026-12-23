@@ -57,9 +57,12 @@ test("ごはんプリセットのヘルプページから、家のプリセッ�
   ).toHaveAttribute("href", "/feeding-presets?householdId=household-1");
 });
 
-test("ホームからヘルプを開き、記事を読める", async ({ page }) => {
-  await page.goto("/home");
-  await page.getByRole("link", { name: /ヘルプを見る/ }).click();
+test("ねこ一覧のフッターからヘルプを開き、記事を読める", async ({ page }) => {
+  await page.goto("/cats");
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "ヘルプ", exact: true })
+    .click();
   await expect(page).toHaveURL("/help");
   await expect(
     page.getByRole("heading", { level: 1, name: "ヘルプ" }),

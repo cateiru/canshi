@@ -72,7 +72,6 @@ describe("robots.txt", () => {
     "/",
     // ログイン画面は LP から案内するため、クロールさせない
     "/login",
-    "/home",
     "/cats",
     "/cats/abc/poop-records",
     "/settings",

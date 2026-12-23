@@ -38,7 +38,7 @@ export default async function AppearanceSettingsPage({
         items={
           user
             ? [
-                { label: "トップ", href: "/home" },
+                { label: "トップ", href: "/cats" },
                 { label: "設定", href: "/settings" },
                 { label: "見た目設定" },
               ]

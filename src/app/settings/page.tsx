@@ -91,7 +91,7 @@ export default function SettingsPage() {
   return (
     <main className={styles.main}>
       <Breadcrumb
-        items={[{ label: "トップ", href: "/home" }, { label: "設定" }]}
+        items={[{ label: "トップ", href: "/cats" }, { label: "設定" }]}
       />
       <h1>設定</h1>
       <p>
