@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { deleteCat, openCatRegistration } from "./helpers";
 
 // 服薬予定に対する投薬実績（doses）の登録・編集・削除を検証する
 test("投薬実績の登録・編集・削除ができる", async ({ page }) => {
@@ -57,11 +57,5 @@ test("投薬実績の登録・編集・削除ができる", async ({ page }) => 
   // 後片付け（猫の削除）
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

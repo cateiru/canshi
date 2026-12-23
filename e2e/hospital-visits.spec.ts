@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep, pressUntilVisible } from "./helpers";
+import { deleteCat, fillAndKeep } from "./helpers";
 
 // 受診理由に「去勢」「避妊」を含む通院記録を追加すると、プロフィールの避妊・去勢を「済」にするかを聞く
 
@@ -41,19 +41,6 @@ async function recordVisit(page: Page, catUrl: string, reason: string) {
   await submitVisit(page, reason);
 }
 
-async function deleteCat(page: Page, catUrl: string, catName: string) {
-  await page.goto(catUrl);
-  const dialog = page.getByRole("dialog");
-  // ハイドレーションの前に押すと開かないため、開くまで押し直す
-  await pressUntilVisible(
-    page.getByRole("button", { name: "削除する" }),
-    dialog,
-  );
-  await dialog.getByRole("textbox").fill(catName);
-  await dialog.getByRole("button", { name: "削除する" }).click();
-  await expect(page).toHaveURL(/\/cats$/);
-}
-
 test("去勢の通院記録を追加して「はい」を選ぶと、プロフィールの去勢が「済」になる", async ({
   page,
 }) => {
@@ -90,7 +77,8 @@ test("去勢の通院記録を追加して「はい」を選ぶと、プロフ�
   await recordVisit(page, catUrl, "去勢手術の抜糸");
   await expectListedWithoutDialog(page, "去勢手術の抜糸");
 
-  await deleteCat(page, catUrl, catName);
+  await page.goto(catUrl);
+  await deleteCat(page, catName);
 });
 
 test("避妊の通院記録を追加して「いいえ」を選ぶと、プロフィールは変えない", async ({
@@ -134,5 +122,6 @@ test("避妊の通院記録を追加して「いいえ」を選ぶと、プロ�
       .getByRole("radio", { name: "済" }),
   ).not.toBeChecked();
 
-  await deleteCat(page, catUrl, catName);
+  await page.goto(catUrl);
+  await deleteCat(page, catName);
 });

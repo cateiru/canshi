@@ -82,6 +82,29 @@ export async function pressUntilVisible(
 }
 
 /**
+ * 開いている猫の詳細ページから編集ページへ移り、最下部の「削除する」で確認ダイアログを開く。
+ * `page.goto` で詳細ページを開いた直後でも使えるよう、開くまで押し直す
+ */
+export async function openDeleteCatDialog(page: Page) {
+  await page.getByRole("link", { name: "ねこの編集" }).click();
+  await expect(page).toHaveURL(/\/cats\/[^/]+\/edit$/);
+  const dialog = page.getByRole("dialog", { name: "ねこの削除" });
+  await pressUntilVisible(
+    page.getByRole("button", { name: "削除する" }),
+    dialog,
+  );
+  return dialog;
+}
+
+/** 開いている猫の詳細ページから編集ページへ移り、猫を削除する。猫一覧へ移るまで待つ */
+export async function deleteCat(page: Page, catName: string) {
+  const dialog = await openDeleteCatDialog(page);
+  await dialog.getByRole("textbox").fill(catName);
+  await dialog.getByRole("button", { name: "削除する" }).click();
+  await expect(page).toHaveURL(/\/cats$/);
+}
+
+/**
  * 猫一覧のヘッダーの「追加する」メニューから、猫の登録画面を開く。
  * ハイドレーション前にボタンを押すとメニューが開かないため、メニューが開くまで押し直す
  */

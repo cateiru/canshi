@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { deleteCat, openCatRegistration } from "./helpers";
 
 // 猫ごとの通知設定を変更し、再訪問しても内容が保持されることを検証する
 test("猫の通知設定を変更すると保存され、再訪問しても保持される", async ({
@@ -38,11 +38,5 @@ test("猫の通知設定を変更すると保存され、再訪問しても保�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });
