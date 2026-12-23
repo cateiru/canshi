@@ -264,8 +264,8 @@ importers:
         specifier: ^1.6.3
         version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@modelcontextprotocol/server':
-        specifier: 2.5.0
-        version: 2.5.0
+        specifier: 2.6.0
+        version: 2.6.0
       '@nivo/bar':
         specifier: ^0.99.0
         version: 0.99.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -289,7 +289,7 @@ importers:
         version: 10.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       agents:
         specifier: ^0.37.0
-        version: 0.37.1(@babel/core@8.1.8)(@babel/runtime@7.29.20)(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.5.0)(react@19.3.1)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))(zod@4.6.7)
+        version: 0.37.1(@babel/core@8.1.8)(@babel/runtime@7.29.20)(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(react@19.3.1)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))(zod@4.6.7)
       client-zip:
         specifier: 2.6.0
         version: 2.6.0
@@ -2283,16 +2283,12 @@ packages:
     resolution: {integrity: sha512-I7lOxh0EitQQ8NkzuA7uQ5iF2adnJerxi0TVoLm5ARl7SnlrzpxeO6oH5QjedITWgndGT/j1gJJeUDLbqPOY3A==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/core@2.5.0':
-    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
-    engines: {node: '>=20'}
-
   '@modelcontextprotocol/core@2.6.0':
     resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/server@2.5.0':
-    resolution: {integrity: sha512-+dFfxiExDbgLF9rvHgEHbgXUwtl2aGjHNcnPZpnlakm8CSqGj6a47tOJhHAvyk2dwiwZurvtszEtmfrfn3iI5g==}
+  '@modelcontextprotocol/server@2.6.0':
+    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
   '@napi-rs/wasm-runtime@1.2.7':
@@ -8777,17 +8773,13 @@ snapshots:
       pkce-challenge: 5.0.2
       zod: 4.6.7
 
-  '@modelcontextprotocol/core@2.5.0':
-    dependencies:
-      zod: 4.6.7
-
   '@modelcontextprotocol/core@2.6.0':
     dependencies:
       zod: 4.6.7
 
-  '@modelcontextprotocol/server@2.5.0':
+  '@modelcontextprotocol/server@2.6.0':
     dependencies:
-      '@modelcontextprotocol/core': 2.5.0
+      '@modelcontextprotocol/core': 2.6.0
       '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
@@ -10178,7 +10170,7 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  agents@0.37.1(@babel/core@8.1.8)(@babel/runtime@7.29.20)(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.5.0)(react@19.3.1)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))(zod@4.6.7):
+  agents@0.37.1(@babel/core@8.1.8)(@babel/runtime@7.29.20)(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(react@19.3.1)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))(zod@4.6.7):
     dependencies:
       '@babel/plugin-proposal-decorators': 8.1.7(@babel/core@8.1.8)
       '@cfworker/json-schema': 4.1.9
@@ -10195,7 +10187,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
     optionalDependencies:
-      '@modelcontextprotocol/server': 2.5.0
+      '@modelcontextprotocol/server': 2.6.0
       react: 19.3.1
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)
     transitivePeerDependencies:
