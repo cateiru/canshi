@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep, pressUntilVisible, quitTourGuide } from "./helpers";
+import {
+  deleteCat,
+  fillAndKeep,
+  pressUntilVisible,
+  quitTourGuide,
+} from "./helpers";
 
 // 家の設定（名前の変更・招待 URL）と、猫一覧の家ごとのまとまりの開閉を検証する。
 // メンバーを外す・オーナーを移譲する・招待 URL で別のユーザーが参加する操作は、
@@ -104,11 +109,7 @@ test("猫一覧の家のまとまりを折りたたむと、開き直すまで�
 
   // 後片付け: 登録した猫を削除する
   await catHeading.click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox").fill(catName);
-  await dialog.getByRole("button", { name: "削除する" }).click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });
 
 test("家の設定からその家のごはん商品・プリセットの一覧へ移動して戻れる", async ({
@@ -409,15 +410,7 @@ test("猫のいる家は削除できず、猫を削除すると削除できる",
 
   // 猫を削除すると、家を削除できるようになる（同じローカル DB を使う他のテストに家を残さない）
   await page.goto(catUrl);
-  const catDialog = page.getByRole("dialog", { name: "ねこの削除" });
-  // ハイドレーションの前に押すと開かないため、開くまで押し直す
-  await pressUntilVisible(
-    page.getByRole("button", { name: "削除する" }),
-    catDialog,
-  );
-  await catDialog.getByRole("textbox").fill(catName);
-  await catDialog.getByRole("button", { name: "削除する" }).click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 
   await page.goto(`/settings/households/${householdId}`);
   await deleteHouseholdFromSettings(page, householdName);

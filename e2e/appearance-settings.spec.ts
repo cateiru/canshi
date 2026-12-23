@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { fillAndKeep, openCatRegistration, pressUntilVisible } from "./helpers";
+import { deleteCat, fillAndKeep, openCatRegistration } from "./helpers";
 
 const LIGHT_BG = "rgb(255, 255, 255)";
 const DARK_BG = "rgb(28, 30, 39)";
@@ -295,17 +295,7 @@ test("文字サイズを変えるとボタン・選択欄・カレンダーの�
   }
 
   await page.goto(catPath);
-  // ハイドレーションの前に押すと開かないため、開くまで押し直す
-  await pressUntilVisible(
-    page.getByRole("button", { name: "削除する" }),
-    page.getByRole("dialog"),
-  );
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });
 
 test("特大文字でも狭い画面のプロフィール名とIDに十分な幅を確保する", async ({

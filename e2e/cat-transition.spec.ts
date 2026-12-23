@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration, trackViewTransitions } from "./helpers";
+import {
+  deleteCat,
+  openCatRegistration,
+  trackViewTransitions,
+} from "./helpers";
 
 test("ねこ一覧で押したねこの画像と名前が、猫の詳細の画像と名前まで動く", async ({
   page,
@@ -28,11 +32,5 @@ test("ねこ一覧で押したねこの画像と名前が、猫の詳細の画�
   await expect(page).toHaveURL(`/cats/${catId}`);
   await expect.poll(transitions.moved).toEqual(catElements);
 
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

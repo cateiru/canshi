@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { deleteCat, openCatRegistration } from "./helpers";
 
 /**
  * 掃除の通知を発生させるため、通知時刻 00:00・頻度1日の掃除対象を作り、3日前に実施した
@@ -68,12 +68,7 @@ test("掃除の通知を「掃除して完了にする」と対応済み一覧�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });
 
 test("通知を延期すると未対応一覧から消える", async ({ page }) => {
@@ -101,10 +96,5 @@ test("通知を延期すると未対応一覧から消える", async ({ page }) 
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openCatRegistration } from "./helpers";
+import { deleteCat, openCatRegistration } from "./helpers";
 
 test("うんち記録の登録から一覧表示までできる", async ({ page }) => {
   const catName = `テスト猫-${Date.now()}`;
@@ -35,10 +35,5 @@ test("うんち記録の登録から一覧表示までできる", async ({ page 
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });

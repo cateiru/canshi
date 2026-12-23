@@ -1931,7 +1931,7 @@ test("猫の編集ページ（メモリー）の見た目", async ({ page }, tes
 
 test("ねこの削除ダイアログの見た目", async ({ page }, testInfo) => {
   // 誕生日や記録件数で背景が変わらない、記録のないねこを対象にする。
-  await page.goto(`/cats/${EMPTY_CAT}`);
+  await page.goto(`/cats/${EMPTY_CAT}/edit`);
   await pressUntilVisible(
     page.getByRole("button", { name: "削除する", exact: true }),
     page.getByRole("dialog", { name: "ねこの削除" }),

@@ -7,7 +7,7 @@ import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,
 } from "../src/features/email-notifications/infrastructure/unsubscribeToken";
-import { openCatRegistration, pressUntilVisible } from "./helpers";
+import { deleteCat, openCatRegistration, pressUntilVisible } from "./helpers";
 
 test("通知設定（全体・猫ごと）を確認・変更できる", async ({ page }) => {
   // 全体設定：通知時刻は 18:00 固定のため、案内の表示だけ確認する
@@ -45,12 +45,7 @@ test("通知設定（全体・猫ごと）を確認・変更できる", async ({
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });
 
 // メールでの通知は、公開するまで管理者だけに表示する（src/features/email-notifications/domain/availability.ts）。

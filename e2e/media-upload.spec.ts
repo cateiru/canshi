@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createPng } from "../src/features/media/testing/createPng";
-import { openCatRegistration } from "./helpers";
+import { deleteCat, openCatRegistration } from "./helpers";
 
 // うんち記録に画像を添付し、一覧とタイムラインにサムネイルが表示され、モーダルで元画像を閲覧できるまでを検証する
 test("うんち記録に画像を添付すると一覧・タイムラインにサムネイルが表示される", async ({
@@ -107,13 +107,7 @@ test("うんち記録に画像を添付すると一覧・タイムラインに�
   // 後片付け（猫の削除）
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });
 
 test("猫を削除すると添付した写真も削除される", async ({ page }) => {
@@ -140,13 +134,7 @@ test("猫を削除すると添付した写真も削除される", async ({ page 
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
   expect((await page.request.get(src)).status()).toBe(404);
 });
 
@@ -201,11 +189,5 @@ test("ドラッグ＆ドロップで添付でき、選んだ時点でアップ�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

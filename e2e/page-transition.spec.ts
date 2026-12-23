@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { pageTransitionName } from "../src/features/navigation/pageCrossfade";
-import { openCatRegistration, trackViewTransitions } from "./helpers";
+import {
+  deleteCat,
+  openCatRegistration,
+  trackViewTransitions,
+} from "./helpers";
 
 test("別のページへ移るとクロスフェードし、同じページの中で表示を変えてもクロスフェードしない", async ({
   page,
@@ -39,11 +43,5 @@ test("別のページへ移るとクロスフェードし、同じページの�
   expect(await transitions.fadedIn()).toEqual([]);
 
   await page.goto(catPath);
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

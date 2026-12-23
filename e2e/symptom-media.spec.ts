@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { createPng } from "../src/features/media/testing/createPng";
+import { deleteCat } from "./helpers";
 
 // 症状記録に動画と写真を添付し、動画はブラウザ側で生成したサムネイルが一覧に表示され、モーダルで再生できることを検証する
 test("症状記録に動画と写真を添付できる", async ({ page }) => {
@@ -70,11 +71,5 @@ test("症状記録に動画と写真を添付できる", async ({ page }) => {
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

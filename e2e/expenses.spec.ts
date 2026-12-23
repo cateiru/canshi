@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep, openCatRegistration } from "./helpers";
+import { deleteCat, fillAndKeep, openCatRegistration } from "./helpers";
 
 const EXPENSE_DATE = "2026-09-08";
 
@@ -65,11 +65,5 @@ test("支出記録の登録・編集・削除ができる", async ({ page }) => 
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

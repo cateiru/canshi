@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillAndKeep, openCatRegistration } from "./helpers";
+import { deleteCat, fillAndKeep, openCatRegistration } from "./helpers";
 
 /** モーダルを開くボタンを押す。ハイドレーション前に押すと反応しないため、開くまで押し直す */
 async function openDialog(page: Page, buttonName: string, title: string) {
@@ -206,13 +206,7 @@ test("メモにラベルを付けて絞り込み、使わなくなったラベ�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });
 
 // 変換の操作を Chromium の DevTools Protocol で再現し、変換を確定する Enter ではラベルを付けず、
@@ -274,11 +268,5 @@ test("日本語の変換中の操作ではラベルを付け外ししない", as
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
-  await expect(page).toHaveURL(/\/cats$/);
+  await deleteCat(page, catName);
 });

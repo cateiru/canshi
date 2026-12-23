@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createPng } from "../src/features/media/testing/createPng";
-import { openCatRegistration } from "./helpers";
+import { openCatRegistration, openDeleteCatDialog } from "./helpers";
 
 function png(color: [number, number, number, number]) {
   return Buffer.from(createPng(320, 240, () => color));
@@ -69,9 +69,8 @@ test("猫の登録・一覧表示・詳細表示・編集・削除ができる",
 
   await expect(page.getByText("三毛猫")).toBeVisible();
 
-  await page.getByRole("button", { name: "削除する" }).click();
+  const dialog = await openDeleteCatDialog(page);
   // 猫の名前を正確に入力するまで削除ボタンは押せない
-  const dialog = page.getByRole("dialog");
   const confirmButton = dialog.getByRole("button", { name: "削除する" });
   await expect(confirmButton).toBeDisabled();
   await dialog.getByRole("textbox").fill(`${catName}x`);

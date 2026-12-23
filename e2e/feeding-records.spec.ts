@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  deleteCat,
   openCatRegistration,
   pressUntilVisible,
   waitForViewTransition,
@@ -90,12 +91,7 @@ test("複数商品のごはん記録とプリセットからの自動入力が�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });
 
 test("あいまいモードのプリセットからごはんを段階で記録できる", async ({
@@ -220,10 +216,5 @@ test("あいまいモードのプリセットからごはんを段階で記録�
 
   await page.goto("/cats");
   await page.getByRole("heading", { name: catName }).click();
-  await page.getByRole("button", { name: "削除する" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(catName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "削除する" })
-    .click();
+  await deleteCat(page, catName);
 });
