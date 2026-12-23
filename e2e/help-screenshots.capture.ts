@@ -106,6 +106,11 @@ async function capture(page: Page, name: HelpScreenshotName) {
       document.activeElement.blur();
     }
   });
+  // ページの切り替え（ViewTransition）の途中で撮ると、ページの中身がモーダルの上に重なって写る
+  await page.waitForFunction(
+    () =>
+      !("activeViewTransition" in document && document.activeViewTransition),
+  );
   const png = await page.screenshot({ animations: "disabled" });
   const converter = await page.context().newPage();
   try {
@@ -751,7 +756,10 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   // 同じイベントを発火してバナーを出す
   await page.goto("/cats");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const installButton = page.getByRole("button", { name: "追加する" });
+  // ねこ一覧の「追加する」メニューのボタンと区別するため、バナーの中から探す
+  const installButton = page
+    .getByRole("complementary", { name: "ホーム画面への追加" })
+    .getByRole("button", { name: "追加する" });
   await expect(async () => {
     await page.evaluate(() => {
       window.dispatchEvent(
