@@ -2962,7 +2962,10 @@ test.describe("はじめてガイド", () => {
 
     test("ガイドをやめたあとの見た目", async ({ page }, testInfo) => {
       await loginAsNewUser(page);
+      // 家のないねこ一覧は短く、フッターのマスクが画面の下のトーストを隠すため、長いページで撮る
+      await page.goto("/help/create-household");
       const guide = guideOf(page);
+      await expect(guide).toBeVisible();
       // ハイドレーション前に押すと反応しないため、パネルが消えるまで押し直す
       await expect(async () => {
         if (await guide.isVisible()) {
