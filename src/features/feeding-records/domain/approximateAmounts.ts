@@ -24,7 +24,7 @@ export const MAX_GIVEN_AMOUNT_RATE = 100;
 export const MAX_LEFTOVER_RATE = 50;
 
 /** 計算で乗った二進数の誤差（49.999…など）を除く */
-function trimFloatError(value: number): number {
+export function trimFloatError(value: number): number {
   return Number(value.toPrecision(12));
 }
 

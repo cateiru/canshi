@@ -2,7 +2,10 @@
 
 import { FormField, FormRow } from "@/components/ui";
 import type { FoodAmountUnit } from "@/db/schema/food-amount-units";
-import { DEFAULT_APPROXIMATE_RATE } from "../domain/approximateAmounts";
+import {
+  DEFAULT_APPROXIMATE_RATE,
+  trimFloatError,
+} from "../domain/approximateAmounts";
 import styles from "./ApproximateSettings.module.css";
 import { type ApproximateRateValues, parseRate } from "./approximateValues";
 
@@ -77,7 +80,7 @@ export function ApproximateSettings({
           description={
             givenAmountRate == null
               ? undefined
-              : `「少なめ」は基準量の${100 - givenAmountRate}%、「多め」は${100 + givenAmountRate}%`
+              : `「少なめ」は基準量の${trimFloatError(100 - givenAmountRate)}%、「多め」は${trimFloatError(100 + givenAmountRate)}%`
           }
           errorMessage={rateErrors?.givenAmountRate?.[0]}
         />
@@ -92,7 +95,7 @@ export function ApproximateSettings({
           description={
             leftoverRate == null
               ? undefined
-              : `「少し残し」は${givenAmountLabel}の${leftoverRate}%、「ほとんど残し」は${100 - leftoverRate}%`
+              : `「少し残し」は${givenAmountLabel}の${leftoverRate}%、「ほとんど残し」は${trimFloatError(100 - leftoverRate)}%`
           }
           errorMessage={rateErrors?.leftoverRate?.[0]}
         />
