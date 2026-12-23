@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
-import { TbCircle, TbX } from "react-icons/tb";
+import { TbCircle, TbTriangle, TbX } from "react-icons/tb";
 import { Table } from "@/components/ui";
 import styles from "./HelpComparisonTable.module.css";
 
-/** 星取り表の 1 つのセル。できるか（○・×）と、補足の短い説明 */
+/** できるか。`partial` は、できるが制限があるもの（△）。何が制限されるかを補足に書く */
+type HelpComparisonAvailability = boolean | "partial";
+
+/** 星取り表の 1 つのセル。できるか（○・△・×）と、補足の短い説明 */
 export type HelpComparisonCell = {
-  available: boolean;
+  available: HelpComparisonAvailability;
   note?: ReactNode;
 };
 
@@ -25,8 +28,8 @@ type HelpComparisonTableProps = {
 };
 
 /**
- * ヘルプの本文で、いくつかのもの（記録方法など）でできることを ○・× で比べる星取り表。
- * 記号はスクリーンリーダーでは「できる」「できない」と読み上げさせる
+ * ヘルプの本文で、いくつかのもの（記録方法など）でできることを ○・△・× で比べる星取り表。
+ * 記号はスクリーンリーダーでは「できる」「一部できる」「できない」と読み上げさせる
  */
 export function HelpComparisonTable({
   caption,
@@ -74,14 +77,26 @@ export function HelpComparisonTable({
   );
 }
 
-function HelpComparisonMark({ available }: { available: boolean }) {
-  const Icon = available ? TbCircle : TbX;
+const MARKS = {
+  available: { Icon: TbCircle, label: "できる" },
+  partial: { Icon: TbTriangle, label: "一部できる" },
+  unavailable: { Icon: TbX, label: "できない" },
+};
+
+function HelpComparisonMark({
+  available,
+}: {
+  available: HelpComparisonAvailability;
+}) {
+  const kind =
+    available === "partial"
+      ? "partial"
+      : available
+        ? "available"
+        : "unavailable";
+  const { Icon, label } = MARKS[kind];
   return (
-    <span
-      className={available ? styles.available : styles.unavailable}
-      role="img"
-      aria-label={available ? "できる" : "できない"}
-    >
+    <span className={styles[kind]} role="img" aria-label={label}>
       <Icon aria-hidden="true" size={20} />
     </span>
   );

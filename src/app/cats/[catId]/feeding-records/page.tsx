@@ -15,6 +15,7 @@ import { getAccessibleCat } from "@/features/auth/presentation/session";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
 import {
+  hasFeedingEstimates,
   listIntakeTotals,
   sumFeedingTotals,
 } from "@/features/feeding-records/domain/calculations";
@@ -86,7 +87,7 @@ export default async function FeedingRecordsPage({
   );
   // ページの境目で同じ日の記録が前後のページに分かれることがある
   const dateGroups = groupRecordsByDate(pagedRecords);
-  // あいまいモードの記録はグラフに含めないため、点が無ければグラフ自体を出さない
+  // 推定値のない記録（基準量のないあいまいモード）はグラフに含めないため、点が無ければグラフ自体を出さない
   const chartPoints = toFeedingChartPoints(records);
   const now = getNaiveUtcNow();
   const foodProductImageUrls = await listFoodProductImageUrls([
@@ -259,7 +260,7 @@ export default async function FeedingRecordsPage({
                             );
                           })}
                         </ul>
-                        {record.mode === "strict" ? (
+                        {hasFeedingEstimates(record.items) ? (
                           <dl
                             className={styles.summary}
                             aria-label="食事の合計（推定）"

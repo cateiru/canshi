@@ -245,6 +245,8 @@ describe("createFeedingRecordAction・updateFeedingRecordAction のごはんの�
         {
           occurredAt: new Date("2026-09-21T07:30:00.000Z"),
           mode: "strict",
+          givenAmountRate: null,
+          leftoverRate: null,
           memo: null,
           items: [
             {
@@ -255,6 +257,7 @@ describe("createFeedingRecordAction・updateFeedingRecordAction のごはんの�
               estimatedKcal: 190,
               givenAmountLevel: null,
               leftoverLevel: null,
+              baseAmount: null,
               sortOrder: 0,
             },
           ],
@@ -330,5 +333,61 @@ describe("createFeedingRecordAction・updateFeedingRecordAction のごはんの�
       fieldErrors: { memo: ["備考は500文字以内で入力してください"] },
     });
     expect(await memoOf("tama-meal")).toBeNull();
+  });
+
+  function approximateForm(baseAmount: string) {
+    const formData = new FormData();
+    formData.set("occurredDate", "2026-09-21");
+    formData.set("occurredTime", "07:30");
+    formData.set("mode", "approximate");
+    formData.set("givenAmountRate", "10");
+    formData.set("leftoverRate", "20");
+    formData.set("items.0.foodProductId", "food");
+    formData.set("items.0.givenAmountLevel", "more");
+    formData.set("items.0.leftoverLevel", "little");
+    formData.set("items.0.baseAmount", baseAmount);
+    return formData;
+  }
+
+  it("あいまいモードは、基準量と増減率から食べた量とカロリーを計算して保存する", async () => {
+    await updateFeedingRecordAction(
+      "tama",
+      "tama-meal",
+      {},
+      approximateForm("50"),
+    );
+
+    const [record] = await db
+      .select()
+      .from(feedingRecords)
+      .where(eq(feedingRecords.id, "tama-meal"));
+    expect(record).toMatchObject({
+      mode: "approximate",
+      givenAmountRate: 10,
+      leftoverRate: 20,
+    });
+    const [product] = await db.select().from(foodProducts);
+    // 与えた量 55g のうち 11g を残した
+    expect(await itemsOf("tama-meal")).toMatchObject([
+      {
+        givenAmountG: null,
+        leftoverAmountG: null,
+        givenAmountLevel: "more",
+        leftoverLevel: "little",
+        baseAmount: 50,
+        estimatedIntakeG: 44,
+        estimatedKcal: (44 * product.kcalPer100g) / 100,
+      },
+    ]);
+  });
+
+  it("あいまいモードで基準量が空なら保存せず、その商品のエラーにする", async () => {
+    expect(
+      await createFeedingRecordAction("tama", {}, approximateForm("")),
+    ).toEqual({
+      fieldErrors: {
+        itemErrors: [{ baseAmount: ["基準量を入力してください"] }],
+      },
+    });
   });
 });

@@ -594,6 +594,45 @@ describe("ごはんの記録", () => {
       },
     ]);
   });
+
+  it("あいまいモードは基準量を省略でき、指定すると推定値も計算する。編集で省略した基準量・増減率は今の値のまま", async () => {
+    await allow(WRITE_ALL_RECORDS);
+    await db.insert(foodProducts).values({
+      id: "product-1",
+      householdId: "house-1",
+      ...PRODUCT,
+    } as typeof foodProducts.$inferInsert);
+    const item = {
+      foodProductId: "product-1",
+      givenAmountLevel: "more",
+      leftoverLevel: "none",
+    };
+
+    const created = await call("create_feeding_record", {
+      catId: "cat-1",
+      mode: "approximate",
+      items: [item],
+    });
+    const id = created.value?.id as string;
+    expect(await db.select().from(feedingRecordItems)).toMatchObject([
+      { baseAmount: null, estimatedIntakeG: null, estimatedKcal: null },
+    ]);
+
+    await call("update_feeding_record", {
+      catId: "cat-1",
+      id,
+      givenAmountRate: 10,
+      items: [{ ...item, baseAmount: 50 }],
+    });
+    await call("update_feeding_record", { catId: "cat-1", id, memo: "完食" });
+
+    expect(await db.select().from(feedingRecords)).toMatchObject([
+      { givenAmountRate: 10, leftoverRate: 5, memo: "完食" },
+    ]);
+    expect(await db.select().from(feedingRecordItems)).toMatchObject([
+      { baseAmount: 50, estimatedIntakeG: 55, estimatedKcal: 44 },
+    ]);
+  });
 });
 
 describe("支出の記録", () => {
@@ -1275,6 +1314,44 @@ describe("ごはんのプリセット", () => {
       deleted: true,
     });
     expect(await db.select().from(feedingPresets)).toEqual([]);
+  });
+
+  it("あいまいモードの基準量・増減率を保存し、一覧で返す", async () => {
+    await allow(
+      operations(
+        "feedingPreset:read",
+        "feedingPreset:create",
+        "feedingPreset:update",
+      ),
+    );
+    const created = await call("create_feeding_preset", {
+      householdId: "house-1",
+      name: "おやつ",
+      mode: "approximate",
+      leftoverRate: 20,
+      items: [
+        {
+          foodProductId: "product-1",
+          givenAmountLevel: "less",
+          baseAmount: 50,
+        },
+      ],
+    });
+    await call("update_feeding_preset", {
+      id: created.value?.id,
+      name: "夜のおやつ",
+    });
+
+    expect((await call("list_feeding_presets")).value).toMatchObject({
+      feedingPresets: [
+        {
+          name: "夜のおやつ",
+          givenAmountRate: 5,
+          leftoverRate: 20,
+          items: [{ givenAmountLevel: "less", baseAmount: 50 }],
+        },
+      ],
+    });
   });
 
   it("ほかの家の商品は明細に使えない", async () => {

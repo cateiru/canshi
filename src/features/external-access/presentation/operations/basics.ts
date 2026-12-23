@@ -158,9 +158,11 @@ export function registerBasicOperations(
         "残した量 leftoverAmountG を商品の単位 amountUnit（g か ml。ml はスープ・ミルクなど）で持ち、" +
         "推定摂取量 estimatedIntakeG（同じ単位）・推定カロリー estimatedKcal も計算済み。" +
         "g と ml の量は足さない（画面では g の商品を食べた量、ml の商品を飲んだ量として分けて表示する）。" +
-        'mode="approximate"（あいまいモード）は量の値と推定値がすべて null で、' +
+        'mode="approximate"（あいまいモード）は givenAmountG・leftoverAmountG が null で、' +
         "代わりに与えた量 givenAmountLevel（less=少なめ、normal=普通、more=多め）と" +
         "残した量 leftoverLevel（none=完食、little=少し残し、most=ほとんど残し）を持つ。" +
+        "「普通」にあたる基準量 baseAmount（商品の単位）がある商品は、記録の増減率 givenAmountRate・leftoverRate（%）" +
+        "から推定摂取量・推定カロリーも計算済み。基準量のない商品（baseAmount が null）は推定値も null。" +
         "それぞれの日本語ラベルは modeLabel・givenAmountLevelLabel・leftoverLevelLabel に含まれる。" +
         'ブラッシング記録（type="brushing"）の shedAmount（抜け毛の量）は less=少ない、' +
         "usual=いつも通り、more=多い（未選択は null）。" +

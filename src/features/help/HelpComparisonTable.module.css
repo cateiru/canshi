@@ -1,4 +1,4 @@
-/* ヘルプの星取り表。○・× の記号を列の中央にそろえ、補足は記号の下に小さく出す */
+/* ヘルプの星取り表。○・△・× の記号を列の中央にそろえ、補足は記号の下に小さく出す */
 
 /* Table の `.table th`・`.table td` の左寄せより優先させる */
 .table .column,
@@ -16,12 +16,17 @@
 }
 
 .available,
+.partial,
 .unavailable {
   display: inline-flex;
 }
 
 .available {
   color: var(--color-success-strong);
+}
+
+.partial {
+  color: var(--color-warning-strong);
 }
 
 .unavailable {

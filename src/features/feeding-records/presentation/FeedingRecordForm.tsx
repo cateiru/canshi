@@ -41,7 +41,10 @@ import {
   LEFTOVER_LEVEL_LABEL,
 } from "../domain/labels";
 import type { FeedingRecordWithItems } from "../infrastructure/queries";
+import { ApproximateEstimate } from "./ApproximateEstimate";
+import { ApproximateSettings } from "./ApproximateSettings";
 import type { FeedingRecordFormState } from "./actions";
+import { hasApproximateSettingsError, toRateValues } from "./approximateValues";
 import { FeedingItemList, FeedingItemSlot } from "./FeedingItemList";
 import { FeedingModeField } from "./FeedingModeField";
 import styles from "./FeedingRecordForm.module.css";
@@ -54,6 +57,7 @@ type ItemRow = {
   leftoverAmountG: string;
   givenAmountLevel: GivenAmountLevel;
   leftoverLevel: LeftoverLevel;
+  baseAmount: string;
   /** プリセットから入力した行か。入力されたことがわかるよう、カードを光らせる */
   isFromPreset?: boolean;
   /** 「商品を追加する」で足した行か */
@@ -94,6 +98,7 @@ function createEmptyRow(foodProductId: string): ItemRow {
     leftoverAmountG: "0",
     givenAmountLevel: "normal",
     leftoverLevel: "none",
+    baseAmount: "",
   };
 }
 
@@ -106,6 +111,7 @@ function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
     leftoverAmountG: "0",
     givenAmountLevel: item.givenAmountLevel ?? "normal",
     leftoverLevel: "none",
+    baseAmount: item.baseAmount?.toString() ?? "",
     isFromPreset: true,
   };
 }
@@ -135,6 +141,7 @@ export function FeedingRecordForm({
   const [mode, setMode] = useState<FeedingMode>(
     feedingRecord?.mode ?? "strict",
   );
+  const [rates, setRates] = useState(() => toRateValues(feedingRecord));
   const [items, setItems] = useState<ItemRow[]>(() =>
     feedingRecord && feedingRecord.items.length > 0
       ? feedingRecord.items.map((item) => ({
@@ -144,6 +151,7 @@ export function FeedingRecordForm({
           leftoverAmountG: item.leftoverAmountG?.toString() ?? "0",
           givenAmountLevel: item.givenAmountLevel ?? "normal",
           leftoverLevel: item.leftoverLevel ?? "none",
+          baseAmount: item.baseAmount?.toString() ?? "",
         }))
       : [createEmptyRow(defaultFoodProductId)],
   );
@@ -168,6 +176,9 @@ export function FeedingRecordForm({
       : foodProduct.name,
   }));
 
+  const findFoodProduct = (id: string) =>
+    foodProducts.find((foodProduct) => foodProduct.id === id);
+
   const updateItem = (index: number, patch: Partial<ItemRow>) => {
     setItems((current) =>
       current.map((item, i) => (i === index ? { ...item, ...patch } : item)),
@@ -189,6 +200,7 @@ export function FeedingRecordForm({
   // フォームを自動でフィルインする。行の key も変わるため、選び直すたびにカードが光る
   const applyPreset = (preset: FeedingPresetWithItems) => {
     setMode(preset.mode);
+    setRates(toRateValues(preset));
     setItems(preset.items.map(createPresetRow));
     setApplied({ key: crypto.randomUUID(), name: preset.name });
   };
@@ -278,14 +290,40 @@ export function FeedingRecordForm({
         onChange={setMode}
         errorMessage={state.fieldErrors?.mode?.[0]}
         isCollapsible
+        settings={
+          mode === "approximate" ? (
+            <ApproximateSettings
+              items={items.map((item, index) => {
+                const foodProduct = findFoodProduct(item.foodProductId);
+                return {
+                  key: item.key,
+                  productName: foodProduct?.name,
+                  amountUnit: foodProduct?.amountUnit ?? "g",
+                  baseAmount: item.baseAmount,
+                  errorMessage:
+                    state.fieldErrors?.itemErrors?.[index]?.baseAmount?.[0],
+                };
+              })}
+              onChangeBaseAmount={(index, baseAmount) =>
+                updateItem(index, { baseAmount })
+              }
+              rates={rates}
+              onChangeRates={setRates}
+              rateErrors={state.fieldErrors}
+            />
+          ) : null
+        }
+        settingsErrors={
+          hasApproximateSettingsError(state.fieldErrors)
+            ? state.fieldErrors
+            : undefined
+        }
       />
 
       <FeedingItemList>
         {items.map((item, index) => {
           const itemErrors = state.fieldErrors?.itemErrors?.[index];
-          const selectedFoodProduct = foodProducts.find(
-            (foodProduct) => foodProduct.id === item.foodProductId,
-          );
+          const selectedFoodProduct = findFoodProduct(item.foodProductId);
           // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
           const amountUnit = selectedFoodProduct?.amountUnit ?? "g";
           return (
@@ -364,56 +402,65 @@ export function FeedingRecordForm({
                     />
                   </FormRow>
                 ) : (
-                  <FormRow>
-                    <div className={styles.levelField}>
-                      <RadioGroup
-                        name={`items.${index}.givenAmountLevel`}
-                        label="与えた量"
-                        value={item.givenAmountLevel}
-                        onChange={(value) =>
-                          updateItem(index, {
-                            givenAmountLevel: value as GivenAmountLevel,
-                          })
-                        }
-                        isInvalid={itemErrors?.givenAmountLevel != null}
-                      >
-                        {GIVEN_AMOUNT_LEVELS.map((level) => (
-                          <Radio key={level} value={level}>
-                            {GIVEN_AMOUNT_LEVEL_LABEL[level]}
-                          </Radio>
-                        ))}
-                      </RadioGroup>
-                      {itemErrors?.givenAmountLevel?.[0] ? (
-                        <p className={styles.errorMessage}>
-                          {itemErrors.givenAmountLevel[0]}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className={styles.levelField}>
-                      <RadioGroup
-                        name={`items.${index}.leftoverLevel`}
-                        label="残した量"
-                        value={item.leftoverLevel}
-                        onChange={(value) =>
-                          updateItem(index, {
-                            leftoverLevel: value as LeftoverLevel,
-                          })
-                        }
-                        isInvalid={itemErrors?.leftoverLevel != null}
-                      >
-                        {LEFTOVER_LEVELS.map((level) => (
-                          <Radio key={level} value={level}>
-                            {LEFTOVER_LEVEL_LABEL[level]}
-                          </Radio>
-                        ))}
-                      </RadioGroup>
-                      {itemErrors?.leftoverLevel?.[0] ? (
-                        <p className={styles.errorMessage}>
-                          {itemErrors.leftoverLevel[0]}
-                        </p>
-                      ) : null}
-                    </div>
-                  </FormRow>
+                  <>
+                    <FormRow>
+                      <div className={styles.levelField}>
+                        <RadioGroup
+                          name={`items.${index}.givenAmountLevel`}
+                          label="与えた量"
+                          value={item.givenAmountLevel}
+                          onChange={(value) =>
+                            updateItem(index, {
+                              givenAmountLevel: value as GivenAmountLevel,
+                            })
+                          }
+                          isInvalid={itemErrors?.givenAmountLevel != null}
+                        >
+                          {GIVEN_AMOUNT_LEVELS.map((level) => (
+                            <Radio key={level} value={level}>
+                              {GIVEN_AMOUNT_LEVEL_LABEL[level]}
+                            </Radio>
+                          ))}
+                        </RadioGroup>
+                        {itemErrors?.givenAmountLevel?.[0] ? (
+                          <p className={styles.errorMessage}>
+                            {itemErrors.givenAmountLevel[0]}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className={styles.levelField}>
+                        <RadioGroup
+                          name={`items.${index}.leftoverLevel`}
+                          label="残した量"
+                          value={item.leftoverLevel}
+                          onChange={(value) =>
+                            updateItem(index, {
+                              leftoverLevel: value as LeftoverLevel,
+                            })
+                          }
+                          isInvalid={itemErrors?.leftoverLevel != null}
+                        >
+                          {LEFTOVER_LEVELS.map((level) => (
+                            <Radio key={level} value={level}>
+                              {LEFTOVER_LEVEL_LABEL[level]}
+                            </Radio>
+                          ))}
+                        </RadioGroup>
+                        {itemErrors?.leftoverLevel?.[0] ? (
+                          <p className={styles.errorMessage}>
+                            {itemErrors.leftoverLevel[0]}
+                          </p>
+                        ) : null}
+                      </div>
+                    </FormRow>
+                    <ApproximateEstimate
+                      baseAmount={item.baseAmount}
+                      amountUnit={amountUnit}
+                      rates={rates}
+                      givenAmountLevel={item.givenAmountLevel}
+                      leftoverLevel={item.leftoverLevel}
+                    />
+                  </>
                 )}
               </fieldset>
             </FeedingItemSlot>

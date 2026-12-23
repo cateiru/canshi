@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { HelpComparisonTable } from "./HelpComparisonTable";
 
 describe("HelpComparisonTable", () => {
-  it("項目ごとに、各列でできるかを ○・× と補足で示す", () => {
+  it("項目ごとに、各列でできるかを ○・△・× と補足で示す", () => {
     render(
       <HelpComparisonTable
         caption="記録方法の比較"
@@ -12,6 +12,13 @@ describe("HelpComparisonTable", () => {
           {
             label: "カロリーの計算",
             cells: [{ available: true, note: "推定" }, { available: false }],
+          },
+          {
+            label: "AI エージェントで確認",
+            cells: [
+              { available: true },
+              { available: "partial", note: "おおよその量" },
+            ],
           },
         ]}
       />,
@@ -33,5 +40,13 @@ describe("HelpComparisonTable", () => {
     expect(
       within(cells[1]).getByRole("img", { name: "できない" }),
     ).toBeVisible();
+
+    const partial = within(
+      within(table).getByRole("row", { name: /AI エージェントで確認/ }),
+    ).getAllByRole("cell")[1];
+    expect(
+      within(partial).getByRole("img", { name: "一部できる" }),
+    ).toBeVisible();
+    expect(partial).toHaveTextContent("おおよその量");
   });
 });

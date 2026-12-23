@@ -77,6 +77,8 @@ async function fetchFeedingEntries(
       catId: feedingRecords.catId,
       occurredAt: feedingRecords.occurredAt,
       mode: feedingRecords.mode,
+      givenAmountRate: feedingRecords.givenAmountRate,
+      leftoverRate: feedingRecords.leftoverRate,
       memo: feedingRecords.memo,
     })
     .from(feedingRecords)
@@ -107,6 +109,7 @@ async function fetchFeedingEntries(
       estimatedKcal: feedingRecordItems.estimatedKcal,
       givenAmountLevel: feedingRecordItems.givenAmountLevel,
       leftoverLevel: feedingRecordItems.leftoverLevel,
+      baseAmount: feedingRecordItems.baseAmount,
     })
     .from(feedingRecordItems)
     // 記録の ID を列挙して inArray に渡すと、記録が多い月（カレンダー用に前後の月も含めるときは
@@ -143,6 +146,7 @@ async function fetchFeedingEntries(
       estimatedKcal: row.estimatedKcal,
       givenAmountLevel: row.givenAmountLevel,
       leftoverLevel: row.leftoverLevel,
+      baseAmount: row.baseAmount,
     });
     itemsByRecordId.set(row.feedingRecordId, list);
   }

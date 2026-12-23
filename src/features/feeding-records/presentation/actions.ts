@@ -13,7 +13,7 @@ import {
 import {
   type FeedingRecordFormFieldErrors,
   type FeedingRecordItemFieldName,
-  feedingRecordFormSchema,
+  feedingRecordScreenFormSchema,
 } from "../domain/schema";
 
 export type FeedingRecordFormState = SubmitRedirect & {
@@ -40,13 +40,16 @@ function parseFormData(formData: FormData) {
     givenAmountG: formData.get(`items.${index}.givenAmountG`),
     leftoverAmountG: formData.get(`items.${index}.leftoverAmountG`),
     givenAmountLevel: formData.get(`items.${index}.givenAmountLevel`),
+    baseAmount: formData.get(`items.${index}.baseAmount`),
     leftoverLevel: formData.get(`items.${index}.leftoverLevel`),
   }));
 
-  return feedingRecordFormSchema.safeParse({
+  return feedingRecordScreenFormSchema.safeParse({
     occurredDate: formData.get("occurredDate"),
     occurredTime: formData.get("occurredTime"),
     mode: formData.get("mode"),
+    givenAmountRate: formData.get("givenAmountRate"),
+    leftoverRate: formData.get("leftoverRate"),
     memo: formData.get("memo"),
     items,
   });
@@ -72,6 +75,8 @@ function mapZodErrors(error: z.ZodError): FeedingRecordFormFieldErrors {
       first === "occurredDate" ||
       first === "occurredTime" ||
       first === "mode" ||
+      first === "givenAmountRate" ||
+      first === "leftoverRate" ||
       first === "memo"
     ) {
       fieldErrors[first] ??= [];

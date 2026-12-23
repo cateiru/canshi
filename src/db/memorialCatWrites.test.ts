@@ -339,6 +339,8 @@ describe("ごはんの記録", () => {
   const feeding = () => ({
     occurredAt: at,
     mode: "approximate" as const,
+    givenAmountRate: 5,
+    leftoverRate: 5,
     memo: null,
     items: [],
   });

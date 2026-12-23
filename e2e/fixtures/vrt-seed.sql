@@ -172,7 +172,7 @@ VALUES ('vrt-feeding-1', 'vrt-cat-populated', strftime('%s', '2024-06-15 08:00:0
 INSERT INTO feeding_record_items (id, feeding_record_id, food_product_id, given_amount_g, leftover_amount_g, estimated_intake_g, estimated_kcal, sort_order)
 VALUES ('vrt-feeding-item-1', 'vrt-feeding-1', 'vrt-food-1', 50, 0, 50, 175, 0);
 
--- あいまいモードのごはん記録。グラム単位の値・推定値は持たず、段階だけを持つ
+-- あいまいモードのごはん記録。量った量は持たず、段階と基準量・増減率、それらから計算した推定値を持つ
 -- 黒系の毛色（黒と茶）の猫。猫のページのアイコンで、2 色の斑で塗り、ライトテーマでは目・口を白に、耳の内側を塗らない見た目を撮る
 -- メモリー（思い出）へ移した猫。猫一覧のバッジ・猫の詳細・編集・記録一覧・タイムラインの見た目を撮る。
 -- メモリーへ移した日（2024-06-20）より後の体重記録は、タイムラインには出ず、体重記録の一覧には出る
@@ -190,12 +190,12 @@ INSERT INTO cats (id, name, sex, birth_date, breed, adopted_at, coat_color, crea
 VALUES ('vrt-cat-approximate', 'VRTあいまい猫', 'unknown', NULL, NULL, NULL, 'tortoiseshell',
   strftime('%s', '2024-05-30 00:00:00'), strftime('%s', '2024-05-30 00:00:00'));
 
-INSERT INTO feeding_records (id, cat_id, occurred_at, mode, created_at, updated_at)
-VALUES ('vrt-feeding-approximate-1', 'vrt-cat-approximate', strftime('%s', '2024-06-15 08:00:00'), 'approximate',
+INSERT INTO feeding_records (id, cat_id, occurred_at, mode, given_amount_rate, leftover_rate, created_at, updated_at)
+VALUES ('vrt-feeding-approximate-1', 'vrt-cat-approximate', strftime('%s', '2024-06-15 08:00:00'), 'approximate', 5, 5,
   strftime('%s', '2024-06-15 08:00:00'), strftime('%s', '2024-06-15 08:00:00'));
 
-INSERT INTO feeding_record_items (id, feeding_record_id, food_product_id, given_amount_level, leftover_level, sort_order)
-VALUES ('vrt-feeding-approximate-item-1', 'vrt-feeding-approximate-1', 'vrt-food-1', 'normal', 'little', 0);
+INSERT INTO feeding_record_items (id, feeding_record_id, food_product_id, given_amount_level, leftover_level, base_amount, estimated_intake_g, estimated_kcal, sort_order)
+VALUES ('vrt-feeding-approximate-item-1', 'vrt-feeding-approximate-1', 'vrt-food-1', 'normal', 'little', 50, 47.5, 166.25, 0);
 
 INSERT INTO feeding_presets (id, name, mode, created_at, updated_at)
 VALUES ('vrt-preset-strict', 'VRT朝ごはん', 'strict',
@@ -204,12 +204,12 @@ VALUES ('vrt-preset-strict', 'VRT朝ごはん', 'strict',
 INSERT INTO feeding_preset_items (id, preset_id, food_product_id, given_amount_g, sort_order)
 VALUES ('vrt-preset-strict-item-1', 'vrt-preset-strict', 'vrt-food-1', 50, 0);
 
-INSERT INTO feeding_presets (id, name, mode, created_at, updated_at)
-VALUES ('vrt-preset-approximate', 'VRTおやつ', 'approximate',
+INSERT INTO feeding_presets (id, name, mode, given_amount_rate, leftover_rate, created_at, updated_at)
+VALUES ('vrt-preset-approximate', 'VRTおやつ', 'approximate', 10, 5,
   strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00'));
 
-INSERT INTO feeding_preset_items (id, preset_id, food_product_id, given_amount_level, sort_order)
-VALUES ('vrt-preset-approximate-item-1', 'vrt-preset-approximate', 'vrt-food-1', 'less', 0);
+INSERT INTO feeding_preset_items (id, preset_id, food_product_id, given_amount_level, base_amount, sort_order)
+VALUES ('vrt-preset-approximate-item-1', 'vrt-preset-approximate', 'vrt-food-1', 'less', 20, 0);
 
 -- 服薬予定: med-1 は投薬実績あり、med-2 はなし（ネストした一覧の両ケースに使う）
 INSERT INTO medications (id, cat_id, name, dose_amount, doses_per_day, start_date, created_at, updated_at)

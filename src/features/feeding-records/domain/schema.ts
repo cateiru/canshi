@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { GIVEN_AMOUNT_LEVELS, LEFTOVER_LEVELS } from "@/db/schema";
 import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
+import {
+  approximateRatesShape,
+  baseAmountSchema,
+  requireBaseAmounts,
+} from "./approximateSchema";
 
 // FormData から渡る未入力値（空文字・null）を z.coerce.number() が 0 として
 // 解釈してしまわないよう、事前に undefined へ正規化してから必須チェックさせる
@@ -33,7 +38,7 @@ export const strictFeedingRecordItemFormSchema = z
     path: ["leftoverAmountG"],
   });
 
-/** あいまいモードの商品ごとの量（段階） */
+/** あいまいモードの商品ごとの量（段階）と、「普通」にあたる基準量 */
 export const approximateFeedingRecordItemFormSchema = z.object({
   foodProductId: foodProductIdSchema,
   givenAmountLevel: z.enum(GIVEN_AMOUNT_LEVELS, {
@@ -42,6 +47,7 @@ export const approximateFeedingRecordItemFormSchema = z.object({
   leftoverLevel: z.enum(LEFTOVER_LEVELS, {
     error: "残した量を選択してください",
   }),
+  baseAmount: baseAmountSchema,
 });
 
 const feedingRecordBaseShape = {
@@ -73,6 +79,7 @@ export const feedingRecordFormSchema = z.discriminatedUnion(
     z.object({
       ...feedingRecordBaseShape,
       mode: z.literal("approximate"),
+      ...approximateRatesShape,
       items: z
         .array(approximateFeedingRecordItemFormSchema)
         .min(1, "商品を1つ以上追加してください"),
@@ -80,6 +87,10 @@ export const feedingRecordFormSchema = z.discriminatedUnion(
   ],
   { error: "記録方法を選択してください" },
 );
+
+/** 画面のフォームの入力。あいまいモードの基準量を必須にする */
+export const feedingRecordScreenFormSchema =
+  feedingRecordFormSchema.superRefine(requireBaseAmounts);
 
 export type StrictFeedingRecordItemFormInput = z.infer<
   typeof strictFeedingRecordItemFormSchema
@@ -100,7 +111,16 @@ export type FeedingRecordItemFieldErrors = Partial<
 >;
 
 export type FeedingRecordFormFieldErrors = Partial<
-  Record<"occurredDate" | "occurredTime" | "mode" | "memo" | "items", string[]>
+  Record<
+    | "occurredDate"
+    | "occurredTime"
+    | "mode"
+    | "givenAmountRate"
+    | "leftoverRate"
+    | "memo"
+    | "items",
+    string[]
+  >
 > & {
   itemErrors?: FeedingRecordItemFieldErrors[];
 };

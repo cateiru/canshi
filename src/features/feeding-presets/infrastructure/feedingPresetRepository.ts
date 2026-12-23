@@ -55,6 +55,7 @@ export function createFeedingPresetRepository(
             givenAmountLevel: sql`${item.givenAmountLevel ?? null}`.as(
               "given_amount_level",
             ),
+            baseAmount: sql`${item.baseAmount ?? null}`.as("base_amount"),
             sortOrder: sql`${item.sortOrder ?? 0}`.as("sort_order"),
           })
           .from(householdMembers)
@@ -97,6 +98,12 @@ export function createFeedingPresetRepository(
                 householdId: householdMembers.householdId,
                 name: sql`${content.name}`.as("name"),
                 mode: sql`${content.mode}`.as("mode"),
+                givenAmountRate: sql`${content.givenAmountRate ?? null}`.as(
+                  "given_amount_rate",
+                ),
+                leftoverRate: sql`${content.leftoverRate ?? null}`.as(
+                  "leftover_rate",
+                ),
                 createdAt: sql`(unixepoch())`.as("created_at"),
                 updatedAt: sql`(unixepoch())`.as("updated_at"),
               })
@@ -123,6 +130,8 @@ export function createFeedingPresetRepository(
           .set({
             name: content.name,
             mode: content.mode,
+            givenAmountRate: content.givenAmountRate,
+            leftoverRate: content.leftoverRate,
             updatedAt: new Date(),
           })
           .where(

@@ -16,6 +16,11 @@ import {
   isHouseholdAllowed,
 } from "../../domain/permissionRules";
 import {
+  APPROXIMATE_ESTIMATE_DESCRIPTION,
+  approximateRateFields,
+  BASE_AMOUNT_DESCRIPTION,
+} from "./approximateFeeding";
+import {
   checkHouseholdOperation,
   householdNotFoundError,
   type OperationContext,
@@ -39,11 +44,13 @@ const PRESET_DESCRIPTION =
   "プリセットは、ごはんの記録で選ぶ商品と量の組み合わせ。" +
   'mode="strict"（厳格モード）では各商品に givenAmountG（与える量。商品の amountUnit の単位で g か ml）を、' +
   'mode="approximate"（あいまいモード）では givenAmountLevel（less=少なめ、normal=普通、more=多め）を指定する。' +
+  APPROXIMATE_ESTIMATE_DESCRIPTION +
   "商品はプリセットの家のごはん商品に限り、保管庫に移した商品は選べない。";
 
 const presetFields = {
   name: z.string().optional().describe("プリセット名（100文字以内）"),
   mode: z.enum(["strict", "approximate"]).optional(),
+  ...approximateRateFields,
   items: z
     .array(
       z.object({
@@ -60,6 +67,7 @@ const presetFields = {
           .enum(GIVEN_AMOUNT_LEVELS)
           .optional()
           .describe("与える量（あいまいモード）"),
+        baseAmount: z.number().optional().describe(BASE_AMOUNT_DESCRIPTION),
       }),
     )
     .optional(),
@@ -160,6 +168,8 @@ export function registerFeedingPresetOperations(
           householdId: preset.householdId,
           name: preset.name,
           mode: preset.mode,
+          givenAmountRate: preset.givenAmountRate,
+          leftoverRate: preset.leftoverRate,
           items: items
             .filter((item) => item.presetId === preset.id)
             .map(({ presetId: _presetId, ...item }) => item),
@@ -251,10 +261,13 @@ export function registerFeedingPresetOperations(
       const current: FormValues = {
         name: resolved.preset.name,
         mode: resolved.preset.mode,
+        givenAmountRate: resolved.preset.givenAmountRate ?? undefined,
+        leftoverRate: resolved.preset.leftoverRate ?? undefined,
         items: items.map((item) => ({
           foodProductId: item.foodProductId,
           givenAmountG: item.givenAmountG ?? undefined,
           givenAmountLevel: item.givenAmountLevel ?? undefined,
+          baseAmount: item.baseAmount ?? undefined,
         })),
       };
       const parsed = parseFormValues(

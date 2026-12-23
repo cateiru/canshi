@@ -17,6 +17,9 @@ import {
   type GivenAmountLevel,
 } from "@/db/schema/feeding-modes";
 import { GIVEN_AMOUNT_LEVEL_LABEL } from "@/features/feeding-records/domain/labels";
+import { ApproximateEstimate } from "@/features/feeding-records/presentation/ApproximateEstimate";
+import { ApproximateSettings } from "@/features/feeding-records/presentation/ApproximateSettings";
+import { toRateValues } from "@/features/feeding-records/presentation/approximateValues";
 import {
   FeedingItemList,
   FeedingItemSlot,
@@ -35,6 +38,7 @@ type ItemRow = {
   foodProductId: string;
   givenAmountG: string;
   givenAmountLevel: GivenAmountLevel;
+  baseAmount: string;
   /** 「商品を追加する」で足した行か */
   isAdded?: boolean;
 };
@@ -67,6 +71,7 @@ function createEmptyRow(foodProductId: string): ItemRow {
     foodProductId,
     givenAmountG: "",
     givenAmountLevel: "normal",
+    baseAmount: "",
   };
 }
 
@@ -92,6 +97,7 @@ export function FeedingPresetForm({
   );
 
   const [mode, setMode] = useState<FeedingMode>(preset?.mode ?? "strict");
+  const [rates, setRates] = useState(() => toRateValues(preset));
   const [items, setItems] = useState<ItemRow[]>(() =>
     preset && preset.items.length > 0
       ? preset.items.map((item) => ({
@@ -99,6 +105,7 @@ export function FeedingPresetForm({
           foodProductId: item.foodProductId,
           givenAmountG: item.givenAmountG?.toString() ?? "",
           givenAmountLevel: item.givenAmountLevel ?? "normal",
+          baseAmount: item.baseAmount?.toString() ?? "",
         }))
       : [createEmptyRow(householdFoodProducts[0]?.id ?? "")],
   );
@@ -107,6 +114,9 @@ export function FeedingPresetForm({
     value: foodProduct.id,
     label: foodProduct.name,
   }));
+
+  const findFoodProduct = (id: string) =>
+    foodProducts.find((foodProduct) => foodProduct.id === id);
 
   const updateItem = (index: number, patch: Partial<ItemRow>) => {
     setItems((current) =>
@@ -167,14 +177,38 @@ export function FeedingPresetForm({
         value={mode}
         onChange={setMode}
         errorMessage={state.fieldErrors?.mode?.[0]}
+        settings={
+          mode === "approximate" ? (
+            <ApproximateSettings
+              items={items.map((item, index) => {
+                const foodProduct = findFoodProduct(item.foodProductId);
+                return {
+                  key: item.key,
+                  productName: foodProduct?.name,
+                  amountUnit: foodProduct?.amountUnit ?? "g",
+                  baseAmount: item.baseAmount,
+                  errorMessage:
+                    state.fieldErrors?.itemErrors?.[index]?.baseAmount?.[0],
+                };
+              })}
+              onChangeBaseAmount={(index, baseAmount) =>
+                updateItem(index, { baseAmount })
+              }
+              rates={rates}
+              onChangeRates={setRates}
+              rateErrors={state.fieldErrors}
+              givenAmountLabel="与える量"
+            />
+          ) : null
+        }
       />
 
       <FeedingItemList>
         {items.map((item, index) => {
           const itemErrors = state.fieldErrors?.itemErrors?.[index];
-          const selectedFoodProduct = foodProducts.find(
-            (foodProduct) => foodProduct.id === item.foodProductId,
-          );
+          const selectedFoodProduct = findFoodProduct(item.foodProductId);
+          // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
+          const amountUnit = selectedFoodProduct?.amountUnit ?? "g";
           return (
             <FeedingItemSlot key={item.key} isAdded={item.isAdded}>
               <fieldset
@@ -218,8 +252,7 @@ export function FeedingPresetForm({
                 {mode === "strict" ? (
                   <FormField
                     name={`items.${index}.givenAmountG`}
-                    // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
-                    label={`与える量（${selectedFoodProduct?.amountUnit ?? "g"}）`}
+                    label={`与える量（${amountUnit}）`}
                     type="number"
                     inputMode="decimal"
                     value={item.givenAmountG}
@@ -253,6 +286,12 @@ export function FeedingPresetForm({
                         {itemErrors.givenAmountLevel[0]}
                       </p>
                     ) : null}
+                    <ApproximateEstimate
+                      baseAmount={item.baseAmount}
+                      amountUnit={amountUnit}
+                      rates={rates}
+                      givenAmountLevel={item.givenAmountLevel}
+                    />
                   </div>
                 )}
               </fieldset>

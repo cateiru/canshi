@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_APPROXIMATE_RATE } from "@/features/feeding-records/domain/approximateAmounts";
 import {
   FEEDING_MODE_LABEL,
   GIVEN_AMOUNT_LEVEL_LABEL,
@@ -45,15 +46,21 @@ const comparisonRows: HelpComparisonRow[] = [
   },
   {
     label: "食べた量の計算",
-    cells: [{ available: true, note: "推定" }, { available: false }],
+    cells: [
+      { available: true, note: "推定" },
+      { available: "partial", note: "基準量から推定" },
+    ],
   },
   {
     label: "カロリーの計算",
-    cells: [{ available: true, note: "推定" }, { available: false }],
+    cells: [
+      { available: true, note: "推定" },
+      { available: "partial", note: "基準量から推定" },
+    ],
   },
   {
     label: "グラフに表示",
-    cells: [{ available: true }, { available: false }],
+    cells: [{ available: true }, { available: true }],
   },
   {
     label: "ごはんプリセット",
@@ -65,7 +72,11 @@ const comparisonRows: HelpComparisonRow[] = [
   },
   {
     label: "AI エージェントで確認",
-    cells: [{ available: true }, { available: true }],
+    cells: [
+      { available: true },
+      // 段階と推定値は読めるが、量った量は持たないため
+      { available: "partial", note: "おおよその量" },
+    ],
   },
 ];
 
@@ -112,7 +123,21 @@ export default function FeedingModesHelpPage() {
           <li>与えた量を「{givenAmountLevels}」の3段階で記録します。</li>
           <li>残した量を「{leftoverLevels}」の3段階で記録します。</li>
           <li>
-            正確な量がわからないため、食べた量・カロリーは計算せず、ごはん記録のグラフにも表示されません。
+            「{GIVEN_AMOUNT_LEVEL_LABEL.normal}
+            」にあたる量を「基準量」として商品ごとに入力します。基準量は「記録方法」を開いたところにあります。
+          </li>
+          <li>
+            「増減率」で、段階ごとの量の差を決められます。最初は
+            {DEFAULT_APPROXIMATE_RATE}%で、与えた量の「
+            {GIVEN_AMOUNT_LEVEL_LABEL.less}」は基準量より
+            {DEFAULT_APPROXIMATE_RATE}%少なく、「{GIVEN_AMOUNT_LEVEL_LABEL.more}
+            」は{DEFAULT_APPROXIMATE_RATE}%多く計算します。残した量の「
+            {LEFTOVER_LEVEL_LABEL.little}」は与えた量の
+            {DEFAULT_APPROXIMATE_RATE}%、「{LEFTOVER_LEVEL_LABEL.most}」は
+            {100 - DEFAULT_APPROXIMATE_RATE}%を残したとみなします。
+          </li>
+          <li>
+            基準量と増減率から、食べた量とカロリーを推定し、ごはん記録のグラフにも表示します。量っていないため、厳格モードより大まかな値になります。
           </li>
         </ul>
       </Surface>
@@ -125,7 +150,7 @@ export default function FeedingModesHelpPage() {
         />
         <HelpScreenshot
           name="feeding-mode-approximate"
-          alt={`ごはんを記録する画面で「${FEEDING_MODE_LABEL.approximate}」を選び、与えた量・残した量を段階で選んでいる`}
+          alt={`ごはんを記録する画面で「${FEEDING_MODE_LABEL.approximate}」を選び、基準量と増減率を入力して、与えた量・残した量を段階で選んでいる`}
           caption={FEEDING_MODE_LABEL.approximate}
         />
       </div>
@@ -136,7 +161,7 @@ export default function FeedingModesHelpPage() {
             記録方法は1回のごはん記録ごとに選びます。ごはんを記録する画面の「記録方法」を押すと開いて、切り替えられます。複数の商品を与えた場合も、その記録のすべての商品に同じ記録方法が使われます（商品ごとに分けることはできません）。
           </li>
           <li>
-            ごはんプリセットにも記録方法を設定できます。プリセットを選ぶと、記録フォームの記録方法もプリセットに合わせて切り替わります。
+            ごはんプリセットにも記録方法を設定できます。プリセットを選ぶと、記録フォームの記録方法もプリセットに合わせて切り替わります。あいまいモードの基準量と増減率もプリセットに登録しておけるため、毎回入力せずに済みます。
           </li>
           <li>
             どちらの記録方法で記録したごはんも、タイムラインや外部の AI

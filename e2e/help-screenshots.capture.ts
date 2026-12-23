@@ -501,6 +501,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await scrollToTop(page.getByRole("radio", { name: "厳格モード" }));
   await capture(page, "feeding-mode-strict");
   await page.getByRole("radio", { name: "あいまいモード" }).click();
+  await fillAndKeep(page.getByLabel("基準量（g）"), "30");
   await page
     .getByRole("radiogroup", { name: "残した量" })
     .locator("label", { hasText: "少し残し" })

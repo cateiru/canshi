@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { feedingRecordFormSchema } from "./schema";
+import {
+  feedingRecordFormSchema,
+  feedingRecordScreenFormSchema,
+} from "./schema";
 
 const validInput = {
   occurredDate: "2026-09-07",
@@ -94,6 +97,9 @@ describe("feedingRecordFormSchema", () => {
         occurredDate: "2026-09-07",
         occurredTime: "08:00",
         mode: "approximate",
+        // 増減率を省略すると 5% にする
+        givenAmountRate: 5,
+        leftoverRate: 5,
         items: [
           {
             foodProductId: "food-1",
@@ -102,6 +108,38 @@ describe("feedingRecordFormSchema", () => {
           },
         ],
       });
+    });
+
+    it("基準量は、外部接続では省略でき、画面のフォームでは必須になる", () => {
+      const result = feedingRecordScreenFormSchema.safeParse(approximateInput);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toMatchObject([
+        {
+          path: ["items", 0, "baseAmount"],
+          message: "基準量を入力してください",
+        },
+      ]);
+      expect(
+        feedingRecordScreenFormSchema.safeParse({
+          ...approximateInput,
+          items: [{ ...approximateInput.items[0], baseAmount: "50" }],
+        }).data,
+      ).toMatchObject({ items: [{ baseAmount: 50 }] });
+    });
+
+    it("基準量が 0 以下・増減率が範囲の外なら失敗する", () => {
+      const result = feedingRecordFormSchema.safeParse({
+        ...approximateInput,
+        givenAmountRate: "101",
+        leftoverRate: "51",
+        items: [{ ...approximateInput.items[0], baseAmount: "0" }],
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path).sort()).toEqual([
+        ["givenAmountRate"],
+        ["items", 0, "baseAmount"],
+        ["leftoverRate"],
+      ]);
     });
 
     it("与えた量・残した量の段階が未選択・不正な場合は失敗する", () => {

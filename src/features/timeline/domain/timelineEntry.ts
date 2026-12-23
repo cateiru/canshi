@@ -116,14 +116,17 @@ export type TimelineFeedingItem = {
   foodProductName: string;
   /** 商品の量の単位（g・ml）。量・推定摂取量はこの単位の値 */
   amountUnit: FoodAmountUnit;
-  /** 商品の単位（g・ml）での量・推定値。あいまいモードの記録では null */
+  /** 量った量（商品の単位。g か ml）。あいまいモードの記録では null */
   givenAmountG: number | null;
   leftoverAmountG: number | null;
+  /** 推定値。基準量のないあいまいモードの商品では null */
   estimatedIntakeG: number | null;
   estimatedKcal: number | null;
   /** 段階での量。厳格モードの記録では null */
   givenAmountLevel: GivenAmountLevel | null;
   leftoverLevel: LeftoverLevel | null;
+  /** あいまいモードの基準量（商品の単位）。厳格モード・基準量のない商品では null */
+  baseAmount: number | null;
 };
 
 export type TimelineFeedingRecord = {
@@ -131,6 +134,9 @@ export type TimelineFeedingRecord = {
   catId: string;
   occurredAt: Date;
   mode: FeedingMode;
+  /** あいまいモードの増減率（%）。厳格モード・増減率を持つ前の記録では null */
+  givenAmountRate: number | null;
+  leftoverRate: number | null;
   memo: string | null;
   items: TimelineFeedingItem[];
 };
