@@ -39,6 +39,17 @@ function openFeedingMode() {
   fireEvent.click(screen.getByRole("button", { name: "記録方法" }));
 }
 
+/** 折りたたまれていても送られる、基準量・増減率の値 */
+function submittedValues(container: HTMLElement) {
+  return Object.fromEntries(
+    [
+      ...container.querySelectorAll<HTMLInputElement>(
+        'input[name$="baseAmount"], input[name$="Rate"]',
+      ),
+    ].map((input) => [input.name, input.value]),
+  );
+}
+
 describe("FeedingRecordForm", () => {
   it("選択中の商品の内容量を単位つきで表示する", () => {
     render(
@@ -75,6 +86,8 @@ describe("FeedingRecordForm", () => {
           catId: "tama",
           occurredAt: new Date("2026-10-01T08:00:00Z"),
           mode: "strict",
+          givenAmountRate: null,
+          leftoverRate: null,
           memo: null,
           items: [
             {
@@ -88,6 +101,7 @@ describe("FeedingRecordForm", () => {
               estimatedKcal: 80,
               givenAmountLevel: null,
               leftoverLevel: null,
+              baseAmount: null,
             },
           ],
         }}
@@ -251,6 +265,8 @@ describe("FeedingRecordForm", () => {
       householdId: "household-1",
       name: "おやつ",
       mode: "approximate",
+      givenAmountRate: 10,
+      leftoverRate: 20,
       items: [
         {
           id: "preset-item-1",
@@ -260,6 +276,7 @@ describe("FeedingRecordForm", () => {
           amountUnit: "g",
           givenAmountG: null,
           givenAmountLevel: "more",
+          baseAmount: 50,
         },
       ],
     };
@@ -284,6 +301,100 @@ describe("FeedingRecordForm", () => {
     ).toBe("approximate");
     const given = screen.getByRole("radiogroup", { name: "与えた量" });
     expect(within(given).getByRole("radio", { name: "多め" })).toBeChecked();
+    // 基準量・増減率は閉じた「記録方法」の中に入り、推定した量を商品のカードに出す
+    expect(submittedValues(container)).toEqual({
+      "items.0.baseAmount": "50",
+      givenAmountRate: "10",
+      leftoverRate: "20",
+    });
+    expect(
+      screen.getByText("推定: 与えた量 55g・残した量 0g"),
+    ).toBeInTheDocument();
+  });
+
+  it("あいまいモードでは、記録方法の中で基準量と増減率を入力でき、推定した量が変わる", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+    openFeedingMode();
+    expect(screen.queryByLabelText(/基準量/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
+    expect(screen.getByLabelText("与えた量の増減率（%）")).toHaveValue(5);
+    expect(screen.getByLabelText("残した量の増減率（%）")).toHaveValue(5);
+    expect(
+      screen.getByText("「記録方法」で基準量を入力してください。"),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^基準量（g）/), {
+      target: { value: "40" },
+    });
+    fireEvent.change(screen.getByLabelText("残した量の増減率（%）"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "少なめ" }));
+    fireEvent.click(screen.getByRole("radio", { name: "ほとんど残し" }));
+
+    expect(
+      screen.getByText("推定: 与えた量 38g・残した量 34.2g"),
+    ).toBeInTheDocument();
+  });
+
+  it("商品が複数あれば、商品ごとの単位で基準量を入力する", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[
+          createFoodProduct({}),
+          createFoodProduct({ id: "food-2", name: "スープ", amountUnit: "ml" }),
+        ]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={["food-2"]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+    openFeedingMode();
+    fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
+    fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+
+    expect(screen.getByLabelText(/^スープの基準量（ml）/)).toHaveAttribute(
+      "name",
+      "items.0.baseAmount",
+    );
+    expect(
+      screen.getByLabelText(/^ちゃおちゅーるの基準量（g）/),
+    ).toHaveAttribute("name", "items.1.baseAmount");
+  });
+
+  it("閉じた記録方法の中の基準量が空のまま送ろうとすると、開いて見せる", () => {
+    render(
+      <FeedingRecordForm
+        action={action}
+        foodProducts={[createFoodProduct({})]}
+        foodProductImageUrls={{}}
+        recentlyUsedFoodProductIds={[]}
+        presets={[]}
+        submitLabel="記録する"
+      />,
+    );
+    openFeedingMode();
+    fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
+    const baseAmount = screen.getByLabelText<HTMLInputElement>(/^基準量（g）/);
+    openFeedingMode();
+    const trigger = screen.getByRole("button", { name: "記録方法" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    expect(baseAmount.form?.checkValidity()).toBe(false);
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
   });
 
   describe("プリセットを選んだとき", () => {
@@ -292,6 +403,8 @@ describe("FeedingRecordForm", () => {
       householdId: "household-1",
       name: "朝ごはん",
       mode: "strict",
+      givenAmountRate: null,
+      leftoverRate: null,
       items: ["food-1", "food-2"].map((foodProductId, index) => ({
         id: `preset-item-${index}`,
         foodProductId,
@@ -300,6 +413,7 @@ describe("FeedingRecordForm", () => {
         amountUnit: "g",
         givenAmountG: 30 + index,
         givenAmountLevel: null,
+        baseAmount: null,
       })),
     };
 
@@ -377,6 +491,8 @@ describe("FeedingRecordForm", () => {
       householdId: "household-1",
       name: "朝ごはん",
       mode: "strict",
+      givenAmountRate: null,
+      leftoverRate: null,
       items: [],
     };
     render(

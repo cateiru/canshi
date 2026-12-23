@@ -1,13 +1,14 @@
 "use client";
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import {
   Button,
   Disclosure,
   DisclosurePanel,
   Heading,
 } from "react-aria-components";
+import { flushSync } from "react-dom";
 import { TbAdjustments, TbChevronDown } from "react-icons/tb";
 import { HelpTooltip, SegmentedControl } from "@/components/ui";
 import { FEEDING_MODES, type FeedingMode } from "@/db/schema/feeding-modes";
@@ -24,6 +25,10 @@ type FeedingModeFieldProps = {
    * プリセットの登録では、プリセットに登録する項目のひとつなので折りたたまない
    */
   isCollapsible?: boolean;
+  /** 選んだモードの設定（あいまいモードの基準量・増減率）。切り替えの下に出し、一緒に折りたたむ */
+  settings?: ReactNode;
+  /** 設定の入力エラー。送信のたびに別のオブジェクトを渡すと、閉じていても開いて見せる */
+  settingsErrors?: object;
 };
 
 /**
@@ -36,7 +41,18 @@ export function FeedingModeField({
   onChange,
   errorMessage,
   isCollapsible = false,
+  settings,
+  settingsErrors,
 }: FeedingModeFieldProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [shownErrors, setShownErrors] = useState(settingsErrors);
+  if (settingsErrors !== shownErrors) {
+    setShownErrors(settingsErrors);
+    if (settingsErrors) {
+      setIsExpanded(true);
+    }
+  }
+
   const headingId = useId();
   const currentModeId = useId();
 
@@ -73,7 +89,11 @@ export function FeedingModeField({
       {/* SegmentedControl は name を持たないため、選択中のモードを hidden で送る */}
       <input type="hidden" name="mode" value={value} />
       {isCollapsible ? (
-        <Disclosure className={styles.disclosure}>
+        <Disclosure
+          className={styles.disclosure}
+          isExpanded={isExpanded}
+          onExpandedChange={setIsExpanded}
+        >
           <div className={styles.disclosureHeader}>
             <Heading id={headingId} level={2} className={styles.heading}>
               <Button
@@ -98,7 +118,15 @@ export function FeedingModeField({
             </span>
           </div>
           <DisclosurePanel>
-            <div className={styles.panelInner}>{control}</div>
+            {/* 閉じたまま必須の設定が空だと、隠れた入力欄にはフォーカスできず、送信しても何も
+                起きないように見える。入力欄がフォーカスを受け取る前に開いておく */}
+            <div
+              className={styles.panelInner}
+              onInvalidCapture={() => flushSync(() => setIsExpanded(true))}
+            >
+              {control}
+              {settings}
+            </div>
           </DisclosurePanel>
         </Disclosure>
       ) : (
@@ -110,6 +138,7 @@ export function FeedingModeField({
             {help}
           </div>
           {control}
+          {settings}
         </>
       )}
       {errorMessage ? (

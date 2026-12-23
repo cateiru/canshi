@@ -1,5 +1,5 @@
-import type { FeedingMode, FoodAmountUnit } from "@/db/schema";
-import { sumFeedingTotals } from "../domain/calculations";
+import type { FoodAmountUnit } from "@/db/schema";
+import { hasFeedingEstimates, sumFeedingTotals } from "../domain/calculations";
 import { FEEDING_INTAKE_LABEL } from "../domain/labels";
 
 export type FeedingChartPoint = {
@@ -81,7 +81,6 @@ const PERIOD_DAYS: Record<Exclude<FeedingChartPeriod, "all">, number> = {
 
 type FeedingChartRecord = {
   occurredAt: Date;
-  mode: FeedingMode;
   items: {
     amountUnit: FoodAmountUnit;
     estimatedIntakeG: number | null;
@@ -94,7 +93,7 @@ type FeedingChartRecord = {
  * 同じ日に複数回食事した記録があっても、その日の合計を1点として扱う
  * （一覧の日付区切りと表示単位を揃える）。
  * カロリーは小数第二位で四捨五入する。
- * あいまいモードの記録は摂取量・カロリーを持たないため、グラフには含めない
+ * 推定値のない商品を含む記録（基準量のないあいまいモードの記録）は、グラフには含めない
  */
 export function toFeedingChartPoints(
   records: FeedingChartRecord[],
@@ -103,7 +102,7 @@ export function toFeedingChartPoints(
   const itemsByDate = new Map<string, FeedingChartRecord["items"]>();
 
   for (const record of records) {
-    if (record.mode !== "strict") {
+    if (!hasFeedingEstimates(record.items)) {
       continue;
     }
     const dateKey = record.occurredAt.toISOString().slice(0, 10);

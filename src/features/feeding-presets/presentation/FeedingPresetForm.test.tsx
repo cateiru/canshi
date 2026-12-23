@@ -62,4 +62,19 @@ describe("FeedingPresetForm", () => {
       screen.queryByRole("button", { name: "記録方法" }),
     ).not.toBeInTheDocument();
   });
+
+  it("あいまいモードでは、基準量と増減率を入力でき、推定した量を出す", () => {
+    renderForm();
+    expect(screen.queryByLabelText(/基準量/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
+    expect(screen.getByLabelText("与える量の増減率（%）")).toHaveValue(5);
+    expect(screen.getByLabelText("残した量の増減率（%）")).toHaveValue(5);
+    fireEvent.change(screen.getByLabelText(/^基準量（g）/), {
+      target: { value: "50" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "多め" }));
+
+    expect(screen.getByText("推定: 与える量 52.5g")).toBeInTheDocument();
+  });
 });

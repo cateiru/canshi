@@ -14,7 +14,7 @@ import {
 import {
   type FeedingPresetFormFieldErrors,
   type FeedingPresetItemFieldName,
-  feedingPresetFormSchema,
+  feedingPresetScreenFormSchema,
 } from "../domain/schema";
 
 export type FeedingPresetFormState = SubmitRedirect & {
@@ -40,11 +40,14 @@ function parseFormData(formData: FormData) {
     foodProductId: formData.get(`items.${index}.foodProductId`),
     givenAmountG: formData.get(`items.${index}.givenAmountG`),
     givenAmountLevel: formData.get(`items.${index}.givenAmountLevel`),
+    baseAmount: formData.get(`items.${index}.baseAmount`),
   }));
 
-  return feedingPresetFormSchema.safeParse({
+  return feedingPresetScreenFormSchema.safeParse({
     name: formData.get("name"),
     mode: formData.get("mode"),
+    givenAmountRate: formData.get("givenAmountRate"),
+    leftoverRate: formData.get("leftoverRate"),
     items,
   });
 }
@@ -65,7 +68,12 @@ function mapZodErrors(error: z.ZodError): FeedingPresetFormFieldErrors {
       rowErrors[fieldName].push(issue.message);
       continue;
     }
-    if (first === "name" || first === "mode") {
+    if (
+      first === "name" ||
+      first === "mode" ||
+      first === "givenAmountRate" ||
+      first === "leftoverRate"
+    ) {
       fieldErrors[first] ??= [];
       fieldErrors[first].push(issue.message);
       continue;

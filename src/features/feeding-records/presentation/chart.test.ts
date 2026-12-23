@@ -29,17 +29,14 @@ describe("toFeedingChartPoints", () => {
   it("日付の昇順に並べ替える", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-10T00:00:00.000Z"),
         items: [item(30, 90)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T00:00:00.000Z"),
         items: [item(20, 60)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-05T00:00:00.000Z"),
         items: [item(25, 75)],
       },
@@ -53,7 +50,6 @@ describe("toFeedingChartPoints", () => {
   it("同一記録内の複数商品の量・カロリーを合算する", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T00:00:00.000Z"),
         items: [item(20, 60), item(10, 40)],
       },
@@ -68,12 +64,10 @@ describe("toFeedingChartPoints", () => {
   it("日の合計カロリーは記録ごとに丸めず、合計してから四捨五入する", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T00:00:00.000Z"),
         items: [item(3, 2.55)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T12:00:00.000Z"),
         items: [item(3, 2.55)],
       },
@@ -88,17 +82,14 @@ describe("toFeedingChartPoints", () => {
   it("日の合計カロリーは小数第二位を四捨五入する", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T00:00:00.000Z"),
         items: [item(10, 1.1)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T12:00:00.000Z"),
         items: [item(10, 2.2)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T18:00:00.000Z"),
         items: [item(10, 0.1)],
       },
@@ -113,17 +104,14 @@ describe("toFeedingChartPoints", () => {
   it("同じ日付の複数記録を1点に合算する", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T08:00:00.000Z"),
         items: [item(20, 60)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T20:00:00.000Z"),
         items: [item(10, 40)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-02T08:00:00.000Z"),
         items: [item(15, 45)],
       },
@@ -150,12 +138,10 @@ describe("toFeedingChartPoints", () => {
   it("日付境界をまたぐ時刻でも日付単位で正しく分ける（23:30 と翌 00:30）", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T23:30:00.000Z"),
         items: [item(20, 60)],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-02T00:30:00.000Z"),
         items: [item(10, 40)],
       },
@@ -182,7 +168,6 @@ describe("toFeedingChartPoints", () => {
   it("occurredAt を日付（0時0分）の ISO 文字列に変換する", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T12:34:00.000Z"),
         items: [item(20, 60)],
       },
@@ -193,15 +178,13 @@ describe("toFeedingChartPoints", () => {
     expect(points[0]?.occurredAtIso).toBe("2026-09-01T00:00:00.000Z");
   });
 
-  it("あいまいモードの記録はグラフに含めない", () => {
+  it("推定値のない記録（基準量のないあいまいモード）はグラフに含めない", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T08:00:00.000Z"),
         items: [item(20, 60)],
       },
       {
-        mode: "approximate" as const,
         occurredAt: new Date("2026-09-01T18:00:00.000Z"),
         items: [
           {
@@ -212,7 +195,6 @@ describe("toFeedingChartPoints", () => {
         ],
       },
       {
-        mode: "approximate" as const,
         occurredAt: new Date("2026-09-02T08:00:00.000Z"),
         items: [
           {
@@ -237,12 +219,10 @@ describe("toFeedingChartPoints", () => {
   it("g の商品と ml の商品の量は足さずに分ける。その単位の商品がない日は null", () => {
     const records = [
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-01T08:00:00.000Z"),
         items: [item(20, 60), item(30, 15, "ml")],
       },
       {
-        mode: "strict" as const,
         occurredAt: new Date("2026-09-02T08:00:00.000Z"),
         items: [item(50, 25, "ml")],
       },
