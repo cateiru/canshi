@@ -9,6 +9,7 @@ import {
   formatYen,
 } from "@/features/expenses/domain/labels";
 import {
+  hasFeedingEstimates,
   listIntakeTotals,
   sumFeedingTotals,
 } from "@/features/feeding-records/domain/calculations";
@@ -210,7 +211,7 @@ function renderBody(
             ))}
           </ul>
           {record.mode === "approximate" ? (
-            // あいまいモードは摂取量・カロリーを計算しないため、段階の量をそのまま並べる
+            // あいまいモードは、合計だけでは選んだ段階がわからないため、段階の量も並べる
             <ul
               className={styles.feedingLevels}
               aria-label={FEEDING_MODE_LABEL[record.mode]}
@@ -224,7 +225,8 @@ function renderBody(
                 );
               })}
             </ul>
-          ) : (
+          ) : null}
+          {hasFeedingEstimates(record.items) ? (
             <dl className={styles.summary} aria-label="食事の合計（推定）">
               {listIntakeTotals(totals).map(({ unit, total }) => (
                 <div key={unit}>
@@ -255,7 +257,7 @@ function renderBody(
                 </dd>
               </div>
             </dl>
-          )}
+          ) : null}
           {record.memo ? <p>{record.memo}</p> : null}
         </div>
       );

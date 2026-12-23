@@ -147,13 +147,19 @@ export default async function FeedingPresetsPage({
                             </dt>
                             <dd>
                               {preset.mode === "approximate" ? (
-                                item.givenAmountLevel ? (
-                                  GIVEN_AMOUNT_LEVEL_LABEL[
-                                    item.givenAmountLevel
-                                  ]
-                                ) : (
-                                  "-"
-                                )
+                                <>
+                                  {item.givenAmountLevel
+                                    ? GIVEN_AMOUNT_LEVEL_LABEL[
+                                        item.givenAmountLevel
+                                      ]
+                                    : "-"}
+                                  {item.baseAmount == null ? null : (
+                                    <span>
+                                      （基準量 {item.baseAmount}
+                                      {item.amountUnit}）
+                                    </span>
+                                  )}
+                                </>
                               ) : (
                                 <>
                                   {item.givenAmountG}
