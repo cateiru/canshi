@@ -39,7 +39,6 @@ export default async function NewMemoRecordPage({
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
           { label: "ねこ一覧", href: "/cats" },
           { label: cat.name, href: `/cats/${catId}` },
           { label: "メモ", href: `/cats/${catId}/memo-records` },

@@ -24,7 +24,7 @@ export default async function HouseholdsSettingsPage() {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "家の設定" },
         ]}

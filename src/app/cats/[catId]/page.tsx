@@ -62,11 +62,7 @@ export default async function CatDetailPage({ params }: CatDetailPageProps) {
         <BirthdayCelebration cats={[toBirthdayCelebrationCat(cat)]} />
       )}
       <Breadcrumb
-        items={[
-          { label: "トップ", href: "/home" },
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name },
-        ]}
+        items={[{ label: "ねこ一覧", href: "/cats" }, { label: cat.name }]}
       />
 
       <div className={styles.profile}>

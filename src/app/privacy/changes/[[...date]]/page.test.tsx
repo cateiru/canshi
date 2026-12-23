@@ -74,7 +74,7 @@ describe("PrivacyChangesPage", () => {
     } as NonNullable<CurrentUser>);
     await renderPage();
 
-    expect(breadcrumbHrefs()).toEqual(["/home", "/settings", "/privacy"]);
+    expect(breadcrumbHrefs()).toEqual(["/cats", "/settings", "/privacy"]);
   });
 
   it("日付を付けた URL では、その日から適用する改定を表示する", async () => {

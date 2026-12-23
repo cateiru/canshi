@@ -48,7 +48,7 @@ export default async function AnnouncementPage({
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "通知センター", href: "/notifications" },
           { label: "お知らせ" },
         ]}

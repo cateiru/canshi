@@ -30,7 +30,7 @@ export default async function NewHouseholdPage({
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "家の設定", href: "/settings/households" },
           { label: "家を作成する" },

@@ -32,7 +32,7 @@ describe("householdSettingsBreadcrumbItems", () => {
         "ごはん商品一覧",
       ),
     ).toEqual([
-      { label: "トップ", href: "/home" },
+      { label: "トップ", href: "/cats" },
       { label: "設定", href: "/settings" },
       { label: "家の設定", href: "/settings/households" },
       { label: "わが家", href: "/settings/households/home" },

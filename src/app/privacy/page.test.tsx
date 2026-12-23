@@ -109,7 +109,7 @@ describe("PrivacyPage", () => {
     await renderPage();
 
     expect(breadcrumbLinks().map((link) => link.getAttribute("href"))).toEqual([
-      "/home",
+      "/cats",
       "/settings",
     ]);
   });

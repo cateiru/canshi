@@ -131,7 +131,7 @@ describe("TermsPage", () => {
         link.getAttribute("href"),
       ]),
     ).toEqual([
-      ["トップ", "/home"],
+      ["トップ", "/cats"],
       ["設定", "/settings"],
     ]);
   });

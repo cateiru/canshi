@@ -44,7 +44,7 @@ export default async function EditFeedingPresetPage({
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "ごはんプリセット一覧", href: "/feeding-presets" },
           { label: "編集する" },

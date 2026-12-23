@@ -20,7 +20,7 @@ export default async function EditProfilePage() {
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "設定", href: "/settings" },
           { label: "アカウント設定", href: "/settings/account" },
           { label: "プロフィールを編集する" },

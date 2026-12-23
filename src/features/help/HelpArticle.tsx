@@ -33,7 +33,7 @@ export function HelpArticle({
     <main className={styles.main}>
       <Breadcrumb
         items={[
-          { label: "トップ", href: "/home" },
+          { label: "トップ", href: "/cats" },
           { label: "ヘルプ", href: HELP_INDEX_HREF },
           ...(parent
             ? [{ label: parent.title, href: helpHref(parent.slug) }]

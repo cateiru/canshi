@@ -44,7 +44,7 @@ export default async function NewFeedingPresetPage({
     )?.id;
 
   const breadcrumbItems = [
-    { label: "トップ", href: "/home" },
+    { label: "トップ", href: "/cats" },
     { label: "設定", href: "/settings" },
     { label: "ごはんプリセット一覧", href: "/feeding-presets" },
     { label: "登録する" },
