@@ -73,7 +73,7 @@ test("見た目設定でテーマ・コントラスト・アクセントカラ�
   expect(await bodyBackground(page)).toBe(DARK_BG);
 
   // 他のページにも反映される
-  await page.goto("/home");
+  await page.goto("/cats");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveAttribute("data-font-size", "xlarge");
 });

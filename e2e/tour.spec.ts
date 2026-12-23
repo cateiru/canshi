@@ -40,7 +40,7 @@ async function signUp(page: Page) {
     `e2e-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
   );
   await page.getByRole("button", { name: "ログイン" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/cats$/);
   await expect(welcomeOf(page)).toBeVisible();
 }
 
@@ -112,9 +112,9 @@ test("ウェルカムモーダルで招待 URL を入力すると、招待のペ
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // 招待のページから離れても、ウェルカムモーダルもガイドも出ない
-  await page.goto("/home");
+  await page.goto("/cats");
   await expect(
-    page.getByRole("heading", { name: "CANSHI", level: 1 }),
+    page.getByRole("heading", { name: "ねこ一覧", level: 1 }),
   ).toBeVisible();
   await expect(welcomeOf(page)).toHaveCount(0);
   await expect(guideOf(page)).toHaveCount(0);
@@ -163,9 +163,9 @@ test("招待 URL から新しく登録すると、招待のページでお礼だ
   await page.reload();
   await expect(page.getByText("この招待 URL は使えません。")).toBeVisible();
   await expect(welcomeOf(page)).toHaveCount(0);
-  await page.goto("/home");
+  await page.goto("/cats");
   await expect(
-    page.getByRole("heading", { name: "CANSHI", level: 1 }),
+    page.getByRole("heading", { name: "ねこ一覧", level: 1 }),
   ).toBeVisible();
   await expect(welcomeOf(page)).toHaveCount(0);
   await expect(guideOf(page)).toHaveCount(0);
@@ -288,6 +288,6 @@ test("同じブラウザで別のユーザーに切り替えると、前のユ�
     DEVELOPMENT_LOGIN_EMAIL,
   );
   await page.getByRole("button", { name: "ログイン" }).click();
-  await expect(page).toHaveURL(/\/(cats|home)/);
+  await expect(page).toHaveURL(/\/cats/);
   await expect(guideOf(page)).toHaveCount(0);
 });

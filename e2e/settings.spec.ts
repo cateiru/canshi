@@ -8,7 +8,7 @@ for (const viewport of [
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.goto("/home");
+    await page.goto("/cats");
     await page
       .getByRole("banner")
       .getByRole("link", { name: "設定", exact: true })

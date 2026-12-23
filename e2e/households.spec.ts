@@ -478,9 +478,8 @@ test("家に所属していないユーザーは、猫一覧から家を作成�
     await page.getByRole("button", { name: "ログイン" }).click();
     await expect(page).toHaveURL(/\/cats$/);
     // はじめてログインしたユーザーには、ウェルカムモーダルとはじめてガイドが出る。ここでは猫一覧からの導線を
-    // 確かめるため、やめておく（ウェルカムモーダルを閉じるとホームへ移るため、猫一覧を開き直す）
+    // 確かめるため、やめておく（ウェルカムモーダルを閉じても、猫一覧のまま）
     await quitTourGuide(page);
-    await page.goto("/cats");
 
     await expect(page.getByText("所属している家がありません。")).toBeVisible();
     // 家がないうちは猫を登録できないため、追加メニューを出さない
