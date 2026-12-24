@@ -16,7 +16,9 @@ export const SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR =
 
 export const SYMPTOM_NOT_FOUND_ERROR = "記録が見つかりませんでした";
 
-export type SaveSymptomResult = { id: string } | { error: string };
+/** `field` は、エラーのもとになった入力の項目 */
+export type SaveSymptomResult =
+  { id: string } | { error: string; field?: "hospitalVisitId" };
 
 async function verifyHospitalVisitBelongsToCat(
   hospitalVisitId: string | undefined,
@@ -39,7 +41,10 @@ export async function createSymptom(
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
   ) {
-    return { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR };
+    return {
+      error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+      field: "hospitalVisitId",
+    };
   }
   const id = await createSymptomRepository(d1).add(
     catId,
@@ -48,7 +53,10 @@ export async function createSymptom(
   );
   // 確認の後に関連する通院記録が削除された場合は、追加の文の中で断られる
   return id == null
-    ? { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR }
+    ? {
+        error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+        field: data.hospitalVisitId == null ? undefined : "hospitalVisitId",
+      }
     : { id };
 }
 
@@ -63,7 +71,10 @@ export async function updateSymptom(
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
   ) {
-    return { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR };
+    return {
+      error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+      field: "hospitalVisitId",
+    };
   }
 
   if (
