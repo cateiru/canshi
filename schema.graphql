@@ -48,6 +48,12 @@ type Cat {
   household: Household!
   id: ID!
 
+  """服用中の服薬予定。服用開始日の新しい順"""
+  medications(
+    """true にすると、服薬歴を、服薬歴に移った日の新しい順に返す"""
+    isInHistory: Boolean! = false
+  ): [Medication!]!
+
   """メモリーへ移した日。null でなければ、記録やプロフィールを変更できない"""
   memorialDate: LocalDate
   name: String!
@@ -83,6 +89,21 @@ type Cat {
   """最近与えた商品。新しい順に 5 件まで。記録の画面で、はじめから選んでおくのに使う。保管庫の商品は含まない"""
   recentFoodProducts: [FoodProduct!]!
   sex: CatSex!
+
+  """症状の記録。新しい順"""
+  symptoms(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): SymptomConnection!
 
   """嘔吐の記録。新しい順"""
   vomitRecords(
@@ -357,6 +378,45 @@ type CreateHouseholdInvitationPayload {
   path: String!
 }
 
+input CreateMedicationDoseInput {
+  """服薬予定。追加した後は変えられない"""
+  medicationId: ID!
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate!
+  occurredTime: LocalTime!
+  wasAdministered: Boolean! = true
+}
+
+input CreateMedicationInput {
+  """1 回量（「1錠」など）。50 文字以内"""
+  doseAmount: String!
+
+  """1 日あたりの回数。1 以上"""
+  dosesPerDay: Int!
+
+  """終了予定日。null なら終了未定。この日を過ぎると、自動で服薬歴になる"""
+  endDate: LocalDate
+
+  """処方元の通院の記録。同じ猫のものに限る"""
+  hospitalVisitId: ID
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """薬名。100 文字以内"""
+  name: String!
+
+  """服用開始日"""
+  startDate: LocalDate!
+
+  """関連する症状の記録。同じ猫のものに限る"""
+  symptomId: ID
+}
+
 input CreatePoopRecordInput {
   """50 文字以内"""
   amount: String
@@ -382,6 +442,34 @@ input CreatePoopRecordInput {
   memo: String
   occurredDate: LocalDate!
   occurredTime: LocalTime!
+}
+
+input CreateSymptomInput {
+  """200 文字以内"""
+  appetiteNote: String
+
+  """200 文字以内"""
+  energyNote: String
+
+  """100 文字以内"""
+  frequencyOrSeverity: String
+
+  """関連する通院の記録。同じ猫のものに限る"""
+  hospitalVisitId: ID
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  onsetDate: LocalDate!
+  onsetTime: LocalTime!
+  status: SymptomStatus!
+
+  """100 文字以内"""
+  symptomType: String!
 }
 
 input CreateVomitRecordInput {
@@ -862,6 +950,101 @@ enum MediaSaveErrorCode {
   RECORD_NOT_FOUND
 }
 
+"""服薬予定。飲ませた記録は doses（投薬実績）"""
+type Medication {
+  """手動で服薬歴に移した日"""
+  archivedDate: LocalDate
+  catId: ID!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """1 回量"""
+  doseAmount: String!
+
+  """投薬実績。新しい順"""
+  doses(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): MedicationDoseConnection!
+
+  """1 日あたりの回数"""
+  dosesPerDay: Int!
+
+  """終了予定日。null なら終了未定"""
+  endDate: LocalDate
+
+  """処方元の通院の記録"""
+  hospitalVisitId: ID
+  id: ID!
+
+  """終了予定日を過ぎた。true なら、手動で移していなくても服薬歴になり、終了予定日を変えるまで服薬予定に戻せない"""
+  isEnded: Boolean!
+
+  """服薬歴に入っている（手動で移した、または終了予定日を過ぎた）"""
+  isInHistory: Boolean!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """薬名"""
+  name: String!
+
+  """服用開始日"""
+  startDate: LocalDate!
+
+  """関連する症状の記録"""
+  symptom: Symptom
+  symptomId: ID
+  updatedAt: DateTime!
+}
+
+"""投薬実績"""
+type MedicationDose {
+  catId: ID!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+  id: ID!
+
+  """服薬予定"""
+  medicationId: ID!
+
+  """備考"""
+  memo: String
+
+  """投薬日"""
+  occurredDate: LocalDate!
+
+  """投薬時刻"""
+  occurredTime: LocalTime!
+  updatedAt: DateTime!
+
+  """投薬できた"""
+  wasAdministered: Boolean!
+}
+
+type MedicationDoseConnection {
+  edges: [MedicationDoseEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type MedicationDoseEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: MedicationDose!
+}
+
 type Mutation {
   """招待の URL から家に参加する。1 つの招待で参加できるのは 1 人だけ。使えない招待では CONFLICT"""
   acceptHouseholdInvitation(token: String!): SaveHouseholdPayload!
@@ -877,6 +1060,9 @@ type Mutation {
 
   """ごはん商品を保管庫に移す。プリセットに使われている商品は移せない（CONFLICT）。もう移してあれば、何もせずに成功する"""
   archiveFoodProduct(id: ID!): SaveFoodProductPayload!
+
+  """終了予定日を待たずに、服薬予定を服薬歴に移す。もう移してあれば、何もせずに成功する"""
+  archiveMedication(catId: ID!, id: ID!): SaveMedicationPayload!
 
   """ねこを登録する。所属する家にだけ登録できる"""
   createCat(input: CreateCatInput!): SaveCatPayload!
@@ -901,8 +1087,17 @@ type Mutation {
   """家への招待の URL を発行する。オーナーだけが発行でき、7 日間、1 人だけが使える"""
   createHouseholdInvitation(householdId: ID!): CreateHouseholdInvitationPayload!
 
+  """服薬予定を追加する"""
+  createMedication(catId: ID!, input: CreateMedicationInput!): SaveMedicationPayload!
+
+  """投薬実績を追加する"""
+  createMedicationDose(catId: ID!, input: CreateMedicationDoseInput!): SaveMedicationDosePayload!
+
   """うんちの記録を追加する"""
   createPoopRecord(catId: ID!, input: CreatePoopRecordInput!): SavePoopRecordPayload!
+
+  """症状の記録を追加する"""
+  createSymptom(catId: ID!, input: CreateSymptomInput!): SaveSymptomPayload!
 
   """嘔吐の記録を追加する"""
   createVomitRecord(catId: ID!, input: CreateVomitRecordInput!): SaveVomitRecordPayload!
@@ -934,8 +1129,17 @@ type Mutation {
   """記録などに添付した写真・動画を削除し、その ID を返す。元に戻せない"""
   deleteMediaAsset(id: ID!): ID!
 
+  """服薬予定を削除し、その ID を返す"""
+  deleteMedication(catId: ID!, id: ID!): ID!
+
+  """投薬実績を削除し、その ID を返す"""
+  deleteMedicationDose(catId: ID!, id: ID!): ID!
+
   """うんちの記録を削除し、その ID を返す"""
   deletePoopRecord(catId: ID!, id: ID!): ID!
+
+  """症状の記録を削除し、その ID を返す"""
+  deleteSymptom(catId: ID!, id: ID!): ID!
 
   """嘔吐の記録を削除し、その ID を返す"""
   deleteVomitRecord(catId: ID!, id: ID!): ID!
@@ -972,6 +1176,9 @@ type Mutation {
   """ごはん商品を保管庫から戻す。もう戻してあれば、何もせずに成功する"""
   restoreFoodProduct(id: ID!): SaveFoodProductPayload!
 
+  """手動で服薬歴に移した服薬予定を、服薬予定に戻す。終了予定日を過ぎたものは、戻しても服薬歴に入ったままになる（isEnded）"""
+  restoreMedication(catId: ID!, id: ID!): SaveMedicationPayload!
+
   """まだ使われていない招待を無効にし、その ID を返す。オーナーだけが無効にできる"""
   revokeHouseholdInvitation(householdId: ID!, id: ID!): ID!
 
@@ -1001,8 +1208,17 @@ type Mutation {
   """家の名前を変える。オーナーだけが変えられる"""
   updateHousehold(id: ID!, input: UpdateHouseholdInput!): SaveHouseholdPayload!
 
+  """服薬予定を編集する"""
+  updateMedication(catId: ID!, id: ID!, input: UpdateMedicationInput!): SaveMedicationPayload!
+
+  """投薬実績を編集する"""
+  updateMedicationDose(catId: ID!, id: ID!, input: UpdateMedicationDoseInput!): SaveMedicationDosePayload!
+
   """うんちの記録を編集する"""
   updatePoopRecord(catId: ID!, id: ID!, input: UpdatePoopRecordInput!): SavePoopRecordPayload!
+
+  """症状の記録を編集する"""
+  updateSymptom(catId: ID!, id: ID!, input: UpdateSymptomInput!): SaveSymptomPayload!
 
   """嘔吐の記録を編集する"""
   updateVomitRecord(catId: ID!, id: ID!, input: UpdateVomitRecordInput!): SaveVomitRecordPayload!
@@ -1129,11 +1345,20 @@ type Query {
   """ログイン中のユーザーが所属する家。参加した順"""
   households: [Household!]!
 
+  """服薬予定 1 件。見つからなければ NOT_FOUND"""
+  medication(catId: ID!, id: ID!): Medication
+
+  """投薬実績 1 件。見つからなければ NOT_FOUND"""
+  medicationDose(catId: ID!, id: ID!): MedicationDose
+
   """うんちの記録 1 件。見つからなければ NOT_FOUND"""
   poopRecord(catId: ID!, id: ID!): PoopRecord
 
   """共通のごはん商品を検索する。50 件まで返す"""
   searchCatalogFoodProducts(filter: CatalogFoodProductFilter): CatalogFoodProductSearchResult!
+
+  """症状の記録 1 件。見つからなければ NOT_FOUND"""
+  symptom(catId: ID!, id: ID!): Symptom
 
   """ログイン中のユーザー"""
   viewer: Viewer!
@@ -1236,10 +1461,26 @@ type SaveHouseholdPayload {
   household: Household!
 }
 
+type SaveMedicationDosePayload {
+  record: MedicationDose!
+}
+
+type SaveMedicationPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: Medication!
+}
+
 type SavePoopRecordPayload {
   """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
   mediaError: MediaSaveError
   record: PoopRecord!
+}
+
+type SaveSymptomPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: Symptom!
 }
 
 type SaveVomitRecordPayload {
@@ -1250,6 +1491,63 @@ type SaveVomitRecordPayload {
 
 type SaveWeightRecordPayload {
   record: WeightRecord!
+}
+
+"""症状の記録"""
+type Symptom {
+  """食欲のメモ"""
+  appetiteNote: String
+  catId: ID!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """元気のメモ"""
+  energyNote: String
+
+  """回数・程度"""
+  frequencyOrSeverity: String
+
+  """関連する通院の記録"""
+  hospitalVisitId: ID
+  id: ID!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """備考"""
+  memo: String
+
+  """発症日"""
+  onsetDate: LocalDate!
+
+  """発症時刻"""
+  onsetTime: LocalTime!
+  status: SymptomStatus!
+
+  """症状の種類"""
+  symptomType: String!
+  updatedAt: DateTime!
+}
+
+type SymptomConnection {
+  edges: [SymptomEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type SymptomEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: Symptom!
+}
+
+"""状態。ONGOING=継続中、IMPROVING=改善、RESOLVED=解消"""
+enum SymptomStatus {
+  IMPROVING
+  ONGOING
+  RESOLVED
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
@@ -1365,6 +1663,44 @@ input UpdateHouseholdInput {
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateMedicationDoseInput {
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate
+  occurredTime: LocalTime
+  wasAdministered: Boolean
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateMedicationInput {
+  """1 回量（「1錠」など）。50 文字以内"""
+  doseAmount: String
+
+  """1 日あたりの回数。1 以上"""
+  dosesPerDay: Int
+
+  """終了予定日。null なら終了未定。この日を過ぎると、自動で服薬歴になる"""
+  endDate: LocalDate
+
+  """処方元の通院の記録。同じ猫のものに限る"""
+  hospitalVisitId: ID
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """薬名。100 文字以内"""
+  name: String
+
+  """服用開始日"""
+  startDate: LocalDate
+
+  """関連する症状の記録。同じ猫のものに限る"""
+  symptomId: ID
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
 input UpdatePoopRecordInput {
   """50 文字以内"""
   amount: String
@@ -1390,6 +1726,35 @@ input UpdatePoopRecordInput {
   memo: String
   occurredDate: LocalDate
   occurredTime: LocalTime
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateSymptomInput {
+  """200 文字以内"""
+  appetiteNote: String
+
+  """200 文字以内"""
+  energyNote: String
+
+  """100 文字以内"""
+  frequencyOrSeverity: String
+
+  """関連する通院の記録。同じ猫のものに限る"""
+  hospitalVisitId: ID
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  onsetDate: LocalDate
+  onsetTime: LocalTime
+  status: SymptomStatus
+
+  """100 文字以内"""
+  symptomType: String
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
