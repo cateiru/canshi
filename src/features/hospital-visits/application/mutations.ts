@@ -12,7 +12,15 @@ import { createHospitalVisitRepository } from "../infrastructure/hospitalVisitRe
  * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
  */
 
-export type SaveHospitalVisitResult = { id: string } | { error: string };
+/** `field` は、エラーのもとになった入力の項目 */
+export type SaveHospitalVisitResult =
+  | { id: string }
+  | { error: string; field?: "symptomId" | "linkExpenseRecordId" };
+
+const SYMPTOM_NOT_FOUND = {
+  error: "関連する症状が見つかりませんでした",
+  field: "symptomId",
+} as const;
 
 /** 通院した猫。ユーザーがアクセスできる猫は、家に所属している（`getCatForUser` 参照） */
 type HospitalVisitCat = { id: string; householdId: string };
@@ -56,7 +64,7 @@ export async function createHospitalVisit(
   d1?: D1Database,
 ): Promise<SaveHospitalVisitResult> {
   if (!(await verifySymptomBelongsToCat(data.symptomId, cat.id, d1))) {
-    return { error: "関連する症状が見つかりませんでした" };
+    return SYMPTOM_NOT_FOUND;
   }
   // 病院代を入力した場合は新しい支出記録を作るため、既存の支出記録には紐付けない
   const linkExpenseRecordId =
@@ -71,6 +79,7 @@ export async function createHospitalVisit(
   ) {
     return {
       error: "紐付ける支出記録が見つかりませんでした。もう一度保存してください",
+      field: "linkExpenseRecordId",
     };
   }
 
@@ -85,7 +94,12 @@ export async function createHospitalVisit(
     actor,
   );
   // 確認の後に関連する症状が削除された場合は、追加の文の中で断られる
-  return id == null ? { error: "関連する症状が見つかりませんでした" } : { id };
+  if (id == null) {
+    return data.symptomId == null
+      ? { error: SYMPTOM_NOT_FOUND.error }
+      : SYMPTOM_NOT_FOUND;
+  }
+  return { id };
 }
 
 /**
@@ -100,7 +114,7 @@ export async function updateHospitalVisit(
   d1?: D1Database,
 ): Promise<SaveHospitalVisitResult> {
   if (!(await verifySymptomBelongsToCat(data.symptomId, cat.id, d1))) {
-    return { error: "関連する症状が見つかりませんでした" };
+    return SYMPTOM_NOT_FOUND;
   }
 
   const repository = createHospitalVisitRepository(d1);
