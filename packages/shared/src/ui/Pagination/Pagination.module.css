@@ -39,3 +39,14 @@
     justify-self: center;
   }
 }
+
+.cursorPagination {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 「前のページ」がなくても右端に置く */
+.next {
+  margin-left: auto;
+}

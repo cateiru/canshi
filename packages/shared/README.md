@@ -26,7 +26,7 @@ Next.js などへの依存は Biome の `noRestrictedImports`（`biome.json` の
 ## リンク・ページ移動の差し込み（DI）
 
 リンクを含むコンポーネント（`ButtonLink`・`IconButtonLink`・`HelpTooltip`・`NavCard`・`Breadcrumb`・`FilterTabs`・
-`Footer`・`Pagination`・`MonthNav`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
+`Footer`・`Pagination`・`CursorPagination`・`MonthNav`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
 （`src/ui/Link/Link.tsx` の `LinkComponent`）。省略すると素の `<a>`（`AnchorLink`）で描く。
 `DropdownMenu` は、メニュー項目の `href` へ移動する関数を `navigate` で受け取る。省略するとブラウザの通常の移動になる。
 

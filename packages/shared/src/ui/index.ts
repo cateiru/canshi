@@ -26,6 +26,7 @@ export * from "./Link/Link";
 export * from "./Modal/Modal";
 export * from "./MonthNav/MonthNav";
 export * from "./NavCard/NavCard";
+export * from "./Pagination/CursorPagination";
 export * from "./Pagination/Pagination";
 export * from "./Radio/Radio";
 export * from "./RecordCard/RecordCard";
