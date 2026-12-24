@@ -12,18 +12,18 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import type { WaterRecord } from "@/db/schema";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { WaterRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
+import type { WaterRecordFormState } from "./saveWaterRecord";
 import styles from "./WaterRecordForm.module.css";
+import type { WaterRecordFormValuesFragment } from "./waterRecords.generated";
 
 type WaterRecordFormProps = {
   action: (
     state: WaterRecordFormState,
     formData: FormData,
   ) => Promise<WaterRecordFormState>;
-  waterRecord?: WaterRecord;
+  waterRecord?: WaterRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -46,8 +46,8 @@ export function WaterRecordForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = waterRecord?.occurredAt
-    ? splitDateTimeUtc(waterRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = waterRecord
+    ? { date: waterRecord.occurredDate, time: waterRecord.occurredTime }
     : getLocalNowParts(now);
 
   return (
