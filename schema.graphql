@@ -979,8 +979,8 @@ enum ExpenseCategory {
 
 """カテゴリごとの支出の合計"""
 type ExpenseCategoryTotal {
-  """合計の金額（円）"""
-  amountYen: Int!
+  """合計の金額（円）。整数だが、Int の範囲を超えうるため Float にする"""
+  amountYen: Float!
   category: ExpenseCategory!
 }
 
@@ -1000,8 +1000,8 @@ type ExpenseEdge {
 
 """1 か月分の支出の合計"""
 type ExpenseMonth {
-  """合計の金額（円）"""
-  amountYen: Int!
+  """合計の金額（円）。整数だが、Int の範囲を超えうるため Float にする"""
+  amountYen: Float!
 
   """カテゴリごとの合計。金額の多い順で、支出のないカテゴリは含まない"""
   categories: [ExpenseCategoryTotal!]!

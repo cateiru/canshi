@@ -139,6 +139,10 @@ async function requireExpense(
   return { ...expense, householdId: expense.householdId as string };
 }
 
+/** 1 件の金額の上限は Int に収まるが、合計は超えうる */
+const TOTAL_AMOUNT_DESCRIPTION =
+  "合計の金額（円）。整数だが、Int の範囲を超えうるため Float にする";
+
 export function defineExpenseGraphql(builder: GraphqlBuilder) {
   const ExpenseCategoryEnum = builder.enumType("ExpenseCategory", {
     description: "支出のカテゴリ",
@@ -209,7 +213,9 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
     description: "カテゴリごとの支出の合計",
     fields: (t) => ({
       category: t.expose("category", { type: ExpenseCategoryEnum }),
-      amountYen: t.exposeInt("amountYen", { description: "合計の金額（円）" }),
+      amountYen: t.exposeFloat("amountYen", {
+        description: TOTAL_AMOUNT_DESCRIPTION,
+      }),
     }),
   });
   builder.objectType(expenseMonthRef(builder), {
@@ -217,8 +223,8 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
     fields: (t) => ({
       year: t.exposeInt("year"),
       month: t.exposeInt("month", { description: "1〜12" }),
-      amountYen: t.int({
-        description: "合計の金額（円）",
+      amountYen: t.float({
+        description: TOTAL_AMOUNT_DESCRIPTION,
         resolve: ({ totals }) => sumExpenseAmounts(totals),
       }),
       count: t.int({
