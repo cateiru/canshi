@@ -62,6 +62,7 @@ import {
 import { medicationDoseFormSchema } from "@/features/medications/domain/doseSchema";
 import { getMedicationDoseForCat } from "@/features/medications/infrastructure/doseQueries";
 import { listMedications } from "@/features/medications/infrastructure/queries";
+import { toMedicationDoseFormValues } from "@/features/medications/presentation/formValues";
 import {
   createMemoRecord,
   updateMemoRecord,
@@ -102,6 +103,7 @@ import {
 } from "@/features/symptoms/application/mutations";
 import { symptomFormSchema } from "@/features/symptoms/domain/schema";
 import { getSymptomForCat } from "@/features/symptoms/infrastructure/queries";
+import { toSymptomFormValues } from "@/features/symptoms/presentation/formValues";
 import {
   createVomitRecord,
   updateVomitRecord,
@@ -637,11 +639,7 @@ const medicationDoseOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: { medicationId: row.medicationId },
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        wasAdministered: toCheckboxValue(row.wasAdministered),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toMedicationDoseFormValues(row),
     };
   },
   async create({ ctx, access, cat, data, args }) {
@@ -707,16 +705,7 @@ const symptomOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: null,
-      values: {
-        symptomType: row.symptomType,
-        ...dateTimeValues("onsetDate", "onsetTime", row.onsetAt),
-        frequencyOrSeverity: toOptionalValue(row.frequencyOrSeverity),
-        appetiteNote: toOptionalValue(row.appetiteNote),
-        energyNote: toOptionalValue(row.energyNote),
-        status: row.status,
-        hospitalVisitId: toOptionalValue(row.hospitalVisitId),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toSymptomFormValues(row),
     };
   },
   create: ({ ctx, access, cat, data }) =>
