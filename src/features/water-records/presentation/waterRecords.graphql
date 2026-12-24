@@ -1,27 +1,33 @@
 # 飲水の記録の 3 画面（一覧・追加・編集）が使うクエリ
 
-query WaterRecordsPage($catId: ID!, $page: Int!) {
+query WaterRecordsPage($catId: ID!, $after: String, $before: String) {
   cat(id: $catId) {
     id
     name
     memorialDate
-    waterRecords(page: $page) {
-      page
-      totalPages
-      items {
-        id
-        occurredDate
-        occurredTime
-        measurementMethod
-        suppliedAmountMl
-        remainingAmountMl
-        estimatedIntakeMl
-        hasSpill
-        wasWaterChanged
-        subjectiveAmount
-        memo
-        contributions {
-          ...RecordContributionsFields
+    waterRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          measurementMethod
+          suppliedAmountMl
+          remainingAmountMl
+          estimatedIntakeMl
+          hasSpill
+          wasWaterChanged
+          subjectiveAmount
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
         }
       }
     }

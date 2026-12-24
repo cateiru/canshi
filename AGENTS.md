@@ -182,7 +182,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `userActor(ctx.user)` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
   null で空にする
-- 一覧は `pageArgs`・`toPageArgs`・`definePageType`・`pageComplexity` でページに分ける
+- 一覧はページ番号ではなくカーソルでページに分ける（`connectionArgs`・`toRecordPageRequest`・`defineConnectionType`・
+  `connectionComplexity`）。画面の「前のページ」「次のページ」は `GraphqlPagination` を使う
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
   `selectRecordPages`（`src/db/recordPages.ts`）で読む
 - エラーは `AppGraphqlError` で投げる。ほかの例外は中身を隠して `logError` で残る

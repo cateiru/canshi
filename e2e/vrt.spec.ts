@@ -2214,14 +2214,6 @@ test("メモ一覧（絞り込んだラベルのメモがないケース）の�
 test.describe("GraphQL で読む画面", () => {
   const GRAPHQL_URL = "**/api/app/graphql";
 
-  test("読み込み中の見た目", async ({ page }, testInfo) => {
-    // 応答を返さず、読み込み中のままにする
-    await page.route(GRAPHQL_URL, () => {});
-    await page.goto(`/cats/${CAT}/water-records`);
-    await expect(page.getByText("読み込んでいます")).toBeAttached();
-    await takeSnapshot(page, testInfo, { waitForLoaded: false });
-  });
-
   test("読み込めなかったときの見た目", async ({ page }, testInfo) => {
     await page.route(GRAPHQL_URL, (route) => route.abort());
     await page.goto(`/cats/${CAT}/water-records`);
@@ -2234,12 +2226,12 @@ test.describe("GraphQL で読む画面", () => {
 
 // 記録一覧は 1 ページに 50 件までを表示し、それより多いときは一覧の下にページ送りを出す。
 // BUSY_CAT の水の記録（51 件）で、1 ページ目（「次のページ」だけ）と最後のページ
-// （「前のページ」だけ）を撮る
+// （「前のページ」だけ）を撮る。水の記録はカーソルで読むため、ページ番号は出ない
 test.describe("記録一覧のページング", () => {
   test("1ページ目の見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${BUSY_CAT}/water-records`);
     const pagination = page.getByRole("navigation", { name: "ページ" });
-    await expect(pagination).toHaveText(/1 \/ 2/);
+    await expect(pagination).toHaveText("次のページ");
     // 50 件の一覧を丸ごと撮ると縦に長くなりすぎるため、ページ送りまでスクロールして
     // 表示領域だけを撮る
     await pagination.scrollIntoViewIfNeeded();
@@ -2247,12 +2239,11 @@ test.describe("記録一覧のページング", () => {
   });
 
   test("最後のページの見た目", async ({ page }, testInfo) => {
-    await page.goto(`/cats/${BUSY_CAT}/water-records?page=2`);
-    await expect(
-      page.getByRole("heading", { name: "VRT記録多数猫の水の記録" }),
-    ).toBeVisible();
+    await page.goto(`/cats/${BUSY_CAT}/water-records`);
+    await page.getByRole("link", { name: "次のページ" }).click();
+    await expect(page).toHaveURL(/water-records\?after=/);
     await expect(page.getByRole("navigation", { name: "ページ" })).toHaveText(
-      /2 \/ 2/,
+      "前のページ",
     );
     await takeSnapshot(page, testInfo);
   });

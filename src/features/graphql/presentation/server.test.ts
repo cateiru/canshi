@@ -10,10 +10,10 @@ import {
   MAX_REQUEST_BODY_BYTES,
 } from "./limits";
 import {
+  connectionArgs,
+  connectionComplexity,
   MAX_PAGE_SIZE,
-  pageArgs,
-  pageComplexity,
-  toPageArgs,
+  toRecordPageRequest,
 } from "./pagination";
 import { createGraphqlServer, GRAPHQL_PATH } from "./server";
 
@@ -42,10 +42,10 @@ function createTestServer() {
       child: t.field({ type: Node, resolve: () => ({}) }),
       children: t.field({
         type: [Node],
-        args: pageArgs(builder),
-        complexity: pageComplexity,
+        args: connectionArgs(builder),
+        complexity: connectionComplexity,
         resolve: (_parent, args) => {
-          toPageArgs(args);
+          toRecordPageRequest(args);
           return [];
         },
       }),
@@ -215,31 +215,43 @@ describe("クエリの上限", () => {
   });
 
   it("入れ子の一覧は、件数を掛けて数える", async () => {
-    const lists = (pageSize: number) =>
-      `{ node { children(pageSize: ${pageSize}) { children(pageSize: ${pageSize}) { children(pageSize: ${pageSize}) { name } } } } }`;
+    const lists = (args: string) =>
+      `{ node { children${args} { children${args} { children${args} { name } } } } }`;
 
-    expect((await execute(lists(10))).body.errors).toBe(undefined);
-    expect(
-      (await execute(lists(MAX_PAGE_SIZE))).body.errors?.[0].extensions.code,
-    ).toBe("QUERY_TOO_COMPLEX");
+    expect((await execute(lists("(first: 10)"))).body.errors).toBe(undefined);
+    // 件数を省略したときも、実際に読む件数（既定の件数）で数える
+    for (const args of [
+      `(first: ${MAX_PAGE_SIZE})`,
+      `(last: ${MAX_PAGE_SIZE})`,
+      "",
+    ]) {
+      expect(
+        (await execute(lists(args))).body.errors?.[0].extensions.code,
+      ).toBe("QUERY_TOO_COMPLEX");
+    }
   });
 
-  it("1 ページの件数の上限を超えたら、項目のエラーで断る", async () => {
+  it("一覧の引数が正しくなければ、項目のエラーで断る", async () => {
     const list = (args: string) => `{ node { children(${args}) { name } } }`;
 
-    expect(
-      (await execute(list(`pageSize: ${MAX_PAGE_SIZE}`))).body.errors,
-    ).toBe(undefined);
-    expect(
-      (await execute(list(`page: 0, pageSize: ${MAX_PAGE_SIZE + 1}`))).body
-        .errors?.[0].extensions,
-    ).toEqual({
-      code: "BAD_USER_INPUT",
-      fieldErrors: {
-        page: [expect.any(String)],
-        pageSize: [expect.any(String)],
-      },
-    });
+    expect((await execute(list(`first: ${MAX_PAGE_SIZE}`))).body.errors).toBe(
+      undefined,
+    );
+    for (const [args, name] of [
+      [`first: ${MAX_PAGE_SIZE + 1}`, "first"],
+      ["last: 0", "last"],
+      ["first: 1, last: 1", "last"],
+      ['first: 1, before: "x"', "before"],
+      ['after: "読めない値"', "after"],
+      [`before: "${btoa("not-a-cursor")}"`, "before"],
+    ]) {
+      expect(
+        (await execute(list(args))).body.errors?.[0].extensions,
+      ).toMatchObject({
+        code: "BAD_USER_INPUT",
+        fieldErrors: { [name]: [expect.any(String)] },
+      });
+    }
   });
 
   it("大きすぎる本文・字句の多すぎるクエリは、実行せずに断る", async () => {

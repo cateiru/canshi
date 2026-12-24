@@ -18,12 +18,18 @@ type Cat {
 
   """飲水の記録。新しい順"""
   waterRecords(
-    """ページ番号（1 から）。最後のページより後なら最後のページ"""
-    page: Int! = 1
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
 
-    """1 ページの件数（100 まで）"""
-    pageSize: Int! = 50
-  ): WaterRecordPage!
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): WaterRecordConnection!
 }
 
 """生年月日のうち、わかっている範囲。YEAR・MONTH のとき、わからない部分は 1 月・1 日で補ってある"""
@@ -90,6 +96,21 @@ type Mutation {
 
   """飲水の記録を編集する"""
   updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!
+}
+
+"""一覧の、読んだページの位置"""
+type PageInfo {
+  """末尾の位置。after に渡すと次のページを読む。0 件なら null"""
+  endCursor: String
+
+  """次のページがあるか"""
+  hasNextPage: Boolean!
+
+  """前のページがあるか"""
+  hasPreviousPage: Boolean!
+
+  """先頭の位置。before に渡すと前のページを読む。0 件なら null"""
+  startCursor: String
 }
 
 type Query {
@@ -225,17 +246,18 @@ type WaterRecord {
   wasWaterChanged: Boolean!
 }
 
-type WaterRecordPage {
-  items: [WaterRecord!]!
-
-  """実際のページ番号。最後のページより後を指定したときは、最後のページ"""
-  page: Int!
+type WaterRecordConnection {
+  edges: [WaterRecordEdge!]!
+  pageInfo: PageInfo!
 
   """すべてのページを合わせた件数"""
   totalCount: Int!
+}
 
-  """総ページ数（0 件でも 1）"""
-  totalPages: Int!
+type WaterRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: WaterRecord!
 }
 
 """主観評価。MORE=多い、USUAL=いつも通り、LESS=少ない"""

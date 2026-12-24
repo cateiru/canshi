@@ -3,9 +3,11 @@ import { defineRecordContributorGraphql } from "@/features/record-contributors/p
 import { defineUserGraphql } from "@/features/users/presentation/graphql";
 import { defineWaterRecordGraphql } from "@/features/water-records/presentation/graphql";
 import { createGraphqlBuilder, type GraphqlBuilder } from "./builder";
+import { definePaginationGraphql } from "./pagination";
 
 /** 機能ごとの定義。機能を足したらここに並べる */
 const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
+  definePaginationGraphql,
   defineUserGraphql,
   defineCatGraphql,
   defineRecordContributorGraphql,

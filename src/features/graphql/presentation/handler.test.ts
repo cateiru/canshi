@@ -299,6 +299,27 @@ describe("handleGraphqlRequest", () => {
     consoleError.mockRestore();
   });
 
+  it("利用者が接続を切ったときの例外は、エラーとして残さない", async () => {
+    const { token } = await createSession("user-1");
+    const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
+    // セッションを読めなくして、処理の途中で例外を起こす
+    db = undefined as unknown as typeof db;
+    const send = (signal?: AbortSignal) =>
+      handleGraphqlRequest(
+        new Request(request(CATS_QUERY, { Authorization: `Bearer ${token}` }), {
+          signal,
+        }),
+        env,
+      );
+
+    await send(AbortSignal.abort());
+    expect(consoleError).not.toHaveBeenCalled();
+
+    await send();
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("Authorization の形が正しくなければ、Cookie が有効でも断る", async () => {
     const { token } = await createSession("user-1");
 

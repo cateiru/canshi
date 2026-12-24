@@ -8,11 +8,12 @@ import {
   Breadcrumb,
   ButtonLink,
   IconButtonLink,
-  Pagination,
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
+import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
+import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
@@ -21,7 +22,6 @@ import { toRecordContributions } from "@/features/record-contributors/presentati
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { PageTitle } from "@/features/shared/PageTitle";
-import { buildPageHref } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import {
   MEASUREMENT_METHOD_LABEL,
@@ -35,18 +35,15 @@ import {
 
 type WaterRecordsPageProps = {
   catId: string;
-  /** URL で指定したページ。最後のページより後なら、最後のページを表示する */
-  page: number;
+  /** URL で指定した位置 */
+  page: CursorPage;
 };
 
 /** 飲水の記録の一覧。GraphQL で作る画面の手本（`AGENTS.md` の「GraphQL で作る画面」参照） */
-export function WaterRecordsPage({
-  catId,
-  page: requestedPage,
-}: WaterRecordsPageProps) {
+export function WaterRecordsPage({ catId, page }: WaterRecordsPageProps) {
   const query = useGraphqlQuery(WaterRecordsPageDocument, {
     catId,
-    page: requestedPage,
+    ...page,
   });
   const deleteWaterRecord = useGraphqlDelete(DeleteWaterRecordDocument);
 
@@ -61,7 +58,9 @@ export function WaterRecordsPage({
   if (!cat) {
     notFound();
   }
-  const { items: records, page, totalPages } = cat.waterRecords;
+  const { edges, pageInfo } = cat.waterRecords;
+  const records = edges.map(({ node }) => node);
+  const isFirstPage = !page.after && !page.before;
   // メモリーへ移した猫は、記録を見返すだけにする（追加・編集・削除の導線を出さない）
   const readOnly = isMemorialCat(cat);
   const deleteRecord = (id: string) => deleteWaterRecord({ catId, id });
@@ -93,7 +92,7 @@ export function WaterRecordsPage({
         )}
       </div>
 
-      {records.length === 0 ? (
+      {records.length === 0 && isFirstPage ? (
         <RecordEmptyState
           icon={WaterIcon}
           actions={
@@ -229,12 +228,12 @@ export function WaterRecordsPage({
         </ul>
       )}
 
-      <Pagination
+      <GraphqlPagination
+        basePath={`/cats/${catId}/water-records`}
         page={page}
-        totalPages={totalPages}
-        getHref={(target) =>
-          buildPageHref(`/cats/${catId}/water-records`, target)
-        }
+        count={records.length}
+        pageInfo={pageInfo}
+        isPrevious={query.isPrevious}
       />
     </main>
   );

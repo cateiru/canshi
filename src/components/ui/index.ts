@@ -6,6 +6,7 @@ export { DropdownMenu } from "./DropdownMenu";
 export {
   Breadcrumb,
   ButtonLink,
+  CursorPagination,
   FilterTabs,
   Footer,
   HelpTooltip,

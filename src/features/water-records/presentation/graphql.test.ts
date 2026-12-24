@@ -334,9 +334,10 @@ describe("飲水の記録の一覧", () => {
   const LIST = `{
     cats {
       id
-      waterRecords(page: 1, pageSize: 20) {
-        page totalPages totalCount
-        items { id contributions { contributors { userName } } }
+      waterRecords(first: 20) {
+        pageInfo { hasNextPage hasPreviousPage }
+        totalCount
+        edges { node { id contributions { contributors { userName } } } }
       }
     }
   }`;
@@ -370,13 +371,14 @@ describe("飲水の記録の一覧", () => {
         after.data.cats.find(({ id }: { id: string }) => id === catId)
           .waterRecords,
       ).toEqual({
-        page: 1,
-        totalPages: 1,
+        pageInfo: { hasNextPage: false, hasPreviousPage: false },
         totalCount: 1,
-        items: [
+        edges: [
           {
-            id: expect.any(String),
-            contributions: { contributors: [{ userName: "ユーザー1" }] },
+            node: {
+              id: expect.any(String),
+              contributions: { contributors: [{ userName: "ユーザー1" }] },
+            },
           },
         ],
       });
@@ -407,28 +409,82 @@ describe("飲水の記録の一覧", () => {
     expect(queries).toHaveLength(queryCount);
   });
 
-  it("ページごとに読む", async () => {
-    await executeGraphql(user, CREATE, { catId: "cat-1", input: INPUT });
-    const read = (page: number) =>
-      executeGraphql(
+  it("件数は、クエリで求められたときだけ数える", async () => {
+    const countQueries = async (fields: string) => {
+      queries.length = 0;
+      const result = await executeGraphql(
         user,
-        `query ($page: Int!) {
+        `{ cats { waterRecords { ${fields} } } }`,
+      );
+      expect(result.errors).toBe(undefined);
+      return queries.length;
+    };
+
+    const withoutCount = await countQueries("edges { cursor }");
+    expect(await countQueries("totalCount edges { cursor }")).toBe(
+      withoutCount + 1,
+    );
+  });
+
+  it("カーソルで、次のページと前のページを読む", async () => {
+    await executeGraphql(user, CREATE, { catId: "cat-1", input: INPUT });
+    const read = async (args: string, cursor?: string) => {
+      const result = await executeGraphql(
+        user,
+        `query ($cursor: String) {
           cat(id: "cat-1") {
-            waterRecords(page: $page, pageSize: 1) { page totalPages items { occurredDate } }
+            waterRecords(${args}) {
+              pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
+              totalCount
+              edges { cursor node { occurredDate } }
+            }
           }
         }`,
-        { page },
+        { cursor },
       );
+      return result.data.cat.waterRecords;
+    };
+    const newest = {
+      pageInfo: {
+        hasNextPage: true,
+        hasPreviousPage: false,
+        startCursor: expect.any(String),
+        endCursor: expect.any(String),
+      },
+      totalCount: 2,
+      edges: [
+        { cursor: expect.any(String), node: { occurredDate: "2026-12-24" } },
+      ],
+    };
 
-    expect((await read(1)).data.cat.waterRecords).toEqual({
-      page: 1,
-      totalPages: 2,
-      items: [{ occurredDate: "2026-12-24" }],
+    const first = await read("first: 1, after: $cursor");
+    expect(first).toEqual(newest);
+    expect(first.edges[0].cursor).toBe(first.pageInfo.endCursor);
+
+    const second = await read(
+      "first: 1, after: $cursor",
+      first.pageInfo.endCursor,
+    );
+    expect(second).toMatchObject({
+      pageInfo: { hasNextPage: false, hasPreviousPage: true },
+      totalCount: 2,
+      edges: [{ node: { occurredDate: "2026-11-01" } }],
     });
-    expect((await read(2)).data.cat.waterRecords).toEqual({
-      page: 2,
-      totalPages: 2,
-      items: [{ occurredDate: "2026-11-01" }],
+
+    expect(
+      await read("last: 1, before: $cursor", second.pageInfo.startCursor),
+    ).toEqual(newest);
+    expect(
+      await read("first: 1, after: $cursor", second.pageInfo.endCursor),
+    ).toEqual({
+      pageInfo: {
+        hasNextPage: false,
+        hasPreviousPage: true,
+        startCursor: null,
+        endCursor: null,
+      },
+      totalCount: 2,
+      edges: [],
     });
   });
 });

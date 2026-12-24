@@ -3,6 +3,7 @@
 import {
   type BreadcrumbProps,
   type ButtonLinkProps,
+  type CursorPaginationProps,
   type FilterTabsProps,
   type FooterProps,
   type HelpTooltipProps,
@@ -14,6 +15,7 @@ import {
   type PaginationProps,
   Breadcrumb as SharedBreadcrumb,
   ButtonLink as SharedButtonLink,
+  CursorPagination as SharedCursorPagination,
   FilterTabs as SharedFilterTabs,
   Footer as SharedFooter,
   HelpTooltip as SharedHelpTooltip,
@@ -56,6 +58,10 @@ export function FilterTabs(props: FilterTabsProps) {
 
 export function Pagination(props: PaginationProps) {
   return <SharedPagination linkComponent={Link} {...props} />;
+}
+
+export function CursorPagination(props: CursorPaginationProps) {
+  return <SharedCursorPagination linkComponent={Link} {...props} />;
 }
 
 export function MonthNav(props: MonthNavProps) {

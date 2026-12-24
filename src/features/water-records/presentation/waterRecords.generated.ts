@@ -60,11 +60,12 @@ export type WaterSubjectiveAmount =
 
 export type WaterRecordsPageQueryVariables = Exact<{
   catId: string;
-  page: number;
+  after?: string | null | undefined;
+  before?: string | null | undefined;
 }>;
 
 
-export type WaterRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, waterRecords: { page: number, totalPages: number, items: Array<{ id: string, occurredDate: string, occurredTime: string, measurementMethod: WaterMeasurementMethod, suppliedAmountMl: number, remainingAmountMl: number | null, estimatedIntakeMl: number | null, hasSpill: boolean, wasWaterChanged: boolean, subjectiveAmount: WaterSubjectiveAmount | null, memo: string | null, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } }> } } | null };
+export type WaterRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, waterRecords: { pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ node: { id: string, occurredDate: string, occurredTime: string, measurementMethod: WaterMeasurementMethod, suppliedAmountMl: number, remainingAmountMl: number | null, estimatedIntakeMl: number | null, hasSpill: boolean, wasWaterChanged: boolean, subjectiveAmount: WaterSubjectiveAmount | null, memo: string | null, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } } }> } } | null };
 
 export type NewWaterRecordPageQueryVariables = Exact<{
   catId: string;
@@ -141,28 +142,34 @@ export const WaterRecordFormValuesFragmentDoc = new TypedDocumentString(`
 }
     `, {"fragmentName":"WaterRecordFormValues"}) as unknown as TypedDocumentString<WaterRecordFormValuesFragment, unknown>;
 export const WaterRecordsPageDocument = new TypedDocumentString(`
-    query WaterRecordsPage($catId: ID!, $page: Int!) {
+    query WaterRecordsPage($catId: ID!, $after: String, $before: String) {
   cat(id: $catId) {
     id
     name
     memorialDate
-    waterRecords(page: $page) {
-      page
-      totalPages
-      items {
-        id
-        occurredDate
-        occurredTime
-        measurementMethod
-        suppliedAmountMl
-        remainingAmountMl
-        estimatedIntakeMl
-        hasSpill
-        wasWaterChanged
-        subjectiveAmount
-        memo
-        contributions {
-          ...RecordContributionsFields
+    waterRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          measurementMethod
+          suppliedAmountMl
+          remainingAmountMl
+          estimatedIntakeMl
+          hasSpill
+          wasWaterChanged
+          subjectiveAmount
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
         }
       }
     }
