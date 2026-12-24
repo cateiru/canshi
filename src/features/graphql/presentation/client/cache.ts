@@ -177,11 +177,46 @@ function removeEntity(
   };
 }
 
-/** ごはんの記録の追加・編集で変わる、猫の一覧・グラフ */
-const refreshFeedingRecords = updateAll(
+/** 本人の項目のうち `fieldNames` のものを、引数の違うものも含めて読み直させる */
+function refreshViewer(...fieldNames: string[]): UpdateResolver {
+  return (_result, _args, cache) => {
+    const viewer = cache.resolve("Query", "viewer") as string | null;
+    if (!viewer) {
+      return;
+    }
+    for (const { fieldName, fieldKey } of cache.inspectFields(viewer)) {
+      if (fieldNames.includes(fieldName)) {
+        cache.invalidate(viewer, fieldKey);
+      }
+    }
+  };
+}
+
+/** 通知の一覧と、未読の件数。記録を書き込んで、通知が完了になるときにも使う */
+const refreshNotifications = refreshViewer(
+  "pendingNotifications",
+  "resolvedNotifications",
+  "unreadNotificationCount",
+);
+
+/** ごはんの記録の追加・編集で変わる、猫の一覧・グラフと、ごはんの時間の通知 */
+const refreshFeedingRecords = updateAll<{ catId: string }>(
   refreshRecords("feedingRecords"),
   refreshCatList("feedingChart"),
   refreshCatList("recentFoodProducts"),
+  refreshNotifications,
+);
+
+/** 症状の記録の追加・編集で変わる、猫の一覧と、症状の確認の通知 */
+const refreshSymptoms = updateAll<{ catId: string }>(
+  refreshRecords("symptoms"),
+  refreshNotifications,
+);
+
+/** 猫をメモリーへ移す・戻すと、記念日と通知が変わる */
+const refreshMemorialCat = updateAll<{ id: string }>(
+  refreshCatTimeline,
+  refreshNotifications,
 );
 
 /**
@@ -241,10 +276,11 @@ const refreshMemoLabels = updateAll<{ catId: string }>(
   refreshType("MemoLabel"),
 );
 
-/** 掃除の記録は掃除対象に属し、前回の実施日・次回の予定日も変わる */
+/** 掃除の記録は掃除対象に属し、前回の実施日・次回の予定日も変わる。掃除の通知も完了になる */
 const refreshCleaningRecords = updateAll<{ catId: string }>(
   refreshType("CleaningTarget"),
   refreshTimeline,
+  refreshNotifications,
 );
 
 /** 投薬実績は服薬予定に属す */
@@ -264,9 +300,12 @@ export const cacheOptions = {
   keys: {
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
+    CatNotificationSettings: embedded,
     CleaningCalendarDay: embedded,
+    CleaningTargetNotificationSetting: embedded,
     CleaningTargetPreset: embedded,
     CreateHouseholdInvitationPayload: embedded,
+    EmailNotificationSettings: embedded,
     ExpenseCategoryTotal: embedded,
     ExpenseMonth: embedded,
     FeedingChartPoint: embedded,
@@ -275,15 +314,19 @@ export const cacheOptions = {
     HospitalVisitCalendarDay: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
+    MarkNotificationsReadPayload: embedded,
     MediaSaveError: embedded,
     PoopChartPoint: embedded,
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
+    RequestTestNotificationPayload: embedded,
     SaveBrushingRecordPayload: embedded,
+    SaveCatNotificationSettingsPayload: embedded,
     SaveCatPayload: embedded,
     SaveCleaningRecordPayload: embedded,
     SaveCleaningTargetPayload: embedded,
+    SaveEmailNotificationSettingsPayload: embedded,
     SaveExpensePayload: embedded,
     SaveFeedingPresetPayload: embedded,
     SaveFeedingRecordPayload: embedded,
@@ -295,7 +338,9 @@ export const cacheOptions = {
     SaveMedicationPayload: embedded,
     SaveMemoLabelPayload: embedded,
     SaveMemoRecordPayload: embedded,
+    SaveNotificationPayload: embedded,
     SavePoopRecordPayload: embedded,
+    SavePushSubscriptionPayload: embedded,
     SaveShampooRecordPayload: embedded,
     SaveSymptomPayload: embedded,
     SaveVomitRecordPayload: embedded,
@@ -312,9 +357,9 @@ export const cacheOptions = {
       createCat: updateAll(refreshQuery("cats"), refreshHouseholdList("cats")),
       updateCat: refreshCatTimeline,
       markCatNeutered: () => {},
-      memorializeCat: refreshCatTimeline,
-      restoreCatFromMemorial: refreshCatTimeline,
-      deleteCat: removeEntity("Cat"),
+      memorializeCat: refreshMemorialCat,
+      restoreCatFromMemorial: refreshMemorialCat,
+      deleteCat: updateAll(removeEntity("Cat"), refreshNotifications),
 
       createHousehold: refreshQuery("households"),
       updateHousehold: () => {},
@@ -351,14 +396,19 @@ export const cacheOptions = {
         "BrushingRecord",
       ),
 
-      createCleaningTarget: refreshCatList("cleaningTargets"),
+      // 通知の設定にも、掃除対象ごとの項目がある
+      createCleaningTarget: updateAll(
+        refreshCatList("cleaningTargets"),
+        refreshCatList("notificationSettings"),
+      ),
       // 頻度を変えると、次回の予定日も変わる
       updateCleaningTarget: refreshType("CleaningTarget"),
-      // 掃除対象の記録も一緒に消える
+      // 掃除対象の記録・通知も一緒に消える
       deleteCleaningTarget: updateAll<{ catId: string; id: string }>(
         removeEntity("CleaningTarget"),
         refreshType("CleaningRecord"),
         refreshTimeline,
+        refreshNotifications,
       ),
 
       createCleaningRecord: refreshCleaningRecords,
@@ -379,6 +429,7 @@ export const cacheOptions = {
         removeFromCatList("feedingRecords", "FeedingRecord"),
         refreshCatList("feedingChart"),
         refreshCatList("recentFoodProducts"),
+        refreshNotifications,
       ),
 
       createFeedingPreset: refreshHouseholdList("feedingPresets"),
@@ -386,8 +437,12 @@ export const cacheOptions = {
       deleteFeedingPreset: removeEntity("FeedingPreset"),
 
       createFeedingSchedule: refreshHouseholdList("feedingSchedules"),
-      updateFeedingSchedule: () => {},
-      deleteFeedingSchedule: removeEntity("FeedingSchedule"),
+      // 通知しないようにする・削除すると、その時間の未対応の通知も閉じる
+      updateFeedingSchedule: refreshNotifications,
+      deleteFeedingSchedule: updateAll(
+        removeEntity("FeedingSchedule"),
+        refreshNotifications,
+      ),
 
       createHospitalVisit: updateAll(
         refreshRecords("hospitalVisits"),
@@ -452,9 +507,12 @@ export const cacheOptions = {
       updateShampooRecord: refreshRecords("shampooRecords"),
       deleteShampooRecord: removeFromCatList("shampooRecords", "ShampooRecord"),
 
-      createSymptom: refreshRecords("symptoms"),
-      updateSymptom: refreshRecords("symptoms"),
-      deleteSymptom: removeFromCatList("symptoms", "Symptom"),
+      createSymptom: refreshSymptoms,
+      updateSymptom: refreshSymptoms,
+      deleteSymptom: updateAll(
+        removeFromCatList("symptoms", "Symptom"),
+        refreshNotifications,
+      ),
 
       createVomitRecord: refreshRecords("vomitRecords"),
       updateVomitRecord: refreshRecords("vomitRecords"),
@@ -476,6 +534,21 @@ export const cacheOptions = {
         removeFromCatList("weightRecords", "WeightRecord"),
         refreshCatList("weightChart"),
       ),
+
+      markNotificationDone: refreshNotifications,
+      dismissNotification: refreshNotifications,
+      snoozeNotification: refreshNotifications,
+      // 掃除の記録・症状も一緒に変わる。どの猫のものかは、書き込みの引数からわからない
+      markCleaningNotificationDone: refreshAll,
+      resolveSymptomNotification: refreshAll,
+      // 既読かどうかは応答でわかる
+      markNotificationsRead: refreshViewer("unreadNotificationCount"),
+      updateCatNotificationSettings: () => {},
+      setEmailNotificationEnabled: refreshViewer("emailNotificationSettings"),
+      requestTestEmail: () => {},
+      subscribeToPush: () => {},
+      unsubscribeFromPush: () => {},
+      requestTestPush: () => {},
     },
   },
 } satisfies Partial<CacheExchangeOpts>;
