@@ -70,10 +70,10 @@ const USER_1_RESULT = {
       {
         id: "cat-1",
         name: "たま",
-        sex: "female",
+        sex: "FEMALE",
         birthDate: "2020-04-01",
-        birthDatePrecision: "month",
-        coatColor: "dark_brown",
+        birthDatePrecision: "MONTH",
+        coatColor: "DARK_BROWN",
         memorialDate: null,
       },
     ],
