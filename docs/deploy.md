@@ -439,9 +439,10 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 - 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。`next dev` は
   `src/worker.ts` を通らないため、ローカルの `next dev` では数えない
-- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`、API トークン・招待 URL の発行、
+- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
   通知の登録・テスト通知・テストメール、記録の出力、お問い合わせの送信）は、ユーザーごとに数える。アップロードは大きさで重みを付ける（5 MiB ごとに 1）
-- 超えたときは 429 と `Retry-After: 60` を返す。API はエラーの種類を `rate_limited` にし、アクセス履歴には残さない
+- 超えたときは 429 と `Retry-After: 60` を返す。API はエラーの種類を `rate_limited` にし、アクセス履歴には残さない。
+  GraphQL はエラーの `extensions.code` を `RATE_LIMITED` にする
 - 数は Cloudflare のロケーションごとのおおよその値で、厳密な上限ではない。バインディングがない・数を確かめられない
   ときは制限しない
 - 上限を変えるときは `wrangler.toml` の `limit` を変える。`period` は 10 か 60（秒）だけで、`Retry-After` の秒数

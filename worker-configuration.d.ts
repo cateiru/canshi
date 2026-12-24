@@ -10,6 +10,7 @@ interface __BaseEnv_Env {
 	MEDIA_UPLOAD_RATE_LIMITER: RateLimit;
 	EXTERNAL_ACCESS_RATE_LIMITER: RateLimit;
 	ACTION_RATE_LIMITER: RateLimit;
+	APP_API_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	APP_ORIGIN: "https://canshi.app";
 	NOTIFICATION_EMAIL_FROM: "noreply@canshi.app";
