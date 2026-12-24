@@ -5,7 +5,7 @@ import {
 } from "@/features/graphql/presentation/builder";
 
 /** ログイン中のユーザー。ほかのユーザーには使わない（本人だけに見せる項目を足していくため） */
-const viewerRef = graphqlObjectRef<User>("Viewer");
+export const viewerRef = graphqlObjectRef<User>("Viewer");
 
 export function defineUserGraphql(builder: GraphqlBuilder) {
   builder.objectType(viewerRef(builder), {
