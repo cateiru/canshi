@@ -159,6 +159,38 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   確かめている）。操作の説明・エラーのメッセージの操作の名前（`list_cats` など）は、API ではエンドポイントに置き換わる
 - 公開した API のパス・引数・応答の項目を、互換性のない形で変えない。変えるときは新しい版（`/api/v2`）を作る
 
+## GraphQL（Web の画面・スマホアプリ）
+
+`/api/app/graphql` は、Web の画面とスマホアプリの両方が使う API（Yoga・Pothos）。ログイン中のユーザーとして動き、
+外部接続の API（`/api/v1`）とは別のもの。手本は飲水の記録（`src/features/water-records/presentation/graphql.ts`）。
+
+機能を足す手順：
+
+1. `src/features/<機能>/presentation/graphql.ts` に `defineXxxGraphql(builder)` を書き、
+   `src/features/graphql/presentation/schema.ts` の `DEFINITIONS` に足す
+2. `pnpm graphql:schema` で `schema.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）
+3. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
+   変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる
+
+守ること：
+
+- 型の目印は `graphqlObjectRef` で作り、`builder` をモジュールの直下で使わない（`next dev` でファイルを変えたときに
+  二重に登録されて壊れる）
+- 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を通す。参照できないものは、
+  存在しないものと区別せず `notFoundError` にする
+- 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
+  `userActor(ctx.user)` を渡す
+- 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
+  null で空にする
+- 一覧は `pageArgs`・`toPageArgs`・`definePageType`・`pageComplexity` でページに分ける
+- 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
+  `selectRecordPages`（`src/db/recordPages.ts`）で読む
+- エラーは `AppGraphqlError` で投げる。ほかの例外は中身を隠して `logError` で残る
+- 日付・時刻の項目は `LocalDate`・`LocalTime`、作成・編集の日時のような実際の日時は `DateTime` にする
+- 公開した型・項目・引数を、互換性のない形で変えない。古い版のスマホアプリが使い続けるため、新しい項目を足す。
+  CI の `graphql-schema` が PR のベースと比べて落とす。わざと壊すときは、PR に `graphql-breaking-change` の
+  ラベルを付けて再実行する
+
 ## サーバーのログ
 
 メインアプリのサーバー側のエラーは、`console` ではなく `logError`・`logWarning`（`src/features/shared/logError.ts`）で残す
