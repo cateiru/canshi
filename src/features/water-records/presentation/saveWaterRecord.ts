@@ -2,6 +2,7 @@ import {
   type GraphqlFormState,
   submitGraphqlForm,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import {
   type WaterRecordFormFieldErrors,
   type WaterRecordFormInput,
@@ -46,8 +47,11 @@ export async function saveWaterRecord(
 function toWaterRecordInput(data: WaterRecordFormInput) {
   return {
     ...data,
+    measurementMethod: toGraphqlEnum(data.measurementMethod),
     remainingAmountMl: data.remainingAmountMl ?? null,
-    subjectiveAmount: data.subjectiveAmount ?? null,
+    subjectiveAmount: data.subjectiveAmount
+      ? toGraphqlEnum(data.subjectiveAmount)
+      : null,
     memo: data.memo ?? null,
   };
 }

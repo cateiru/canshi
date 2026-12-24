@@ -16,22 +16,22 @@ export type CreateWaterRecordInput = {
 };
 
 export type RecordChangeAction =
-  | 'create'
-  | 'update';
+  | 'CREATE'
+  | 'UPDATE';
 
 /** アイコンを見分けられる AI のアプリ */
 export type RecordContributorApp =
-  | 'claude'
-  | 'gemini'
-  | 'meta'
-  | 'openai'
-  | 'perplexity';
+  | 'CLAUDE'
+  | 'GEMINI'
+  | 'META'
+  | 'OPENAI'
+  | 'PERPLEXITY';
 
-/** user=画面から、ai=AI との接続から、api=API から */
+/** USER=画面から、AI=AI との接続から、API=API から */
 export type RecordContributorKind =
-  | 'ai'
-  | 'api'
-  | 'user';
+  | 'AI'
+  | 'API'
+  | 'USER';
 
 /** 省略した項目は変えない。null を指定すると空にする（空にできる項目だけ） */
 export type UpdateWaterRecordInput = {
@@ -46,17 +46,17 @@ export type UpdateWaterRecordInput = {
   wasWaterChanged?: boolean | null | undefined;
 };
 
-/** 測定方法。measuring_cup=計量カップ、scale=秤、visual=目視 */
+/** 測定方法。MEASURING_CUP=計量カップ、SCALE=秤、VISUAL=目視 */
 export type WaterMeasurementMethod =
-  | 'measuring_cup'
-  | 'scale'
-  | 'visual';
+  | 'MEASURING_CUP'
+  | 'SCALE'
+  | 'VISUAL';
 
-/** 主観評価。more=多い、usual=いつも通り、less=少ない */
+/** 主観評価。MORE=多い、USUAL=いつも通り、LESS=少ない */
 export type WaterSubjectiveAmount =
-  | 'less'
-  | 'more'
-  | 'usual';
+  | 'LESS'
+  | 'MORE'
+  | 'USUAL';
 
 export type WaterRecordsPageQueryVariables = Exact<{
   catId: string;

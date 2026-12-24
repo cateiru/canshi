@@ -31,7 +31,7 @@ describe("saveWaterRecord", () => {
     expect(save).toHaveBeenCalledWith({
       occurredDate: "2026-12-24",
       occurredTime: "08:00",
-      measurementMethod: "scale",
+      measurementMethod: "SCALE",
       suppliedAmountMl: 120,
       remainingAmountMl: null,
       hasSpill: true,
@@ -40,6 +40,26 @@ describe("saveWaterRecord", () => {
       memo: null,
     });
     expect(state).toEqual({ redirectTo: "/cats/cat-1/water-records" });
+  });
+
+  it("選んだ値を、GraphQL の enum の値で送る", async () => {
+    const save = vi.fn(async () => {});
+
+    await saveWaterRecord(
+      "cat-1",
+      formData({
+        measurementMethod: "measuring_cup",
+        subjectiveAmount: "less",
+      }),
+      save,
+    );
+
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        measurementMethod: "MEASURING_CUP",
+        subjectiveAmount: "LESS",
+      }),
+    );
   });
 
   it("正しくない値は送らず、項目ごとのエラーを返す", async () => {

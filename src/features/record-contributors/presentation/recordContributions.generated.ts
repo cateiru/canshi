@@ -2,22 +2,22 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 export type RecordChangeAction =
-  | 'create'
-  | 'update';
+  | 'CREATE'
+  | 'UPDATE';
 
 /** アイコンを見分けられる AI のアプリ */
 export type RecordContributorApp =
-  | 'claude'
-  | 'gemini'
-  | 'meta'
-  | 'openai'
-  | 'perplexity';
+  | 'CLAUDE'
+  | 'GEMINI'
+  | 'META'
+  | 'OPENAI'
+  | 'PERPLEXITY';
 
-/** user=画面から、ai=AI との接続から、api=API から */
+/** USER=画面から、AI=AI との接続から、API=API から */
 export type RecordContributorKind =
-  | 'ai'
-  | 'api'
-  | 'user';
+  | 'AI'
+  | 'API'
+  | 'USER';
 
 export type RecordContributionsFieldsFragment = { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> };
 

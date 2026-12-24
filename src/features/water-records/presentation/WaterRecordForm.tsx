@@ -12,6 +12,7 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { getLocalNowParts } from "@/features/shared/datetime";
 import type { WaterRecordFormState } from "./saveWaterRecord";
@@ -74,7 +75,9 @@ export function WaterRecordForm({
       <RadioGroup
         name="measurementMethod"
         label="測定方法"
-        defaultValue={waterRecord?.measurementMethod ?? "measuring_cup"}
+        defaultValue={fromGraphqlEnum(
+          waterRecord?.measurementMethod ?? "MEASURING_CUP",
+        )}
       >
         <Radio value="measuring_cup">計量カップ</Radio>
         <Radio value="scale">秤</Radio>
@@ -120,7 +123,9 @@ export function WaterRecordForm({
         className={styles.select}
         name="subjectiveAmount"
         label="主観評価"
-        defaultSelectedKey={waterRecord?.subjectiveAmount ?? ""}
+        defaultSelectedKey={fromGraphqlEnum(
+          waterRecord?.subjectiveAmount ?? "",
+        )}
         options={SUBJECTIVE_AMOUNT_OPTIONS}
         errorMessage={state.fieldErrors?.subjectiveAmount?.[0]}
       />

@@ -16,6 +16,7 @@ import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { toRecordContributions } from "@/features/record-contributors/presentation/graphqlContributions";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
@@ -192,7 +193,11 @@ export function WaterRecordsPage({
                   <div>
                     <dt>測定方法</dt>
                     <dd>
-                      {MEASUREMENT_METHOD_LABEL[record.measurementMethod]}
+                      {
+                        MEASUREMENT_METHOD_LABEL[
+                          fromGraphqlEnum(record.measurementMethod)
+                        ]
+                      }
                     </dd>
                   </div>
                   <div>
@@ -203,7 +208,11 @@ export function WaterRecordsPage({
                     <div>
                       <dt>主観評価</dt>
                       <dd>
-                        {SUBJECTIVE_AMOUNT_LABEL[record.subjectiveAmount]}
+                        {
+                          SUBJECTIVE_AMOUNT_LABEL[
+                            fromGraphqlEnum(record.subjectiveAmount)
+                          ]
+                        }
                       </dd>
                     </div>
                   ) : null}

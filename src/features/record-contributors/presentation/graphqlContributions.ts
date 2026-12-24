@@ -1,3 +1,4 @@
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import type { RecordContributions } from "../domain/contributor";
 import type { RecordContributionsFieldsFragment } from "./recordContributions.generated";
 
@@ -9,16 +10,22 @@ export function toRecordContributions({
   return {
     contributors: contributors.map(
       ({ kind, userName, iconMediaAssetId, clientName, app, tokenName }) => {
-        if (kind === "user") {
-          return { kind, userName, iconMediaAssetId };
+        if (kind === "USER") {
+          return { kind: "user", userName, iconMediaAssetId };
         }
-        return kind === "ai"
-          ? { kind, userName, clientName, app }
-          : { kind, userName, tokenName };
+        return kind === "AI"
+          ? {
+              kind: "ai",
+              userName,
+              clientName,
+              app: app && fromGraphqlEnum(app),
+            }
+          : { kind: "api", userName, tokenName };
       },
     ),
-    history: history.map(({ changedAt, ...entry }) => ({
+    history: history.map(({ action, changedAt, ...entry }) => ({
       ...entry,
+      action: fromGraphqlEnum(action),
       changedAt: new Date(changedAt),
     })),
   };
