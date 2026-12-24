@@ -1,0 +1,67 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { CursorPagination } from "@/components/ui";
+import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
+import type { CursorPage } from "./cursorPage";
+
+type GraphqlPaginationProps = {
+  /** 一覧の URL（先頭のページ） */
+  basePath: string;
+  /** URL で指定した位置 */
+  page: CursorPage;
+  /** 読んだページの件数 */
+  count: number;
+  pageInfo: {
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+    startCursor: string | null;
+    endCursor: string | null;
+  };
+  /** 別のページを読んでいて、`count`・`pageInfo` が前のページのものか（`useGraphqlQuery`） */
+  isPrevious: boolean;
+};
+
+/**
+ * GraphQL の一覧の「前のページ」「次のページ」。
+ *
+ * 読んだ後に記録が増減し、指定した位置に記録がなくなったとき（最後のページの 1 件を消したなど）と、
+ * 戻った先頭のページが 1 ページ分に足りなくなったときは、先頭のページへ移す
+ */
+export function GraphqlPagination({
+  basePath,
+  page,
+  count,
+  pageInfo,
+  isPrevious,
+}: GraphqlPaginationProps) {
+  const router = useRouter();
+  const isGone = count === 0 && Boolean(page.after ?? page.before);
+  const isShortFirstPage =
+    Boolean(page.before) &&
+    !pageInfo.hasPreviousPage &&
+    count < RECORD_PAGE_SIZE;
+  const goesToFirst = !isPrevious && (isGone || isShortFirstPage);
+  useEffect(() => {
+    if (goesToFirst) {
+      router.replace(basePath);
+    }
+  }, [goesToFirst, router, basePath]);
+
+  const { startCursor, endCursor } = pageInfo;
+  return (
+    <CursorPagination
+      previousHref={
+        pageInfo.hasPreviousPage && startCursor
+          ? `${basePath}?${new URLSearchParams({ before: startCursor })}`
+          : undefined
+      }
+      nextHref={
+        pageInfo.hasNextPage && endCursor
+          ? `${basePath}?${new URLSearchParams({ after: endCursor })}`
+          : undefined
+      }
+    />
+  );
+}

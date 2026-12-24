@@ -1,3 +1,4 @@
+import type { RecordPageRequest } from "@/db/recordPages";
 import { type Cat, type WaterRecord, waterRecords } from "@/db/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
@@ -17,10 +18,10 @@ import {
 } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import {
-  definePageType,
-  pageArgs,
-  pageComplexity,
-  toPageArgs,
+  connectionArgs,
+  connectionComplexity,
+  defineConnectionType,
+  toRecordPageRequest,
 } from "@/features/graphql/presentation/pagination";
 import {
   loadRecordContributions,
@@ -48,7 +49,7 @@ import { toWaterRecordFormValues } from "./formValues";
 const waterRecordRef = graphqlObjectRef<WaterRecord>("WaterRecord");
 
 const waterRecordPagesLoader = graphqlLoader(
-  (catIds, page: { page: number; pageSize: number }, { env }) =>
+  (catIds, page: RecordPageRequest, { env }) =>
     listWaterRecordPages(catIds, page, env.DB),
 );
 
@@ -124,22 +125,23 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
     }),
   });
 
-  const WaterRecordPage = definePageType(
+  const WaterRecordConnection = defineConnectionType(
     builder,
-    "WaterRecordPage",
+    "WaterRecordConnection",
     waterRecordRef(builder),
   );
 
   builder.objectField(catRef(builder), "waterRecords", (t) =>
     t.field({
-      type: WaterRecordPage,
+      type: WaterRecordConnection,
       description: "飲水の記録。新しい順",
-      args: pageArgs(builder),
-      complexity: pageComplexity,
+      args: connectionArgs(builder),
+      complexity: connectionComplexity,
       resolve: async (cat, args, ctx) => {
-        const page = await waterRecordPagesLoader(ctx, toPageArgs(args)).load(
-          cat.id,
-        );
+        const page = await waterRecordPagesLoader(
+          ctx,
+          toRecordPageRequest(args),
+        ).load(cat.id);
         if (!page) {
           throw new Error("飲水の記録のページを読めませんでした");
         }

@@ -1,81 +1,176 @@
 import type { ObjectRef } from "@pothos/core";
-import type { RecordPage } from "@/db/recordPages";
+import type {
+  RecordCursor,
+  RecordPage,
+  RecordPageRequest,
+} from "@/db/recordPages";
 import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
 import { type GraphqlBuilder, graphqlObjectRef } from "./builder";
-import { invalidInputError } from "./errors";
+import { type GraphqlFieldErrors, invalidInputError } from "./errors";
+
+/*
+ * 一覧のページング。ページ番号ではなく、読んだページの端（カーソル）を渡して隣のページを読む。
+ * 読んでいるあいだに記録が増減しても、同じ記録が 2 回出たり、抜けたりしない
+ */
 
 /** 一覧の 1 ページの件数の上限 */
 export const MAX_PAGE_SIZE = 100;
 
-type PageArgs = { page: number; pageSize: number };
+type ConnectionArgs = {
+  first?: number | null;
+  after?: string | null;
+  last?: number | null;
+  before?: string | null;
+};
 
-/** ページに分けた一覧の引数。`toPageArgs` で確かめてから使う */
-export function pageArgs(builder: GraphqlBuilder) {
+/** ページに分けた一覧の引数。`toRecordPageRequest` で確かめてから使う */
+export function connectionArgs(builder: GraphqlBuilder) {
   return builder.args((t) => ({
-    page: t.int({
-      required: true,
-      defaultValue: 1,
-      description: "ページ番号（1 から）。最後のページより後なら最後のページ",
+    first: t.int({
+      description: `先頭（after があればその次）から読む件数（${MAX_PAGE_SIZE} まで）。first も last もなければ ${RECORD_PAGE_SIZE} 件`,
     }),
-    pageSize: t.int({
-      required: true,
-      defaultValue: RECORD_PAGE_SIZE,
-      description: `1 ページの件数（${MAX_PAGE_SIZE} まで）`,
+    after: t.string({
+      description: "この位置の次から読む。前に読んだページの endCursor",
+    }),
+    last: t.int({
+      description: `末尾（before があればその手前）から読む件数（${MAX_PAGE_SIZE} まで）。並び順は first と同じ`,
+    }),
+    before: t.string({
+      description: "この位置の手前を読む。前に読んだページの startCursor",
     }),
   }));
 }
 
-/** 一覧の引数が範囲に入っていることを確かめる。上限を超えた件数は、黙って減らさずに断る */
-export function toPageArgs({ page, pageSize }: PageArgs): PageArgs {
-  const fieldErrors: Record<string, string[]> = {};
-  if (page < 1) {
-    fieldErrors.page = ["ページ番号は 1 以上で指定してください"];
+/** 一覧の引数を確かめ、読む範囲にする。上限を超えた件数は、黙って減らさずに断る */
+export function toRecordPageRequest({
+  first,
+  after,
+  last,
+  before,
+}: ConnectionArgs): RecordPageRequest {
+  const isPrevious = last != null || before != null;
+  const fieldErrors: GraphqlFieldErrors = {};
+  if (isPrevious && (first != null || after != null)) {
+    fieldErrors[last != null ? "last" : "before"] = [
+      "first・after と、last・before は、どちらか一方だけを指定してください",
+    ];
   }
-  if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
-    fieldErrors.pageSize = [
-      `件数は 1 から ${MAX_PAGE_SIZE} で指定してください`,
+  for (const [name, size] of Object.entries({ first, last })) {
+    if (size != null && (size < 1 || size > MAX_PAGE_SIZE)) {
+      fieldErrors[name] = [`件数は 1 から ${MAX_PAGE_SIZE} で指定してください`];
+    }
+  }
+  const token = isPrevious ? before : after;
+  const cursor = token == null ? null : decodeCursor(token);
+  if (token != null && !cursor) {
+    fieldErrors[isPrevious ? "before" : "after"] = [
+      "読んだページの startCursor・endCursor を指定してください",
     ];
   }
   if (Object.keys(fieldErrors).length > 0) {
     throw invalidInputError(fieldErrors);
   }
-  return { page, pageSize };
+  return {
+    direction: isPrevious ? "previous" : "next",
+    cursor,
+    size: (isPrevious ? last : first) ?? RECORD_PAGE_SIZE,
+  };
 }
 
-/** ページに分けた一覧の、上限の数え方（`complexity`）。1 ページの件数を掛ける */
-export function pageComplexity({ pageSize }: { pageSize: number }) {
-  return { field: 1, multiplier: Math.max(pageSize, 1) };
+/** ページに分けた一覧の、上限の数え方（`complexity`）。実際に読む件数を掛ける */
+export function connectionComplexity({ first, last }: ConnectionArgs) {
+  return {
+    field: 1,
+    multiplier: Math.max(first ?? last ?? RECORD_PAGE_SIZE, 1),
+  };
 }
 
 /**
- * ページに分けた一覧の型（`<記録>Page`）を定義し、その目印を返す。
- * 項目は、画面の一覧（`paginate`）・API と同じ、ページ番号の方式にそろえる
+ * カーソルは、記録の日時（秒）と ID から作る。中身はいつでも変えられるよう、使う側には読めない値として渡す。
+ * 権限の確認には使わない（猫を参照できるかは、カーソルに関係なく確かめる）
  */
-export function definePageType<Item>(
+function encodeCursor({ occurredAt, id }: RecordCursor): string {
+  return btoa(`${occurredAt.getTime() / 1000}:${id}`)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+}
+
+function decodeCursor(token: string): RecordCursor | null {
+  let text: string;
+  try {
+    text = atob(token.replaceAll("-", "+").replaceAll("_", "/"));
+  } catch {
+    return null;
+  }
+  const match = /^(-?\d{1,11}):([\w-]+)$/.exec(text);
+  return match
+    ? { occurredAt: new Date(Number(match[1]) * 1000), id: match[2] }
+    : null;
+}
+
+type PageInfo = {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  startCursor: string | null;
+  endCursor: string | null;
+};
+
+const pageInfoRef = graphqlObjectRef<PageInfo>("PageInfo");
+
+/** どの一覧でも使う `PageInfo` を定義する */
+export function definePaginationGraphql(builder: GraphqlBuilder) {
+  builder.objectType(pageInfoRef(builder), {
+    description: "一覧の、読んだページの位置",
+    fields: (t) => ({
+      hasNextPage: t.exposeBoolean("hasNextPage", {
+        description: "次のページがあるか",
+      }),
+      hasPreviousPage: t.exposeBoolean("hasPreviousPage", {
+        description: "前のページがあるか",
+      }),
+      startCursor: t.exposeString("startCursor", {
+        nullable: true,
+        description:
+          "先頭の位置。before に渡すと前のページを読む。0 件なら null",
+      }),
+      endCursor: t.exposeString("endCursor", {
+        nullable: true,
+        description:
+          "末尾の位置。after に渡すと次のページを読む。0 件なら null",
+      }),
+    }),
+  });
+}
+
+/** ページに分けた一覧の型（`<記録>Connection`）を定義し、その目印を返す */
+export function defineConnectionType<Item extends RecordCursor>(
   builder: GraphqlBuilder,
   name: string,
   itemRef: ObjectRef<GraphqlBuilder["$inferSchemaTypes"], Item>,
 ) {
-  const pageRef = graphqlObjectRef<RecordPage<Item>>(name)(builder);
-  builder.objectType(pageRef, {
+  const connectionRef = graphqlObjectRef<RecordPage<Item>>(name)(builder);
+  builder.objectType(connectionRef, {
     fields: (t) => ({
-      items: t.field({
+      nodes: t.field({
         type: [itemRef],
-        // 件数は、一覧の項目（`pageComplexity`）で掛けてある
+        // 件数は、一覧の項目（`connectionComplexity`）で掛けてある
         complexity: { field: 1, multiplier: 1 },
         resolve: ({ items }) => items,
       }),
-      page: t.exposeInt("page", {
-        description:
-          "実際のページ番号。最後のページより後を指定したときは、最後のページ",
-      }),
-      totalPages: t.exposeInt("totalPages", {
-        description: "総ページ数（0 件でも 1）",
-      }),
-      totalCount: t.exposeInt("totalCount", {
-        description: "すべてのページを合わせた件数",
+      pageInfo: t.field({
+        type: pageInfoRef(builder),
+        resolve: ({ items, hasNextPage, hasPreviousPage }) => {
+          const [first, last] = [items.at(0), items.at(-1)];
+          return {
+            hasNextPage,
+            hasPreviousPage,
+            startCursor: first ? encodeCursor(first) : null,
+            endCursor: last ? encodeCursor(last) : null,
+          };
+        },
       }),
     }),
   });
-  return pageRef;
+  return connectionRef;
 }

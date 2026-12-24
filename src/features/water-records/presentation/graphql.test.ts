@@ -334,9 +334,9 @@ describe("飲水の記録の一覧", () => {
   const LIST = `{
     cats {
       id
-      waterRecords(page: 1, pageSize: 20) {
-        page totalPages totalCount
-        items { id contributions { contributors { userName } } }
+      waterRecords(first: 20) {
+        pageInfo { hasNextPage hasPreviousPage }
+        nodes { id contributions { contributors { userName } } }
       }
     }
   }`;
@@ -370,10 +370,8 @@ describe("飲水の記録の一覧", () => {
         after.data.cats.find(({ id }: { id: string }) => id === catId)
           .waterRecords,
       ).toEqual({
-        page: 1,
-        totalPages: 1,
-        totalCount: 1,
-        items: [
+        pageInfo: { hasNextPage: false, hasPreviousPage: false },
+        nodes: [
           {
             id: expect.any(String),
             contributions: { contributors: [{ userName: "ユーザー1" }] },
@@ -407,28 +405,58 @@ describe("飲水の記録の一覧", () => {
     expect(queries).toHaveLength(queryCount);
   });
 
-  it("ページごとに読む", async () => {
+  it("カーソルで、次のページと前のページを読む", async () => {
     await executeGraphql(user, CREATE, { catId: "cat-1", input: INPUT });
-    const read = (page: number) =>
-      executeGraphql(
+    const read = async (args: string, cursor?: string) => {
+      const result = await executeGraphql(
         user,
-        `query ($page: Int!) {
+        `query ($cursor: String) {
           cat(id: "cat-1") {
-            waterRecords(page: $page, pageSize: 1) { page totalPages items { occurredDate } }
+            waterRecords(${args}) {
+              pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
+              nodes { occurredDate }
+            }
           }
         }`,
-        { page },
+        { cursor },
       );
+      return result.data.cat.waterRecords;
+    };
+    const newest = {
+      pageInfo: {
+        hasNextPage: true,
+        hasPreviousPage: false,
+        startCursor: expect.any(String),
+        endCursor: expect.any(String),
+      },
+      nodes: [{ occurredDate: "2026-12-24" }],
+    };
 
-    expect((await read(1)).data.cat.waterRecords).toEqual({
-      page: 1,
-      totalPages: 2,
-      items: [{ occurredDate: "2026-12-24" }],
+    const first = await read("first: 1, after: $cursor");
+    expect(first).toEqual(newest);
+
+    const second = await read(
+      "first: 1, after: $cursor",
+      first.pageInfo.endCursor,
+    );
+    expect(second).toMatchObject({
+      pageInfo: { hasNextPage: false, hasPreviousPage: true },
+      nodes: [{ occurredDate: "2026-11-01" }],
     });
-    expect((await read(2)).data.cat.waterRecords).toEqual({
-      page: 2,
-      totalPages: 2,
-      items: [{ occurredDate: "2026-11-01" }],
+
+    expect(
+      await read("last: 1, before: $cursor", second.pageInfo.startCursor),
+    ).toEqual(newest);
+    expect(
+      await read("first: 1, after: $cursor", second.pageInfo.endCursor),
+    ).toEqual({
+      pageInfo: {
+        hasNextPage: false,
+        hasPreviousPage: true,
+        startCursor: null,
+        endCursor: null,
+      },
+      nodes: [],
     });
   });
 });
