@@ -2,6 +2,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   countRecords,
+  type RecordPageColumns,
   type RecordPageRequest,
   selectRecordPages,
 } from "@/db/recordPages";
@@ -51,6 +52,11 @@ export async function getMedicationDoseForCat(
   return record ?? null;
 }
 
+const PAGE_COLUMNS: RecordPageColumns<typeof medicationDoses> = {
+  owner: ({ medicationId }) => medicationId,
+  at: ({ occurredAt }) => occurredAt,
+};
+
 /**
  * 複数の服薬予定の投薬実績を、服薬予定ごとに 1 ページずつ、新しい順に読む
  * （服薬予定を参照できるかは呼び出し元で確かめる）
@@ -60,10 +66,13 @@ export function listMedicationDosePages(
   page: RecordPageRequest,
   d1?: D1Database,
 ) {
-  return selectRecordPages(getDb(d1), medicationDoses, medicationIds, page, {
-    owner: ({ medicationId }) => medicationId,
-    at: ({ occurredAt }) => occurredAt,
-  });
+  return selectRecordPages(
+    getDb(d1),
+    medicationDoses,
+    medicationIds,
+    page,
+    PAGE_COLUMNS,
+  );
 }
 
 /** 複数の服薬予定の、投薬実績の件数 */
@@ -71,7 +80,5 @@ export function countMedicationDoses(
   medicationIds: readonly string[],
   d1?: D1Database,
 ): Promise<Map<string, number>> {
-  return countRecords(getDb(d1), medicationDoses, medicationIds, {
-    owner: ({ medicationId }) => medicationId,
-  });
+  return countRecords(getDb(d1), medicationDoses, medicationIds, PAGE_COLUMNS);
 }

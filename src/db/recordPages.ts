@@ -4,9 +4,10 @@ import {
   desc,
   exists,
   inArray,
+  is,
   isNull,
   or,
-  type SQL,
+  SQL,
   sql,
 } from "drizzle-orm";
 import {
@@ -31,8 +32,8 @@ type CatRecordTable = RecordTable & {
 
 /** 猫（`catId`）ごとに日時（`occurredAt`）の順で読むのではない記録の、読む列 */
 export type RecordPageColumns<Table extends RecordTable> = {
-  /** 記録が属するもの（猫・薬など）の ID */
-  owner: (table: Table) => SQLiteColumn;
+  /** 記録が属するもの（猫・薬など）の ID の列。列だけで決まらないものは、`ownerId` に属する条件を返す */
+  owner: (table: Table, ownerId: SQL) => SQLiteColumn | SQL;
   /** 並べる日時（秒）。インデックスの列に合わせる */
   at: (table: Table) => SQLiteColumn | SQL;
 };
@@ -52,6 +53,8 @@ export type RecordPageRequest = {
   /** この位置の記録は含めず、その隣から読む。null なら一覧の端から読む */
   cursor: RecordCursor | null;
   size: number;
+  /** この期間の記録だけを読む。省略すると、すべての期間 */
+  range?: DateRange;
 };
 
 /** 1 匹の猫（など、記録が属するもの）の、記録の 1 ページ */
@@ -88,12 +91,12 @@ export async function selectRecordPages(
   db: ReturnType<typeof getDb>,
   table: RecordTable,
   ownerIds: readonly string[],
-  { direction, cursor, size }: RecordPageRequest,
-  { owner, at }: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
+  { direction, cursor, size, range }: RecordPageRequest,
+  columns: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
 ): Promise<Map<string, RecordPage<unknown>>> {
   const isNext = direction === "next";
   const order = isNext ? desc : asc;
-  const ownerOf = (target: RecordTable) => owner(target as never);
+  const { at } = columns;
   const position = (target: RecordTable) => ({
     at: at(target as never),
     id: target.id,
@@ -107,8 +110,7 @@ export async function selectRecordPages(
     .from(candidates)
     .where(
       and(
-        sql`${ownerOf(candidates)} = cat_ids.value`,
-        isNull(candidates.deletedAt),
+        belongsTo(candidates as never, columns, range),
         cursor ? beyond(candidate, cursor, isNext ? "<" : ">") : undefined,
       ),
     )
@@ -124,8 +126,7 @@ export async function selectRecordPages(
           .from(others)
           .where(
             and(
-              sql`${ownerOf(others)} = cat_ids.value`,
-              isNull(others.deletedAt),
+              belongsTo(others as never, columns, range),
               beyond(position(others), cursor, isNext ? ">=" : "<="),
             ),
           ),
@@ -172,35 +173,32 @@ export async function selectRecordPages(
 
 /**
  * 複数の猫の記録の件数を、1 つの文で数える。指定した猫はすべて Map に入れて返す（記録がなければ 0）。
- * 猫ではなく薬などに属する記録は、数える列を `columns` で指定する
+ * `columns` は `selectRecordPages` と同じ。`range` を渡すと、その期間の記録だけを数える
  */
 export function countRecords(
   db: ReturnType<typeof getDb>,
-  table: RecordTable & { catId: SQLiteColumn },
+  table: CatRecordTable,
   catIds: readonly string[],
 ): Promise<Map<string, number>>;
 export function countRecords<Table extends RecordTable>(
   db: ReturnType<typeof getDb>,
   table: Table,
   ownerIds: readonly string[],
-  columns: Pick<RecordPageColumns<Table>, "owner">,
+  columns: RecordPageColumns<Table>,
+  range?: DateRange,
 ): Promise<Map<string, number>>;
 export async function countRecords(
   db: ReturnType<typeof getDb>,
   table: RecordTable,
   ownerIds: readonly string[],
-  { owner }: Pick<RecordPageColumns<never>, "owner"> = CAT_RECORD_COLUMNS,
+  columns: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
+  range?: DateRange,
 ): Promise<Map<string, number>> {
   const counted = aliasOf(table, "counted");
   const count = db
     .select({ count: sql`COUNT(*)` })
     .from(counted)
-    .where(
-      and(
-        sql`${owner(counted as never)} = cat_ids.value`,
-        isNull(counted.deletedAt),
-      ),
-    );
+    .where(belongsTo(counted as never, columns, range));
   const rows = await db
     .select({
       ownerId: sql<string>`cat_ids.value`,
@@ -242,19 +240,17 @@ export async function selectRecordsInRange(
   ownerIds: readonly string[],
   range: DateRange,
   fields: readonly string[],
-  { owner, at }: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
+  columns: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
 ): Promise<Map<string, unknown[]>> {
-  const columns = table as unknown as Record<string, SQLiteColumn>;
-  const position = at(table as never);
+  const columnOf = table as unknown as Record<string, SQLiteColumn>;
   const rows = await db
     .select({
       ownerId: sql<string>`cat_ids.value`,
-      record: Object.fromEntries(fields.map((name) => [name, columns[name]])),
+      record: Object.fromEntries(fields.map((name) => [name, columnOf[name]])),
     })
     .from(catIdsTable(ownerIds))
-    .innerJoin(table, sql`${owner(table as never)} = cat_ids.value`)
-    .where(and(isNull(table.deletedAt), withinDateRange(position, range)))
-    .orderBy(asc(position), asc(table.id));
+    .innerJoin(table, belongsTo(table as never, columns, range))
+    .orderBy(asc(columns.at(table as never)), asc(table.id));
   const records = new Map<string, unknown[]>();
   for (const { ownerId, record } of rows) {
     const ofOwner = records.get(ownerId) ?? [];
@@ -262,6 +258,21 @@ export async function selectRecordsInRange(
     records.set(ownerId, ofOwner);
   }
   return records;
+}
+
+/** 削除されていない記録のうち、`catIdsTable` の行の猫（など）に属し、期間に入るもの */
+export function belongsTo<Table extends RecordTable>(
+  table: Table,
+  { owner, at }: RecordPageColumns<Table>,
+  range?: DateRange,
+): SQL | undefined {
+  const ownerId = sql`cat_ids.value`;
+  const owned = owner(table, ownerId);
+  return and(
+    is(owned, SQL) ? owned : sql`${owned} = ${ownerId}`,
+    isNull(table.deletedAt),
+    range && withinDateRange(at(table), range),
+  );
 }
 
 /** 猫（など）の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */

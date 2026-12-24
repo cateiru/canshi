@@ -93,9 +93,10 @@ export type LinkableHospitalVisit = Pick<
 export async function listHospitalVisitsOnDate(
   householdId: string,
   date: string,
-  expenseRecordId?: string,
+  expenseRecordId?: string | null,
+  d1?: D1Database,
 ): Promise<LinkableHospitalVisit[]> {
-  const db = getDb();
+  const db = getDb(d1);
   const start = combineDateTimeUtc(date, "00:00");
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   return db
@@ -200,7 +201,7 @@ export function countHospitalVisits(
   catIds: readonly string[],
   d1?: D1Database,
 ): Promise<Map<string, number>> {
-  return countRecords(getDb(d1), hospitalVisits, catIds);
+  return countRecords(getDb(d1), hospitalVisits, catIds, PAGE_COLUMNS);
 }
 
 /** 猫の ID → 期間内の通院記録の受診日時。古い順。記録のない猫は含まない */
