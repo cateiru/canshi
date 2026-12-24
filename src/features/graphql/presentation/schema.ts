@@ -1,0 +1,23 @@
+import { defineCatGraphql } from "@/features/cats/presentation/graphql";
+import { defineUserGraphql } from "@/features/users/presentation/graphql";
+import { createGraphqlBuilder, type GraphqlBuilder } from "./builder";
+
+/** 機能ごとの定義。機能を足したらここに並べる */
+const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
+  defineUserGraphql,
+  defineCatGraphql,
+];
+
+/**
+ * 機能ごとの定義を 1 つのスキーマにまとめる。
+ *
+ * 1 つの builder をモジュールで共有して import の副作用で型を足すと、`next dev` でファイルを変えたときに
+ * 同じ型を 2 回足してエラーになる。そのため、作るたびに新しい builder を機能ごとの関数に渡す
+ */
+export function createGraphqlSchema() {
+  const builder = createGraphqlBuilder();
+  for (const define of DEFINITIONS) {
+    define(builder);
+  }
+  return builder.toSchema();
+}
