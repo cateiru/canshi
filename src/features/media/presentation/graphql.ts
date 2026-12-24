@@ -11,7 +11,10 @@ import { deleteMediaAssetForUser } from "../application/remove";
 import type { MediaRecordType } from "../domain/recordTypes";
 import type { MediaSaveError } from "../domain/saveError";
 import { toMediaAssetView } from "../domain/view";
-import { listMediaAssetsByRecords } from "../infrastructure/queries";
+import {
+  listMediaAssetsByIds,
+  listMediaAssetsByRecords,
+} from "../infrastructure/queries";
 import { deletePendingMediaAsset } from "../infrastructure/storage";
 import { saveRecordMedia } from "./saveRecordMedia";
 
@@ -26,6 +29,23 @@ const recordMediaLoader = graphqlLoader<MediaAsset[], MediaRecordType>(
   (recordIds, recordType, { env }) =>
     listMediaAssetsByRecords(recordType, [...new Set(recordIds)], env.DB),
 );
+
+const mediaAssetLoader = graphqlLoader<MediaAsset>((ids, _args, { env }) =>
+  listMediaAssetsByIds(ids, env.DB),
+);
+
+/**
+ * 1 枚の画像（猫のプロフィール画像・ユーザーのアイコンなど）を ID で読む。ID は、ログイン中のユーザーが
+ * 参照できることを確かめたデータから取ったものだけを渡すこと
+ */
+export async function loadMediaAsset(
+  ctx: GraphqlContext,
+  id: string | null,
+): Promise<MediaAsset | null> {
+  return id == null
+    ? null
+    : ((await mediaAssetLoader(ctx, null).load(id)) ?? null);
+}
 
 /** 1 件の記録に添付する写真・動画の数の目安（クエリの上限を数えるのに使う） */
 const TYPICAL_MEDIA = 4;

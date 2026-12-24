@@ -18,6 +18,25 @@ export async function getMediaAssetById(
   return asset ?? null;
 }
 
+/** ID → メディア。猫のプロフィール画像のように、1 枚を ID で参照するものをまとめて読む */
+export async function listMediaAssetsByIds(
+  ids: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, MediaAsset>> {
+  const db = getDb(d1);
+  const byId = new Map<string, MediaAsset>();
+  for (const chunk of chunkForBoundParameters([...new Set(ids)])) {
+    const rows = await db
+      .select()
+      .from(mediaAssets)
+      .where(inArray(mediaAssets.id, chunk));
+    for (const row of rows) {
+      byId.set(row.id, row);
+    }
+  }
+  return byId;
+}
+
 export async function listMediaAssetsByRecord(
   recordType: string,
   recordId: string,

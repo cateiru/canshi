@@ -16,6 +16,17 @@ import type {
 /** `id` を持たない型。まとめる先がないため、読んだ場所（親の項目）ごとに持つ */
 const embedded = () => null;
 
+/** 型の上から直接読む一覧（`cats` など）を読み直させる */
+function refreshQuery(fieldName: string): UpdateResolver {
+  return (_result, _args, cache) => {
+    for (const field of cache.inspectFields("Query")) {
+      if (field.fieldName === fieldName) {
+        cache.invalidate("Query", fieldName, field.arguments ?? undefined);
+      }
+    }
+  };
+}
+
 /** 猫の一覧のうち、読んだことのあるもの（引数の違うページごとに 1 つ） */
 function readCatFields(
   cache: Cache,
@@ -88,10 +99,18 @@ export const cacheOptions = {
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
+    SaveCatPayload: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
+      createCat: refreshQuery("cats"),
+      updateCat: () => {},
+      markCatNeutered: () => {},
+      memorializeCat: () => {},
+      restoreCatFromMemorial: () => {},
+      deleteCat: removeEntity("Cat"),
+
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
 
