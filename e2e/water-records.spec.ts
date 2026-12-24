@@ -55,3 +55,37 @@ test("水の記録の登録・編集・削除ができる", async ({ page }) => 
   await page.getByRole("heading", { name: catName }).click();
   await deleteCat(page, catName);
 });
+
+test("水の記録の入力のエラーを項目に出し、ログインが切れていたらログイン画面へ移る", async ({
+  page,
+  context,
+}) => {
+  const catName = `テスト猫-${Date.now()}`;
+  await openCatRegistration(page);
+  await page.getByLabel("名前").fill(catName);
+  await page.getByRole("button", { name: "登録する" }).click();
+  await page.getByRole("link", { name: "水の記録" }).click();
+  await page.getByRole("link", { name: "記録する" }).click();
+
+  await page.getByLabel("給水量（ml）").fill("100");
+  await page.getByLabel("残量（ml）").fill("200");
+  await page.getByRole("button", { name: "記録する" }).click();
+  await expect(
+    page.getByText("残量は給水量以下の値を入力してください"),
+  ).toBeVisible();
+
+  await page.reload();
+  await page.getByLabel("給水量（ml）").fill("100");
+  // ほかの端末からログアウトしたときと同じく、画面を開いたままセッションだけがなくなった状態にする
+  const cookies = await context.cookies();
+  await context.clearCookies();
+  await page.getByRole("button", { name: "記録する" }).click();
+  await expect(page).toHaveURL(
+    /\/login\?callbackUrl=%2Fcats%2F[^%]+%2Fwater-records%2Fnew$/,
+  );
+
+  await context.addCookies(cookies);
+  await page.goto("/cats");
+  await page.getByRole("heading", { name: catName }).click();
+  await deleteCat(page, catName);
+});
