@@ -24,7 +24,10 @@ export async function handleGraphqlRequest(
   try {
     return await handle(request, env);
   } catch (error) {
-    logError("GraphQL のリクエストの処理に失敗しました", error);
+    // 読み込みの途中でページを移った・閉じたときも例外になる。サーバーの不具合ではないため、残さない
+    if (!request.signal.aborted) {
+      logError("GraphQL のリクエストの処理に失敗しました", error);
+    }
     return graphqlErrorResponse("INTERNAL_SERVER_ERROR");
   }
 }
