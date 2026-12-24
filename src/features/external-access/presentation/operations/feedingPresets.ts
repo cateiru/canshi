@@ -11,6 +11,7 @@ import {
   listFeedingPresetItemSummaries,
   listFeedingPresetsByHouseholdIds,
 } from "@/features/feeding-presets/infrastructure/queries";
+import { toFeedingPresetFormValues } from "@/features/feeding-presets/presentation/formValues";
 import {
   type HouseholdOperation,
   isHouseholdAllowed,
@@ -27,11 +28,7 @@ import {
   resolveHouseholdIdsForOperation,
   resolveHouseholdOperation,
 } from "./context";
-import {
-  type FormValues,
-  mergeFormValues,
-  parseFormValues,
-} from "./formValues";
+import { mergeFormValues, parseFormValues } from "./formValues";
 import {
   errorResult,
   jsonResult,
@@ -258,21 +255,12 @@ export function registerFeedingPresetOperations(
         return errorResult(resolved.error);
       }
       const items = await listFeedingPresetItemSummaries([args.id], ctx.env.DB);
-      const current: FormValues = {
-        name: resolved.preset.name,
-        mode: resolved.preset.mode,
-        givenAmountRate: resolved.preset.givenAmountRate ?? undefined,
-        leftoverRate: resolved.preset.leftoverRate ?? undefined,
-        items: items.map((item) => ({
-          foodProductId: item.foodProductId,
-          givenAmountG: item.givenAmountG ?? undefined,
-          givenAmountLevel: item.givenAmountLevel ?? undefined,
-          baseAmount: item.baseAmount ?? undefined,
-        })),
-      };
       const parsed = parseFormValues(
         feedingPresetFormSchema,
-        mergeFormValues(current, formArgs(args)),
+        mergeFormValues(
+          toFeedingPresetFormValues(resolved.preset, items),
+          formArgs(args),
+        ),
       );
       if ("error" in parsed) {
         return errorResult(parsed.error);
