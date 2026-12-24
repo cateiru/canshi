@@ -1,0 +1,69 @@
+"""ねこ"""
+type Cat {
+  """お迎え日"""
+  adoptedAt: LocalDate
+  birthDate: LocalDate
+  birthDatePrecision: CatBirthDatePrecision!
+
+  """猫種"""
+  breed: String
+  coatColor: CatCoatColor
+  id: ID!
+
+  """メモリーへ移した日。null でなければ、記録やプロフィールを変更できない"""
+  memorialDate: LocalDate
+  name: String!
+  neuterStatus: CatNeuterStatus
+  sex: CatSex!
+}
+
+"""生年月日のうち、わかっている範囲。year・month のとき、わからない部分は 1 月・1 日で補ってある"""
+enum CatBirthDatePrecision {
+  day
+  month
+  year
+}
+
+"""毛色（ベース色）"""
+enum CatCoatColor {
+  black
+  blue
+  blue_cream
+  brown
+  cream
+  dark_brown
+  red
+  silver
+  tortoiseshell
+  white
+}
+
+"""避妊・去勢手術の状況"""
+enum CatNeuterStatus {
+  intact
+  neutered
+}
+
+"""性別"""
+enum CatSex {
+  female
+  male
+  unknown
+}
+
+"""時刻を持たない日付（YYYY-MM-DD）"""
+scalar LocalDate
+
+type Query {
+  """ログイン中のユーザーが参照できる（所属する家の）ねこ。新しく登録した順"""
+  cats: [Cat!]!
+
+  """ログイン中のユーザー"""
+  viewer: Viewer!
+}
+
+"""ログイン中のユーザー"""
+type Viewer {
+  id: ID!
+  name: String!
+}
