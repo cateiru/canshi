@@ -1,5 +1,6 @@
 import type { InputObjectRef, ObjectRef } from "@pothos/core";
 import type { z } from "zod";
+import type { DateRange } from "@/db/dateRange";
 import type { RecordPage, RecordPageRequest } from "@/db/recordPages";
 import type { Cat, RecordActor } from "@/db/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
@@ -13,6 +14,7 @@ import { saveInputMedia } from "@/features/media/presentation/graphql";
 import { userActor } from "@/features/shared/recordActor";
 import type { GraphqlBuilder } from "./builder";
 import type { GraphqlContext } from "./context";
+import { dateRangeArgs, toDateRange } from "./dateRange";
 import {
   invalidInputError,
   memorialCatError,
@@ -53,6 +55,9 @@ type RecordConnectionDefinition<Row> = Pick<
 > & {
   /** 一覧を並べるのに使う日時 */
   occurredAt: (record: Row) => Date;
+} & RecordConnectionReads<Row>;
+
+type RecordConnectionReads<Row> = {
   /** 記録を、属するもの（猫・薬など）ごとに 1 ページずつ読む（`selectRecordPages`） */
   listPages: (
     ownerIds: readonly string[],
@@ -63,6 +68,7 @@ type RecordConnectionDefinition<Row> = Pick<
   count: (
     ownerIds: readonly string[],
     d1: D1Database,
+    range?: DateRange,
   ) => Promise<Map<string, number>>;
 };
 
@@ -104,37 +110,68 @@ export function defineRecordConnection<
   builder: GraphqlBuilder,
   parent: ObjectRef<SchemaTypes, Parent>,
   field: string,
+  definition: RecordConnectionDefinition<Row>,
+) {
+  const { name, label, type, occurredAt } = definition;
+  defineRecordConnectionField(builder, parent, field, {
+    ...definition,
+    connection: defineConnectionType(builder, name, type, occurredAt),
+    description: `${label}。新しい順`,
+  });
+}
+
+/**
+ * `defineRecordConnection` のうち、項目だけを足す。同じ記録の一覧を、いくつかの型（家と猫など）に足すときに、
+ * `defineConnectionType` で 1 回だけ作った型を渡して使う。`filtersByDate` を true にすると、期間でも絞れる
+ */
+export function defineRecordConnectionField<
+  Row extends { id: string },
+  Parent extends { id: string },
+>(
+  builder: GraphqlBuilder,
+  parent: ObjectRef<SchemaTypes, Parent>,
+  field: string,
   {
-    name,
-    label,
-    type,
-    occurredAt,
+    connection,
+    description,
     listPages,
     count,
-  }: RecordConnectionDefinition<Row>,
+    filtersByDate = false,
+  }: RecordConnectionReads<Row> & {
+    connection: ReturnType<typeof defineConnectionType<Row>>;
+    description: string;
+    filtersByDate?: boolean;
+  },
 ) {
   const pagesLoader = graphqlLoader((ownerIds, page: RecordPageRequest, ctx) =>
     listPages(ownerIds, page, ctx.env.DB),
   );
-  const countLoader = graphqlLoader((ownerIds, _args: null, ctx) =>
-    count(ownerIds, ctx.env.DB),
+  const countLoader = graphqlLoader(
+    (ownerIds, range: DateRange | undefined, ctx) =>
+      count(ownerIds, ctx.env.DB, range),
   );
-  const connection = defineConnectionType(builder, name, type, occurredAt);
 
   builder.objectField(withoutShape(parent), field, (t) =>
     t.field({
       type: connection,
-      description: `${label}。新しい順`,
-      args: connectionArgs(builder),
+      description,
+      args: {
+        ...connectionArgs(builder),
+        ...(filtersByDate ? dateRangeArgs(builder) : {}),
+      },
       complexity: connectionComplexity,
       resolve: async ({ id }, args, ctx) => {
-        const page = await pagesLoader(ctx, toRecordPageRequest(args)).load(id);
+        const range = filtersByDate ? toDateRange(args) : undefined;
+        const page = await pagesLoader(ctx, {
+          ...toRecordPageRequest(args),
+          range,
+        }).load(id);
         if (!page) {
-          throw new Error(`${label}のページを読めませんでした`);
+          throw new Error(`${field} のページを読めませんでした`);
         }
         return {
           ...page,
-          countTotal: async () => (await countLoader(ctx, null).load(id)) ?? 0,
+          countTotal: async () => (await countLoader(ctx, range).load(id)) ?? 0,
         };
       },
     }),

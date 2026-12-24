@@ -1,5 +1,5 @@
 import type { HospitalVisit, Medication } from "@/db/schema";
-import { catRef } from "@/features/cats/presentation/graphql";
+import { catRef, loadCats } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -15,6 +15,7 @@ import {
   TYPICAL_CHART_POINTS,
   toDateRange,
 } from "@/features/graphql/presentation/dateRange";
+import { notFoundError } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import {
   MEDIA_ASSET_IDS_INPUT,
@@ -98,6 +99,18 @@ export function defineHospitalVisitGraphql(builder: GraphqlBuilder) {
     fields: (t) => ({
       id: t.exposeID("id"),
       catId: t.exposeID("catId"),
+      cat: t.field({
+        type: catRef(builder),
+        description:
+          "通院したねこ。支出に紐付く通院のように、ほかのねこの記録も並べるときに使う",
+        resolve: async ({ catId }, _args, ctx) => {
+          const [cat] = await loadCats(ctx, [catId]);
+          if (!cat) {
+            throw notFoundError("ねこ");
+          }
+          return cat;
+        },
+      }),
       visitedDate: t.field({
         type: "LocalDate",
         description: "受診日",

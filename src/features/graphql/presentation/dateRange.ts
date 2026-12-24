@@ -29,12 +29,22 @@ export const TYPICAL_CHART_POINTS = 90;
 
 const dateSchema = z.string().date();
 
+const INVALID_DATE_ERROR = "日付の形式が正しくありません";
+
+/** 引数 `name` の日付が、暦にある日付かを確かめる */
+export function parseDateArg(name: string, date: string): string {
+  if (!dateSchema.safeParse(date).success) {
+    throw invalidInputError({ [name]: [INVALID_DATE_ERROR] });
+  }
+  return date;
+}
+
 /** 期間の引数を確かめ、読む範囲にする */
 export function toDateRange({ from, to }: DateRangeArgs): DateRange {
   const fieldErrors: GraphqlFieldErrors = {};
   for (const [name, date] of Object.entries({ from, to })) {
     if (date != null && !dateSchema.safeParse(date).success) {
-      fieldErrors[name] = ["日付の形式が正しくありません"];
+      fieldErrors[name] = [INVALID_DATE_ERROR];
     }
   }
   if (from != null && to != null && to < from) {
