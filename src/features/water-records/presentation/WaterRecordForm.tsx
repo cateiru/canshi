@@ -12,18 +12,19 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import type { WaterRecord } from "@/db/schema";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { WaterRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
+import type { WaterRecordFormState } from "./saveWaterRecord";
 import styles from "./WaterRecordForm.module.css";
+import type { WaterRecordFormValuesFragment } from "./waterRecords.generated";
 
 type WaterRecordFormProps = {
   action: (
     state: WaterRecordFormState,
     formData: FormData,
   ) => Promise<WaterRecordFormState>;
-  waterRecord?: WaterRecord;
+  waterRecord?: WaterRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -46,8 +47,8 @@ export function WaterRecordForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = waterRecord?.occurredAt
-    ? splitDateTimeUtc(waterRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = waterRecord
+    ? { date: waterRecord.occurredDate, time: waterRecord.occurredTime }
     : getLocalNowParts(now);
 
   return (
@@ -74,7 +75,9 @@ export function WaterRecordForm({
       <RadioGroup
         name="measurementMethod"
         label="測定方法"
-        defaultValue={waterRecord?.measurementMethod ?? "measuring_cup"}
+        defaultValue={fromGraphqlEnum(
+          waterRecord?.measurementMethod ?? "MEASURING_CUP",
+        )}
       >
         <Radio value="measuring_cup">計量カップ</Radio>
         <Radio value="scale">秤</Radio>
@@ -120,7 +123,9 @@ export function WaterRecordForm({
         className={styles.select}
         name="subjectiveAmount"
         label="主観評価"
-        defaultSelectedKey={waterRecord?.subjectiveAmount ?? ""}
+        defaultSelectedKey={fromGraphqlEnum(
+          waterRecord?.subjectiveAmount ?? "",
+        )}
         options={SUBJECTIVE_AMOUNT_OPTIONS}
         errorMessage={state.fieldErrors?.subjectiveAmount?.[0]}
       />

@@ -1,0 +1,81 @@
+# 飲水の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query WaterRecordsPage($catId: ID!, $page: Int!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    waterRecords(page: $page) {
+      page
+      totalPages
+      items {
+        id
+        occurredDate
+        occurredTime
+        measurementMethod
+        suppliedAmountMl
+        remainingAmountMl
+        estimatedIntakeMl
+        hasSpill
+        wasWaterChanged
+        subjectiveAmount
+        memo
+        contributions {
+          ...RecordContributionsFields
+        }
+      }
+    }
+  }
+}
+
+query NewWaterRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditWaterRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  waterRecord(catId: $catId, id: $id) {
+    ...WaterRecordFormValues
+  }
+}
+
+fragment WaterRecordFormValues on WaterRecord {
+  id
+  occurredDate
+  occurredTime
+  measurementMethod
+  suppliedAmountMl
+  remainingAmountMl
+  hasSpill
+  wasWaterChanged
+  subjectiveAmount
+  memo
+}
+
+mutation CreateWaterRecord($catId: ID!, $input: CreateWaterRecordInput!) {
+  createWaterRecord(catId: $catId, input: $input) {
+    id
+  }
+}
+
+mutation UpdateWaterRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateWaterRecordInput!
+) {
+  updateWaterRecord(catId: $catId, id: $id, input: $input) {
+    id
+  }
+}
+
+mutation DeleteWaterRecord($catId: ID!, $id: ID!) {
+  deleteWaterRecord(catId: $catId, id: $id)
+}

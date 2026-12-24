@@ -21,3 +21,13 @@ export function graphqlEnumValues<const Value extends string>(
     }),
   ) as GraphqlEnumValues<Value>;
 }
+
+/** 画面で、GraphQL で読んだ enum の値（`DARK_BROWN`）を、表示名やフォームで使う DB の値（`dark_brown`）に戻す */
+export function fromGraphqlEnum<Value extends string>(value: Value) {
+  return value.toLowerCase() as Lowercase<Value>;
+}
+
+/** 画面で、DB の値（`dark_brown`）を、GraphQL に送る enum の値（`DARK_BROWN`）にする */
+export function toGraphqlEnum<Value extends string>(value: Value) {
+  return value.toUpperCase() as Uppercase<Value>;
+}

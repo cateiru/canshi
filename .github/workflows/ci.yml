@@ -32,6 +32,10 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # 画面の GraphQL のクエリの型（*.generated.ts）を、作り忘れていないか確かめる
+      - name: Check GraphQL codegen
+        run: pnpm graphql:codegen --check
+
       - name: Type check
         run: pnpm typecheck
 

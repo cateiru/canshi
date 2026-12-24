@@ -1,51 +1,13 @@
-import { WaterIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { createWaterRecordAction } from "@/features/water-records/presentation/actions";
-import { WaterRecordForm } from "@/features/water-records/presentation/WaterRecordForm";
-import styles from "../page.module.css";
+import type { Metadata } from "next";
+import { NewWaterRecordPage } from "@/features/water-records/presentation/NewWaterRecordPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "水を記録する" };
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}の水を記録する`,
-);
-
-type NewWaterRecordPageProps = {
+type PageProps = {
   params: Promise<{ catId: string }>;
 };
 
-export default async function NewWaterRecordPage({
-  params,
-}: NewWaterRecordPageProps) {
+export default async function Page({ params }: PageProps) {
   const { catId } = await params;
-  const cat = await getWritableCat(catId);
-
-  if (!cat) {
-    notFound();
-  }
-
-  return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "水の記録", href: `/cats/${catId}/water-records` },
-          { label: "記録する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={WaterIcon}>
-        {cat.name}の水を記録する
-      </RecordPageHeading>
-      <WaterRecordForm
-        action={createWaterRecordAction.bind(null, catId)}
-        submitLabel="記録する"
-      />
-    </main>
-  );
+  return <NewWaterRecordPage key={catId} catId={catId} />;
 }

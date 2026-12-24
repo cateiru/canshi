@@ -1,0 +1,17 @@
+# 記録の作成・編集した人と履歴。記録のクエリの `contributions` に `...RecordContributionsFields` と書き、
+# `toRecordContributions`（graphqlContributions.ts）で `RecordContributors` に渡す
+fragment RecordContributionsFields on RecordContributions {
+  contributors {
+    kind
+    userName
+    iconMediaAssetId
+    clientName
+    app
+    tokenName
+  }
+  history {
+    action
+    contributorIndex
+    changedAt
+  }
+}

@@ -12,7 +12,8 @@
       "!drizzle",
       "!**/worker-configuration.d.ts",
       "!pnpm-lock.yaml",
-      "!schema.graphql"
+      "!schema.graphql",
+      "!**/*.generated.ts"
     ]
   },
   "formatter": {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { graphqlEnumValues } from "./enumValues";
+import {
+  fromGraphqlEnum,
+  graphqlEnumValues,
+  toGraphqlEnum,
+} from "./enumValues";
 
 describe("graphqlEnumValues", () => {
   it("大文字の名前に、DB の値を対応させる", () => {
@@ -15,4 +19,9 @@ describe("graphqlEnumValues", () => {
       expect(() => graphqlEnumValues([value])).toThrow();
     },
   );
+});
+
+it("画面で、GraphQL の値と DB の値を変え合える", () => {
+  expect(fromGraphqlEnum("DARK_BROWN")).toBe("dark_brown");
+  expect(toGraphqlEnum("dark_brown")).toBe("DARK_BROWN");
 });

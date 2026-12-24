@@ -2210,6 +2210,28 @@ test("メモ一覧（絞り込んだラベルのメモがないケース）の�
   await takeSnapshot(page, testInfo);
 });
 
+// ブラウザから GraphQL で読む画面に共通の表示（GraphqlQueryFallback）。水の記録の一覧で撮る
+test.describe("GraphQL で読む画面", () => {
+  const GRAPHQL_URL = "**/api/app/graphql";
+
+  test("読み込み中の見た目", async ({ page }, testInfo) => {
+    // 応答を返さず、読み込み中のままにする
+    await page.route(GRAPHQL_URL, () => {});
+    await page.goto(`/cats/${CAT}/water-records`);
+    await expect(page.getByText("読み込んでいます")).toBeAttached();
+    await takeSnapshot(page, testInfo, { waitForLoaded: false });
+  });
+
+  test("読み込めなかったときの見た目", async ({ page }, testInfo) => {
+    await page.route(GRAPHQL_URL, (route) => route.abort());
+    await page.goto(`/cats/${CAT}/water-records`);
+    await expect(
+      page.getByRole("button", { name: "もう一度読み込む" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
 // 記録一覧は 1 ページに 50 件までを表示し、それより多いときは一覧の下にページ送りを出す。
 // BUSY_CAT の水の記録（51 件）で、1 ページ目（「次のページ」だけ）と最後のページ
 // （「前のページ」だけ）を撮る
