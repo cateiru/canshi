@@ -259,7 +259,28 @@ it("支出や通院を書き込むと、読んだことのある家・ねこの�
       query: `{ cat(id: "a") { id ${LIST} } }`,
       data: { cat: { __typename: "Cat", id: "a", expenses } },
     },
+    householdOfCat: {
+      query: `{ cat(id: "b") { id household { id ${LIST} } } }`,
+      data: {
+        cat: {
+          __typename: "Cat",
+          id: "b",
+          household: { __typename: "Household", id: "h2", expenses },
+        },
+      },
+    },
+    catsOfHousehold: {
+      query: `{ household(id: "h3") { id cats { id ${LIST} } } }`,
+      data: {
+        household: {
+          __typename: "Household",
+          id: "h3",
+          cats: [{ __typename: "Cat", id: "c", expenses }],
+        },
+      },
+    },
   };
+  const { names, ...lists } = pages;
   const mutations = [
     {
       query:
@@ -297,16 +318,18 @@ it("支出や通院を書き込むと、読んだことのある家・ねこの�
             .toPromise()
         ).data,
       );
-    expect(await isCached(pages.household)).toBe(true);
-    expect(await isCached(pages.cat)).toBe(true);
+    for (const list of Object.values(lists)) {
+      expect(await isCached(list)).toBe(true);
+    }
 
     fetchMock.mockResolvedValueOnce(Response.json({ data: mutation.data }));
     const { error } = await client.mutation(mutation.query, {}).toPromise();
 
     expect(error).toBeUndefined();
-    expect(await isCached(pages.names)).toBe(true);
-    expect(await isCached(pages.household)).toBe(false);
-    expect(await isCached(pages.cat)).toBe(false);
+    expect(await isCached(names)).toBe(true);
+    for (const list of Object.values(lists)) {
+      expect(await isCached(list)).toBe(false);
+    }
   }
 });
 
