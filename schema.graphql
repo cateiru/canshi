@@ -9,6 +9,17 @@ input AddCatalogFoodProductInput {
   packageUnit: String
 }
 
+"""運営からのお知らせ。すべてのユーザーに送る"""
+type Announcement {
+  """本文。プレーンテキストで、改行はそのまま表示し、URL はリンクにする"""
+  body: String!
+  id: ID!
+
+  """送った日時"""
+  sentAt: DateTime!
+  title: String!
+}
+
 """ブラッシングの記録"""
 type BrushingRecord {
   catId: ID!
@@ -200,6 +211,9 @@ type Cat {
   name: String!
   neuterStatus: CatNeuterStatus
 
+  """通知の設定。メモリーへ移したねこにも残っているが、通知は届かない"""
+  notificationSettings: CatNotificationSettings!
+
   """うんちの時間帯のグラフ。期間内の記録を古い順に返す"""
   poopChart(
     """この日から（この日を含む）。省略すると、始まりを絞らない"""
@@ -384,6 +398,36 @@ enum CatNeuterStatus {
   NEUTERED
 }
 
+"""ねこごとの通知の設定。設定したことがなければ、既定の値"""
+type CatNotificationSettings {
+  """生後半年ごとの節目に通知するか"""
+  birthdayHalfYearEnabled: Boolean!
+
+  """誕生日に通知するか"""
+  birthdayYearlyEnabled: Boolean!
+
+  """掃除対象ごとの設定。追加した順"""
+  cleaningTargets: [CleaningTargetNotificationSetting!]!
+
+  """生後 100 日ごとの節目に通知するか"""
+  daysMilestoneEnabled: Boolean!
+
+  """前回のシャンプーから時間がたったときに通知するか"""
+  shampooElapsedEnabled: Boolean!
+
+  """前回のシャンプーから何か月たったら通知するか。1 以上"""
+  shampooElapsedMonths: Int!
+
+  """解消していない症状が続いているかを、確認するか"""
+  symptomOngoingEnabled: Boolean!
+
+  """前回の体重測定から何日たったら通知するか。1 以上"""
+  weightMeasurementDays: Int!
+
+  """前回の体重測定から時間がたったときに通知するか"""
+  weightMeasurementEnabled: Boolean!
+}
+
 """性別"""
 enum CatSex {
   FEMALE
@@ -554,6 +598,19 @@ type CleaningTarget {
     last: Int
   ): CleaningRecordConnection!
   updatedAt: DateTime!
+}
+
+"""掃除対象ごとの通知の設定"""
+type CleaningTargetNotificationSetting {
+  cleaningTarget: CleaningTarget!
+
+  """次回の予定日に通知するか"""
+  enabled: Boolean!
+}
+
+input CleaningTargetNotificationSettingInput {
+  cleaningTargetId: ID!
+  enabled: Boolean!
 }
 
 """掃除対象のひな形"""
@@ -976,6 +1033,15 @@ input CreateWeightRecordInput {
 
 """実際の日時（ISO 8601、UTC。例：2026-12-24T03:04:05.000Z）。応答だけに使う"""
 scalar DateTime
+
+"""お知らせをメールでも受け取る設定"""
+type EmailNotificationSettings {
+  """メールでも受け取っているか"""
+  isEnabled: Boolean!
+
+  """このサーバーから、メールを送れるか。false なら、オンにしても届かない（プレビューの環境など）"""
+  isSendable: Boolean!
+}
 
 """支出の記録。家に属し、関連するねこ・通院の記録を持つ"""
 type Expense {
@@ -1537,6 +1603,11 @@ scalar LocalDate
 """時刻（HH:mm）。記録の日付・時刻は、記録した人の時計の数字のままで、タイムゾーンを持たない"""
 scalar LocalTime
 
+type MarkNotificationsReadPayload {
+  """既読にした通知。参照できない通知は含めない"""
+  notifications: [Notification!]!
+}
+
 """アップロードした写真・動画"""
 type MediaAsset {
   height: Int
@@ -1900,11 +1971,23 @@ type Mutation {
   """アップロードした後、記録に添付せずに取り消した下書きを削除し、その ID を返す。下書きがなくなっていても成功にする"""
   discardPendingMedia(id: ID!): ID!
 
+  """通知を無視する"""
+  dismissNotification(id: ID!): SaveNotificationPayload!
+
   """家から抜け、その家の ID を返す。オーナーは、先にほかのメンバーへオーナーを譲る"""
   leaveHousehold(id: ID!): ID!
 
   """避妊・去勢手術の状況を「済」にする。避妊・去勢の通院記録を追加した後の確認に使う"""
   markCatNeutered(id: ID!): SaveCatPayload!
+
+  """掃除の通知（CLEANING_DUE）を完了にし、その掃除対象に、今掃除した記録を追加する。完了済みの通知では、記録を追加しない"""
+  markCleaningNotificationDone(id: ID!): SaveNotificationPayload!
+
+  """通知を完了にする。SYMPTOM_ONGOING では「まだ続いている」、お祝いの通知では「おめでとう」にあたる"""
+  markNotificationDone(id: ID!): SaveNotificationPayload!
+
+  """通知をまとめて既読にする。参照できない通知は、何もせずに無視する"""
+  markNotificationsRead(ids: [ID!]!): MarkNotificationsReadPayload!
 
   """ねこをメモリーへ移す。まだ終わっていない通知を閉じ、AI との接続からの書き込みの許可を外す。もう移してあれば、何もせずに今のねこを返す"""
   memorializeCat(
@@ -1916,6 +1999,18 @@ type Mutation {
 
   """メンバーを家から外す。オーナーだけが、自分以外を外せる。外した人は、この家のねこを見られなくなる"""
   removeHouseholdMember(householdId: ID!, userId: ID!): SaveHouseholdPayload!
+
+  """ログインに使っているメールアドレスへのテストメールを予約する"""
+  requestTestEmail: RequestTestNotificationPayload!
+
+  """このブラウザへのテスト通知を予約する"""
+  requestTestPush(
+    """ブラウザの PushSubscription の endpoint"""
+    endpoint: String!
+  ): RequestTestNotificationPayload!
+
+  """症状の確認の通知（SYMPTOM_ONGOING）を完了にし、その症状の記録を解消にする"""
+  resolveSymptomNotification(id: ID!): SaveNotificationPayload!
 
   """メモリーへ移したねこを元に戻す。閉じた通知と、外した AI との接続の許可は戻らない。もう戻してあれば、何もせずに今のねこを返す"""
   restoreCatFromMemorial(id: ID!): SaveCatPayload!
@@ -1929,6 +2024,19 @@ type Mutation {
   """まだ使われていない招待を無効にし、その ID を返す。オーナーだけが無効にできる"""
   revokeHouseholdInvitation(householdId: ID!, id: ID!): ID!
 
+  """お知らせをメールでも受け取るかを変える"""
+  setEmailNotificationEnabled(isEnabled: Boolean!): SaveEmailNotificationSettingsPayload!
+
+  """通知を、今から days 日後まで延期する。その日時になると、未対応・未読に戻り、もう一度送る。メモリーへ移したねこの通知などは延期されない"""
+  snoozeNotification(
+    """1 から 365 まで"""
+    days: Int!
+    id: ID!
+  ): SaveNotificationPayload!
+
+  """このブラウザで、お知らせをプッシュ通知でも受け取る。同じブラウザで別のユーザーが登録していたときは、置き換える"""
+  subscribeToPush(input: SubscribeToPushInput!): SavePushSubscriptionPayload!
+
   """オーナーを、同じ家の別のメンバーに譲る。譲った人は一般のメンバーになる"""
   transferHouseholdOwnership(
     householdId: ID!
@@ -1937,11 +2045,20 @@ type Mutation {
     userId: ID!
   ): SaveHouseholdPayload!
 
+  """このブラウザでプッシュ通知を受け取るのをやめ、その endpoint を返す。登録がなくてもエラーにしない"""
+  unsubscribeFromPush(
+    """ブラウザの PushSubscription の endpoint"""
+    endpoint: String!
+  ): String!
+
   """ブラッシングの記録を編集する"""
   updateBrushingRecord(catId: ID!, id: ID!, input: UpdateBrushingRecordInput!): SaveBrushingRecordPayload!
 
   """ねこのプロフィールを編集する。飼う家は変えられない"""
   updateCat(id: ID!, input: UpdateCatInput!): SaveCatPayload!
+
+  """ねこごとの通知の設定を変える"""
+  updateCatNotificationSettings(catId: ID!, input: UpdateCatNotificationSettingsInput!): SaveCatNotificationSettingsPayload!
 
   """掃除の記録を編集する"""
   updateCleaningRecord(catId: ID!, id: ID!, input: UpdateCleaningRecordInput!): SaveCleaningRecordPayload!
@@ -2001,6 +2118,69 @@ type Mutation {
   updateWeightRecord(catId: ID!, id: ID!, input: UpdateWeightRecordInput!): SaveWeightRecordPayload!
 }
 
+"""通知センターに出す通知"""
+type Notification {
+  body: String!
+
+  """ねこについての通知の、ねこの ID"""
+  catId: ID
+  createdAt: DateTime!
+
+  """対応する日。通知センターに表示する日付"""
+  dueDate: LocalDate!
+
+  """家についての通知（ごはんの時間など）の、家の ID"""
+  householdId: ID
+  id: ID!
+
+  """既読か。延期すると未読に戻る"""
+  isRead: Boolean!
+  kind: NotificationKind!
+
+  """
+  通知のもとになったものの ID。CLEANING_DUE は掃除対象、SYMPTOM_ONGOING は症状、FEEDING_TIME・FEEDING_NOT_RECORDED はごはんの時間、INQUIRY_REPLIED はお問い合わせ、ANNOUNCEMENT はお知らせ。ほかの種類では null。削除されて、もう読めないこともある
+  """
+  referenceId: ID
+
+  """延期した日時。延期したことがなければ null"""
+  snoozedUntil: DateTime
+  status: NotificationStatus!
+  title: String!
+  updatedAt: DateTime!
+
+  """
+  通知から開く Web の画面のパス（/ から始まる）。アプリでは、kind と catId・householdId・referenceId から画面を選ぶ
+  """
+  url: String!
+}
+
+"""
+通知の種類。BIRTHDAY_YEARLY は誕生日、BIRTHDAY_HALF_YEAR は半年ごとの節目、DAYS_MILESTONE は生後 100 日ごとの節目、SHAMPOO_ELAPSED はシャンプーの時期、WEIGHT_MEASUREMENT は体重測定の時期、CLEANING_DUE は掃除の予定、SYMPTOM_ONGOING は症状が続いているかの確認、FEEDING_TIME はごはんの時間、FEEDING_NOT_RECORDED はごはんの記録がないときの確認、INQUIRY_REPLIED はお問い合わせへの返信、ANNOUNCEMENT は運営からのお知らせ
+"""
+enum NotificationKind {
+  ANNOUNCEMENT
+  BIRTHDAY_HALF_YEAR
+  BIRTHDAY_YEARLY
+  CLEANING_DUE
+  DAYS_MILESTONE
+  FEEDING_NOT_RECORDED
+  FEEDING_TIME
+  INQUIRY_REPLIED
+  SHAMPOO_ELAPSED
+  SYMPTOM_ONGOING
+  WEIGHT_MEASUREMENT
+}
+
+"""
+通知の状態。PENDING は未対応、SNOOZED は延期中（snoozedUntil になると PENDING になる）、DONE は完了、DISMISSED は無視
+"""
+enum NotificationStatus {
+  DISMISSED
+  DONE
+  PENDING
+  SNOOZED
+}
+
 """一覧の、読んだページの位置"""
 type PageInfo {
   """末尾の位置。after に渡すと次のページを読む。0 件なら null"""
@@ -2014,6 +2194,20 @@ type PageInfo {
 
   """先頭の位置。before に渡すと前のページを読む。0 件なら null"""
   startCursor: String
+}
+
+type PendingNotificationConnection {
+  edges: [PendingNotificationEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type PendingNotificationEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: Notification!
 }
 
 """うんちの時間帯のグラフの 1 点"""
@@ -2086,6 +2280,9 @@ type PoopRecordEdge {
 }
 
 type Query {
+  """運営からのお知らせ。ANNOUNCEMENT の通知の referenceId で読む。送った後に登録したユーザーも読める"""
+  announcement(id: ID!): Announcement!
+
   """ブラッシングの記録 1 件。見つからなければ NOT_FOUND"""
   brushingRecord(catId: ID!, id: ID!): BrushingRecord
 
@@ -2247,8 +2444,31 @@ enum RecordContributorKind {
   USER
 }
 
+type RequestTestNotificationPayload {
+  """この時刻ごろに届く。お知らせと同じ、15 分ごとの送信で送るため、すぐには届かない"""
+  scheduledAt: DateTime!
+}
+
+type ResolvedNotificationConnection {
+  edges: [ResolvedNotificationEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type ResolvedNotificationEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: Notification!
+}
+
 type SaveBrushingRecordPayload {
   record: BrushingRecord!
+}
+
+type SaveCatNotificationSettingsPayload {
+  cat: Cat!
 }
 
 type SaveCatPayload {
@@ -2264,6 +2484,10 @@ type SaveCleaningRecordPayload {
 
 type SaveCleaningTargetPayload {
   record: CleaningTarget!
+}
+
+type SaveEmailNotificationSettingsPayload {
+  viewer: Viewer!
 }
 
 type SaveExpensePayload {
@@ -2321,10 +2545,18 @@ type SaveMemoRecordPayload {
   record: MemoRecord!
 }
 
+type SaveNotificationPayload {
+  notification: Notification!
+}
+
 type SavePoopRecordPayload {
   """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
   mediaError: MediaSaveError
   record: PoopRecord!
+}
+
+type SavePushSubscriptionPayload {
+  viewer: Viewer!
 }
 
 type SaveShampooRecordPayload {
@@ -2377,6 +2609,18 @@ type ShampooRecordEdge {
   """この項目の位置。after・before に渡せる"""
   cursor: String!
   node: ShampooRecord!
+}
+
+"""ブラウザの PushManager.subscribe() の結果"""
+input SubscribeToPushInput {
+  auth: String!
+
+  """ブラウザの PushSubscription の endpoint"""
+  endpoint: String!
+  p256dh: String!
+
+  """500 文字以内"""
+  userAgent: String
 }
 
 """症状の記録"""
@@ -2558,6 +2802,36 @@ input UpdateCatInput {
   """
   profileImageId: ID
   sex: CatSex
+}
+
+"""省略した項目は変えない"""
+input UpdateCatNotificationSettingsInput {
+  """生後半年ごとの節目に通知するか"""
+  birthdayHalfYearEnabled: Boolean
+
+  """誕生日に通知するか"""
+  birthdayYearlyEnabled: Boolean
+
+  """変更する掃除対象だけを指定する"""
+  cleaningTargets: [CleaningTargetNotificationSettingInput!]
+
+  """生後 100 日ごとの節目に通知するか"""
+  daysMilestoneEnabled: Boolean
+
+  """前回のシャンプーから時間がたったときに通知するか"""
+  shampooElapsedEnabled: Boolean
+
+  """前回のシャンプーから何か月たったら通知するか。1 以上"""
+  shampooElapsedMonths: Int
+
+  """解消していない症状が続いているかを、確認するか"""
+  symptomOngoingEnabled: Boolean
+
+  """前回の体重測定から何日たったら通知するか。1 以上"""
+  weightMeasurementDays: Int
+
+  """前回の体重測定から時間がたったときに通知するか"""
+  weightMeasurementEnabled: Boolean
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
@@ -2924,8 +3198,49 @@ input UpdateWeightRecordInput {
 
 """ログイン中のユーザー"""
 type Viewer {
+  """お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null"""
+  emailNotificationSettings: EmailNotificationSettings
   id: ID!
   name: String!
+
+  """未対応の通知。延期した通知も、その日時になると入る。対応する日の新しい順"""
+  pendingNotifications(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """ねこで絞り込む。家についての通知・本人宛ての通知は含めない"""
+    catId: ID
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): PendingNotificationConnection!
+
+  """対応済み（完了・無視）の通知。直近に対応した順"""
+  resolvedNotifications(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """ねこで絞り込む。家についての通知・本人宛ての通知は含めない"""
+    catId: ID
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): ResolvedNotificationConnection!
+
+  """未対応の通知のうち、未読の件数"""
+  unreadNotificationCount: Int!
 }
 
 """嘔吐の記録"""
