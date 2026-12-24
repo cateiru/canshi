@@ -9,6 +9,7 @@ import {
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
+import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import {
   memorialCatError,
   notFoundError,
@@ -66,12 +67,12 @@ async function requireWaterRecord(
 
 export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
   const MeasurementMethodEnum = builder.enumType("WaterMeasurementMethod", {
-    description: "測定方法。measuring_cup=計量カップ、scale=秤、visual=目視",
-    values: waterRecords.measurementMethod.enumValues,
+    description: "測定方法。MEASURING_CUP=計量カップ、SCALE=秤、VISUAL=目視",
+    values: graphqlEnumValues(waterRecords.measurementMethod.enumValues),
   });
   const SubjectiveAmountEnum = builder.enumType("WaterSubjectiveAmount", {
-    description: "主観評価。more=多い、usual=いつも通り、less=少ない",
-    values: waterRecords.subjectiveAmount.enumValues,
+    description: "主観評価。MORE=多い、USUAL=いつも通り、LESS=少ない",
+    values: graphqlEnumValues(waterRecords.subjectiveAmount.enumValues),
   });
 
   builder.objectType(waterRecordRef(builder), {

@@ -89,26 +89,28 @@ beforeEach(async () => {
 const INPUT = {
   occurredDate: "2026-12-24",
   occurredTime: "07:05",
-  measurementMethod: "measuring_cup",
+  measurementMethod: "MEASURING_CUP",
   suppliedAmountMl: 120,
   remainingAmountMl: 20.5,
   wasWaterChanged: true,
-  subjectiveAmount: "less",
+  subjectiveAmount: "LESS",
   memo: "  台所の器  ",
 };
 
 /** `INPUT` と同じ内容で、画面のフォームが送る値（FormData の文字列） */
 const INPUT_AS_FORM = {
   ...INPUT,
+  measurementMethod: "measuring_cup",
   suppliedAmountMl: "120",
   remainingAmountMl: "20.5",
   hasSpill: null,
   wasWaterChanged: "on",
+  subjectiveAmount: "less",
 };
 
 const CREATE = `mutation ($catId: ID!, $input: CreateWaterRecordInput!) {
   createWaterRecord(catId: $catId, input: $input) {
-    id occurredDate occurredTime estimatedIntakeMl memo
+    id occurredDate occurredTime measurementMethod estimatedIntakeMl subjectiveAmount memo
     contributions { contributors { kind userName } history { action contributorIndex } }
   }
 }`;
@@ -158,11 +160,13 @@ describe("飲水の記録の書き込み", () => {
       id: expect.any(String),
       occurredDate: "2026-12-24",
       occurredTime: "07:05",
+      measurementMethod: "MEASURING_CUP",
       estimatedIntakeMl: 99.5,
+      subjectiveAmount: "LESS",
       memo: "台所の器",
       contributions: {
-        contributors: [{ kind: "user", userName: "ユーザー1" }],
-        history: [{ action: "create", contributorIndex: 0 }],
+        contributors: [{ kind: "USER", userName: "ユーザー1" }],
+        history: [{ action: "CREATE", contributorIndex: 0 }],
       },
     });
     expect(await logs()).toEqual([
