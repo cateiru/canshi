@@ -2,12 +2,8 @@
 
 import { requireUser } from "@/features/auth/presentation/session";
 import { logError } from "@/features/shared/logError";
-import { canDeleteMediaAsset } from "../application/access";
-import { getMediaAssetById } from "../infrastructure/queries";
-import {
-  deleteMediaAsset,
-  deletePendingMediaAsset,
-} from "../infrastructure/storage";
+import { deleteMediaAssetForUser } from "../application/remove";
+import { deletePendingMediaAsset } from "../infrastructure/storage";
 
 export type DeleteMediaAssetResult = { error?: string };
 
@@ -21,12 +17,9 @@ export async function deleteMediaAssetAction(
   // requireUser は未ログイン時にリダイレクト（例外）するため、try の外で呼ぶ
   const user = await requireUser();
   try {
-    const asset = await getMediaAssetById(assetId);
-    if (!asset || !(await canDeleteMediaAsset(user.id, asset))) {
-      return { error: "メディアが見つかりませんでした" };
-    }
-    await deleteMediaAsset(assetId);
-    return {};
+    return (await deleteMediaAssetForUser(user.id, assetId))
+      ? {}
+      : { error: "メディアが見つかりませんでした" };
   } catch (error) {
     logError("メディアの削除に失敗しました", error);
     return { error: "メディアの削除に失敗しました" };

@@ -37,8 +37,9 @@ export type MediaRecordOwner = {
 export async function resolveMediaRecordOwner(
   recordType: MediaRecordType,
   recordId: string,
+  d1?: D1Database,
 ): Promise<MediaRecordOwner | null> {
-  const db = getDb();
+  const db = getDb(d1);
   switch (recordType) {
     case "poop_record": {
       const [row] = await db

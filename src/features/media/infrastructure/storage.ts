@@ -389,8 +389,11 @@ async function storeMediaFile(
  * R2 に保存したメディアの元データを読み出す。オブジェクトがなければ null。
  * 共通のごはん商品を家に追加するときに、その画像を家の商品の画像として保存し直すために使う
  */
-export async function readMediaObject(objectKey: string): Promise<Blob | null> {
-  const object = await getBucket().get(objectKey);
+export async function readMediaObject(
+  objectKey: string,
+  env?: MediaEnv,
+): Promise<Blob | null> {
+  const object = await getBucket(env).get(objectKey);
   return object ? object.blob() : null;
 }
 
@@ -433,27 +436,19 @@ export async function deleteMediaAssetRows(
   }
 }
 
-/** 1 件削除。存在しない場合は何もしない */
-export async function deleteMediaAsset(assetId: string): Promise<void> {
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(mediaAssets)
-    .where(eq(mediaAssets.id, assetId))
-    .limit(1);
-  await deleteMediaAssetRows(rows);
-}
-
 /**
  * 指定した猫に紐付くすべてのメディアを削除する。猫の削除時に呼ぶ
  */
-export async function deleteMediaAssetsByCat(catId: string): Promise<void> {
-  const db = getDb();
+export async function deleteMediaAssetsByCat(
+  catId: string,
+  env?: MediaEnv,
+): Promise<void> {
+  const db = getDb(env?.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
     .where(eq(mediaAssets.catId, catId));
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
 
 /**
@@ -486,9 +481,14 @@ export async function deleteMediaAssetsByRecord(
 export async function deleteMediaAssetsByRecords(
   recordType: string,
   recordIds: string[],
+  env?: MediaEnv,
 ): Promise<void> {
-  const grouped = await listMediaAssetsByRecords(recordType, recordIds);
-  await deleteMediaAssetRows([...grouped.values()].flat());
+  const grouped = await listMediaAssetsByRecords(
+    recordType,
+    recordIds,
+    env?.DB,
+  );
+  await deleteMediaAssetRows([...grouped.values()].flat(), env);
 }
 
 /**
@@ -499,8 +499,9 @@ export async function deleteMediaAssetsByRecords(
 export async function deletePendingMediaAsset(
   assetId: string,
   userId: string,
+  env?: MediaEnv,
 ): Promise<void> {
-  const db = getDb();
+  const db = getDb(env?.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -512,7 +513,7 @@ export async function deletePendingMediaAsset(
       ),
     )
     .limit(1);
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
 
 /** 放置された下書きを削除するまでの猶予 */
