@@ -1,4 +1,3 @@
-import type { RecordPageRequest } from "@/db/recordPages";
 import {
   type Cat,
   FEEDING_MODES,
@@ -7,10 +6,7 @@ import {
   LEFTOVER_LEVELS,
 } from "@/db/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
-import {
-  requireCat,
-  requireWritableCat,
-} from "@/features/cats/presentation/graphqlAccess";
+import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
   foodProductEnums,
   foodProductRef,
@@ -21,6 +17,7 @@ import {
   graphqlDefinition,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
+import { defineCatRecord } from "@/features/graphql/presentation/catRecord";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import {
   dateRangeArgs,
@@ -35,12 +32,6 @@ import {
   parseGraphqlInput,
 } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
-import {
-  connectionArgs,
-  connectionComplexity,
-  defineConnectionType,
-  toRecordPageRequest,
-} from "@/features/graphql/presentation/pagination";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import {
   loadRecordContributions,
@@ -111,15 +102,6 @@ export const GIVEN_AMOUNT_RATE_DESCRIPTION =
 
 export const LEFTOVER_RATE_DESCRIPTION =
   "あいまいモードの、残した量の増減率（%）。LITTLE は与えた量のこの割合を残し、MOST はこの割合だけ食べたとする";
-
-const recordPagesLoader = graphqlLoader(
-  (catIds, page: RecordPageRequest, { env }) =>
-    listFeedingRecordPages(catIds, page, env.DB),
-);
-
-const recordCountLoader = graphqlLoader((catIds, _args: null, { env }) =>
-  countFeedingRecords(catIds, env.DB),
-);
 
 const recordItemsLoader = graphqlLoader<FeedingRecordItemWithProduct[]>(
   (recordIds, _args, { env }) =>
@@ -278,34 +260,16 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
     }),
   });
 
-  const FeedingRecordConnection = defineConnectionType(
-    builder,
-    "FeedingRecord",
-    feedingRecordRef(builder),
-  );
-
-  builder.objectField(catRef(builder), "feedingRecords", (t) =>
-    t.field({
-      type: FeedingRecordConnection,
-      description: "ごはんの記録。新しい順",
-      args: connectionArgs(builder),
-      complexity: connectionComplexity,
-      resolve: async (cat, args, ctx) => {
-        const page = await recordPagesLoader(
-          ctx,
-          toRecordPageRequest(args),
-        ).load(cat.id);
-        if (!page) {
-          throw new Error("ごはんの記録のページを読めませんでした");
-        }
-        return {
-          ...page,
-          countTotal: async () =>
-            (await recordCountLoader(ctx, null).load(cat.id)) ?? 0,
-        };
-      },
-    }),
-  );
+  defineCatRecord(builder, {
+    name: "FeedingRecord",
+    label: "ごはんの記録",
+    type: feedingRecordRef(builder),
+    occurredAt: ({ occurredAt }) => occurredAt,
+    get: getFeedingRecordRowForCat,
+    listPages: listFeedingRecordPages,
+    count: countFeedingRecords,
+    remove: deleteFeedingRecord,
+  });
 
   builder.objectType(feedingChartPointRef(builder), {
     description: "ごはんの 1 日分の合計",
@@ -350,20 +314,6 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
         );
         return products.filter((product) => product !== null);
       },
-    }),
-  );
-
-  builder.queryField("feedingRecord", (t) =>
-    t.field({
-      type: feedingRecordRef(builder),
-      nullable: true,
-      description: "ごはんの記録 1 件。見つからなければ NOT_FOUND",
-      args: {
-        catId: t.arg.id({ required: true }),
-        id: t.arg.id({ required: true }),
-      },
-      resolve: async (_root, { catId, id }, ctx) =>
-        requireFeedingRecord(ctx, await requireCat(ctx, catId), id),
     }),
   );
 
@@ -499,27 +449,6 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
           ),
         );
         return { item: await requireFeedingRecord(ctx, cat, id) };
-      },
-    }),
-    deleteFeedingRecord: t.id({
-      description: "ごはんの記録を削除し、その ID を返す",
-      args: {
-        catId: t.arg.id({ required: true }),
-        id: t.arg.id({ required: true }),
-      },
-      resolve: async (_root, { catId, id }, ctx) => {
-        const cat = await requireWritableCat(ctx, catId);
-        if (
-          !(await deleteFeedingRecord(
-            cat.id,
-            id,
-            userActor(ctx.user),
-            ctx.env.DB,
-          ))
-        ) {
-          throw notFoundError("記録");
-        }
-        return id;
       },
     }),
   }));

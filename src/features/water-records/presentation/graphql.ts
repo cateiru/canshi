@@ -1,14 +1,10 @@
-import type { RecordPageRequest } from "@/db/recordPages";
 import { type Cat, type WaterRecord, waterRecords } from "@/db/schema";
-import { catRef } from "@/features/cats/presentation/graphql";
-import {
-  requireCat,
-  requireWritableCat,
-} from "@/features/cats/presentation/graphqlAccess";
+import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
+import { defineCatRecord } from "@/features/graphql/presentation/catRecord";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import {
@@ -16,13 +12,6 @@ import {
   notFoundError,
   parseGraphqlInput,
 } from "@/features/graphql/presentation/errors";
-import { graphqlLoader } from "@/features/graphql/presentation/loader";
-import {
-  connectionArgs,
-  connectionComplexity,
-  defineConnectionType,
-  toRecordPageRequest,
-} from "@/features/graphql/presentation/pagination";
 import {
   loadRecordContributions,
   recordContributionsRef,
@@ -43,20 +32,12 @@ import {
 import { toWaterRecordFormValues } from "./formValues";
 
 /*
- * 飲水の記録の GraphQL。ほかの記録を足すときの手本（`AGENTS.md` の「GraphQL」参照）
+ * 飲水の記録の GraphQL。作成・編集の結果を型で包むことを決める前に公開したため、記録をそのまま返す。
+ * ほかの記録を足すときは、うんちの記録を手本にする（`AGENTS.md` の「GraphQL」参照）
  */
 
 /** 飲水の記録。猫を参照できることを確かめた記録だけを返す */
 const waterRecordRef = graphqlObjectRef<WaterRecord>("WaterRecord");
-
-const waterRecordPagesLoader = graphqlLoader(
-  (catIds, page: RecordPageRequest, { env }) =>
-    listWaterRecordPages(catIds, page, env.DB),
-);
-
-const waterRecordCountLoader = graphqlLoader((catIds, _args: null, { env }) =>
-  countWaterRecords(catIds, env.DB),
-);
 
 /** 書き込んだ後の記録を読み直す。書き込みの直後に、ほかの人が削除していれば「見つからない」にする */
 async function requireWaterRecord(
@@ -130,48 +111,16 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
     }),
   });
 
-  const WaterRecordConnection = defineConnectionType(
-    builder,
-    "WaterRecord",
-    waterRecordRef(builder),
-  );
-
-  builder.objectField(catRef(builder), "waterRecords", (t) =>
-    t.field({
-      type: WaterRecordConnection,
-      description: "飲水の記録。新しい順",
-      args: connectionArgs(builder),
-      complexity: connectionComplexity,
-      resolve: async (cat, args, ctx) => {
-        const page = await waterRecordPagesLoader(
-          ctx,
-          toRecordPageRequest(args),
-        ).load(cat.id);
-        if (!page) {
-          throw new Error("飲水の記録のページを読めませんでした");
-        }
-        return {
-          ...page,
-          countTotal: async () =>
-            (await waterRecordCountLoader(ctx, null).load(cat.id)) ?? 0,
-        };
-      },
-    }),
-  );
-
-  builder.queryField("waterRecord", (t) =>
-    t.field({
-      type: waterRecordRef(builder),
-      nullable: true,
-      description: "飲水の記録 1 件。見つからなければ NOT_FOUND",
-      args: {
-        catId: t.arg.id({ required: true }),
-        id: t.arg.id({ required: true }),
-      },
-      resolve: async (_root, { catId, id }, ctx) =>
-        requireWaterRecord(ctx, await requireCat(ctx, catId), id),
-    }),
-  );
+  defineCatRecord(builder, {
+    name: "WaterRecord",
+    label: "飲水の記録",
+    type: waterRecordRef(builder),
+    occurredAt: ({ occurredAt }) => occurredAt,
+    get: getWaterRecordForCat,
+    listPages: listWaterRecordPages,
+    count: countWaterRecords,
+    remove: deleteWaterRecord,
+  });
 
   const CreateWaterRecordInput = builder.inputType("CreateWaterRecordInput", {
     fields: (t) => ({
@@ -260,27 +209,6 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
           throw notFoundError("記録");
         }
         return requireWaterRecord(ctx, cat, id);
-      },
-    }),
-    deleteWaterRecord: t.id({
-      description: "飲水の記録を削除し、その ID を返す",
-      args: {
-        catId: t.arg.id({ required: true }),
-        id: t.arg.id({ required: true }),
-      },
-      resolve: async (_root, { catId, id }, ctx) => {
-        const cat = await requireWritableCat(ctx, catId);
-        if (
-          !(await deleteWaterRecord(
-            cat.id,
-            id,
-            userActor(ctx.user),
-            ctx.env.DB,
-          ))
-        ) {
-          throw notFoundError("記録");
-        }
-        return id;
       },
     }),
   }));

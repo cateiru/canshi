@@ -150,19 +150,23 @@ export type RecordConnection<Item> = RecordPage<Item> & {
 
 /**
  * ページに分けた一覧の型（`<名前>Connection`・`<名前>Edge`）を定義し、その目印を返す。
- * 項目は、GraphQL で広く使われている形（Relay の Connection）にそろえる
+ * 項目は、GraphQL で広く使われている形（Relay の Connection）にそろえる。
+ * `occurredAt` は、並べるのに使った日時を返す関数
  */
-export function defineConnectionType<Item extends RecordCursor>(
+export function defineConnectionType<Item extends { id: string }>(
   builder: GraphqlBuilder,
   name: string,
   itemRef: ObjectRef<GraphqlBuilder["$inferSchemaTypes"], Item>,
+  occurredAt: (item: Item) => Date,
 ) {
+  const cursorOf = (item: Item) =>
+    encodeCursor({ occurredAt: occurredAt(item), id: item.id });
   const edgeRef = graphqlObjectRef<Item>(`${name}Edge`)(builder);
   builder.objectType(edgeRef, {
     fields: (t) => ({
       cursor: t.string({
         description: "この項目の位置。after・before に渡せる",
-        resolve: encodeCursor,
+        resolve: cursorOf,
       }),
       node: t.field({
         type: itemRef,
@@ -194,8 +198,8 @@ export function defineConnectionType<Item extends RecordCursor>(
           return {
             hasNextPage,
             hasPreviousPage,
-            startCursor: first ? encodeCursor(first) : null,
-            endCursor: last ? encodeCursor(last) : null,
+            startCursor: first ? cursorOf(first) : null,
+            endCursor: last ? cursorOf(last) : null,
           };
         },
       }),
