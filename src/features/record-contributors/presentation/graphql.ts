@@ -4,6 +4,7 @@ import {
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
+import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { MCP_CLIENT_APPS } from "@/features/mcp/domain/clientApp";
 import type {
@@ -66,15 +67,15 @@ const TYPICAL_CHANGES = 3;
 
 export function defineRecordContributorGraphql(builder: GraphqlBuilder) {
   const RecordContributorKindEnum = builder.enumType("RecordContributorKind", {
-    description: "user=画面から、ai=AI との接続から、api=API から",
-    values: ["user", "ai", "api"] as const,
+    description: "USER=画面から、AI=AI との接続から、API=API から",
+    values: graphqlEnumValues(["user", "ai", "api"]),
   });
   const RecordContributorAppEnum = builder.enumType("RecordContributorApp", {
     description: "アイコンを見分けられる AI のアプリ",
-    values: MCP_CLIENT_APPS,
+    values: graphqlEnumValues(MCP_CLIENT_APPS),
   });
   const RecordChangeActionEnum = builder.enumType("RecordChangeAction", {
-    values: ["create", "update"] as const,
+    values: graphqlEnumValues(["create", "update"]),
   });
 
   builder.objectType(recordContributorRef(builder), {
@@ -83,31 +84,32 @@ export function defineRecordContributorGraphql(builder: GraphqlBuilder) {
     fields: (t) => ({
       kind: t.expose("kind", { type: RecordContributorKindEnum }),
       userName: t.exposeString("userName", {
-        description: "ai・api では、接続を許可した人・トークンを発行した人",
+        description:
+          "kind が AI・API のときは、接続を許可した人・トークンを発行した人",
       }),
       iconMediaAssetId: t.id({
         nullable: true,
-        description: "アイコンの画像。kind が user のときだけ入る",
+        description: "アイコンの画像。kind が USER のときだけ入る",
         resolve: (contributor) =>
           contributor.kind === "user" ? contributor.iconMediaAssetId : null,
       }),
       clientName: t.string({
         nullable: true,
-        description: "AI のアプリが名乗った名前。kind が ai のときだけ入る",
+        description: "AI のアプリが名乗った名前。kind が AI のときだけ入る",
         resolve: (contributor) =>
           contributor.kind === "ai" ? contributor.clientName : null,
       }),
       app: t.field({
         type: RecordContributorAppEnum,
         nullable: true,
-        description: "kind が ai で、わかるときだけ入る",
+        description: "kind が AI で、わかるときだけ入る",
         resolve: (contributor) =>
           contributor.kind === "ai" ? contributor.app : null,
       }),
       tokenName: t.string({
         nullable: true,
         description:
-          "API トークンの名前。kind が api のときだけ入り、削除されたトークンなら null",
+          "API トークンの名前。kind が API のときだけ入り、削除されたトークンなら null",
         resolve: (contributor) =>
           contributor.kind === "api" ? contributor.tokenName : null,
       }),

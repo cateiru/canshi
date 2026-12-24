@@ -187,6 +187,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `selectRecordPages`（`src/db/recordPages.ts`）で読む
 - エラーは `AppGraphqlError` で投げる。ほかの例外は中身を隠して `logError` で残る
 - 日付・時刻の項目は `LocalDate`・`LocalTime`、作成・編集の日時のような実際の日時は `DateTime` にする
+- enum の値は `graphqlEnumValues` で作る。GraphQL では大文字（`DARK_BROWN`）、リゾルバーと DB では小文字
+  （`dark_brown`）になる。説明に値を書くときも大文字にする
 - 公開した型・項目・引数を、互換性のない形で変えない。古い版のスマホアプリが使い続けるため、新しい項目を足す。
   CI の `graphql-schema` が PR のベースと比べて落とす。わざと壊すときは、PR に `graphql-breaking-change` の
   ラベルを付けて再実行する
