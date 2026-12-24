@@ -25,7 +25,7 @@ export const mediaAssetRef = graphqlObjectRef<MediaAsset>("MediaAsset");
 export const mediaSaveErrorRef =
   graphqlObjectRef<MediaSaveError>("MediaSaveError");
 
-const recordMediaLoader = graphqlLoader<MediaAsset[], MediaRecordType>(
+const recordMediaLoader = graphqlLoader<MediaAsset[], string>(
   (recordIds, recordType, { env }) =>
     listMediaAssetsByRecords(recordType, [...new Set(recordIds)], env.DB),
 );
@@ -70,6 +70,20 @@ export function recordMediaField(
   };
 }
 
+/** ごはん商品のように、画像を 1 枚だけ持つ型の項目。読み取りは `recordMediaField` とまとめる */
+export function recordImageField(builder: GraphqlBuilder, recordType: string) {
+  return {
+    type: mediaAssetRef(builder),
+    nullable: true as const,
+    description: "画像",
+    resolve: async (
+      { id }: { id: string },
+      _args: unknown,
+      ctx: GraphqlContext,
+    ) => (await recordMediaLoader(ctx, recordType).load(id))?.[0] ?? null,
+  };
+}
+
 /** 作成・編集の入力の `mediaAssetIds` に付ける説明 */
 export const MEDIA_ASSET_IDS_INPUT = {
   description:
@@ -95,6 +109,21 @@ export async function saveInputMedia(
     [...new Set(mediaAssetIds)],
     user.id,
     env,
+  );
+}
+
+/** 画像を 1 枚だけ持つものの画像を、入力の `imageId` に揃える。省略されていれば何もせず、null なら外す */
+export function saveInputImage(
+  ctx: GraphqlContext,
+  recordType: MediaRecordType,
+  recordId: string,
+  imageId: string | null | undefined,
+): Promise<MediaSaveError | null> {
+  return saveInputMedia(
+    ctx,
+    recordType,
+    recordId,
+    imageId == null ? imageId : [imageId],
   );
 }
 

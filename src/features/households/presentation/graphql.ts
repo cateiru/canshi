@@ -5,6 +5,7 @@ import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
+import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import {
   AppGraphqlError,
@@ -74,6 +75,22 @@ const householdLoader = graphqlLoader<ViewerHousehold>(
       ]),
     ),
 );
+
+/**
+ * 家に属するもの（ねこ・ごはん商品など）の `household` を読む。ログイン中のユーザーが参照できることを
+ * 確かめたものの家だけを渡すこと。読んだ後に家から外されたときは、見つからないことにする
+ */
+export async function loadHousehold(
+  ctx: GraphqlContext,
+  householdId: string | null,
+): Promise<ViewerHousehold> {
+  const household =
+    householdId && (await householdLoader(ctx, null).load(householdId));
+  if (!household) {
+    throw notFoundError("家");
+  }
+  return household;
+}
 
 const catsLoader = graphqlLoader<Cat[]>(
   async (_householdIds, _args, { user, env }) =>
@@ -173,16 +190,7 @@ export function defineHouseholdGraphql(builder: GraphqlBuilder) {
     t.field({
       type: householdRef(builder),
       description: "ねこを飼っている家",
-      resolve: async (cat, _args, ctx) => {
-        const household =
-          cat.householdId &&
-          (await householdLoader(ctx, null).load(cat.householdId));
-        // ねこを読んだ後に、家から外されたとき
-        if (!household) {
-          throw notFoundError("家");
-        }
-        return household;
-      },
+      resolve: (cat, _args, ctx) => loadHousehold(ctx, cat.householdId),
     }),
   );
 

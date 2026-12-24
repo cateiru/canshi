@@ -16,8 +16,19 @@ import type {
 /** `id` を持たない型。まとめる先がないため、読んだ場所（親の項目）ごとに持つ */
 const embedded = () => null;
 
+/** いくつかの一覧をまとめて直す */
+function updateAll<Args>(
+  ...updates: UpdateResolver<unknown, Args>[]
+): UpdateResolver<unknown, Args> {
+  return (...params) => {
+    for (const update of updates) {
+      update(...params);
+    }
+  };
+}
+
 /** 型の上から直接読む一覧（`cats` など）を読み直させる */
-function refreshQuery(fieldName: string): UpdateResolver {
+function refreshQuery(fieldName: string): UpdateResolver<unknown, unknown> {
   return (_result, _args, cache) => {
     for (const field of cache.inspectFields("Query")) {
       if (field.fieldName === fieldName) {
@@ -43,6 +54,28 @@ const refreshHousehold: UpdateResolver<unknown, { householdId: string }> = (
   cache,
 ) => {
   cache.invalidate({ __typename: "Household", id: householdId });
+};
+
+/**
+ * 家の一覧（`fieldName`。ごはん商品など）を、引数の違うものも含めて読み直させる。
+ * どの家かは、書き込みの引数の `input.householdId` で決まる
+ */
+function refreshHouseholdList(
+  fieldName: string,
+): UpdateResolver<unknown, { input: { householdId: string } }> {
+  return (_result, { input }, cache) => {
+    const household = { __typename: "Household", id: input.householdId };
+    for (const field of cache.inspectFields(household)) {
+      if (field.fieldName === fieldName) {
+        cache.invalidate(household, fieldName, field.arguments ?? undefined);
+      }
+    }
+  };
+}
+
+/** 読んだことのある家をすべて読み直させる。書き込みの引数から、どの家の一覧が変わるかわからないときに使う */
+const refreshHouseholds: UpdateResolver = (_result, _args, cache) => {
+  cache.invalidate("Household");
 };
 
 /** 猫の一覧のうち、読んだことのあるもの（引数の違うページごとに 1 つ） */
@@ -121,17 +154,13 @@ export const cacheOptions = {
     RecordContributions: embedded,
     RecordContributor: embedded,
     SaveCatPayload: embedded,
+    SaveFoodProductPayload: embedded,
     SaveHouseholdPayload: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
-      createCat: (result, args, cache, info) => {
-        refreshQuery("cats")(result, args, cache, info);
-        const { householdId } = (args as { input: { householdId: string } })
-          .input;
-        cache.invalidate({ __typename: "Household", id: householdId }, "cats");
-      },
+      createCat: updateAll(refreshQuery("cats"), refreshHouseholdList("cats")),
       updateCat: () => {},
       markCatNeutered: () => {},
       memorializeCat: () => {},
@@ -147,6 +176,12 @@ export const cacheOptions = {
       acceptHouseholdInvitation: refreshAll,
       createHouseholdInvitation: refreshHousehold,
       revokeHouseholdInvitation: refreshHousehold,
+
+      createFoodProduct: refreshHouseholdList("foodProducts"),
+      updateFoodProduct: () => {},
+      deleteFoodProduct: removeEntity("FoodProduct"),
+      archiveFoodProduct: refreshHouseholds,
+      restoreFoodProduct: refreshHouseholds,
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
