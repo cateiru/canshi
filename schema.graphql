@@ -430,7 +430,7 @@ type Mutation {
   acceptHouseholdInvitation(token: String!): SaveHouseholdPayload!
 
   """
-  共通のごはん商品の内容と画像を写して、家のごはん商品を追加する。もう追加してあれば、追加せずにその商品を返す。追加した商品が保管庫にあるときは CONFLICT
+  共通のごはん商品の内容と画像を写して、家のごはん商品を追加する。もう追加してあれば、追加せずにその商品を返す。追加した商品が保管庫にあるときは CONFLICT。画像だけを写せなかったときは mediaError に理由を入れ、商品の編集から登録し直せる
   """
   addCatalogFoodProduct(
     """共通のごはん商品"""

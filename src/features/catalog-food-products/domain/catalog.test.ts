@@ -33,7 +33,8 @@ vi.mock("@/db/client", () => ({ getDb: () => db }));
 vi.mock("@/features/auth/presentation/session", () => ({
   requireUser: async () => ({ id: "user-1" }),
 }));
-vi.mock("@/features/media/infrastructure/storage", () => ({
+vi.mock("@/features/media/infrastructure/storage", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   readMediaObject: vi.fn(async () => new Blob(["image"])),
   storeMediaAsset: vi.fn(async () => ({})),
 }));

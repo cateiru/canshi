@@ -7,6 +7,7 @@ import {
   hasStorageCapacity,
   resolveMediaLimits,
 } from "@/features/media/domain/limits";
+import type { MediaSaveError } from "@/features/media/domain/saveError";
 import {
   listMediaAssetsByRecord,
   sumMediaStorageBytes,
@@ -95,8 +96,10 @@ export type AddCatalogFoodProductFailure =
   /** 商品がない・家に所属していない */
   | "notFound";
 
+/** 商品を追加できても、画像を写せなかったときは `mediaError` に理由を入れる */
 export type AddCatalogFoodProductResult =
-  { foodProductId: string } | { failure: AddCatalogFoodProductFailure };
+  | { foodProductId: string; mediaError?: MediaSaveError }
+  | { failure: AddCatalogFoodProductFailure };
 
 /**
  * 共通のごはん商品の内容を、画像とあわせて写し、家のごはん商品を追加する。
@@ -126,6 +129,16 @@ export async function addCatalogFoodProductToHousehold(
       // 画像を保存できなくても（保存容量の上限など）、商品は追加したままにする。
       // 画像は追加した後に商品の編集から登録し直せる
       logError("共通のごはん商品の画像を保存できませんでした", error);
+      return {
+        foodProductId: createdId,
+        mediaError: {
+          code: "failed",
+          message:
+            error instanceof MediaUploadError
+              ? error.message
+              : "画像を写せませんでした。商品の編集から登録し直してください",
+        },
+      };
     }
     return { foodProductId: createdId };
   }
@@ -169,7 +182,7 @@ async function copyCatalogImage(
   }
   const file = await readMediaObject(image.objectKey, env);
   if (!file) {
-    return;
+    throw new Error("共通のごはん商品の画像のファイルが見つかりません");
   }
   await storeMediaAsset(
     {

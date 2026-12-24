@@ -203,7 +203,7 @@ export function defineCatalogFoodProductGraphql(builder: GraphqlBuilder) {
     t.field({
       type: saveFoodProductPayload(builder),
       description:
-        "共通のごはん商品の内容と画像を写して、家のごはん商品を追加する。もう追加してあれば、追加せずにその商品を返す。追加した商品が保管庫にあるときは CONFLICT",
+        "共通のごはん商品の内容と画像を写して、家のごはん商品を追加する。もう追加してあれば、追加せずにその商品を返す。追加した商品が保管庫にあるときは CONFLICT。画像だけを写せなかったときは mediaError に理由を入れ、商品の編集から登録し直せる",
       args: {
         id: t.arg.id({ required: true, description: "共通のごはん商品" }),
         input: t.arg({ type: AddCatalogFoodProductInput, required: true }),
@@ -217,7 +217,10 @@ export function defineCatalogFoodProductGraphql(builder: GraphqlBuilder) {
           ctx.env,
         );
         if ("foodProductId" in result) {
-          return { item: await requireFoodProduct(ctx, result.foodProductId) };
+          return {
+            item: await requireFoodProduct(ctx, result.foodProductId),
+            mediaError: result.mediaError,
+          };
         }
         const message = ADD_CATALOG_FOOD_PRODUCT_ERROR[result.failure];
         switch (result.failure) {
