@@ -73,6 +73,8 @@ type RecordConnectionReads<Row> = {
 };
 
 type CatRecordItemDefinition<Row> = CatRecordDefinition<Row> & {
+  /** 削除の説明。省略すると「<label>を削除し、その ID を返す」 */
+  deleteDescription?: string;
   /** 猫の記録を削除する。見つからなければ false */
   remove: (
     catId: string,
@@ -183,7 +185,14 @@ export function defineCatRecordItem<Row extends { id: string }>(
   builder: GraphqlBuilder,
   definition: CatRecordItemDefinition<Row>,
 ) {
-  const { name, label, type, remove, notFoundLabel = "記録" } = definition;
+  const {
+    name,
+    label,
+    type,
+    remove,
+    notFoundLabel = "記録",
+    deleteDescription = `${label}を削除し、その ID を返す`,
+  } = definition;
 
   builder.queryField(lowerFirst(name), (t) =>
     t.field({
@@ -201,7 +210,7 @@ export function defineCatRecordItem<Row extends { id: string }>(
 
   builder.mutationField(`delete${name}`, (t) =>
     t.id({
-      description: `${label}を削除し、その ID を返す`,
+      description: deleteDescription,
       args: {
         catId: t.arg.id({ required: true }),
         id: t.arg.id({ required: true }),

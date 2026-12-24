@@ -196,6 +196,8 @@ export const cacheOptions = {
   keys: {
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
+    CleaningCalendarDay: embedded,
+    CleaningTargetPreset: embedded,
     CreateHouseholdInvitationPayload: embedded,
     ExpenseCategoryTotal: embedded,
     ExpenseMonth: embedded,
@@ -212,6 +214,8 @@ export const cacheOptions = {
     RecordContributor: embedded,
     SaveBrushingRecordPayload: embedded,
     SaveCatPayload: embedded,
+    SaveCleaningRecordPayload: embedded,
+    SaveCleaningTargetPayload: embedded,
     SaveExpensePayload: embedded,
     SaveFeedingPresetPayload: embedded,
     SaveFeedingRecordPayload: embedded,
@@ -272,6 +276,17 @@ export const cacheOptions = {
         "brushingRecords",
         "BrushingRecord",
       ),
+
+      createCleaningTarget: refreshCatList("cleaningTargets"),
+      // 頻度を変えると、次回の予定日も変わる
+      updateCleaningTarget: refreshCatList("cleaningTargets"),
+      deleteCleaningTarget: removeEntity("CleaningTarget"),
+
+      // 記録は掃除対象に属し、前回の実施日・次回の予定日も変わる
+      createCleaningRecord: refreshType("CleaningTarget"),
+      createCleaningRecordNow: refreshType("CleaningTarget"),
+      updateCleaningRecord: refreshType("CleaningTarget"),
+      deleteCleaningRecord: refreshType("CleaningTarget"),
 
       createExpense: refreshExpensesAndVisits,
       updateExpense: refreshExpensesAndVisits,
