@@ -24,6 +24,7 @@ import {
 import { cleaningRecordFormSchema } from "@/features/cleaning/domain/recordSchema";
 import { getCleaningRecordForCat } from "@/features/cleaning/infrastructure/recordQueries";
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
+import { toCleaningRecordFormValues } from "@/features/cleaning/presentation/formValues";
 import {
   createExpense,
   updateExpense,
@@ -152,7 +153,6 @@ import {
   nowDateTimeValues,
   parseFormValues,
   toCheckboxValue,
-  toOptionalValue,
 } from "./formValues";
 import { decodeImageBase64, MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
 import { assertImageUploadAllowed } from "./imageRateLimit";
@@ -558,10 +558,7 @@ const cleaningRecordOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: { cleaningTargetId: row.cleaningTargetId },
-      values: {
-        ...dateTimeValues("performedDate", "performedTime", row.performedAt),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toCleaningRecordFormValues(row),
     };
   },
   async create({ ctx, access, cat, data, args }) {
