@@ -26,6 +26,8 @@ describe("isPublicPath", () => {
     // API トークンで認証する
     "/api/v1",
     "/api/v1/cats/cat-1/timeline",
+    // Cookie か Authorization ヘッダーのセッションを、処理の中で確かめる
+    "/api/app/graphql",
     // カレンダーの購読 URL のトークンで認証する
     "/calendar/abc.ics",
     // メールの配信停止の URL のトークンで認証する
@@ -47,6 +49,8 @@ describe("isPublicPath", () => {
     "/dev/login-page-other",
     "/api/auth/session",
     "/api/v10",
+    "/api/app",
+    "/api/app/graphql-other",
     "/api",
     "/api/media",
     "/api/media/uploads",
