@@ -122,6 +122,7 @@ import {
 } from "@/features/weight-records/application/mutations";
 import { weightRecordFormSchema } from "@/features/weight-records/domain/schema";
 import { getWeightRecordForCat } from "@/features/weight-records/infrastructure/queries";
+import { toWeightRecordFormValues } from "@/features/weight-records/presentation/formValues";
 import {
   allowedRecordTypes,
   allowedWriteRecordTypes,
@@ -424,15 +425,7 @@ const weightRecordOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: null,
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        inputMethod: row.inputMethod,
-        combinedWeightKg: toOptionalValue(row.combinedWeightKg),
-        humanWeightKg: toOptionalValue(row.humanWeightKg),
-        catWeightKg: toOptionalValue(row.catWeightKg),
-        bcs: toOptionalValue(row.bcs),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toWeightRecordFormValues(row),
     };
   },
   adjust(values, args) {
