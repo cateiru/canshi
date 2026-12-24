@@ -98,6 +98,81 @@ function selectionsWithoutId(document: DocumentNode): string[] {
   return missing;
 }
 
+describe("ねこを書き込むと", () => {
+  /** ねこ一覧とねこ 1 匹を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
+  async function readAfter(mutation: string, data: object) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    const cat = (id: string) => ({ __typename: "Cat", id, name: id });
+    const pages = {
+      list: {
+        query: "{ cats { id name } }",
+        data: { cats: ["a", "b"].map(cat) },
+      },
+      one: { query: '{ cat(id: "a") { id name } }', data: { cat: cat("a") } },
+    };
+    for (const page of Object.values(pages)) {
+      fetchMock.mockResolvedValueOnce(Response.json({ data: page.data }));
+      await client.query(page.query, {}).toPromise();
+    }
+    fetchMock.mockResolvedValueOnce(Response.json({ data }));
+    const result = await client.mutation(mutation, {}).toPromise();
+    expect(result.error).toBeUndefined();
+
+    const read = async (page: { query: string }) =>
+      (
+        await client
+          .query(page.query, {}, { requestPolicy: "cache-only" })
+          .toPromise()
+      ).data;
+    return {
+      names: (await read(pages.list))?.cats.map(
+        ({ name }: { name: string }) => name,
+      ),
+      name: (await read(pages.one))?.cat?.name,
+    };
+  }
+
+  it("登録では、一覧だけを読み直す", async () => {
+    expect(
+      await readAfter(
+        'mutation { createCat(input: { householdId: "h", name: "c", sex: MALE }) { cat { id name } } }',
+        {
+          createCat: {
+            __typename: "SaveCatPayload",
+            cat: { __typename: "Cat", id: "c", name: "c" },
+          },
+        },
+      ),
+    ).toEqual({ names: undefined, name: "a" });
+  });
+
+  it("編集では、読んである一覧にも反映する", async () => {
+    expect(
+      await readAfter(
+        'mutation { updateCat(id: "a", input: { name: "A" }) { cat { id name } } }',
+        {
+          updateCat: {
+            __typename: "SaveCatPayload",
+            cat: { __typename: "Cat", id: "a", name: "A" },
+          },
+        },
+      ),
+    ).toEqual({ names: ["A", "b"], name: "A" });
+  });
+
+  it("削除では、そのねこを読んでいた画面をどれも読み直す", async () => {
+    expect(
+      await readAfter('mutation { deleteCat(id: "a") }', { deleteCat: "a" }),
+    ).toEqual({ names: undefined, name: undefined });
+  });
+});
+
 describe("飲水の記録を書き込むと", () => {
   /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter<Data, Variables>(
