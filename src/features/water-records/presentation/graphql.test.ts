@@ -1,76 +1,26 @@
 // @vitest-environment node
 import { asc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/sql-js";
-import { migrate } from "drizzle-orm/sql-js/migrator";
-import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { getDb } from "@/db/client";
+import { cats, recordChangeLogs, type User, waterRecords } from "@/db/schema";
+import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import {
-  cats,
-  householdMembers,
-  households,
-  recordChangeLogs,
-  type User,
-  users,
-  waterRecords,
-} from "@/db/schema";
-import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
+  errorCodeOf,
+  executeGraphql,
+} from "@/features/graphql/testing/executeGraphql";
+import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createWaterRecord } from "../application/mutations";
 import { waterRecordFormSchema } from "../domain/schema";
 
-let db: ReturnType<typeof getDb>;
-let queries: string[];
-vi.mock("@/db/client", () => ({
-  getDb: () => db,
-}));
+vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
+let db: TestDb;
+let queries: string[];
 let user: User;
 
 beforeEach(async () => {
-  const SQL = await initSqlJs();
-  queries = [];
-  const base = drizzle(new SQL.Database(), {
-    logger: { logQuery: (query) => queries.push(query) },
-  });
-  await migrate(base, { migrationsFolder: "./drizzle" });
-  // sql.js のドライバーには batch がないため、順に実行する
-  db = Object.assign(base, {
-    batch: async (statements: PromiseLike<unknown>[]) => {
-      const results: unknown[] = [];
-      for (const statement of statements) {
-        results.push(await statement);
-      }
-      return results;
-    },
-  }) as unknown as ReturnType<typeof getDb>;
-
-  [user] = await db
-    .insert(users)
-    .values([
-      { id: "user-1", name: "ユーザー1", email: "user-1@example.com" },
-      { id: "user-2", name: "ユーザー2", email: "user-2@example.com" },
-    ])
-    .returning();
-  await db.insert(households).values([
-    { id: "house-1", name: "家1" },
-    { id: "house-2", name: "ほかの人の家" },
-  ]);
-  await db.insert(householdMembers).values([
-    { householdId: "house-1", userId: "user-1", role: "owner" },
-    { householdId: "house-2", userId: "user-2", role: "owner" },
-  ]);
-  await db.insert(cats).values([
-    { id: "cat-1", name: "たま", sex: "female", householdId: "house-1" },
-    {
-      id: "memorial",
-      name: "しろ",
-      sex: "male",
-      householdId: "house-1",
-      memorialDate: "2026-12-01",
-    },
-    { id: "other", name: "くろ", sex: "male", householdId: "house-2" },
-  ]);
+  ({ db, queries } = await createTestDb());
+  ({ user } = await insertHouseholds(db));
   await db.insert(waterRecords).values(
     ["cat-1", "memorial", "other"].map((catId) => ({
       id: `record-${catId}`,
@@ -125,9 +75,6 @@ const DELETE = `mutation ($catId: ID!, $id: ID!) {
 const READ = `query ($catId: ID!, $id: ID!) {
   waterRecord(catId: $catId, id: $id) { id }
 }`;
-
-const codeOf = (result: Awaited<ReturnType<typeof executeGraphql>>) =>
-  result.errors?.[0].extensions.code;
 
 const logs = () =>
   db
@@ -237,8 +184,10 @@ describe("飲水の記録の書き込み", () => {
 
     expect(result.data).toEqual({ deleteWaterRecord: "record-cat-1" });
     expect((await rowOf("record-cat-1")).deletedAt).not.toBeNull();
-    expect(codeOf(await executeGraphql(user, READ, target))).toBe("NOT_FOUND");
-    expect(codeOf(await executeGraphql(user, DELETE, target))).toBe(
+    expect(errorCodeOf(await executeGraphql(user, READ, target))).toBe(
+      "NOT_FOUND",
+    );
+    expect(errorCodeOf(await executeGraphql(user, DELETE, target))).toBe(
       "NOT_FOUND",
     );
     expect(await logs()).toEqual([
@@ -291,18 +240,20 @@ describe("飲水の記録の認可", () => {
       ]);
 
     const missing = await attempts("missing", "record-other");
-    expect(missing.map(codeOf)).toEqual(Array(5).fill("NOT_FOUND"));
+    expect(missing.map(errorCodeOf)).toEqual(Array(5).fill("NOT_FOUND"));
     expect(await attempts("other", "record-other")).toEqual(missing);
 
     // 参照できる猫の ID に、別の家の記録の ID を組み合わせたとき
     const target = { catId: "cat-1", id: "record-other" };
-    expect(codeOf(await executeGraphql(user, READ, target))).toBe("NOT_FOUND");
+    expect(errorCodeOf(await executeGraphql(user, READ, target))).toBe(
+      "NOT_FOUND",
+    );
     expect(
-      codeOf(
+      errorCodeOf(
         await executeGraphql(user, UPDATE, { ...target, input: { memo: "x" } }),
       ),
     ).toBe("NOT_FOUND");
-    expect(codeOf(await executeGraphql(user, DELETE, target))).toBe(
+    expect(errorCodeOf(await executeGraphql(user, DELETE, target))).toBe(
       "NOT_FOUND",
     );
 
@@ -325,7 +276,7 @@ describe("飲水の記録の認可", () => {
       executeGraphql(user, DELETE, target),
     ]);
 
-    expect(results.map(codeOf)).toEqual(Array(3).fill("FORBIDDEN"));
+    expect(results.map(errorCodeOf)).toEqual(Array(3).fill("FORBIDDEN"));
     expect(await logs()).toEqual([]);
   });
 });
