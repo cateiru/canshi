@@ -1,5 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "./GraphqlProvider";
 import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
@@ -14,10 +16,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-const QUERY = "query Name { name }" as unknown as GraphqlDocument<
-  { name: string },
-  { id: string }
->;
+const QUERY =
+  "query Name($id: ID!) { name(id: $id) }" as unknown as GraphqlDocument<
+    { name: string },
+    { id: string }
+  >;
 const MUTATION = "mutation Rename { rename }" as unknown as GraphqlDocument<
   { rename: boolean },
   Record<string, never>
@@ -64,19 +67,44 @@ function ListAndEdit() {
   );
 }
 
-/** 一覧を閉じ、書き込んでから、もう一度開く */
-function ListAndRename() {
-  const [isShown, setIsShown] = useState(true);
-  const rename = useGraphqlMutation(MUTATION);
+/** 開いたまま、読む引数を変える・読み直す */
+function Pages() {
+  const [id, setId] = useState("1");
+  const query = useGraphqlQuery(QUERY, { id });
   return (
     <>
-      <button type="button" onClick={() => setIsShown((shown) => !shown)}>
-        開閉
+      <button type="button" onClick={() => setId("2")}>
+        次へ
       </button>
-      <button type="button" onClick={() => void rename({})}>
+      <button type="button" onClick={() => void query.reload()}>
+        読み直す
+      </button>
+      {query.status === "success" ? (
+        <p>
+          {query.isPrevious ? "前の" : ""}名前：{query.data.name}
+        </p>
+      ) : (
+        <GraphqlQueryFallback query={query} />
+      )}
+    </>
+  );
+}
+
+/** 書き込んで、結果をフォームの状態として出す */
+function RenameForm() {
+  const rename = useGraphqlMutation(MUTATION);
+  const [state, setState] = useState<unknown>();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () =>
+          setState(await submitGraphqlForm(() => rename({}), "/next"))
+        }
+      >
         書き込む
       </button>
-      {isShown ? <Name /> : null}
+      <output>{JSON.stringify(state)}</output>
     </>
   );
 }
@@ -98,10 +126,93 @@ describe("useGraphqlQuery", () => {
     expect(await screen.findByText("名前：たま")).toBeVisible();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/app/graphql");
-    expect(JSON.parse(String(init.body))).toEqual({
-      query: "query Name { name }",
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      query: expect.stringContaining("query Name("),
       variables: { id: "1" },
     });
+  });
+
+  it("サーバーでは読まず、ブラウザで動き出してから 1 回だけ読む", async () => {
+    fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
+    const app = (
+      <StrictMode>
+        <GraphqlProvider userId="user-1">
+          <Name />
+        </GraphqlProvider>
+      </StrictMode>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(app);
+    await Promise.resolve();
+    expect(container).toHaveTextContent("読み込んでいます");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    document.body.appendChild(container);
+    const root = await act(async () => hydrateRoot(container, app));
+    expect(await screen.findByText("名前：たま")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("別のページを読むあいだは前の内容を出し、読めなければエラーにする", async () => {
+    fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
+    render(
+      <GraphqlProvider userId="user-1">
+        <Pages />
+      </GraphqlProvider>,
+    );
+    await screen.findByText("名前：たま");
+
+    let resolve: (response: Response) => void = () => {};
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    );
+    await press("次へ");
+    expect(screen.getByText("前の名前：たま")).toBeVisible();
+
+    resolve(Response.json(failure("RATE_LIMITED")));
+    expect(await screen.findByText("RATE_LIMITED の文言")).toBeVisible();
+    expect(screen.queryByText("前の名前：たま")).toBeNull();
+  });
+
+  it("読み直しに失敗しても、表示を続ける", async () => {
+    fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
+    render(
+      <GraphqlProvider userId="user-1">
+        <Pages />
+      </GraphqlProvider>,
+    );
+    await screen.findByText("名前：たま");
+
+    fetchMock.mockImplementation(() => reply(failure("RATE_LIMITED")));
+    await press("読み直す");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("名前：たま")).toBeVisible();
+  });
+
+  it("読み込みの途中で読み直したら、終わってからもう一度読む", async () => {
+    const resolves: ((response: Response) => void)[] = [];
+    fetchMock.mockImplementation(
+      () => new Promise((done) => resolves.push(done)),
+    );
+    render(
+      <GraphqlProvider userId="user-1">
+        <Pages />
+      </GraphqlProvider>,
+    );
+    await waitFor(() => expect(resolves).toHaveLength(1));
+    await press("読み直す");
+    expect(resolves).toHaveLength(1);
+
+    resolves[0](Response.json({ data: { name: "古い" } }));
+    await waitFor(() => expect(resolves).toHaveLength(2));
+    resolves[1](Response.json({ data: { name: "新しい" } }));
+    expect(await screen.findByText("名前：新しい")).toBeVisible();
   });
 
   it("読めなければ文言とボタンを出し、押すと読み直す", async () => {
@@ -167,32 +278,22 @@ describe("useGraphqlQuery", () => {
   });
 });
 
-describe("useGraphqlMutation", () => {
-  it("書き込んだら、ほかの画面で読んだデータを捨てる", async () => {
-    fetchMock.mockImplementation(() => reply({ data: { name: "前" } }));
-    render(
+describe("useGraphqlMutation・submitGraphqlForm", () => {
+  const submit = async (body: () => Promise<Response>) => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(body);
+    const { unmount } = render(
       <GraphqlProvider userId="user-1">
-        <ListAndRename />
+        <RenameForm />
       </GraphqlProvider>,
     );
-    await screen.findByText("名前：前");
-    await press("開閉");
-
-    fetchMock.mockImplementation(() => reply({ data: { rename: true } }));
     await press("書き込む");
-    fetchMock.mockImplementation(() => new Promise(() => {}));
-    await press("開閉");
-
-    expect(screen.queryByText("名前：前")).toBeNull();
-    expect(screen.getByRole("status")).toBeInTheDocument();
-  });
-});
-
-describe("submitGraphqlForm", () => {
-  const submit = async (body: () => Promise<Response>) => {
-    fetchMock.mockImplementation(body);
-    const { requestGraphql } = await import("./request");
-    return submitGraphqlForm(() => requestGraphql(MUTATION, {}), "/next");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).not.toBeEmptyDOMElement(),
+    );
+    const state = JSON.parse(screen.getByRole("status").textContent ?? "");
+    unmount();
+    return state;
   };
 
   it("成功したら移る先を、失敗したら項目ごとか全体のエラーを返す", async () => {
@@ -209,7 +310,7 @@ describe("submitGraphqlForm", () => {
     });
   });
 
-  it("GraphQL の応答を受け取れなければ、通信のエラーにする", async () => {
+  it("GraphQL の応答を受け取れなければ通信のエラーにし、繰り返し送らない", async () => {
     const networkError = {
       formError: expect.stringContaining("通信できませんでした"),
     };
@@ -219,5 +320,19 @@ describe("submitGraphqlForm", () => {
     expect(
       await submit(() => Promise.resolve(new Response("<html>502</html>"))),
     ).toEqual(networkError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("サーバーがエラーのステータスで断っても、その文言を使う", async () => {
+    expect(
+      await submit(() =>
+        Promise.resolve(
+          Response.json(
+            { errors: failure("RATE_LIMITED").errors },
+            { status: 429 },
+          ),
+        ),
+      ),
+    ).toEqual({ formError: "RATE_LIMITED の文言" });
   });
 });

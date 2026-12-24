@@ -1,16 +1,25 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
-import { useEffect } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { type GraphQLRequest, useClient, useQuery } from "urql";
 import { goToLogin, isUnauthenticated } from "./login";
 import {
   type GraphqlDocument,
-  GraphqlRequestError,
-  requestGraphql,
+  toGraphqlRequestError,
+  toUrqlRequest,
 } from "./request";
 
-export type GraphqlQueryResult<Data> =
+export type GraphqlQueryResult<Data> = {
+  /** 読み直し、終わるまで待つ。失敗しても投げない（表示中のものは残る） */
+  reload: () => Promise<void>;
+} & (
   | { status: "loading" }
   | { status: "error"; message: string; retry: () => void }
   | {
@@ -18,7 +27,8 @@ export type GraphqlQueryResult<Data> =
       data: Data;
       /** 別のページなどを読んでいて、`data` が前の引数のものか */
       isPrevious: boolean;
-    };
+    }
+);
 
 type GraphqlQueryOptions = {
   /**
@@ -39,14 +49,33 @@ export function useGraphqlQuery<Data, Variables>(
   variables: Variables,
   { forEditing = false }: GraphqlQueryOptions = {},
 ): GraphqlQueryResult<Data> {
-  const query = useQuery({
-    queryKey: [document.toString(), variables],
-    queryFn: ({ signal }) => requestGraphql(document, variables, signal),
-    ...(forEditing
-      ? { refetchOnReconnect: false, refetchOnMount: "always" as const }
-      : { placeholderData: keepPreviousData }),
+  const request = toUrqlRequest(document, variables);
+  const { key } = request;
+  // 最後に読めたもの。urql は、読み直しに失敗すると前のデータを捨てるため、ここで持つ
+  const [latest, setLatest] = useState<{ key: number; data: Data }>();
+  const isBrowser = useIsBrowser();
+  const [result, execute] = useQuery<Data, Variables & object>({
+    query: request.query,
+    variables: request.variables,
+    requestPolicy: forEditing ? "network-only" : "cache-and-network",
+    // urql はサーバーの描画でも通信を始めるため、ブラウザで動き出すまで止める
+    pause: !isBrowser || (forEditing && latest?.key === key),
   });
-  const { error } = query;
+
+  // 引数を変えた直後は、前の引数の結果が残っている
+  const isSettled = !result.fetching && result.operation?.key === key;
+  const error =
+    isSettled && result.error ? toGraphqlRequestError(result.error) : undefined;
+  const isReadable = isSettled && !error && !(forEditing && result.stale);
+  if (
+    isReadable &&
+    result.data !== undefined &&
+    (latest?.key !== key || latest.data !== result.data)
+  ) {
+    setLatest({ key, data: result.data });
+  }
+
+  const reload = useReload(request, !isSettled || result.stale);
 
   const needsLogin = isUnauthenticated(error);
   useEffect(() => {
@@ -55,27 +84,57 @@ export function useGraphqlQuery<Data, Variables>(
     }
   }, [needsLogin]);
 
-  if (error instanceof GraphqlRequestError && error.code === "NOT_FOUND") {
+  if (error?.code === "NOT_FOUND") {
     notFound();
   }
-  if (
-    needsLogin ||
-    query.isPending ||
-    (forEditing && !query.isFetchedAfterMount)
-  ) {
-    return { status: "loading" };
+  if (needsLogin) {
+    return { status: "loading", reload };
   }
-  // 前に読んだものがあれば、読み直しに失敗しても表示を続ける（編集では、古い値を使わない）
-  if (error && (forEditing || query.data === undefined)) {
+  // 前に読んだものがあれば、読み直しに失敗しても表示を続ける
+  if (latest?.key === key) {
+    return { status: "success", data: latest.data, isPrevious: false, reload };
+  }
+  if (error) {
     return {
       status: "error",
       message: error.message,
-      retry: () => void query.refetch(),
+      retry: () => execute({ requestPolicy: "network-only" }),
+      reload,
     };
   }
-  return {
-    status: "success",
-    data: query.data as Data,
-    isPrevious: query.isPlaceholderData,
-  };
+  if (latest && !forEditing) {
+    return { status: "success", data: latest.data, isPrevious: true, reload };
+  }
+  return { status: "loading", reload };
+}
+
+const subscribeNothing = () => () => {};
+
+/** ブラウザで動いているか。サーバーの描画と、それを引き継ぐ最初の描画では false */
+function useIsBrowser(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
+
+function useReload(request: GraphQLRequest, isLoading: boolean) {
+  const client = useClient();
+  const latest = useRef({ request, isLoading });
+  useEffect(() => {
+    latest.current = { request, isLoading };
+  });
+  return useCallback(async () => {
+    const { request, isLoading } = latest.current;
+    const read = () =>
+      client
+        .executeQuery(request, { requestPolicy: "network-only" })
+        .toPromise();
+    // 読み込みの途中なら、urql は新しく読まずにその結果を返す。呼ばれる前の内容かもしれないため、終わってから読む
+    if (isLoading) {
+      await read();
+    }
+    await read();
+  }, [client]);
 }

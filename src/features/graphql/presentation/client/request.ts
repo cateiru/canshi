@@ -1,12 +1,11 @@
 import type { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
+import { type CombinedError, createRequest, type GraphQLRequest } from "urql";
+
 /** `pnpm graphql:codegen` で作ったクエリ（`XxxDocument`）。実体は文字列で、結果と変数の型を持つ */
 export type GraphqlDocument<Data, Variables> = DocumentTypeDecoration<
   Data,
   Variables
 >;
-
-/** GraphQL のパス。サーバー側（`../server.ts`）の定義は、サーバーのライブラリごと読み込むため使わない */
-const GRAPHQL_PATH = "/api/app/graphql";
 
 /** 項目ごとの入力のエラー。項目の名前はフォームの `name` と同じ */
 export type GraphqlFieldErrors = Record<string, string[] | undefined>;
@@ -27,51 +26,35 @@ export class GraphqlRequestError extends Error {
   }
 }
 
-type GraphqlResponse<Data> = {
-  data?: Data | null;
-  errors?: {
-    message: string;
-    extensions?: { code?: string; fieldErrors?: GraphqlFieldErrors };
-  }[];
-};
-
-/**
- * GraphQL を実行する。応答にエラーがあれば、一部の項目だけのエラーでも `GraphqlRequestError` を投げる。
- * 画面からは直接呼ばず、`useGraphqlQuery`・`useGraphqlMutation` を使う
- */
-export async function requestGraphql<Data, Variables>(
+/** urql のリクエストを作る。同じクエリと変数なら `key` も同じになる */
+export function toUrqlRequest<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   variables: Variables,
-  signal?: AbortSignal,
-): Promise<Data> {
-  let body: GraphqlResponse<Data>;
-  try {
-    const response = await fetch(GRAPHQL_PATH, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: document.toString(), variables }),
-      signal,
-    });
-    body = await response.json();
-  } catch (error) {
-    // 画面を離れたときなど、呼び出し側が止めたもの
-    if (signal?.aborted) {
-      throw error;
-    }
-    throw new GraphqlRequestError(
+): GraphQLRequest<Data, Variables & object> {
+  return createRequest<Data, Variables & object>(
+    document.toString(),
+    variables as Variables & object,
+  );
+}
+
+/** urql のエラーを、画面で扱う形にする。一部の項目だけのエラーでも、全体の失敗として扱う */
+export function toGraphqlRequestError(
+  error: CombinedError,
+): GraphqlRequestError {
+  const [graphqlError] = error.graphQLErrors;
+  if (!graphqlError) {
+    return new GraphqlRequestError(
       "通信できませんでした。電波の状態を確かめて、もう一度お試しください",
       "NETWORK_ERROR",
     );
   }
-
-  const error = body.errors?.[0];
-  if (error || !body.data) {
-    throw new GraphqlRequestError(
-      error?.message ??
-        "サーバーでエラーが発生しました。時間をおいて、もう一度お試しください",
-      error?.extensions?.code ?? "INTERNAL_SERVER_ERROR",
-      error?.extensions?.fieldErrors,
-    );
-  }
-  return body.data;
+  const { code, fieldErrors } = graphqlError.extensions as {
+    code?: string;
+    fieldErrors?: GraphqlFieldErrors;
+  };
+  return new GraphqlRequestError(
+    graphqlError.message,
+    code ?? "INTERNAL_SERVER_ERROR",
+    fieldErrors,
+  );
 }

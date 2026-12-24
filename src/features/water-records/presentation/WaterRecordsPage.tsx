@@ -45,7 +45,10 @@ export function WaterRecordsPage({ catId, page }: WaterRecordsPageProps) {
     catId,
     ...page,
   });
-  const deleteWaterRecord = useGraphqlDelete(DeleteWaterRecordDocument);
+  const deleteWaterRecord = useGraphqlDelete(
+    DeleteWaterRecordDocument,
+    query.reload,
+  );
 
   if (query.status !== "success") {
     return (

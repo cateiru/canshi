@@ -1,41 +1,40 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useClient } from "urql";
 import type { SubmitRedirect } from "@/features/navigation/types";
 import { goToLogin, isUnauthenticated } from "./login";
 import {
   type GraphqlDocument,
   type GraphqlFieldErrors,
   GraphqlRequestError,
-  requestGraphql,
+  toGraphqlRequestError,
+  toUrqlRequest,
 } from "./request";
 
 /**
- * GraphQL で書き込む関数を返す。成功したら、ほかの画面で読んであるデータを捨て、次に開いたときに読み直させる。
- * 表示中のものは読み直さない（フォームでは、すぐに別の画面へ移るため）。表示中の一覧から
- * 削除するときは `useGraphqlDelete` を使う
+ * GraphQL で書き込む関数を返す。失敗したら `GraphqlRequestError` を投げる。成功したら、読んである一覧を
+ * `cache.ts` の `updates` に従って直す。表示中の一覧から削除するときは `useGraphqlDelete` を使う
  */
 export function useGraphqlMutation<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
 ): (variables: Variables) => Promise<Data> {
-  const queryClient = useQueryClient();
+  const client = useClient();
   return useCallback(
     async (variables) => {
-      let data: Data;
-      try {
-        data = await requestGraphql(document, variables);
-      } catch (error) {
-        if (isUnauthenticated(error)) {
+      const { data, error } = await client
+        .executeMutation(toUrqlRequest(document, variables))
+        .toPromise();
+      if (error) {
+        const requestError = toGraphqlRequestError(error);
+        if (isUnauthenticated(requestError)) {
           goToLogin();
         }
-        throw error;
+        throw requestError;
       }
-      queryClient.removeQueries({ type: "inactive" });
-      await queryClient.invalidateQueries({ refetchType: "none" });
-      return data;
+      return data as Data;
     },
-    [document, queryClient],
+    [document, client],
   );
 }
 
