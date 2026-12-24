@@ -185,6 +185,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `requireHousehold` を通す。参照できないものは、存在しないものと区別せず `notFoundError` にする
 - 猫に属する記録の一覧・1 件の読み取り・削除は `defineCatRecord`、追加・編集は `defineCatRecordSave`
   （`src/features/graphql/presentation/catRecord.ts`）で足す。猫の確認・入力の確認・添付の反映は、この中で行う
+  薬ごとの投薬実績のように、一覧が猫ではないものに属するときは、`defineRecordConnection` と `defineCatRecordItem` に分けて使う
 - 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
   `userActor(ctx.user)` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
@@ -198,8 +199,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `mediaError` に理由を入れて返す（`defineSavePayload` の `hasMedia`）
 - 一覧はページ番号ではなくカーソルでページに分ける（`connectionArgs`・`toRecordPageRequest`・`defineConnectionType`・
   `connectionComplexity`）。画面の「前のページ」「次のページ」は `GraphqlPagination` を使う
-- 家のごはん商品・プリセットのように、日々増えるものではなく、選ぶ欄などで一度にすべて使う一覧は、ページに分けずに
-  `Household` の項目として配列で返す
+- 家のごはん商品・プリセットや猫の服薬予定のように、日々増えるものではなく、画面で一度にすべて使う一覧は、ページに分けずに
+  `Household`・`Cat` の項目として配列で返す
 - グラフのように期間に入るものをすべて返す項目は、`dateRangeArgs`・`toDateRange`
   （`src/features/graphql/presentation/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
