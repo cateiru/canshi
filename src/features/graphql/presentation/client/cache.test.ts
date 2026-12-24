@@ -1,0 +1,228 @@
+// @vitest-environment node
+import { globSync, readFileSync } from "node:fs";
+import { cacheExchange } from "@urql/exchange-graphcache";
+import {
+  buildSchema,
+  type DocumentNode,
+  getNamedType,
+  isObjectType,
+  parse,
+  type SelectionSetNode,
+  TypeInfo,
+  visit,
+  visitWithTypeInfo,
+} from "graphql";
+import { Client, fetchExchange } from "urql";
+import { describe, expect, it, vi } from "vitest";
+import {
+  CreateWaterRecordDocument,
+  DeleteWaterRecordDocument,
+  UpdateWaterRecordDocument,
+  WaterRecordsPageDocument,
+} from "@/features/water-records/presentation/waterRecords.generated";
+import { cacheOptions } from "./cache";
+import { type GraphqlDocument, toUrqlRequest } from "./request";
+
+const schema = buildSchema(readFileSync("schema.graphql", "utf8"));
+const objectTypes = Object.values(schema.getTypeMap()).filter(
+  (type) => isObjectType(type) && !type.name.startsWith("__"),
+);
+
+describe("キャッシュの設定の書き忘れがない", () => {
+  it("id を持たない型が、keys にすべてある", () => {
+    const names = objectTypes
+      .filter((type) => isObjectType(type) && !("id" in type.getFields()))
+      .map((type) => type.name)
+      // Query・Mutation は特別な型で、一覧の型は Graphcache が名前で見分ける
+      .filter((name) => !/^(Query|Mutation|PageInfo)$/.test(name))
+      .filter((name) => !/(Connection|Edge)$/.test(name));
+
+    expect(Object.keys(cacheOptions.keys).sort()).toEqual(names.sort());
+  });
+
+  it("書き込みが、updates にすべてある", () => {
+    expect(Object.keys(cacheOptions.updates.Mutation).sort()).toEqual(
+      Object.keys(schema.getMutationType()?.getFields() ?? {}).sort(),
+    );
+  });
+
+  it("画面のクエリが、id を持つ型では必ず id を読む", () => {
+    const files = globSync("src/**/*.graphql");
+    expect(files.length).toBeGreaterThan(0);
+    const document = parse(
+      files.map((file) => readFileSync(file, "utf8")).join("\n"),
+    );
+
+    expect(selectionsWithoutId(document)).toEqual([]);
+  });
+});
+
+/** `id` を持つ型なのに、`id` を（別名や条件を付けずに）読んでいない場所 */
+function selectionsWithoutId(document: DocumentNode): string[] {
+  const missing: string[] = [];
+  const typeInfo = new TypeInfo(schema);
+  const readsId = ({ selections }: SelectionSetNode): boolean =>
+    selections.some((selection) => {
+      if (selection.directives?.length) {
+        return false;
+      }
+      if (selection.kind === "Field") {
+        return selection.name.value === "id" && !selection.alias;
+      }
+      if (selection.kind === "InlineFragment") {
+        return readsId(selection.selectionSet);
+      }
+      return document.definitions.some(
+        (definition) =>
+          definition.kind === "FragmentDefinition" &&
+          definition.name.value === selection.name.value &&
+          readsId(definition.selectionSet),
+      );
+    });
+  visit(
+    document,
+    visitWithTypeInfo(typeInfo, {
+      Field(node) {
+        const type = getNamedType(typeInfo.getType());
+        if (
+          node.selectionSet &&
+          isObjectType(type) &&
+          "id" in type.getFields() &&
+          !readsId(node.selectionSet)
+        ) {
+          missing.push(`${typeInfo.getParentType()?.name}.${node.name.value}`);
+        }
+      },
+    }),
+  );
+  return missing;
+}
+
+describe("飲水の記録を書き込むと", () => {
+  /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
+  async function readAfter<Data, Variables>(
+    document: GraphqlDocument<Data, Variables>,
+    variables: Variables,
+    data: object,
+  ) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    const pages = [
+      { variables: { catId: "cat-1" }, ids: ["a", "b"] },
+      { variables: { catId: "cat-1", after: "b" }, ids: ["c"] },
+      { variables: { catId: "cat-2" }, ids: ["d"] },
+    ];
+    for (const page of pages) {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ data: listOf(page.variables.catId, page.ids) }),
+      );
+      const result = await client
+        .executeQuery(toUrqlRequest(WaterRecordsPageDocument, page.variables))
+        .toPromise();
+      expect(result.error).toBeUndefined();
+    }
+
+    fetchMock.mockResolvedValueOnce(Response.json({ data }));
+    const result = await client
+      .executeMutation(toUrqlRequest(document, variables))
+      .toPromise();
+    expect(result.error).toBeUndefined();
+
+    return Promise.all(
+      pages.map(async (page) => {
+        const { data } = await client
+          .executeQuery(
+            toUrqlRequest(WaterRecordsPageDocument, page.variables),
+            { requestPolicy: "cache-only" },
+          )
+          .toPromise();
+        return (
+          data?.cat?.waterRecords.edges.map(({ node }) => node.id) ?? "読み直す"
+        );
+      }),
+    );
+  }
+
+  const input = {
+    occurredDate: "2026-12-24",
+    occurredTime: "09:00",
+    measurementMethod: "SCALE",
+    suppliedAmountMl: 100,
+  } as const;
+  const saved = (id: string) => ({ __typename: "WaterRecord", id });
+
+  it("追加・編集では、その猫の一覧だけをどのページも読み直す", async () => {
+    expect(
+      await readAfter(
+        CreateWaterRecordDocument,
+        { catId: "cat-1", input },
+        { createWaterRecord: saved("new") },
+      ),
+    ).toEqual(["読み直す", "読み直す", ["d"]]);
+    expect(
+      await readAfter(
+        UpdateWaterRecordDocument,
+        { catId: "cat-1", id: "a", input },
+        { updateWaterRecord: saved("a") },
+      ),
+    ).toEqual(["読み直す", "読み直す", ["d"]]);
+  });
+
+  it("削除では、読んである一覧から外す", async () => {
+    expect(
+      await readAfter(
+        DeleteWaterRecordDocument,
+        { catId: "cat-1", id: "a" },
+        { deleteWaterRecord: "a" },
+      ),
+    ).toEqual([["b"], ["c"], ["d"]]);
+  });
+});
+
+function listOf(catId: string, ids: string[]) {
+  return {
+    cat: {
+      __typename: "Cat",
+      id: catId,
+      name: "たま",
+      memorialDate: null,
+      waterRecords: {
+        __typename: "WaterRecordConnection",
+        pageInfo: {
+          __typename: "PageInfo",
+          hasNextPage: false,
+          hasPreviousPage: false,
+          startCursor: null,
+          endCursor: null,
+        },
+        edges: ids.map((id) => ({
+          __typename: "WaterRecordEdge",
+          node: {
+            __typename: "WaterRecord",
+            id,
+            occurredDate: "2026-12-24",
+            occurredTime: "09:00",
+            measurementMethod: "SCALE",
+            suppliedAmountMl: 100,
+            remainingAmountMl: null,
+            estimatedIntakeMl: null,
+            hasSpill: false,
+            wasWaterChanged: false,
+            subjectiveAmount: null,
+            memo: null,
+            contributions: {
+              __typename: "RecordContributions",
+              contributors: [],
+              history: [],
+            },
+          },
+        })),
+      },
+    },
+  };
+}

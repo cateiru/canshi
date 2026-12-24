@@ -1,24 +1,39 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cacheExchange } from "@urql/exchange-graphcache";
+import { retryExchange } from "@urql/exchange-retry";
 import { type ReactNode, useState } from "react";
-import { GraphqlRequestError } from "./request";
+import { Client, fetchExchange, Provider } from "urql";
+import { cacheOptions } from "./cache";
+import { toGraphqlRequestError } from "./request";
+
+/** GraphQL のパス。サーバー側（`../server.ts`）の定義は、サーバーのライブラリごと読み込むため使わない */
+const GRAPHQL_PATH = "/api/app/graphql";
 
 /** 読み直せば成功する見込みのあるエラーの種類 */
 const RETRYABLE_CODES = new Set(["NETWORK_ERROR", "INTERNAL_SERVER_ERROR"]);
 
-function createQueryClient(): QueryClient {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: (failureCount, error) =>
-          failureCount < 1 &&
-          error instanceof GraphqlRequestError &&
-          RETRYABLE_CODES.has(error.code),
-        // 画面を開いたときと書き込んだ後にだけ読む。アプリを切り替えるたびには読み直さない
-        refetchOnWindowFocus: false,
-      },
-    },
+function createClient(): Client {
+  return new Client({
+    url: GRAPHQL_PATH,
+    // サーバーは POST だけを受け付ける。urql の既定では、読み取りを GET で送る
+    preferGetMethod: false,
+    fetchOptions: { headers: { accept: "application/json" } },
+    // 前に読んだものがあればすぐに表示し、画面を開くたびに裏で読み直す
+    requestPolicy: "cache-and-network",
+    exchanges: [
+      cacheExchange(cacheOptions),
+      // 1 秒後に 1 回だけ読み直す。書き込みは、二重に保存しないよう繰り返さない
+      retryExchange({
+        maxNumberAttempts: 2,
+        initialDelayMs: 1000,
+        randomDelay: false,
+        retryIf: (error, operation) =>
+          operation.kind === "query" &&
+          RETRYABLE_CODES.has(toGraphqlRequestError(error).code),
+      }),
+      fetchExchange,
+    ],
   });
 }
 
@@ -30,14 +45,13 @@ type GraphqlProviderProps = {
 
 /**
  * GraphQL で読んだデータを、画面をまたいで持つ。ログアウトや利用者の切り替えで `userId` が変わったら、
- * 前の人のデータが残らないよう、中の画面ごと作り直す（表示中の画面は、読み始めたときの
- * QueryClient を使い続けるため、QueryClient を替えるだけでは足りない）
+ * 前の人のデータが残らないよう、キャッシュも中の画面も作り直す
  */
 export function GraphqlProvider({ userId, children }: GraphqlProviderProps) {
-  return <UserQueryClient key={userId}>{children}</UserQueryClient>;
+  return <UserClient key={userId}>{children}</UserClient>;
 }
 
-function UserQueryClient({ children }: { children: ReactNode }) {
-  const [client] = useState(createQueryClient);
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+function UserClient({ children }: { children: ReactNode }) {
+  const [client] = useState(createClient);
+  return <Provider value={client}>{children}</Provider>;
 }
