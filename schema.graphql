@@ -113,6 +113,30 @@ type Cat {
     """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
     last: Int
   ): WaterRecordConnection!
+
+  """体重のグラフ。期間内の記録を古い順に返す"""
+  weightChart(
+    """この日から（この日を含む）。省略すると、始まりを絞らない"""
+    from: LocalDate
+
+    """この日まで（この日を含む）。省略すると、終わりを絞らない"""
+    to: LocalDate
+  ): [WeightChartPoint!]!
+
+  """体重の記録。新しい順"""
+  weightRecords(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): WeightRecordConnection!
 }
 
 """生年月日のうち、わかっている範囲。YEAR・MONTH のとき、わからない部分は 1 月・1 日で補ってある"""
@@ -396,6 +420,26 @@ input CreateWaterRecordInput {
   subjectiveAmount: WaterSubjectiveAmount
   suppliedAmountMl: Float!
   wasWaterChanged: Boolean! = false
+}
+
+input CreateWeightRecordInput {
+  """ボディコンディションスコア（1〜5）。1=痩せ、2=やや痩せ、3=理想体重、4=やや肥満、5=肥満"""
+  bcs: Int
+
+  """ねこの体重（kg）。DIRECT のとき必須で、AUTO では使わない"""
+  catWeightKg: Float
+
+  """ねこを抱えて量った、人間を含んだ体重（kg）。AUTO のとき必須"""
+  combinedWeightKg: Float
+
+  """人間だけの体重（kg）。AUTO のとき必須"""
+  humanWeightKg: Float
+  inputMethod: WeightInputMethod!
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate!
+  occurredTime: LocalTime!
 }
 
 """実際の日時（ISO 8601、UTC。例：2026-12-24T03:04:05.000Z）。応答だけに使う"""
@@ -866,6 +910,9 @@ type Mutation {
   """飲水の記録を追加する"""
   createWaterRecord(catId: ID!, input: CreateWaterRecordInput!): WaterRecord!
 
+  """体重の記録を追加する"""
+  createWeightRecord(catId: ID!, input: CreateWeightRecordInput!): SaveWeightRecordPayload!
+
   """ねこを、記録・写真・通知ごと削除し、その ID を返す。支出の記録は残し、このねこの関連だけを外す。元に戻せない"""
   deleteCat(id: ID!): ID!
 
@@ -895,6 +942,9 @@ type Mutation {
 
   """飲水の記録を削除し、その ID を返す"""
   deleteWaterRecord(catId: ID!, id: ID!): ID!
+
+  """体重の記録を削除し、その ID を返す"""
+  deleteWeightRecord(catId: ID!, id: ID!): ID!
 
   """アップロードした後、記録に添付せずに取り消した下書きを削除し、その ID を返す。下書きがなくなっていても成功にする"""
   discardPendingMedia(id: ID!): ID!
@@ -959,6 +1009,9 @@ type Mutation {
 
   """飲水の記録を編集する"""
   updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!
+
+  """体重の記録を編集する"""
+  updateWeightRecord(catId: ID!, id: ID!, input: UpdateWeightRecordInput!): SaveWeightRecordPayload!
 }
 
 """一覧の、読んだページの位置"""
@@ -1090,6 +1143,9 @@ type Query {
 
   """飲水の記録 1 件。見つからなければ NOT_FOUND"""
   waterRecord(catId: ID!, id: ID!): WaterRecord
+
+  """体重の記録 1 件。見つからなければ NOT_FOUND"""
+  weightRecord(catId: ID!, id: ID!): WeightRecord
 }
 
 """1 回の保存"""
@@ -1190,6 +1246,10 @@ type SaveVomitRecordPayload {
   """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
   mediaError: MediaSaveError
   record: VomitRecord!
+}
+
+type SaveWeightRecordPayload {
+  record: WeightRecord!
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
@@ -1372,6 +1432,27 @@ input UpdateWaterRecordInput {
   wasWaterChanged: Boolean
 }
 
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateWeightRecordInput {
+  """ボディコンディションスコア（1〜5）。1=痩せ、2=やや痩せ、3=理想体重、4=やや肥満、5=肥満"""
+  bcs: Int
+
+  """ねこの体重（kg）。inputMethod を省略してこれを指定すると DIRECT になり、人間の体重は、一緒に指定しなければ空にする"""
+  catWeightKg: Float
+
+  """ねこを抱えて量った、人間を含んだ体重（kg）。AUTO のとき必須"""
+  combinedWeightKg: Float
+
+  """人間だけの体重（kg）。AUTO のとき必須"""
+  humanWeightKg: Float
+  inputMethod: WeightInputMethod
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate
+  occurredTime: LocalTime
+}
+
 """ログイン中のユーザー"""
 type Viewer {
   id: ID!
@@ -1491,4 +1572,63 @@ enum WaterSubjectiveAmount {
   LESS
   MORE
   USUAL
+}
+
+"""体重のグラフの 1 点"""
+type WeightChartPoint {
+  """ねこの体重（kg）"""
+  catWeightKg: Float!
+  date: LocalDate!
+  recordId: ID!
+  time: LocalTime!
+}
+
+"""量り方。AUTO=ねこを抱えて量り、人間だけの体重との差をねこの体重にする、DIRECT=ねこの体重をそのまま記録する"""
+enum WeightInputMethod {
+  AUTO
+  DIRECT
+}
+
+"""体重の記録"""
+type WeightRecord {
+  """ボディコンディションスコア（1〜5）。1=痩せ、2=やや痩せ、3=理想体重、4=やや肥満、5=肥満。null は未評価"""
+  bcs: Int
+  catId: ID!
+
+  """ねこの体重（kg）。AUTO では、保存するときに差を求める"""
+  catWeightKg: Float!
+
+  """人間を含んだ体重（kg）"""
+  combinedWeightKg: Float
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """人間だけの体重（kg）"""
+  humanWeightKg: Float
+  id: ID!
+  inputMethod: WeightInputMethod!
+
+  """備考"""
+  memo: String
+
+  """記録日"""
+  occurredDate: LocalDate!
+
+  """記録時刻"""
+  occurredTime: LocalTime!
+  updatedAt: DateTime!
+}
+
+type WeightRecordConnection {
+  edges: [WeightRecordEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type WeightRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: WeightRecord!
 }
