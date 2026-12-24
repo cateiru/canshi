@@ -198,6 +198,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `mediaError` に理由を入れて返す（`defineSavePayload` の `hasMedia`）
 - 一覧はページ番号ではなくカーソルでページに分ける（`connectionArgs`・`toRecordPageRequest`・`defineConnectionType`・
   `connectionComplexity`）。画面の「前のページ」「次のページ」は `GraphqlPagination` を使う
+- 家のごはん商品・プリセットのように、日々増えるものではなく、選ぶ欄などで一度にすべて使う一覧は、ページに分けずに
+  `Household` の項目として配列で返す
 - グラフのように期間に入るものをすべて返す項目は、`dateRangeArgs`・`toDateRange`
   （`src/features/graphql/presentation/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
