@@ -84,6 +84,7 @@ const SEARCH = `query ($filter: CatalogFoodProductFilter) {
 const ADD = `mutation ($id: ID!, $input: AddCatalogFoodProductInput!) {
   addCatalogFoodProduct(id: $id, input: $input) {
     foodProduct { id name packageAmountG packageUnit household { id } }
+    mediaError { code message }
   }
 }`;
 const TO_HOUSE_1 = {
@@ -147,7 +148,8 @@ describe("家への追加", () => {
       .spyOn(storage, "storeMediaAsset")
       .mockResolvedValue({} as never);
     const added = await execute(ADD, { id: "tuna", input: TO_HOUSE_1 });
-    const { foodProduct } = added.data.addCatalogFoodProduct;
+    const { foodProduct, mediaError } = added.data.addCatalogFoodProduct;
+    expect(mediaError).toBe(null);
     expect(foodProduct).toEqual({
       id: expect.any(String),
       name: "まぐろ味",
@@ -171,6 +173,32 @@ describe("家への追加", () => {
     expect(data.searchCatalogFoodProducts.items[0].addedFoodProducts).toEqual([
       { id: foodProduct.id, household: { id: "house-1" }, archivedAt: null },
     ]);
+  });
+
+  it("画像だけを写せなかったときは、商品は追加したまま、理由を mediaError に入れる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const store = vi.spyOn(storage, "storeMediaAsset");
+    const add = async () =>
+      (await execute(ADD, { id: "tuna", input: TO_HOUSE_1 })).data
+        .addCatalogFoodProduct;
+
+    store.mockRejectedValueOnce(
+      new storage.MediaUploadError("保存容量の上限を超えています", 507),
+    );
+    expect(await add()).toMatchObject({
+      foodProduct: { name: "まぐろ味" },
+      mediaError: { code: "FAILED", message: "保存容量の上限を超えています" },
+    });
+
+    await db.delete(foodProducts);
+    store.mockRejectedValueOnce(new Error("R2 のエラー"));
+    expect(await add()).toMatchObject({
+      foodProduct: { name: "まぐろ味" },
+      mediaError: {
+        code: "FAILED",
+        message: "画像を写せませんでした。商品の編集から登録し直してください",
+      },
+    });
   });
 
   it("ほかの人の家に追加した商品は見せない", async () => {
