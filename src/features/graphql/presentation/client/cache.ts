@@ -158,6 +158,7 @@ export const cacheOptions = {
     CatalogPackageSize: embedded,
     CreateHouseholdInvitationPayload: embedded,
     FeedingChartPoint: embedded,
+    FeedingPresetItem: embedded,
     FeedingTotals: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
@@ -166,7 +167,9 @@ export const cacheOptions = {
     RecordContributions: embedded,
     RecordContributor: embedded,
     SaveCatPayload: embedded,
+    SaveFeedingPresetPayload: embedded,
     SaveFeedingRecordPayload: embedded,
+    SaveFeedingSchedulePayload: embedded,
     SaveFoodProductPayload: embedded,
     SaveHouseholdPayload: embedded,
   },
@@ -215,6 +218,14 @@ export const cacheOptions = {
         refreshCatList("feedingChart"),
         refreshCatList("recentFoodProducts"),
       ),
+
+      createFeedingPreset: refreshHouseholdList("feedingPresets"),
+      updateFeedingPreset: () => {},
+      deleteFeedingPreset: removeEntity("FeedingPreset"),
+
+      createFeedingSchedule: refreshHouseholdList("feedingSchedules"),
+      updateFeedingSchedule: () => {},
+      deleteFeedingSchedule: removeEntity("FeedingSchedule"),
 
       createWaterRecord: refreshCatList("waterRecords"),
       updateWaterRecord: refreshCatList("waterRecords"),

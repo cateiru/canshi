@@ -1,7 +1,11 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
-import { type FeedingSchedule, feedingSchedules } from "@/db/schema";
+import {
+  type FeedingSchedule,
+  feedingSchedules,
+  householdMembers,
+} from "@/db/schema";
 
 /*
  * ごはんの時間の読み取り。家に所属しているか（読み取りを許可しているか）は呼び出し側で確かめる
@@ -53,6 +57,26 @@ export async function getFeedingSchedule(
     .where(eq(feedingSchedules.id, id))
     .limit(1);
   return schedule ?? null;
+}
+
+/** ユーザーが所属する家のごはんの時間であれば返す。存在しない・別の家のものなら null */
+export async function getFeedingScheduleForUser(
+  userId: string,
+  id: string,
+  d1?: D1Database,
+): Promise<FeedingSchedule | null> {
+  const [row] = await getDb(d1)
+    .select({ schedule: feedingSchedules })
+    .from(feedingSchedules)
+    .innerJoin(
+      householdMembers,
+      eq(householdMembers.householdId, feedingSchedules.householdId),
+    )
+    .where(
+      and(eq(feedingSchedules.id, id), eq(householdMembers.userId, userId)),
+    )
+    .limit(1);
+  return row?.schedule ?? null;
 }
 
 /** 家の、指定した時刻のごはんの時間（同じ家に同じ時刻は 1 つだけ）。見つからなければ null */

@@ -98,7 +98,11 @@ describe("createFeedingSchedule", () => {
         time: "07:00",
         ...enabled,
       }),
-    ).toEqual({ ok: false, error: "07:00はすでに追加されています" });
+    ).toEqual({
+      ok: false,
+      error: "07:00はすでに追加されています",
+      field: "time",
+    });
     expect(await listFeedingSchedules("home")).toHaveLength(1);
   });
 
