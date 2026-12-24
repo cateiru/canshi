@@ -44,6 +44,14 @@ const catTargetsLoader = graphqlLoader<CleaningTarget[]>(
     ),
 );
 
+/** 猫の掃除対象を読む。参照できることを確かめた猫の ID だけを渡すこと */
+export async function loadCleaningTargets(
+  ctx: GraphqlContext,
+  catId: string,
+): Promise<CleaningTarget[]> {
+  return (await catTargetsLoader(ctx, null).load(catId)) ?? [];
+}
+
 const targetLoader = graphqlLoader<CleaningTarget>((ids, _args, { env }) =>
   listCleaningTargetsByIds(ids, env.DB),
 );
@@ -164,8 +172,7 @@ export function defineCleaningTargetGraphql(builder: GraphqlBuilder) {
     t.field({
       type: [cleaningTargetRef(builder)],
       description: "掃除対象。追加した順",
-      resolve: async ({ id }, _args, ctx) =>
-        (await catTargetsLoader(ctx, null).load(id)) ?? [],
+      resolve: ({ id }, _args, ctx) => loadCleaningTargets(ctx, id),
     }),
   );
 
