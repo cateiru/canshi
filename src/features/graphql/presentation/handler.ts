@@ -1,5 +1,7 @@
-import { createYoga } from "graphql-yoga";
+import { GraphQLError } from "graphql";
+import { createYoga, maskError } from "graphql-yoga";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
+import { logError } from "@/features/shared/logError";
 import type { GraphqlContext, GraphqlEnv } from "./context";
 import { createGraphqlSchema } from "./schema";
 import { readSessionToken } from "./sessionToken";
@@ -21,8 +23,9 @@ const yoga = createYoga<GraphqlContext>({
   multipart: false,
   // Yoga は環境によって独自の Response を作るため、Next.js がそのまま返せる標準のものを使わせる
   fetchAPI: { Response },
-  // リクエストごとの記録は残さず、警告とエラーだけを出す
-  logging: "warn",
+  // Yoga のログは利用者の入力を含みうるうえ、共通のログの形にもならないため止め、`maskAndLogError` で残す
+  logging: false,
+  maskedErrors: { maskError: maskAndLogError },
 });
 
 /**
@@ -70,4 +73,19 @@ function errorResponse(
     { errors: [{ message, extensions: { code } }] },
     { status, headers: { ...headers, "Cache-Control": "private, no-store" } },
   );
+}
+
+/** 想定外の例外は、中身を隠して共通のログに残す。クエリの書き間違いなど、返してよいエラーはそのまま返す */
+function maskAndLogError(
+  error: unknown,
+  message: string,
+  isDev?: boolean,
+): Error {
+  const masked = maskError(error, message, isDev);
+  if (masked !== error) {
+    const original =
+      error instanceof GraphQLError ? (error.originalError ?? error) : error;
+    logError("GraphQL の処理に失敗しました", original);
+  }
+  return masked;
 }

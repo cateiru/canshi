@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -153,6 +154,30 @@ describe("handleGraphqlRequest", () => {
     expect(names.filter((name) => name.startsWith("access-control-"))).toEqual(
       [],
     );
+  });
+
+  it("リゾルバーの例外は、共通のログに残し、中身を応答に出さない", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const { token } = await createSession("user-1");
+    await db.run(sql`ALTER TABLE cats RENAME TO broken_cats`);
+
+    const response = await handleGraphqlRequest(
+      request("{ cats { id } }", { Authorization: `Bearer ${token}` }),
+      env,
+    );
+
+    expect(await response.text()).not.toContain("no such table");
+    // Mackerel に送る構造化イベントには、決まった文言と例外の名前だけを入れる
+    expect(consoleError.mock.calls[0]).toEqual([
+      {
+        event: "app.error",
+        message: "GraphQL の処理に失敗しました",
+        errorName: expect.any(String),
+      },
+    ]);
+    consoleError.mockRestore();
   });
 
   it("Authorization の形が正しくなければ、Cookie が有効でも断る", async () => {
