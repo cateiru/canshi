@@ -13,6 +13,8 @@ import { defineHouseholdGraphql } from "@/features/households/presentation/graph
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
 import { defineMedicationDoseGraphql } from "@/features/medications/presentation/doseGraphql";
 import { defineMedicationGraphql } from "@/features/medications/presentation/graphql";
+import { defineMemoRecordGraphql } from "@/features/memo-records/presentation/graphql";
+import { defineMemoLabelGraphql } from "@/features/memo-records/presentation/labelGraphql";
 import { definePoopRecordGraphql } from "@/features/poop-records/presentation/graphql";
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
 import { defineShampooRecordGraphql } from "@/features/shampoo-records/presentation/graphql";
@@ -50,6 +52,8 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineShampooRecordGraphql,
   defineCleaningTargetGraphql,
   defineCleaningRecordGraphql,
+  defineMemoLabelGraphql,
+  defineMemoRecordGraphql,
 ];
 
 /**

@@ -191,6 +191,16 @@ const refreshVisitSummaries = updateAll<{ catId: string }>(
   refreshType("Expense"),
 );
 
+/**
+ * メモの書き込みで変わる、ラベルの付いている数と、ラベルの一覧。メモを保存すると、家のラベルが増えることもある。
+ * 書き込みの引数からは、変わる家・ラベルがわからない
+ */
+const refreshMemoLabels = updateAll<{ catId: string }>(
+  refreshCatList("usedMemoLabels"),
+  refreshType("Household"),
+  refreshType("MemoLabel"),
+);
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
@@ -225,6 +235,8 @@ export const cacheOptions = {
     SaveHouseholdPayload: embedded,
     SaveMedicationDosePayload: embedded,
     SaveMedicationPayload: embedded,
+    SaveMemoLabelPayload: embedded,
+    SaveMemoRecordPayload: embedded,
     SavePoopRecordPayload: embedded,
     SaveShampooRecordPayload: embedded,
     SaveSymptomPayload: embedded,
@@ -319,6 +331,23 @@ export const cacheOptions = {
       deleteHospitalVisit: updateAll(
         removeFromCatList("hospitalVisits", "HospitalVisit"),
         refreshVisitSummaries,
+      ),
+
+      createMemoLabel: refreshHouseholdList("memoLabels"),
+      updateMemoLabel: () => {},
+      deleteMemoLabel: removeEntity("MemoLabel"),
+
+      createMemoRecord: updateAll(
+        refreshCatList("memoRecords"),
+        refreshMemoLabels,
+      ),
+      updateMemoRecord: updateAll(
+        refreshCatList("memoRecords"),
+        refreshMemoLabels,
+      ),
+      deleteMemoRecord: updateAll(
+        removeFromCatList("memoRecords", "MemoRecord"),
+        refreshMemoLabels,
       ),
 
       createMedication: refreshCatList("medications"),
