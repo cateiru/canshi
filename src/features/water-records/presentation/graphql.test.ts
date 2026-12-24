@@ -97,6 +97,15 @@ const INPUT = {
   memo: "  台所の器  ",
 };
 
+/** `INPUT` と同じ内容で、画面のフォームが送る値（FormData の文字列） */
+const INPUT_AS_FORM = {
+  ...INPUT,
+  suppliedAmountMl: "120",
+  remainingAmountMl: "20.5",
+  hasSpill: null,
+  wasWaterChanged: "on",
+};
+
 const CREATE = `mutation ($catId: ID!, $input: CreateWaterRecordInput!) {
   createWaterRecord(catId: $catId, input: $input) {
     id occurredDate occurredTime estimatedIntakeMl memo
@@ -160,16 +169,10 @@ describe("飲水の記録の書き込み", () => {
       { recordId: created.id, action: "create", userId: "user-1" },
     ]);
 
-    // 画面のフォームが送る値（FormData の文字列）で保存した行と比べる
+    // 画面のフォームが送る値で保存した行と比べる
     const formId = await createWaterRecord(
       "cat-1",
-      waterRecordFormSchema.parse({
-        ...INPUT,
-        suppliedAmountMl: "120",
-        remainingAmountMl: "20.5",
-        hasSpill: null,
-        wasWaterChanged: "on",
-      }),
+      waterRecordFormSchema.parse(INPUT_AS_FORM),
       userActor(user),
     );
     const {
@@ -376,6 +379,28 @@ describe("飲水の記録の一覧", () => {
     }
     // 1 回目は履歴のある記録がなく、見せてよいアイコンを調べる 1 回が省かれている
     expect(queries.length).toBeLessThanOrEqual(queryCount + 1);
+  });
+
+  it("別々の AI の接続で保存した記録が増えても、D1 への往復は増えない", async () => {
+    const createByAi = (clientId: string) =>
+      createWaterRecord("cat-1", waterRecordFormSchema.parse(INPUT_AS_FORM), {
+        userId: user.id,
+        mcpClientId: clientId,
+        apiTokenId: null,
+      });
+    await createByAi("client-0");
+    queries.length = 0;
+    await executeGraphql(user, LIST);
+    const queryCount = queries.length;
+
+    for (let index = 1; index <= 10; index++) {
+      await createByAi(`client-${index}`);
+    }
+    queries.length = 0;
+    const result = await executeGraphql(user, LIST);
+
+    expect(result.errors).toBe(undefined);
+    expect(queries).toHaveLength(queryCount);
   });
 
   it("ページごとに読む", async () => {
