@@ -351,6 +351,15 @@ it("記録や掃除対象を 1 件だけ読んでいた画面は、削除・編�
       result: { deleteCleaningRecord: "r" },
     },
     {
+      // 掃除対象を削除すると、その記録も消える
+      query: '{ cleaningRecord(catId: "c", id: "r") { id memo } }',
+      data: {
+        cleaningRecord: { __typename: "CleaningRecord", id: "r", memo: "x" },
+      },
+      mutation: 'mutation { deleteCleaningTarget(catId: "c", id: "t") }',
+      result: { deleteCleaningTarget: "t" },
+    },
+    {
       // 応答で読まなくても、頻度から求める値を古いまま残さない
       query: '{ cleaningTarget(catId: "c", id: "t") { id nextDueDate } }',
       data: { cleaningTarget: { ...target, nextDueDate: "2026-12-24" } },

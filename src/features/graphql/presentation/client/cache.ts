@@ -354,8 +354,10 @@ export const cacheOptions = {
       createCleaningTarget: refreshCatList("cleaningTargets"),
       // 頻度を変えると、次回の予定日も変わる
       updateCleaningTarget: refreshType("CleaningTarget"),
+      // 掃除対象の記録も一緒に消える
       deleteCleaningTarget: updateAll<{ catId: string; id: string }>(
         removeEntity("CleaningTarget"),
+        refreshType("CleaningRecord"),
         refreshTimeline,
       ),
 
