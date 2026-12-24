@@ -689,9 +689,9 @@ describe("保管庫", () => {
     }
     await archive("food-1");
 
-    expect(await listRecentlyUsedFoodProductIds("tama", "household-1")).toEqual(
-      ["food-active"],
-    );
+    expect(
+      (await listRecentlyUsedFoodProductIds(["tama"])).get("tama"),
+    ).toEqual(["food-active"]);
   });
 
   it("プリセットには選べず、確認の後に移された場合も明細を欠けさせない", async () => {
@@ -991,9 +991,9 @@ describe("ごはん記録の商品", () => {
         sortOrder: 0,
       },
     ]);
-    expect(await listRecentlyUsedFoodProductIds("tama", "household-1")).toEqual(
-      ["food-1"],
-    );
+    expect(
+      (await listRecentlyUsedFoodProductIds(["tama"])).get("tama"),
+    ).toEqual(["food-1"]);
   });
 
   it("記録ですでに使っている商品でも、猫の家の商品でなければ保存し直せない", async () => {
@@ -1016,8 +1016,8 @@ describe("ごはん記録の商品", () => {
       updateFeedingRecordAction("tama", "other-meal", {}, recordForm("food-1")),
     ).resolves.toEqual({ redirectTo: "/cats/tama/feeding-records" });
     // 最近使った商品には、猫の家の商品だけを出す
-    expect(await listRecentlyUsedFoodProductIds("tama", "household-1")).toEqual(
-      ["food-1"],
-    );
+    expect(
+      (await listRecentlyUsedFoodProductIds(["tama"])).get("tama"),
+    ).toEqual(["food-1"]);
   });
 });

@@ -38,7 +38,7 @@ export default async function NewFeedingRecordPage({
   const [foodProducts, recentlyUsedFoodProductIds, presets] = await Promise.all(
     [
       listFoodProducts(cat.householdId),
-      listRecentlyUsedFoodProductIds(catId, cat.householdId),
+      listRecentlyUsedFoodProductIds([catId]),
       listFeedingPresets(cat.householdId),
     ],
   );
@@ -89,7 +89,7 @@ export default async function NewFeedingRecordPage({
         action={createFeedingRecordAction.bind(null, catId)}
         foodProducts={foodProducts}
         foodProductImageUrls={foodProductImageUrls}
-        recentlyUsedFoodProductIds={recentlyUsedFoodProductIds}
+        recentlyUsedFoodProductIds={recentlyUsedFoodProductIds.get(catId) ?? []}
         presets={presets}
         presetHouseholdId={cat.householdId}
         submitLabel="記録する"
