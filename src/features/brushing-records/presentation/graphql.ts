@@ -30,7 +30,8 @@ import {
 import { toBrushingRecordFormValues } from "./formValues";
 
 /** ブラッシングの記録。猫を参照できることを確かめた記録だけを返す */
-const brushingRecordRef = graphqlObjectRef<BrushingRecord>("BrushingRecord");
+export const brushingRecordRef =
+  graphqlObjectRef<BrushingRecord>("BrushingRecord");
 
 const DURATION_DESCRIPTION = `ブラッシングにかけた時間（分）。1〜${BRUSHING_DURATION_MAX_MINUTES}`;
 

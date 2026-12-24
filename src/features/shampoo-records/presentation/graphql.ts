@@ -26,7 +26,8 @@ import {
 import { toShampooRecordFormValues } from "./formValues";
 
 /** シャンプーの記録。猫を参照できることを確かめた記録だけを返す */
-const shampooRecordRef = graphqlObjectRef<ShampooRecord>("ShampooRecord");
+export const shampooRecordRef =
+  graphqlObjectRef<ShampooRecord>("ShampooRecord");
 
 export function defineShampooRecordGraphql(builder: GraphqlBuilder) {
   builder.objectType(shampooRecordRef(builder), {

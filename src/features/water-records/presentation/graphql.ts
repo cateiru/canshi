@@ -37,7 +37,7 @@ import { toWaterRecordFormValues } from "./formValues";
  */
 
 /** 飲水の記録。猫を参照できることを確かめた記録だけを返す */
-const waterRecordRef = graphqlObjectRef<WaterRecord>("WaterRecord");
+export const waterRecordRef = graphqlObjectRef<WaterRecord>("WaterRecord");
 
 /** 書き込んだ後の記録を読み直す。書き込みの直後に、ほかの人が削除していれば「見つからない」にする */
 async function requireWaterRecord(

@@ -31,7 +31,7 @@ import {
 import { toVomitRecordFormValues } from "./formValues";
 
 /** 嘔吐の記録。猫を参照できることを確かめた記録だけを返す */
-const vomitRecordRef = graphqlObjectRef<VomitRecord>("VomitRecord");
+export const vomitRecordRef = graphqlObjectRef<VomitRecord>("VomitRecord");
 
 export function defineVomitRecordGraphql(builder: GraphqlBuilder) {
   builder.objectType(vomitRecordRef(builder), {

@@ -37,7 +37,7 @@ import {
 import { toWeightRecordFormValues } from "./formValues";
 
 /** 体重の記録。猫を参照できることを確かめた記録だけを返す */
-const weightRecordRef = graphqlObjectRef<WeightRecord>("WeightRecord");
+export const weightRecordRef = graphqlObjectRef<WeightRecord>("WeightRecord");
 
 const weightChartPointRef =
   graphqlObjectRef<WeightChartRecord>("WeightChartPoint");

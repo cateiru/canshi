@@ -48,7 +48,7 @@ import { toMemoRecordFormValues } from "./formValues";
 import { memoLabelRef } from "./labelGraphql";
 
 /** メモ。猫を参照できることを確かめたものだけを返す */
-const memoRecordRef = graphqlObjectRef<MemoRecord>("MemoRecord");
+export const memoRecordRef = graphqlObjectRef<MemoRecord>("MemoRecord");
 
 const pagesLoader = graphqlLoader(
   (
