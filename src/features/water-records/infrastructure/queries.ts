@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { type RecordPage, selectRecordPages } from "@/db/recordPages";
 import { type WaterRecord, waterRecords } from "@/db/schema";
 
 export async function listWaterRecords(catId: string) {
@@ -39,4 +40,16 @@ export async function getWaterRecordForCat(
     )
     .limit(1);
   return record ?? null;
+}
+
+/**
+ * 複数の猫の飲水の記録を、猫ごとに 1 ページずつ新しい順に読む。猫が増えても D1 への往復は増えない。
+ * 猫を参照できるかは、呼び出し元で確かめておくこと
+ */
+export async function listWaterRecordPages(
+  catIds: readonly string[],
+  page: { page: number; pageSize: number },
+  d1?: D1Database,
+): Promise<Map<string, RecordPage<WaterRecord>>> {
+  return selectRecordPages(getDb(d1), waterRecords, catIds, page);
 }
