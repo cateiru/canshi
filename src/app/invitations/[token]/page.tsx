@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui";
 import { requireUser } from "@/features/auth/presentation/session";
 import { getHouseholdInvitationPreview } from "@/features/households/application/invitations";
+import { householdInviterIconPath } from "@/features/households/domain/household";
 import { acceptHouseholdInvitationAction } from "@/features/households/presentation/actions";
 import { HouseholdInvitationAcceptButton } from "@/features/households/presentation/HouseholdInvitationAcceptButton";
 import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
@@ -62,7 +63,10 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
               iconMediaAssetId={preview.createdByIconMediaAssetId}
               iconUrl={
                 preview.createdByIconMediaAssetId
-                  ? inviterIconUrl(token, preview.createdByIconMediaAssetId)
+                  ? householdInviterIconPath(
+                      token,
+                      preview.createdByIconMediaAssetId,
+                    )
                   : undefined
               }
               size="xs"
@@ -115,12 +119,4 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
       )}
     </main>
   );
-}
-
-/**
- * 招待した人のアイコン画像の URL（`./inviter-icon/route.ts`）。アイコンを変えたときに
- * 古い画像のキャッシュを使わないよう、画像の ID を付ける
- */
-function inviterIconUrl(token: string, iconMediaAssetId: string) {
-  return `/invitations/${encodeURIComponent(token)}/inviter-icon?v=${encodeURIComponent(iconMediaAssetId)}`;
 }

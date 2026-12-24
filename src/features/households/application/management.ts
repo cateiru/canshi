@@ -1,6 +1,9 @@
 import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
-import { deleteMediaAssetsByRecords } from "@/features/media/infrastructure/storage";
+import {
+  deleteMediaAssetsByRecords,
+  type MediaEnv,
+} from "@/features/media/infrastructure/storage";
 import { deleteRecordExportObjects } from "@/features/record-exports/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
 import type { RemovedHousehold } from "../domain/householdRepository";
@@ -106,22 +109,23 @@ export async function leaveHousehold(
  *
  * ごはん商品・支出記録の画像（R2 と `media_assets`）は、家の削除が成功してから消す。R2 の削除は
  * D1 の batch に含められないため、先に消すと、家の削除が条件を満たさずに失敗したときに画像だけが
- * 消えてしまう。R2 を扱うため、`deleteCatForUser` と同じく D1 は受け取らない
+ * 消えてしまう
  */
 export async function deleteHousehold(
   householdId: string,
   ownerUserId: string,
+  env?: MediaEnv,
 ): Promise<HouseholdManagementResult> {
-  const removed = await createHouseholdRepository().removeAsOwner(
+  const removed = await createHouseholdRepository(env?.DB).removeAsOwner(
     householdId,
     ownerUserId,
   );
   if (removed) {
-    await deleteRemovedHouseholdMedia(householdId, removed);
+    await deleteRemovedHouseholdMedia(householdId, removed, env);
     return { ok: true };
   }
   // 削除できなかった理由を伝えるためだけに読み直す（削除の可否はリポジトリの文の中で判定済み）
-  if ((await countHouseholdCats(householdId)) > 0) {
+  if ((await countHouseholdCats(householdId, env?.DB)) > 0) {
     return { ok: false, error: HOUSEHOLD_HAS_CATS_MESSAGE };
   }
   return { ok: false, error: "家を削除できるのはオーナーだけです" };
@@ -134,17 +138,20 @@ export async function deleteHousehold(
 async function deleteRemovedHouseholdMedia(
   householdId: string,
   removed: RemovedHousehold,
+  env?: MediaEnv,
 ): Promise<void> {
   try {
     await deleteMediaAssetsByRecords(
       FOOD_PRODUCT_MEDIA_TYPE,
       removed.foodProductIds,
+      env,
     );
     await deleteMediaAssetsByRecords(
       EXPENSE_MEDIA_TYPE,
       removed.expenseRecordIds,
+      env,
     );
-    await deleteRecordExportObjects(removed.recordExportObjectKeys);
+    await deleteRecordExportObjects(removed.recordExportObjectKeys, env);
   } catch (error) {
     logError("削除した家の画像・記録の出力を削除できませんでした", error, {
       householdId,
