@@ -179,8 +179,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 - 型の目印は `graphqlObjectRef` で作り、`builder` をモジュールの直下で使わない（`next dev` でファイルを変えたときに
   二重に登録されて壊れる）
-- 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を通す。参照できないものは、
-  存在しないものと区別せず `notFoundError` にする
+- 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を、家の ID を受け取るものは
+  `requireHousehold` を通す。参照できないものは、存在しないものと区別せず `notFoundError` にする
 - 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
   `userActor(ctx.user)` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
@@ -230,6 +230,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 - 書き込みを足したら、応答だけでは直らない一覧（追加・削除・並び順が変わるもの）を `updates` に書く。
   猫の一覧なら、追加・編集は `refreshCatList`、削除は `removeFromCatList` を使う
   Query から直接読む一覧（`cats` など）は、追加で `refreshQuery`、削除で `removeEntity` を使う
+  所属する家が変わる書き込みは、読んだものをすべて読み直させる（`refreshAll`）
 - `id` を持たない型を足したら `keys` に書く
 
 書き込みの応答で変わった項目も読むと、同じデータを表示しているほかの画面にも反映される。
