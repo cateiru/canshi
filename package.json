@@ -61,6 +61,7 @@
     "@react-spring/web": "10.1.2",
     "agents": "^0.37.0",
     "client-zip": "2.6.0",
+    "dataloader": "2.2.3",
     "drizzle-orm": "catalog:",
     "graphql": "17.1.0",
     "graphql-yoga": "6.2.0",

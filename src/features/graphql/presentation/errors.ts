@@ -1,6 +1,10 @@
 import { GraphQLError } from "graphql";
 import type { z } from "zod";
 import { MEMORIAL_CAT_READ_ONLY_MESSAGE } from "@/features/cats/domain/memorial";
+import {
+  type FormValues,
+  mergeFormValues,
+} from "@/features/external-access/presentation/operations/formValues";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { logError } from "@/features/shared/logError";
 
@@ -75,13 +79,17 @@ export function invalidInputError(
 
 /**
  * 画面のフォームと同じ zod スキーマで入力を確かめ、確かめた値を返す。正しくなければ、
- * 画面と同じ文言を項目ごとに入れたエラーを投げる
+ * 画面と同じ文言を項目ごとに入れたエラーを投げる。真偽値と null は、フォームの値（チェックボックスの
+ * `"on"`・空文字）に直してから確かめる。
+ *
+ * 編集では `base` に今の記録の値を渡す。省略した項目は今の値のまま、null にした項目は空にする
  */
 export function parseGraphqlInput<Schema extends z.ZodType>(
   schema: Schema,
-  input: unknown,
+  input: object,
+  base: FormValues = {},
 ): z.output<Schema> {
-  const parsed = schema.safeParse(input);
+  const parsed = schema.safeParse(mergeFormValues(base, { ...input }));
   if (parsed.success) {
     return parsed.data;
   }
