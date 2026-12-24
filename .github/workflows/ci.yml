@@ -73,6 +73,53 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # GraphQL（schema.graphql）の互換性を壊す変更を見つける。公開した後は、古い版のスマホアプリが同じ API を
+  # 使い続けるため、項目の削除や型の変更をマージ前に止める。コードと schema.graphql のずれは、ci ジョブの
+  # Test（src/features/graphql/presentation/schemaFile.test.ts）で見つける。
+  # わざと壊すときは、PR に graphql-breaking-change のラベルを付けて、このジョブを再実行する
+  graphql-schema:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # PR では、ベースのブランチに PR をマージしたコミットを取り出す。その 1 つ目の親（HEAD^1）が
+      # ベースのブランチの最新のため、親まで取得する
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check breaking changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git ls-tree --name-only HEAD^1 schema.graphql)" ]; then
+            echo "ベースに schema.graphql がないため、比べません"
+            exit 0
+          fi
+          git show HEAD^1:schema.graphql > "$RUNNER_TEMP/base.graphql"
+          # ラベルは、付けてから再実行しても読めるよう、イベントの中身ではなく API で読む
+          ALLOWED="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" \
+            --jq 'any(.labels[]; .name == "graphql-breaking-change")')"
+          if [ "$ALLOWED" = "true" ]; then
+            pnpm graphql:check "$RUNNER_TEMP/base.graphql" --allow-breaking
+          else
+            pnpm graphql:check "$RUNNER_TEMP/base.graphql"
+          fi
+
   # e2e を実行するかを決める。PR ごとに毎回実行すると Actions の使用量が大きくなるため、
   # main への push では毎回実行し、PR ではその PR に一度でも `/e2e` とだけ書いたコメントが
   # 投稿されていれば（以降のコミットでも）実行する。コメントされた時点の実行は e2e-comment.yml が行う。
