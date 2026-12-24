@@ -53,12 +53,51 @@ type Cat {
   name: String!
   neuterStatus: CatNeuterStatus
 
+  """うんちの時間帯のグラフ。期間内の記録を古い順に返す"""
+  poopChart(
+    """この日から（この日を含む）。省略すると、始まりを絞らない"""
+    from: LocalDate
+
+    """この日まで（この日を含む）。省略すると、終わりを絞らない"""
+    to: LocalDate
+  ): [PoopChartPoint!]!
+
+  """うんちの記録。新しい順"""
+  poopRecords(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): PoopRecordConnection!
+
   """プロフィール画像（正方形）"""
   profileImage: MediaAsset
 
   """最近与えた商品。新しい順に 5 件まで。記録の画面で、はじめから選んでおくのに使う。保管庫の商品は含まない"""
   recentFoodProducts: [FoodProduct!]!
   sex: CatSex!
+
+  """嘔吐の記録。新しい順"""
+  vomitRecords(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): VomitRecordConnection!
 
   """飲水の記録。新しい順"""
   waterRecords(
@@ -292,6 +331,59 @@ type CreateHouseholdInvitationPayload {
 
   """招待の URL のパス（/invitations/<トークン>）。このときにしか読めない"""
   path: String!
+}
+
+input CreatePoopRecordInput {
+  """50 文字以内"""
+  amount: String
+
+  """200 文字以内"""
+  appetiteNote: String
+
+  """50 文字以内"""
+  color: String
+  consistency: PoopConsistency!
+
+  """200 文字以内"""
+  energyNote: String
+  hasBlood: Boolean! = false
+  hasForeignObject: Boolean! = false
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate!
+  occurredTime: LocalTime!
+}
+
+input CreateVomitRecordInput {
+  """50 文字以内"""
+  amount: String
+
+  """200 文字以内"""
+  appetiteNote: String
+
+  """50 文字以内"""
+  color: String
+
+  """200 文字以内"""
+  energyNote: String
+  hasBlood: Boolean! = false
+  hasForeignObject: Boolean! = false
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate!
+  occurredTime: LocalTime!
 }
 
 input CreateWaterRecordInput {
@@ -765,6 +857,12 @@ type Mutation {
   """家への招待の URL を発行する。オーナーだけが発行でき、7 日間、1 人だけが使える"""
   createHouseholdInvitation(householdId: ID!): CreateHouseholdInvitationPayload!
 
+  """うんちの記録を追加する"""
+  createPoopRecord(catId: ID!, input: CreatePoopRecordInput!): SavePoopRecordPayload!
+
+  """嘔吐の記録を追加する"""
+  createVomitRecord(catId: ID!, input: CreateVomitRecordInput!): SaveVomitRecordPayload!
+
   """飲水の記録を追加する"""
   createWaterRecord(catId: ID!, input: CreateWaterRecordInput!): WaterRecord!
 
@@ -788,6 +886,12 @@ type Mutation {
 
   """記録などに添付した写真・動画を削除し、その ID を返す。元に戻せない"""
   deleteMediaAsset(id: ID!): ID!
+
+  """うんちの記録を削除し、その ID を返す"""
+  deletePoopRecord(catId: ID!, id: ID!): ID!
+
+  """嘔吐の記録を削除し、その ID を返す"""
+  deleteVomitRecord(catId: ID!, id: ID!): ID!
 
   """飲水の記録を削除し、その ID を返す"""
   deleteWaterRecord(catId: ID!, id: ID!): ID!
@@ -847,6 +951,12 @@ type Mutation {
   """家の名前を変える。オーナーだけが変えられる"""
   updateHousehold(id: ID!, input: UpdateHouseholdInput!): SaveHouseholdPayload!
 
+  """うんちの記録を編集する"""
+  updatePoopRecord(catId: ID!, id: ID!, input: UpdatePoopRecordInput!): SavePoopRecordPayload!
+
+  """嘔吐の記録を編集する"""
+  updateVomitRecord(catId: ID!, id: ID!, input: UpdateVomitRecordInput!): SaveVomitRecordPayload!
+
   """飲水の記録を編集する"""
   updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!
 }
@@ -864,6 +974,75 @@ type PageInfo {
 
   """先頭の位置。before に渡すと前のページを読む。0 件なら null"""
   startCursor: String
+}
+
+"""うんちの時間帯のグラフの 1 点"""
+type PoopChartPoint {
+  consistency: PoopConsistency!
+  date: LocalDate!
+  recordId: ID!
+  time: LocalTime!
+}
+
+"""状態。HARD=硬い、NORMAL=普通、SOFT=柔らかい、LIQUID=水様"""
+enum PoopConsistency {
+  HARD
+  LIQUID
+  NORMAL
+  SOFT
+}
+
+"""うんちの記録"""
+type PoopRecord {
+  """量"""
+  amount: String
+
+  """食欲のメモ"""
+  appetiteNote: String
+  catId: ID!
+
+  """色"""
+  color: String
+  consistency: PoopConsistency!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """元気のメモ"""
+  energyNote: String
+
+  """血が混じっていた"""
+  hasBlood: Boolean!
+
+  """異物が混じっていた"""
+  hasForeignObject: Boolean!
+  id: ID!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """備考"""
+  memo: String
+
+  """記録日"""
+  occurredDate: LocalDate!
+
+  """記録時刻"""
+  occurredTime: LocalTime!
+  updatedAt: DateTime!
+}
+
+type PoopRecordConnection {
+  edges: [PoopRecordEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type PoopRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: PoopRecord!
 }
 
 type Query {
@@ -897,11 +1076,17 @@ type Query {
   """ログイン中のユーザーが所属する家。参加した順"""
   households: [Household!]!
 
+  """うんちの記録 1 件。見つからなければ NOT_FOUND"""
+  poopRecord(catId: ID!, id: ID!): PoopRecord
+
   """共通のごはん商品を検索する。50 件まで返す"""
   searchCatalogFoodProducts(filter: CatalogFoodProductFilter): CatalogFoodProductSearchResult!
 
   """ログイン中のユーザー"""
   viewer: Viewer!
+
+  """嘔吐の記録 1 件。見つからなければ NOT_FOUND"""
+  vomitRecord(catId: ID!, id: ID!): VomitRecord
 
   """飲水の記録 1 件。見つからなければ NOT_FOUND"""
   waterRecord(catId: ID!, id: ID!): WaterRecord
@@ -993,6 +1178,18 @@ type SaveFoodProductPayload {
 
 type SaveHouseholdPayload {
   household: Household!
+}
+
+type SavePoopRecordPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: PoopRecord!
+}
+
+type SaveVomitRecordPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: VomitRecord!
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
@@ -1108,6 +1305,61 @@ input UpdateHouseholdInput {
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdatePoopRecordInput {
+  """50 文字以内"""
+  amount: String
+
+  """200 文字以内"""
+  appetiteNote: String
+
+  """50 文字以内"""
+  color: String
+  consistency: PoopConsistency
+
+  """200 文字以内"""
+  energyNote: String
+  hasBlood: Boolean
+  hasForeignObject: Boolean
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate
+  occurredTime: LocalTime
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateVomitRecordInput {
+  """50 文字以内"""
+  amount: String
+
+  """200 文字以内"""
+  appetiteNote: String
+
+  """50 文字以内"""
+  color: String
+
+  """200 文字以内"""
+  energyNote: String
+  hasBlood: Boolean
+  hasForeignObject: Boolean
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+  occurredDate: LocalDate
+  occurredTime: LocalTime
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
 input UpdateWaterRecordInput {
   hasSpill: Boolean
   measurementMethod: WaterMeasurementMethod
@@ -1124,6 +1376,58 @@ input UpdateWaterRecordInput {
 type Viewer {
   id: ID!
   name: String!
+}
+
+"""嘔吐の記録"""
+type VomitRecord {
+  """量"""
+  amount: String
+
+  """食欲のメモ"""
+  appetiteNote: String
+  catId: ID!
+
+  """色"""
+  color: String
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """元気のメモ"""
+  energyNote: String
+
+  """血が混じっていた"""
+  hasBlood: Boolean!
+
+  """異物が混じっていた"""
+  hasForeignObject: Boolean!
+  id: ID!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """備考"""
+  memo: String
+
+  """記録日"""
+  occurredDate: LocalDate!
+
+  """記録時刻"""
+  occurredTime: LocalTime!
+  updatedAt: DateTime!
+}
+
+type VomitRecordConnection {
+  edges: [VomitRecordEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type VomitRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: VomitRecord!
 }
 
 """測定方法。MEASURING_CUP=計量カップ、SCALE=秤、VISUAL=目視"""
