@@ -99,9 +99,10 @@ describe("syncRecordMedia", () => {
 
     expect(result).toEqual({});
     expect((await findAsset("draft")).recordType).toBe("poop_record");
-    expect(vi.mocked(deleteMediaAssetRows)).toHaveBeenCalledWith([
-      expect.objectContaining({ id: "attached" }),
-    ]);
+    expect(vi.mocked(deleteMediaAssetRows)).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "attached" })],
+      undefined,
+    );
   });
 
   it("確認の後に記録が論理削除されたら、下書きを紐付けず、外された添付も削除しない", async () => {
@@ -119,7 +120,12 @@ describe("syncRecordMedia", () => {
       "owner",
     );
 
-    expect(result).toEqual({ error: "添付先の記録が見つかりませんでした" });
+    expect(result).toEqual({
+      error: {
+        code: "record_not_found",
+        message: "添付先の記録が見つかりませんでした",
+      },
+    });
     expect((await findAsset("draft")).recordType).toBe(
       PENDING_MEDIA_RECORD_TYPE,
     );
@@ -147,16 +153,21 @@ describe("syncRecordMedia", () => {
     });
     const sync = () =>
       syncRecordMedia("food_product", "food", ["draft"], "owner");
-    const error = "添付先の記録が見つかりませんでした";
+    const notFound = {
+      error: {
+        code: "record_not_found",
+        message: "添付先の記録が見つかりませんでした",
+      },
+    };
 
-    expect(await sync()).toEqual({ error });
+    expect(await sync()).toEqual(notFound);
     // 事前の確認では保管庫になかったことにし、その後に移された状態で書き込ませる
     vi.mocked(resolveMediaRecordOwner).mockResolvedValueOnce({
       catId: null,
       householdId: "home",
       isReadOnly: false,
     });
-    expect(await sync()).toEqual({ error });
+    expect(await sync()).toEqual(notFound);
 
     expect((await findAsset("draft")).recordType).toBe(
       PENDING_MEDIA_RECORD_TYPE,
