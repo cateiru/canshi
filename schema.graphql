@@ -17,38 +17,38 @@ type Cat {
   sex: CatSex!
 }
 
-"""生年月日のうち、わかっている範囲。year・month のとき、わからない部分は 1 月・1 日で補ってある"""
+"""生年月日のうち、わかっている範囲。YEAR・MONTH のとき、わからない部分は 1 月・1 日で補ってある"""
 enum CatBirthDatePrecision {
-  day
-  month
-  year
+  DAY
+  MONTH
+  YEAR
 }
 
 """毛色（ベース色）"""
 enum CatCoatColor {
-  black
-  blue
-  blue_cream
-  brown
-  cream
-  dark_brown
-  red
-  silver
-  tortoiseshell
-  white
+  BLACK
+  BLUE
+  BLUE_CREAM
+  BROWN
+  CREAM
+  DARK_BROWN
+  RED
+  SILVER
+  TORTOISESHELL
+  WHITE
 }
 
 """避妊・去勢手術の状況"""
 enum CatNeuterStatus {
-  intact
-  neutered
+  INTACT
+  NEUTERED
 }
 
 """性別"""
 enum CatSex {
-  female
-  male
-  unknown
+  FEMALE
+  MALE
+  UNKNOWN
 }
 
 """時刻を持たない日付（YYYY-MM-DD）"""
