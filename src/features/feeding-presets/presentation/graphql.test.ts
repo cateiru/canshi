@@ -1,11 +1,10 @@
 // @vitest-environment node
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   feedingPresetItems,
   feedingPresets,
   foodProducts,
-  householdMembers,
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
@@ -14,6 +13,8 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { createFeedingPreset } from "../application/mutations";
+import { feedingPresetScreenFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
@@ -232,22 +233,42 @@ describe("ごはんのプリセットの認可", () => {
       ]);
 
     const missing = await attempts("missing", "missing");
-    expect(missing.map(errorCodeOf)).toEqual([
-      "NOT_FOUND",
-      "NOT_FOUND",
-      "NOT_FOUND",
-      "BAD_USER_INPUT",
-    ]);
+    expect(missing.map(errorCodeOf)).toEqual(Array(4).fill("NOT_FOUND"));
     expect(await attempts("other", "house-2")).toEqual(missing);
     expect(await names()).toEqual(before);
   });
 
-  it("確認の後に家から外されていれば、登録しない", async () => {
-    await db.delete(householdMembers);
-    const result = await execute(CREATE, { input: INPUT });
-    expect(errorCodeOf(result)).toBe("BAD_USER_INPUT");
-    expect(result.errors?.[0].extensions.fieldErrors).toHaveProperty(
-      "householdId",
+  it("所属していない家の商品があるか・保管庫にあるかを、エラーから区別できない", async () => {
+    await db
+      .update(foodProducts)
+      .set({ archivedAt: new Date("2026-11-03T00:00:00Z") })
+      .where(eq(foodProducts.id, "others"));
+
+    for (const foodProductId of ["others", "missing"]) {
+      const result = await execute(CREATE, {
+        input: {
+          ...INPUT,
+          householdId: "house-2",
+          items: [{ foodProductId, givenAmountLevel: "LESS", baseAmount: 5 }],
+        },
+      });
+      expect(result.errors?.[0]).toMatchObject({
+        message: "家が見つかりませんでした",
+        extensions: { code: "NOT_FOUND" },
+      });
+    }
+  });
+
+  it("家を確かめてから保存するまでの間に外されていれば、登録しない", async () => {
+    const before = await names();
+    const data = feedingPresetScreenFormSchema.parse({
+      name: "おやつ",
+      mode: "strict",
+      items: [{ foodProductId: "others", givenAmountG: 5 }],
+    });
+    expect(await createFeedingPreset(user.id, "house-2", data)).toHaveProperty(
+      "householdError",
     );
+    expect(await names()).toEqual(before);
   });
 });
