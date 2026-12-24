@@ -71,7 +71,7 @@
     "graphql-yoga": "6.2.0",
     "hono": "catalog:",
     "jose": "catalog:",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-aria-components": "catalog:",
     "react-dom": "19.3.1",
