@@ -3,13 +3,10 @@ import {
   asc,
   desc,
   exists,
-  gt,
-  gte,
   inArray,
   isNull,
-  lt,
-  lte,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import {
@@ -19,12 +16,29 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { getDb } from "./client";
 
-/** 猫に属し、論理削除する記録のテーブル */
-type CatRecordTable = SQLiteTable & {
+/** 論理削除する記録のテーブル */
+type RecordTable = SQLiteTable & {
   id: SQLiteColumn;
+  deletedAt: SQLiteColumn;
+};
+
+/** 猫に属し、日時が `occurredAt` の記録のテーブル */
+type CatRecordTable = RecordTable & {
   catId: SQLiteColumn;
   occurredAt: SQLiteColumn;
-  deletedAt: SQLiteColumn;
+};
+
+/** 猫（`catId`）ごとに日時（`occurredAt`）の順で読むのではない記録の、読む列 */
+export type RecordPageColumns<Table extends RecordTable> = {
+  /** 記録が属するもの（猫・薬など）の ID */
+  owner: (table: Table) => SQLiteColumn;
+  /** 並べる日時（秒）。インデックスの列に合わせる */
+  at: (table: Table) => SQLiteColumn | SQL;
+};
+
+const CAT_RECORD_COLUMNS: RecordPageColumns<CatRecordTable> = {
+  owner: ({ catId }) => catId,
+  at: ({ occurredAt }) => occurredAt,
 };
 
 /** 一覧の中の位置。この日時・ID の記録がなくなっていても、続きを読める */
@@ -39,7 +53,7 @@ export type RecordPageRequest = {
   size: number;
 };
 
-/** 猫 1 匹分の、記録の 1 ページ */
+/** 1 匹の猫（など、記録が属するもの）の、記録の 1 ページ */
 export type RecordPage<Row> = {
   /** 新しい順。前へ読んだときも同じ */
   items: Row[];
@@ -52,32 +66,52 @@ export type RecordPage<Row> = {
 /**
  * 複数の猫の記録を、猫ごとに 1 ページずつ、新しい順（同じ日時なら ID の順）に読む。猫の数だけ D1 と
  * 往復しないよう、1 つの文でまとめて読む。指定した猫はすべて Map に入れて返す（記録がなければ空のページ）。
+ * 日時の列の名前が違う記録や、猫ではなく薬などに属する記録は、読む列を `columns` で指定する。
  *
- * 猫を参照できるかは、呼び出し元で確かめておくこと
+ * 猫などを参照できるかは、呼び出し元で確かめておくこと
  */
-export async function selectRecordPages<Table extends CatRecordTable>(
+export function selectRecordPages<Table extends CatRecordTable>(
   db: ReturnType<typeof getDb>,
   table: Table,
   catIds: readonly string[],
+  request: RecordPageRequest,
+): Promise<Map<string, RecordPage<Table["$inferSelect"]>>>;
+export function selectRecordPages<Table extends RecordTable>(
+  db: ReturnType<typeof getDb>,
+  table: Table,
+  ownerIds: readonly string[],
+  request: RecordPageRequest,
+  columns: RecordPageColumns<Table>,
+): Promise<Map<string, RecordPage<Table["$inferSelect"]>>>;
+export async function selectRecordPages(
+  db: ReturnType<typeof getDb>,
+  table: RecordTable,
+  ownerIds: readonly string[],
   { direction, cursor, size }: RecordPageRequest,
-): Promise<Map<string, RecordPage<Table["$inferSelect"]>>> {
-  type Row = Table["$inferSelect"];
+  { owner, at }: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
+): Promise<Map<string, RecordPage<unknown>>> {
   const isNext = direction === "next";
   const order = isNext ? desc : asc;
+  const ownerOf = (target: RecordTable) => owner(target as never);
+  const position = (target: RecordTable) => ({
+    at: at(target as never),
+    id: target.id,
+  });
 
   // 猫ごとに、インデックスの順に 1 件多く読み、続きがあるかを確かめる
   const candidates = aliasOf(table, "candidates");
+  const candidate = position(candidates);
   const pageIds = db
     .select({ id: candidates.id })
     .from(candidates)
     .where(
       and(
-        sql`${candidates.catId} = cat_ids.value`,
+        sql`${ownerOf(candidates)} = cat_ids.value`,
         isNull(candidates.deletedAt),
-        cursor ? beyond(candidates, cursor, isNext ? lt : gt) : undefined,
+        cursor ? beyond(candidate, cursor, isNext ? "<" : ">") : undefined,
       ),
     )
-    .orderBy(order(candidates.occurredAt), order(candidates.id))
+    .orderBy(order(candidate.at), order(candidate.id))
     .limit(size + 1);
 
   // 読む向きと反対側に、記録が残っているか（カーソルの位置の記録も、反対側に数える）
@@ -89,37 +123,38 @@ export async function selectRecordPages<Table extends CatRecordTable>(
           .from(others)
           .where(
             and(
-              sql`${others.catId} = cat_ids.value`,
+              sql`${ownerOf(others)} = cat_ids.value`,
               isNull(others.deletedAt),
-              beyond(others, cursor, isNext ? gte : lte),
+              beyond(position(others), cursor, isNext ? ">=" : "<="),
             ),
           ),
       )
     : sql`0`;
 
+  const row = position(table);
   const rows = await db
     .select({
-      catId: sql<string>`cat_ids.value`,
+      ownerId: sql<string>`cat_ids.value`,
       hasOpposite: sql<number>`${hasOpposite}`,
-      record: table as CatRecordTable,
+      record: table,
     })
-    .from(catIdsTable(catIds))
-    .leftJoin(table as CatRecordTable, inArray(table.id, pageIds))
-    .orderBy(order(table.occurredAt), order(table.id));
+    .from(catIdsTable(ownerIds))
+    .leftJoin(table, inArray(table.id, pageIds))
+    .orderBy(order(row.at), order(row.id));
 
-  const pages = new Map<string, RecordPage<Row>>();
-  for (const { catId, hasOpposite, record } of rows) {
-    const page = pages.get(catId) ?? {
+  const pages = new Map<string, RecordPage<unknown>>();
+  for (const { ownerId, hasOpposite, record } of rows) {
+    const page = pages.get(ownerId) ?? {
       items: [],
       hasPreviousPage: isNext && Boolean(hasOpposite),
       hasNextPage: !isNext && Boolean(hasOpposite),
     };
-    pages.set(catId, page);
+    pages.set(ownerId, page);
     if (!record) {
       continue;
     }
     if (page.items.length < size) {
-      page.items.push(record as Row);
+      page.items.push(record);
     } else if (isNext) {
       page.hasNextPage = true;
     } else {
@@ -134,52 +169,71 @@ export async function selectRecordPages<Table extends CatRecordTable>(
   return pages;
 }
 
-/** 複数の猫の記録の件数を、1 つの文で数える。指定した猫はすべて Map に入れて返す（記録がなければ 0） */
+/**
+ * 複数の猫の記録の件数を、1 つの文で数える。指定した猫はすべて Map に入れて返す（記録がなければ 0）。
+ * 猫ではなく薬などに属する記録は、数える列を `columns` で指定する
+ */
+export function countRecords(
+  db: ReturnType<typeof getDb>,
+  table: RecordTable & { catId: SQLiteColumn },
+  catIds: readonly string[],
+): Promise<Map<string, number>>;
+export function countRecords<Table extends RecordTable>(
+  db: ReturnType<typeof getDb>,
+  table: Table,
+  ownerIds: readonly string[],
+  columns: Pick<RecordPageColumns<Table>, "owner">,
+): Promise<Map<string, number>>;
 export async function countRecords(
   db: ReturnType<typeof getDb>,
-  table: CatRecordTable,
-  catIds: readonly string[],
+  table: RecordTable,
+  ownerIds: readonly string[],
+  { owner }: Pick<RecordPageColumns<never>, "owner"> = CAT_RECORD_COLUMNS,
 ): Promise<Map<string, number>> {
   const counted = aliasOf(table, "counted");
   const count = db
     .select({ count: sql`COUNT(*)` })
     .from(counted)
     .where(
-      and(sql`${counted.catId} = cat_ids.value`, isNull(counted.deletedAt)),
+      and(
+        sql`${owner(counted as never)} = cat_ids.value`,
+        isNull(counted.deletedAt),
+      ),
     );
   const rows = await db
     .select({
-      catId: sql<string>`cat_ids.value`,
+      ownerId: sql<string>`cat_ids.value`,
       count: sql<number>`(${count})`,
     })
-    .from(catIdsTable(catIds));
-  return new Map(rows.map(({ catId, count }) => [catId, count]));
+    .from(catIdsTable(ownerIds));
+  return new Map(rows.map(({ ownerId, count }) => [ownerId, count]));
 }
 
-/** 猫の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */
+/** 猫（など）の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */
 export function catIdsTable(catIds: readonly string[]) {
   return sql`json_each(${JSON.stringify([...new Set(catIds)])}) AS cat_ids`;
 }
 
-function aliasOf(table: CatRecordTable, name: string) {
-  return alias(table, name) as unknown as CatRecordTable;
+function aliasOf(table: RecordTable, name: string) {
+  return alias(table, name) as unknown as RecordTable;
 }
 
 /**
- * カーソルより古い（`lt`・`lte`）・新しい（`gt`・`gte`）位置にあるか。`lte`・`gte` では、カーソルの位置も含める。
+ * カーソルより古い（`<`・`<=`）・新しい（`>`・`>=`）位置にあるか。`<=`・`>=` では、カーソルの位置も含める。
  * 猫と日時のインデックスで絞れるよう、日時だけの条件を先に書く
  */
 function beyond(
-  table: CatRecordTable,
-  { occurredAt, id }: RecordCursor,
-  compare: typeof lt,
+  { at, id }: { at: SQLiteColumn | SQL; id: SQLiteColumn },
+  cursor: RecordCursor,
+  compare: "<" | "<=" | ">" | ">=",
 ) {
-  const isOlder = compare === lt || compare === lte;
+  const isOlder = compare.startsWith("<");
+  const seconds = cursor.occurredAt.getTime() / 1000;
   return and(
-    (isOlder ? lte : gte)(table.occurredAt, occurredAt),
+    sql`${at} ${sql.raw(isOlder ? "<=" : ">=")} ${seconds}`,
     or(
-      (isOlder ? lt : gt)(table.occurredAt, occurredAt),
-      compare(table.id, id),
+      sql`${at} ${sql.raw(isOlder ? "<" : ">")} ${seconds}`,
+      sql`${id} ${sql.raw(compare)} ${cursor.id}`,
     ),
   );
 }
