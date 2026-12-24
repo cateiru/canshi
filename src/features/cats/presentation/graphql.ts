@@ -8,6 +8,7 @@ import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
+import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { listCatsForUser } from "@/features/households/infrastructure/queries";
 
 /** 猫。ログイン中のユーザーが参照できることを確かめた猫だけを返す */
@@ -16,23 +17,23 @@ export const catRef = graphqlObjectRef<Cat>("Cat");
 export function defineCatGraphql(builder: GraphqlBuilder) {
   const CatSexEnum = builder.enumType("CatSex", {
     description: "性別",
-    values: cats.sex.enumValues,
+    values: graphqlEnumValues(cats.sex.enumValues),
   });
 
   const CatBirthDatePrecisionEnum = builder.enumType("CatBirthDatePrecision", {
     description:
-      "生年月日のうち、わかっている範囲。year・month のとき、わからない部分は 1 月・1 日で補ってある",
-    values: cats.birthDatePrecision.enumValues,
+      "生年月日のうち、わかっている範囲。YEAR・MONTH のとき、わからない部分は 1 月・1 日で補ってある",
+    values: graphqlEnumValues(cats.birthDatePrecision.enumValues),
   });
 
   const CatNeuterStatusEnum = builder.enumType("CatNeuterStatus", {
     description: "避妊・去勢手術の状況",
-    values: CAT_NEUTER_STATUSES,
+    values: graphqlEnumValues(CAT_NEUTER_STATUSES),
   });
 
   const CatCoatColorEnum = builder.enumType("CatCoatColor", {
     description: "毛色（ベース色）",
-    values: CAT_COAT_COLORS,
+    values: graphqlEnumValues(CAT_COAT_COLORS),
   });
 
   builder.objectType(catRef(builder), {
