@@ -41,6 +41,8 @@ export const RATE_LIMIT_BINDINGS = {
    * 多くの人の URL を同じ IP アドレスから読むため、IP アドレスでは数えない
    */
   "calendar-feed": "EXTERNAL_ACCESS_RATE_LIMITER",
+  /** Web の画面とスマホアプリから使う GraphQL（`/api/app/graphql`）。ユーザーごと */
+  "app-graphql": "APP_API_RATE_LIMITER",
   /** API トークンの発行。ユーザーごと */
   "api-token-issue": "ACTION_RATE_LIMITER",
   /** カレンダーの購読 URL の発行・作り直し。ユーザーごと */

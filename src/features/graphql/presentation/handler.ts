@@ -1,32 +1,15 @@
-import { GraphQLError } from "graphql";
-import { createYoga, maskError } from "graphql-yoga";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
+import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { logError } from "@/features/shared/logError";
-import type { GraphqlContext, GraphqlEnv } from "./context";
+import type { GraphqlEnv } from "./context";
+import { graphqlErrorResponse } from "./errors";
+import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";
 import { createGraphqlSchema } from "./schema";
+import { createGraphqlServer, isGraphiqlEnabled } from "./server";
 import { readSessionToken } from "./sessionToken";
 
-/** GraphQL のパス。`/api/v1` は公開 API、`/api/v2` は公開 API の次の版のために空けてある */
-export const GRAPHQL_PATH = "/api/app/graphql";
-
-/** 開発用の画面（GraphiQL）を出すか。`next dev` だけで出す */
-const isGraphiqlEnabled = process.env.NODE_ENV === "development";
-
-const yoga = createYoga<GraphqlContext>({
-  schema: createGraphqlSchema(),
-  graphqlEndpoint: GRAPHQL_PATH,
-  // 既定では、どの Origin にも Cookie 付きの読み取りを許可する応答を返す。別のサイトからは使わせない
-  cors: false,
-  graphiql: isGraphiqlEnabled,
-  landingPage: false,
-  // ファイルは GraphQL で送らない（`/api/media/uploads` を使う）
-  multipart: false,
-  // Yoga は環境によって独自の Response を作るため、Next.js がそのまま返せる標準のものを使わせる
-  fetchAPI: { Response },
-  // Yoga のログは利用者の入力を含みうるうえ、共通のログの形にもならないため止め、`maskAndLogError` で残す
-  logging: false,
-  maskedErrors: { maskError: maskAndLogError },
-});
+const server = createGraphqlServer(createGraphqlSchema());
 
 /**
  * GraphQL（`/api/app/graphql`）のリクエストを処理する。Web の画面とスマホアプリの両方から使う。
@@ -38,54 +21,41 @@ export async function handleGraphqlRequest(
   request: Request,
   env: GraphqlEnv,
 ): Promise<Response> {
-  // クエリは POST だけで受け付ける。GET を通すのは GraphiQL を開くため
-  if (
-    request.method !== "POST" &&
-    !(isGraphiqlEnabled && request.method === "GET")
-  ) {
-    return errorResponse(
-      405,
-      "METHOD_NOT_ALLOWED",
-      "GraphQL は POST で送ってください",
-      { Allow: "POST" },
-    );
+  try {
+    return await handle(request, env);
+  } catch (error) {
+    logError("GraphQL のリクエストの処理に失敗しました", error);
+    return graphqlErrorResponse("INTERNAL_SERVER_ERROR");
   }
+}
+
+async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
+  // クエリは POST だけで受け付ける。GET を通すのは GraphiQL を開くため
+  const isGraphiqlPage = isGraphiqlEnabled && request.method === "GET";
+  if (!isGraphiqlPage) {
+    if (request.method !== "POST") {
+      return graphqlErrorResponse("METHOD_NOT_ALLOWED", { Allow: "POST" });
+    }
+    if (isCrossSiteRequest(request)) {
+      return graphqlErrorResponse("FORBIDDEN");
+    }
+    if (!isJsonRequest(request.headers)) {
+      return graphqlErrorResponse("UNSUPPORTED_MEDIA_TYPE");
+    }
+  }
+
   const token = readSessionToken(request.headers);
   const user = token ? await getSessionUser(token, env.DB) : null;
   if (!user) {
-    return errorResponse(401, "UNAUTHENTICATED", "ログインが必要です", {
+    return graphqlErrorResponse("UNAUTHENTICATED", {
       "WWW-Authenticate": "Bearer",
     });
   }
-  const response = await yoga.fetch(request, { user, env });
+  if (await isRateLimited("app-graphql", { userId: user.id }, { env })) {
+    return graphqlErrorResponse("RATE_LIMITED", rateLimitedHeaders());
+  }
+
+  const response = await server.fetch(request, { user, env });
   response.headers.set("Cache-Control", "private, no-store");
   return response;
-}
-
-/** クエリを実行する前に断るときの応答。GraphQL のエラーと同じ形で返す */
-function errorResponse(
-  status: number,
-  code: string,
-  message: string,
-  headers: Record<string, string>,
-): Response {
-  return Response.json(
-    { errors: [{ message, extensions: { code } }] },
-    { status, headers: { ...headers, "Cache-Control": "private, no-store" } },
-  );
-}
-
-/** 想定外の例外は、中身を隠して共通のログに残す。クエリの書き間違いなど、返してよいエラーはそのまま返す */
-function maskAndLogError(
-  error: unknown,
-  message: string,
-  isDev?: boolean,
-): Error {
-  const masked = maskError(error, message, isDev);
-  if (masked !== error) {
-    const original =
-      error instanceof GraphQLError ? (error.originalError ?? error) : error;
-    logError("GraphQL の処理に失敗しました", original);
-  }
-  return masked;
 }

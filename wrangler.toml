@@ -103,6 +103,13 @@ name = "ACTION_RATE_LIMITER"
 namespace_id = "704005"
 simple = { limit = 10, period = 60 }
 
+# Web の画面とスマホアプリから使う GraphQL（`/api/app/graphql`）。ユーザーごと。画面を開くたびに呼ぶため、
+# 外部接続より多くする
+[[ratelimits]]
+name = "APP_API_RATE_LIMITER"
+namespace_id = "704006"
+simple = { limit = 300, period = 60 }
+
 # Workers Logs（ダッシュボードでの呼び出しログ・console 出力の閲覧）
 [observability.logs]
 enabled = true
@@ -181,3 +188,8 @@ simple = { limit = 120, period = 60 }
 name = "ACTION_RATE_LIMITER"
 namespace_id = "704105"
 simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "APP_API_RATE_LIMITER"
+namespace_id = "704106"
+simple = { limit = 300, period = 60 }

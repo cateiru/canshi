@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, householdMembers, households, users } from "@/db/schema";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
@@ -11,7 +11,9 @@ import {
   createSession,
   deleteSession,
 } from "@/features/auth/infrastructure/sessions";
-import { GRAPHQL_PATH, handleGraphqlRequest } from "./handler";
+import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { handleGraphqlRequest } from "./handler";
+import { GRAPHQL_PATH } from "./server";
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -52,12 +54,27 @@ beforeEach(async () => {
   ]);
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 function request(query: string, headers: Record<string, string> = {}) {
   return new Request(`https://canshi.test${GRAPHQL_PATH}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: {
+      "Content-Type": "application/json",
+      Origin: "https://canshi.test",
+      ...headers,
+    },
     body: JSON.stringify({ query }),
   });
+}
+
+async function errorCode(response: Response) {
+  const body = (await response.json()) as {
+    errors: { extensions: { code: string } }[];
+  };
+  return body.errors[0].extensions.code;
 }
 
 const CATS_QUERY =
@@ -138,22 +155,124 @@ describe("handleGraphqlRequest", () => {
     }
   });
 
-  it("別のサイトからの読み取りを許可するヘッダーを返さない", async () => {
+  it.each(["https://evil.example", "https://canshi.test:8443", "null"])(
+    "別の Origin（%s）からのリクエストは断り、CORS も許可しない",
+    async (origin) => {
+      const { token } = await createSession("user-1");
+
+      const response = await handleGraphqlRequest(
+        request(CATS_QUERY, {
+          Cookie: `${SESSION_COOKIE_NAME}=${token}`,
+          Origin: origin,
+        }),
+        env,
+      );
+
+      expect(response.status).toBe(403);
+      expect(await errorCode(response)).toBe("FORBIDDEN");
+      expect(
+        [...response.headers.keys()].filter((name) =>
+          name.startsWith("access-control-"),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("Origin のないリクエストは、Authorization があるときだけ受け付ける", async () => {
     const { token } = await createSession("user-1");
-    const headers = {
-      Cookie: `${SESSION_COOKIE_NAME}=${token}`,
-      Origin: "https://evil.example",
+    const withoutOrigin = (headers: Record<string, string>) => {
+      const result = request(CATS_QUERY, headers);
+      result.headers.delete("Origin");
+      return handleGraphqlRequest(result, env);
     };
 
+    expect(
+      (await withoutOrigin({ Authorization: `Bearer ${token}` })).status,
+    ).toBe(200);
+    expect(
+      (await withoutOrigin({ Cookie: `${SESSION_COOKIE_NAME}=${token}` }))
+        .status,
+    ).toBe(403);
+  });
+
+  it("プロキシを通したアクセスでは、X-Forwarded-Host と Origin を比べる", async () => {
+    const { token } = await createSession("user-1");
+
     const response = await handleGraphqlRequest(
-      request(CATS_QUERY, headers),
+      request(CATS_QUERY, {
+        Cookie: `${SESSION_COOKIE_NAME}=${token}`,
+        "X-Forwarded-Host": "canshi.app",
+        Origin: "https://canshi.app",
+      }),
       env,
     );
-    const names = [...response.headers.keys()];
 
-    expect(names.filter((name) => name.startsWith("access-control-"))).toEqual(
-      [],
+    expect(response.status).toBe(200);
+  });
+
+  it("application/json 以外の本文は断る", async () => {
+    const { token } = await createSession("user-1");
+    const send = (contentType: string) =>
+      handleGraphqlRequest(
+        request(CATS_QUERY, {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": contentType,
+        }),
+        env,
+      );
+
+    for (const contentType of [
+      "text/plain",
+      "application/graphql",
+      "application/x-www-form-urlencoded",
+      "multipart/form-data; boundary=application/json",
+    ]) {
+      const response = await send(contentType);
+      expect(response.status).toBe(415);
+      expect(await errorCode(response)).toBe("UNSUPPORTED_MEDIA_TYPE");
+    }
+    expect((await send("application/json; charset=utf-8")).status).toBe(200);
+  });
+
+  it("ユーザーごとに数え、短い時間に集中したら断る", async () => {
+    const [{ token }, { token: otherToken }] = [
+      await createSession("user-1"),
+      await createSession("user-2"),
+    ];
+    const limitedEnv = {
+      ...env,
+      APP_API_RATE_LIMITER: createFakeRateLimiter(1),
+    };
+    const send = (value: string) =>
+      handleGraphqlRequest(
+        request(CATS_QUERY, { Authorization: `Bearer ${value}` }),
+        limitedEnv,
+      );
+
+    expect((await send(token)).status).toBe(200);
+    const limited = await send(token);
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBe("60");
+    expect(await errorCode(limited)).toBe("RATE_LIMITED");
+    expect((await send(otherToken)).status).toBe(200);
+  });
+
+  it("セッションを確かめられなかったときも、例外の中身を返さない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { token } = await createSession("user-1");
+    vi.spyOn(db, "select").mockImplementation(() => {
+      throw new Error("D1_ERROR: 秘密の内容");
+    });
+
+    const response = await handleGraphqlRequest(
+      request(CATS_QUERY, { Authorization: `Bearer ${token}` }),
+      env,
     );
+
+    expect(response.status).toBe(500);
+    const text = await response.text();
+    expect(text).toContain("INTERNAL_SERVER_ERROR");
+    expect(text).not.toContain("秘密の内容");
   });
 
   it("リゾルバーの例外は、共通のログに残し、中身を応答に出さない", async () => {
