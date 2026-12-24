@@ -1,3 +1,14 @@
+input AddCatalogFoodProductInput {
+  """追加する家"""
+  householdId: ID!
+
+  """選んだ内容量の候補（CatalogFoodProduct.packageSizes）の amountG"""
+  packageAmountG: Float!
+
+  """選んだ内容量の候補の unit。null なら省略してよい"""
+  packageUnit: String
+}
+
 """ねこ"""
 type Cat {
   """お迎え日"""
@@ -70,6 +81,67 @@ enum CatSex {
   FEMALE
   MALE
   UNKNOWN
+}
+
+"""共通のごはん商品。家に追加すると、内容を写した家のごはん商品ができる。その後の変更は、互いに反映されない"""
+type CatalogFoodProduct {
+  """この商品から追加した、ログイン中のユーザーが所属する家のごはん商品（保管庫の商品も含む）。1 つの家には 1 件だけ追加できる"""
+  addedFoodProducts: [FoodProduct!]!
+  amountUnit: FoodAmountUnit!
+  id: ID!
+
+  """画像"""
+  image: MediaAsset
+
+  """100g（amountUnit が ML なら 100ml）あたりのカロリー"""
+  kcalPer100g: Float!
+
+  """対象のねこ。空なら未設定"""
+  lifeStages: [FoodLifeStage!]!
+
+  """メーカー名"""
+  manufacturer: String
+  name: String!
+  nutritionType: FoodNutritionType!
+
+  """内容量の候補。家に追加するときに 1 つ選ぶ"""
+  packageSizes: [CatalogPackageSize!]!
+
+  """対象の猫種。null ならすべての猫種"""
+  targetBreed: String
+  textureType: FoodTextureType!
+}
+
+"""省略した条件では絞り込まない"""
+input CatalogFoodProductFilter {
+  """商品名・メーカー名・別の呼び方のどれかに含まれる語。空白で区切ると、すべての語を含む商品に絞る"""
+  keyword: String
+  lifeStage: FoodLifeStage
+
+  """メーカー名に含まれる文字"""
+  manufacturer: String
+  nutritionType: FoodNutritionType
+
+  """対象の猫種（完全に一致）"""
+  targetBreed: String
+  textureType: FoodTextureType
+}
+
+type CatalogFoodProductSearchResult {
+  """50 件より多く見つかったか。続きは読めないため、条件を絞り込む"""
+  hasMore: Boolean!
+
+  """メーカー名・商品名の順"""
+  items: [CatalogFoodProduct!]!
+}
+
+"""共通のごはん商品の内容量の候補"""
+type CatalogPackageSize {
+  """内容量（商品の amountUnit の単位）。unit があれば 1 単位あたり、なければ商品全体"""
+  amountG: Float!
+
+  """内容量の単位（「本」「袋」など）"""
+  unit: String
 }
 
 input CreateCatInput {
@@ -357,6 +429,15 @@ type Mutation {
   """招待の URL から家に参加する。1 つの招待で参加できるのは 1 人だけ。使えない招待では CONFLICT"""
   acceptHouseholdInvitation(token: String!): SaveHouseholdPayload!
 
+  """
+  共通のごはん商品の内容と画像を写して、家のごはん商品を追加する。もう追加してあれば、追加せずにその商品を返す。追加した商品が保管庫にあるときは CONFLICT
+  """
+  addCatalogFoodProduct(
+    """共通のごはん商品"""
+    id: ID!
+    input: AddCatalogFoodProductInput!
+  ): SaveFoodProductPayload!
+
   """ごはん商品を保管庫に移す。プリセットに使われている商品は移せない（CONFLICT）。もう移してあれば、何もせずに成功する"""
   archiveFoodProduct(id: ID!): SaveFoodProductPayload!
 
@@ -459,6 +540,9 @@ type Query {
   """ねこ 1 匹。存在しない・参照できないときは、どちらも NOT_FOUND"""
   cat(id: ID!): Cat
 
+  """共通のごはん商品 1 件。存在しないときは NOT_FOUND"""
+  catalogFoodProduct(id: ID!): CatalogFoodProduct
+
   """ログイン中のユーザーが参照できる（所属する家の）ねこ。新しく登録した順"""
   cats: [Cat!]!
 
@@ -476,6 +560,9 @@ type Query {
 
   """ログイン中のユーザーが所属する家。参加した順"""
   households: [Household!]!
+
+  """共通のごはん商品を検索する。50 件まで返す"""
+  searchCatalogFoodProducts(filter: CatalogFoodProductFilter): CatalogFoodProductSearchResult!
 
   """ログイン中のユーザー"""
   viewer: Viewer!
