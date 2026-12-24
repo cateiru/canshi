@@ -28,6 +28,7 @@ import {
   householdRef,
   loadHousehold,
 } from "@/features/households/presentation/graphql";
+import { requireHousehold } from "@/features/households/presentation/graphqlAccess";
 import {
   createFeedingPreset,
   deleteFeedingPreset,
@@ -250,10 +251,12 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
       },
       resolve: async (_root, { input }, ctx) => {
         const { householdId, ...values } = input;
+        // 所属していない家の商品の状態（ない・保管庫にある）が、エラーの違いからわからないようにする
+        const household = await requireHousehold(ctx, householdId);
         const id = requireSaved(
           await createFeedingPreset(
             ctx.user.id,
-            householdId,
+            household.id,
             parseGraphqlInput(feedingPresetScreenFormSchema, values),
             ctx.env.DB,
           ),
