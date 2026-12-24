@@ -1,0 +1,253 @@
+// @vitest-environment node
+import { asc } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  feedingPresetItems,
+  feedingPresets,
+  foodProducts,
+  householdMembers,
+  type User,
+} from "@/db/schema";
+import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import {
+  errorCodeOf,
+  executeGraphql,
+} from "@/features/graphql/testing/executeGraphql";
+import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+
+vi.mock("@/db/client", () => import("@/db/testing/testDb"));
+
+let db: TestDb;
+let queries: string[];
+let user: User;
+
+const PRODUCT = {
+  kcalPer100g: 380,
+  packageAmountG: 1500,
+  nutritionType: "complete",
+  textureType: "dry",
+} as const;
+
+beforeEach(async () => {
+  ({ db, queries } = await createTestDb());
+  ({ user } = await insertHouseholds(db));
+  await db.insert(foodProducts).values([
+    { ...PRODUCT, id: "food", householdId: "house-1", name: "カリカリ" },
+    {
+      ...PRODUCT,
+      id: "stored",
+      householdId: "house-1",
+      name: "むかしの",
+      archivedAt: new Date("2026-11-03T00:00:00Z"),
+    },
+    { ...PRODUCT, id: "others", householdId: "house-2", name: "よその" },
+  ]);
+  await db.insert(feedingPresets).values([
+    {
+      id: "morning",
+      householdId: "house-1",
+      name: "朝ごはん",
+      createdAt: new Date("2026-11-01T00:00:00Z"),
+    },
+    {
+      // 基準量・増減率を持つ前のプリセット
+      id: "old",
+      householdId: "house-1",
+      name: "夕ごはん",
+      mode: "approximate",
+      createdAt: new Date("2026-11-02T00:00:00Z"),
+    },
+    { id: "other", householdId: "house-2", name: "よそのごはん" },
+  ]);
+  await db.insert(feedingPresetItems).values([
+    { presetId: "morning", foodProductId: "food", givenAmountG: 40 },
+    { presetId: "old", foodProductId: "food", givenAmountLevel: "normal" },
+    { presetId: "other", foodProductId: "others", givenAmountG: 40 },
+  ]);
+});
+
+const FIELDS = `
+  id household { id } name mode givenAmountRate leftoverRate
+  items { foodProductId foodProductName amountUnit foodProduct { id } givenAmountG givenAmountLevel baseAmount }
+`;
+const READ = `query ($id: ID!) { feedingPreset(id: $id) { ${FIELDS} } }`;
+const CREATE = `mutation ($input: CreateFeedingPresetInput!) {
+  createFeedingPreset(input: $input) { feedingPreset { ${FIELDS} } }
+}`;
+const UPDATE = `mutation ($id: ID!, $input: UpdateFeedingPresetInput!) {
+  updateFeedingPreset(id: $id, input: $input) { feedingPreset { ${FIELDS} } }
+}`;
+const DELETE = "mutation ($id: ID!) { deleteFeedingPreset(id: $id) }";
+
+const INPUT = {
+  householdId: "house-1",
+  name: " おやつ ",
+  mode: "APPROXIMATE",
+  leftoverRate: 10,
+  items: [{ foodProductId: "food", givenAmountLevel: "LESS", baseAmount: 5 }],
+};
+
+const execute = (query: string, variables?: Record<string, unknown>) =>
+  executeGraphql(user, query, variables);
+
+const names = async () =>
+  (await db.select().from(feedingPresets).orderBy(asc(feedingPresets.id))).map(
+    ({ name }) => name,
+  );
+
+describe("ごはんのプリセットの読み取り", () => {
+  it("家のプリセットを新しい順に、プリセットの数によらず同じ回数で読む", async () => {
+    const LIST = `{ households { id feedingPresets { ${FIELDS} } } }`;
+    queries.length = 0;
+    const before = await execute(LIST);
+    const queryCount = queries.length;
+    expect(before.data.households).toHaveLength(1);
+    expect(before.data.households[0].feedingPresets).toEqual([
+      expect.objectContaining({ id: "old", mode: "APPROXIMATE" }),
+      {
+        id: "morning",
+        household: { id: "house-1" },
+        name: "朝ごはん",
+        mode: "STRICT",
+        givenAmountRate: null,
+        leftoverRate: null,
+        items: [
+          {
+            foodProductId: "food",
+            foodProductName: "カリカリ",
+            amountUnit: "G",
+            foodProduct: { id: "food" },
+            givenAmountG: 40,
+            givenAmountLevel: null,
+            baseAmount: null,
+          },
+        ],
+      },
+    ]);
+
+    for (const name of ["a", "b", "c"]) {
+      await execute(CREATE, { input: { ...INPUT, name } });
+    }
+    queries.length = 0;
+    const after = await execute(LIST);
+    expect(after.data.households[0].feedingPresets).toHaveLength(5);
+    expect(queries).toHaveLength(queryCount);
+  });
+});
+
+describe("ごはんのプリセットの書き込み", () => {
+  it("登録する", async () => {
+    const result = await execute(CREATE, { input: INPUT });
+
+    expect(result.errors).toBe(undefined);
+    expect(result.data.createFeedingPreset.feedingPreset).toEqual({
+      id: expect.any(String),
+      household: { id: "house-1" },
+      name: "おやつ",
+      mode: "APPROXIMATE",
+      givenAmountRate: 5,
+      leftoverRate: 10,
+      items: [
+        {
+          foodProductId: "food",
+          foodProductName: "カリカリ",
+          amountUnit: "G",
+          foodProduct: { id: "food" },
+          givenAmountG: null,
+          givenAmountLevel: "LESS",
+          baseAmount: 5,
+        },
+      ],
+    });
+  });
+
+  it("編集では、指定した項目だけを変える。量を変えなければ、基準量のない古いものも保存できる", async () => {
+    const renamed = await execute(UPDATE, { id: "old", input: { name: "夜" } });
+    expect(renamed.data.updateFeedingPreset.feedingPreset).toMatchObject({
+      name: "夜",
+      mode: "APPROXIMATE",
+      items: [{ givenAmountLevel: "NORMAL", baseAmount: null }],
+    });
+
+    const changed = await execute(UPDATE, {
+      id: "morning",
+      input: { mode: INPUT.mode, items: INPUT.items },
+    });
+    expect(changed.data.updateFeedingPreset.feedingPreset).toMatchObject({
+      name: "朝ごはん",
+      mode: "APPROXIMATE",
+      items: [{ givenAmountG: null, givenAmountLevel: "LESS", baseAmount: 5 }],
+    });
+  });
+
+  it("削除する", async () => {
+    expect((await execute(DELETE, { id: "morning" })).data).toEqual({
+      deleteFeedingPreset: "morning",
+    });
+    expect(errorCodeOf(await execute(READ, { id: "morning" }))).toBe(
+      "NOT_FOUND",
+    );
+  });
+
+  it("入力のエラーは、画面と同じ文言を項目ごとに返す", async () => {
+    const errorsOf = async (input: object) =>
+      (await execute(CREATE, { input: { ...INPUT, ...input } })).errors?.[0]
+        .extensions;
+
+    expect(
+      await errorsOf({
+        name: "",
+        items: [{ foodProductId: "food", givenAmountLevel: "LESS" }],
+      }),
+    ).toEqual({
+      code: "BAD_USER_INPUT",
+      fieldErrors: {
+        name: ["プリセット名を入力してください"],
+        "items.0.baseAmount": ["基準量を入力してください"],
+      },
+    });
+    for (const [foodProductId, message] of [
+      ["others", "選択された商品が見つかりませんでした"],
+      ["missing", "選択された商品が見つかりませんでした"],
+      ["stored", expect.stringContaining("保管庫")],
+    ]) {
+      expect(
+        await errorsOf({
+          items: [{ foodProductId, givenAmountLevel: "LESS", baseAmount: 5 }],
+        }),
+      ).toEqual({ code: "BAD_USER_INPUT", fieldErrors: { items: [message] } });
+    }
+  });
+});
+
+describe("ごはんのプリセットの認可", () => {
+  it("所属していない家のプリセットは、存在しないものと同じ応答にし、何も変えない", async () => {
+    const before = await names();
+    const attempts = (id: string, householdId: string) =>
+      Promise.all([
+        execute(READ, { id }),
+        execute(UPDATE, { id, input: { name: "x" } }),
+        execute(DELETE, { id }),
+        execute(CREATE, { input: { ...INPUT, householdId } }),
+      ]);
+
+    const missing = await attempts("missing", "missing");
+    expect(missing.map(errorCodeOf)).toEqual([
+      "NOT_FOUND",
+      "NOT_FOUND",
+      "NOT_FOUND",
+      "BAD_USER_INPUT",
+    ]);
+    expect(await attempts("other", "house-2")).toEqual(missing);
+    expect(await names()).toEqual(before);
+  });
+
+  it("確認の後に家から外されていれば、登録しない", async () => {
+    await db.delete(householdMembers);
+    const result = await execute(CREATE, { input: INPUT });
+    expect(errorCodeOf(result)).toBe("BAD_USER_INPUT");
+    expect(result.errors?.[0].extensions.fieldErrors).toHaveProperty(
+      "householdId",
+    );
+  });
+});
