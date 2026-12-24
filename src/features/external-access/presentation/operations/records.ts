@@ -81,6 +81,7 @@ import {
   getMemoRecordForCat,
   listMemoRecords,
 } from "@/features/memo-records/infrastructure/queries";
+import { toMemoRecordFormValues } from "@/features/memo-records/presentation/formValues";
 import {
   createPoopRecord,
   updatePoopRecord,
@@ -147,12 +148,10 @@ import {
   resolveWritableCat,
 } from "./context";
 import {
-  dateTimeValues,
   type FormValues,
   mergeFormValues,
   nowDateTimeValues,
   parseFormValues,
-  toCheckboxValue,
 } from "./formValues";
 import { decodeImageBase64, MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
 import { assertImageUploadAllowed } from "./imageRateLimit";
@@ -790,13 +789,10 @@ const memoOperation = defineRecordOperation({
     return {
       existing: null,
       values: {
-        labelIds: (labels.get(id) ?? []).map((label) => label.id),
-        hasDate: toCheckboxValue(row.recordedAt != null),
         // 日付を残さないメモに日付を残すときは、指定しなかった日付・時刻を今の日時にする
-        ...(row.recordedAt
-          ? dateTimeValues("recordedDate", "recordedTime", row.recordedAt)
-          : nowDateTimeValues("recordedDate", "recordedTime")),
-        content: row.content,
+        ...nowDateTimeValues("recordedDate", "recordedTime"),
+        ...toMemoRecordFormValues(row),
+        labelIds: (labels.get(id) ?? []).map((label) => label.id),
       },
     };
   },
