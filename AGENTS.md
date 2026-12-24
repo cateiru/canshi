@@ -162,7 +162,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 ## GraphQL（Web の画面・スマホアプリ）
 
 `/api/app/graphql` は、Web の画面とスマホアプリの両方が使う API（Yoga・Pothos）。ログイン中のユーザーとして動き、
-外部接続の API（`/api/v1`）とは別のもの。手本は飲水の記録（`src/features/water-records/presentation/graphql.ts`）。
+外部接続の API（`/api/v1`）とは別のもの。手本はうんちの記録（`src/features/poop-records/presentation/graphql.ts`）。
 
 機能を足す手順：
 
@@ -173,7 +173,9 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
    画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
 4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
    変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる。DB は `createTestDb`（`src/db/testing/testDb.ts`）で
-   作り、人・家・猫は `insertHouseholds` で入れる。この DB では、D1 を引数で渡し忘れた読み書きが失敗する
+   作り、人・家・猫は `insertHouseholds` で入れる。この DB では、D1 を引数で渡し忘れた読み書きが失敗する。
+   猫に属する記録なら、どの記録にも当てはまる決まりは `testCatRecordGraphql`（`src/features/graphql/testing/catRecord.ts`）で
+   確かめ、項目ごとの値だけを書く
 
 守ること：
 
@@ -181,6 +183,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   二重に登録されて壊れる）
 - 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を、家の ID を受け取るものは
   `requireHousehold` を通す。参照できないものは、存在しないものと区別せず `notFoundError` にする
+- 猫に属する記録の一覧・1 件の読み取り・削除は `defineCatRecord`、追加・編集は `defineCatRecordSave`
+  （`src/features/graphql/presentation/catRecord.ts`）で足す。猫の確認・入力の確認・添付の反映は、この中で行う
 - 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
   `userActor(ctx.user)` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
@@ -197,7 +201,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 - グラフのように期間に入るものをすべて返す項目は、`dateRangeArgs`・`toDateRange`
   （`src/features/graphql/presentation/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
-  `selectRecordPages`（`src/db/recordPages.ts`）で読む
+  `selectRecordPages`（`src/db/recordPages.ts`）で読む。日時の列が `occurredAt` でない記録や、猫ではなく薬などに属する記録は、
+  読む列を最後の引数で指定する
 - 1 回のリクエストに並べて使う書き込み（複数の猫にまとめて記録する `createFeedingRecord`）は、結果を `nullable: true` に
   する。null にならない項目が失敗すると、後ろの書き込みが実行されないため
 - エラーは `AppGraphqlError` で投げる。ほかの例外は中身を隠して `logError` で残る
