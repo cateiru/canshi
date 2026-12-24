@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { D1_MAX_BOUND_PARAMETERS } from "./batch";
 import type { getDb } from "./client";
 import {
+  countRecords,
   type RecordCursor,
   type RecordPageRequest,
   selectRecordPages,
@@ -222,4 +223,27 @@ describe("selectRecordPages", () => {
       "r-cat-149",
     ]);
   });
+});
+
+it("countRecords は、猫ごとの件数を 1 つの文で数え、削除した記録を除く", async () => {
+  await db.insert(cats).values([
+    { id: "cat", name: "たま", sex: "female" },
+    { id: "none", name: "しろ", sex: "male" },
+  ]);
+  await db
+    .insert(waterRecords)
+    .values([
+      record("cat", "r1", 1),
+      record("cat", "r2", 2),
+      record("cat", "deleted", 3, new Date()),
+    ]);
+  queries.length = 0;
+
+  expect(await countRecords(db, waterRecords, ["cat", "none"])).toEqual(
+    new Map([
+      ["cat", 2],
+      ["none", 0],
+    ]),
+  );
+  expect(queries).toHaveLength(1);
 });

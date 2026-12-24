@@ -65,7 +65,7 @@ export type WaterRecordsPageQueryVariables = Exact<{
 }>;
 
 
-export type WaterRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, waterRecords: { pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, nodes: Array<{ id: string, occurredDate: string, occurredTime: string, measurementMethod: WaterMeasurementMethod, suppliedAmountMl: number, remainingAmountMl: number | null, estimatedIntakeMl: number | null, hasSpill: boolean, wasWaterChanged: boolean, subjectiveAmount: WaterSubjectiveAmount | null, memo: string | null, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } }> } } | null };
+export type WaterRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, waterRecords: { pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ node: { id: string, occurredDate: string, occurredTime: string, measurementMethod: WaterMeasurementMethod, suppliedAmountMl: number, remainingAmountMl: number | null, estimatedIntakeMl: number | null, hasSpill: boolean, wasWaterChanged: boolean, subjectiveAmount: WaterSubjectiveAmount | null, memo: string | null, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } } }> } } | null };
 
 export type NewWaterRecordPageQueryVariables = Exact<{
   catId: string;
@@ -154,20 +154,22 @@ export const WaterRecordsPageDocument = new TypedDocumentString(`
         startCursor
         endCursor
       }
-      nodes {
-        id
-        occurredDate
-        occurredTime
-        measurementMethod
-        suppliedAmountMl
-        remainingAmountMl
-        estimatedIntakeMl
-        hasSpill
-        wasWaterChanged
-        subjectiveAmount
-        memo
-        contributions {
-          ...RecordContributionsFields
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          measurementMethod
+          suppliedAmountMl
+          remainingAmountMl
+          estimatedIntakeMl
+          hasSpill
+          wasWaterChanged
+          subjectiveAmount
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
         }
       }
     }

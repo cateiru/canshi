@@ -36,6 +36,7 @@ import {
 } from "../application/mutations";
 import { waterRecordFormSchema } from "../domain/schema";
 import {
+  countWaterRecords,
   getWaterRecordForCat,
   listWaterRecordPages,
 } from "../infrastructure/queries";
@@ -51,6 +52,10 @@ const waterRecordRef = graphqlObjectRef<WaterRecord>("WaterRecord");
 const waterRecordPagesLoader = graphqlLoader(
   (catIds, page: RecordPageRequest, { env }) =>
     listWaterRecordPages(catIds, page, env.DB),
+);
+
+const waterRecordCountLoader = graphqlLoader((catIds, _args: null, { env }) =>
+  countWaterRecords(catIds, env.DB),
 );
 
 /** 書き込んだ後の記録を読み直す。書き込みの直後に、ほかの人が削除していれば「見つからない」にする */
@@ -127,7 +132,7 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
 
   const WaterRecordConnection = defineConnectionType(
     builder,
-    "WaterRecordConnection",
+    "WaterRecord",
     waterRecordRef(builder),
   );
 
@@ -145,7 +150,11 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
         if (!page) {
           throw new Error("飲水の記録のページを読めませんでした");
         }
-        return page;
+        return {
+          ...page,
+          countTotal: async () =>
+            (await waterRecordCountLoader(ctx, null).load(cat.id)) ?? 0,
+        };
       },
     }),
   );

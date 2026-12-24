@@ -103,10 +103,7 @@ export async function selectRecordPages<Table extends CatRecordTable>(
       hasOpposite: sql<number>`${hasOpposite}`,
       record: table as CatRecordTable,
     })
-    .from(
-      // 猫の ID を JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする
-      sql`json_each(${JSON.stringify([...new Set(catIds)])}) AS cat_ids`,
-    )
+    .from(catIdsTable(catIds))
     .leftJoin(table as CatRecordTable, inArray(table.id, pageIds))
     .orderBy(order(table.occurredAt), order(table.id));
 
@@ -135,6 +132,33 @@ export async function selectRecordPages<Table extends CatRecordTable>(
     }
   }
   return pages;
+}
+
+/** 複数の猫の記録の件数を、1 つの文で数える。指定した猫はすべて Map に入れて返す（記録がなければ 0） */
+export async function countRecords(
+  db: ReturnType<typeof getDb>,
+  table: CatRecordTable,
+  catIds: readonly string[],
+): Promise<Map<string, number>> {
+  const counted = aliasOf(table, "counted");
+  const count = db
+    .select({ count: sql`COUNT(*)` })
+    .from(counted)
+    .where(
+      and(sql`${counted.catId} = cat_ids.value`, isNull(counted.deletedAt)),
+    );
+  const rows = await db
+    .select({
+      catId: sql<string>`cat_ids.value`,
+      count: sql<number>`(${count})`,
+    })
+    .from(catIdsTable(catIds));
+  return new Map(rows.map(({ catId, count }) => [catId, count]));
+}
+
+/** 猫の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */
+function catIdsTable(catIds: readonly string[]) {
+  return sql`json_each(${JSON.stringify([...new Set(catIds)])}) AS cat_ids`;
 }
 
 function aliasOf(table: CatRecordTable, name: string) {

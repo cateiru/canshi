@@ -58,7 +58,8 @@ export function WaterRecordsPage({ catId, page }: WaterRecordsPageProps) {
   if (!cat) {
     notFound();
   }
-  const { nodes: records, pageInfo } = cat.waterRecords;
+  const { edges, pageInfo } = cat.waterRecords;
+  const records = edges.map(({ node }) => node);
   const isFirstPage = !page.after && !page.before;
   // メモリーへ移した猫は、記録を見返すだけにする（追加・編集・削除の導線を出さない）
   const readOnly = isMemorialCat(cat);

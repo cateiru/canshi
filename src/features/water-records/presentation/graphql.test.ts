@@ -336,7 +336,8 @@ describe("飲水の記録の一覧", () => {
       id
       waterRecords(first: 20) {
         pageInfo { hasNextPage hasPreviousPage }
-        nodes { id contributions { contributors { userName } } }
+        totalCount
+        edges { node { id contributions { contributors { userName } } } }
       }
     }
   }`;
@@ -371,10 +372,13 @@ describe("飲水の記録の一覧", () => {
           .waterRecords,
       ).toEqual({
         pageInfo: { hasNextPage: false, hasPreviousPage: false },
-        nodes: [
+        totalCount: 1,
+        edges: [
           {
-            id: expect.any(String),
-            contributions: { contributors: [{ userName: "ユーザー1" }] },
+            node: {
+              id: expect.any(String),
+              contributions: { contributors: [{ userName: "ユーザー1" }] },
+            },
           },
         ],
       });
@@ -405,6 +409,23 @@ describe("飲水の記録の一覧", () => {
     expect(queries).toHaveLength(queryCount);
   });
 
+  it("件数は、クエリで求められたときだけ数える", async () => {
+    const countQueries = async (fields: string) => {
+      queries.length = 0;
+      const result = await executeGraphql(
+        user,
+        `{ cats { waterRecords { ${fields} } } }`,
+      );
+      expect(result.errors).toBe(undefined);
+      return queries.length;
+    };
+
+    const withoutCount = await countQueries("edges { cursor }");
+    expect(await countQueries("totalCount edges { cursor }")).toBe(
+      withoutCount + 1,
+    );
+  });
+
   it("カーソルで、次のページと前のページを読む", async () => {
     await executeGraphql(user, CREATE, { catId: "cat-1", input: INPUT });
     const read = async (args: string, cursor?: string) => {
@@ -414,7 +435,8 @@ describe("飲水の記録の一覧", () => {
           cat(id: "cat-1") {
             waterRecords(${args}) {
               pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
-              nodes { occurredDate }
+              totalCount
+              edges { cursor node { occurredDate } }
             }
           }
         }`,
@@ -429,11 +451,15 @@ describe("飲水の記録の一覧", () => {
         startCursor: expect.any(String),
         endCursor: expect.any(String),
       },
-      nodes: [{ occurredDate: "2026-12-24" }],
+      totalCount: 2,
+      edges: [
+        { cursor: expect.any(String), node: { occurredDate: "2026-12-24" } },
+      ],
     };
 
     const first = await read("first: 1, after: $cursor");
     expect(first).toEqual(newest);
+    expect(first.edges[0].cursor).toBe(first.pageInfo.endCursor);
 
     const second = await read(
       "first: 1, after: $cursor",
@@ -441,7 +467,8 @@ describe("飲水の記録の一覧", () => {
     );
     expect(second).toMatchObject({
       pageInfo: { hasNextPage: false, hasPreviousPage: true },
-      nodes: [{ occurredDate: "2026-11-01" }],
+      totalCount: 2,
+      edges: [{ node: { occurredDate: "2026-11-01" } }],
     });
 
     expect(
@@ -456,7 +483,8 @@ describe("飲水の記録の一覧", () => {
         startCursor: null,
         endCursor: null,
       },
-      nodes: [],
+      totalCount: 2,
+      edges: [],
     });
   });
 });

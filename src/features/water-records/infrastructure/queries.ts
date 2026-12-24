@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
+  countRecords,
   type RecordPage,
   type RecordPageRequest,
   selectRecordPages,
@@ -37,4 +38,12 @@ export async function listWaterRecordPages(
   d1?: D1Database,
 ): Promise<Map<string, RecordPage<WaterRecord>>> {
   return selectRecordPages(getDb(d1), waterRecords, catIds, page);
+}
+
+/** 複数の猫の飲水の記録の件数を、猫ごとに数える。猫を参照できるかは、呼び出し元で確かめておくこと */
+export async function countWaterRecords(
+  catIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, number>> {
+  return countRecords(getDb(d1), waterRecords, catIds);
 }

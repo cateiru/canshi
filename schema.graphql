@@ -247,8 +247,17 @@ type WaterRecord {
 }
 
 type WaterRecordConnection {
-  nodes: [WaterRecord!]!
+  edges: [WaterRecordEdge!]!
   pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type WaterRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: WaterRecord!
 }
 
 """主観評価。MORE=多い、USUAL=いつも通り、LESS=少ない"""

@@ -143,17 +143,46 @@ export function definePaginationGraphql(builder: GraphqlBuilder) {
   });
 }
 
-/** ページに分けた一覧の型（`<記録>Connection`）を定義し、その目印を返す */
+/** 一覧の 1 ページと、全体の件数の数え方。件数は、クエリで求められたときだけ数える */
+export type RecordConnection<Item> = RecordPage<Item> & {
+  countTotal: () => Promise<number>;
+};
+
+/**
+ * ページに分けた一覧の型（`<名前>Connection`・`<名前>Edge`）を定義し、その目印を返す。
+ * 項目は、GraphQL で広く使われている形（Relay の Connection）にそろえる
+ */
 export function defineConnectionType<Item extends RecordCursor>(
   builder: GraphqlBuilder,
   name: string,
   itemRef: ObjectRef<GraphqlBuilder["$inferSchemaTypes"], Item>,
 ) {
-  const connectionRef = graphqlObjectRef<RecordPage<Item>>(name)(builder);
+  const edgeRef = graphqlObjectRef<Item>(`${name}Edge`)(builder);
+  builder.objectType(edgeRef, {
+    fields: (t) => ({
+      cursor: t.string({
+        description: "この項目の位置。after・before に渡せる",
+        resolve: encodeCursor,
+      }),
+      node: t.field({
+        type: itemRef,
+        // 中身の型が決まっていない（`Item`）ため、Pothos は `itemRef` と同じ型だと判断できない
+        resolve: (item) => item as never,
+      }),
+    }),
+  });
+
+  const connectionRef = graphqlObjectRef<RecordConnection<Item>>(
+    `${name}Connection`,
+  )(builder);
   builder.objectType(connectionRef, {
     fields: (t) => ({
-      nodes: t.field({
-        type: [itemRef],
+      totalCount: t.int({
+        description: "すべてのページを合わせた件数",
+        resolve: ({ countTotal }) => countTotal(),
+      }),
+      edges: t.field({
+        type: [edgeRef],
         // 件数は、一覧の項目（`connectionComplexity`）で掛けてある
         complexity: { field: 1, multiplier: 1 },
         resolve: ({ items }) => items,

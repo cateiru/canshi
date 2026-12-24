@@ -12,20 +12,22 @@ query WaterRecordsPage($catId: ID!, $after: String, $before: String) {
         startCursor
         endCursor
       }
-      nodes {
-        id
-        occurredDate
-        occurredTime
-        measurementMethod
-        suppliedAmountMl
-        remainingAmountMl
-        estimatedIntakeMl
-        hasSpill
-        wasWaterChanged
-        subjectiveAmount
-        memo
-        contributions {
-          ...RecordContributionsFields
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          measurementMethod
+          suppliedAmountMl
+          remainingAmountMl
+          estimatedIntakeMl
+          hasSpill
+          wasWaterChanged
+          subjectiveAmount
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
         }
       }
     }
