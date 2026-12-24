@@ -1,5 +1,6 @@
 import { defineCatalogFoodProductGraphql } from "@/features/catalog-food-products/presentation/graphql";
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
+import { defineFeedingRecordGraphql } from "@/features/feeding-records/presentation/graphql";
 import { defineFoodProductGraphql } from "@/features/food-products/presentation/graphql";
 import { defineHouseholdGraphql } from "@/features/households/presentation/graphql";
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
@@ -18,6 +19,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineRecordContributorGraphql,
   defineMediaGraphql,
   defineFoodProductGraphql,
+  defineFeedingRecordGraphql,
   defineCatalogFoodProductGraphql,
   defineWaterRecordGraphql,
 ];
