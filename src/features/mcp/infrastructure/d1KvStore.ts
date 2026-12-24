@@ -1,4 +1,18 @@
-import { and, asc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { oauthKvEntries } from "@/db/schema";
 
@@ -82,6 +96,51 @@ export class D1KvStore {
     await getDb(this.d1)
       .delete(oauthKvEntries)
       .where(eq(oauthKvEntries.key, key));
+  }
+
+  /**
+   * 複数のキーの値（JSON）をまとめて読む。`keys` はキーそのもの、`prefixes` はキーの先頭（`:` で終わるもの）。
+   * Workers KV にはない操作で、D1 への往復を減らしたいところ（`connections.ts`）だけで使う。
+   * Map はキーの昇順で、無いキー・期限切れのものは含めない
+   */
+  async getEntries({
+    keys = [],
+    prefixes = [],
+  }: {
+    keys?: readonly string[];
+    prefixes?: readonly string[];
+  }): Promise<Map<string, unknown>> {
+    const db = getDb(this.d1);
+    const read = (condition: SQL | undefined) =>
+      db
+        .select({ key: oauthKvEntries.key, value: oauthKvEntries.value })
+        .from(oauthKvEntries)
+        .where(and(condition, notExpired()));
+    const rows: { key: string; value: string }[] = [];
+    // 期限の 1 個分を差し引いて分割する
+    for (const chunk of chunkForBoundParameters(keys, 1)) {
+      rows.push(...(await read(inArray(oauthKvEntries.key, chunk))));
+    }
+    // 主キーの索引を使えるよう、先頭の一致を範囲で書く（`;` は `:` の次の文字）。1 件に 2 個ずつ使う
+    for (const chunk of chunkForBoundParameters(prefixes, 51)) {
+      rows.push(
+        ...(await read(
+          or(
+            ...chunk.map((prefix) =>
+              and(
+                gte(oauthKvEntries.key, prefix),
+                lt(oauthKvEntries.key, `${prefix.slice(0, -1)};`),
+              ),
+            ),
+          ),
+        )),
+      );
+    }
+    return new Map(
+      rows
+        .sort((a, b) => (a.key < b.key ? -1 : 1))
+        .map(({ key, value }) => [key, JSON.parse(value)]),
+    );
   }
 
   /**

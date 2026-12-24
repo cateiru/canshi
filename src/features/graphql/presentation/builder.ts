@@ -1,5 +1,6 @@
 import SchemaBuilder, { ObjectRef } from "@pothos/core";
 import ComplexityPlugin from "@pothos/plugin-complexity";
+import { GraphQLError } from "graphql";
 import type { GraphqlContext } from "./context";
 import { COMPLEXITY_OPTIONS } from "./limits";
 
@@ -10,6 +11,8 @@ interface GraphqlSchemaTypes {
   Scalars: {
     ID: { Input: string; Output: string };
     LocalDate: { Input: string; Output: string };
+    LocalTime: { Input: string; Output: string };
+    DateTime: { Input: Date; Output: Date };
   };
 }
 
@@ -26,10 +29,37 @@ export function createGraphqlBuilder() {
   builder.scalarType("LocalDate", {
     description: "時刻を持たない日付（YYYY-MM-DD）",
     serialize: String,
+    parseValue: parseString,
   });
-  // 機能ごとの定義が `builder.queryField` で項目を足す
+  builder.scalarType("LocalTime", {
+    description:
+      "時刻（HH:mm）。記録の日付・時刻は、記録した人の時計の数字のままで、タイムゾーンを持たない",
+    serialize: String,
+    parseValue: parseString,
+  });
+  builder.scalarType("DateTime", {
+    description:
+      "実際の日時（ISO 8601、UTC。例：2026-12-24T03:04:05.000Z）。応答だけに使う",
+    serialize: (value) => value.toISOString(),
+    parseValue: () => {
+      throw new GraphQLError("DateTime は入力に使えません");
+    },
+  });
+  // 機能ごとの定義が `builder.queryField`・`builder.mutationField` で項目を足す
   builder.queryType({});
+  builder.mutationType({});
   return builder;
+}
+
+/**
+ * 文字列であることだけを確かめる。日付・時刻の形は、画面と同じ文言を項目ごとに返せるよう、
+ * 機能ごとの zod スキーマで確かめる（`parseGraphqlInput`）
+ */
+function parseString(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new GraphQLError("文字列で指定してください");
+  }
+  return value;
 }
 
 export type GraphqlBuilder = ReturnType<typeof createGraphqlBuilder>;

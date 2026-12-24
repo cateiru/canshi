@@ -10,6 +10,7 @@ import {
 } from "@/features/graphql/presentation/builder";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { listCatsForUser } from "@/features/households/infrastructure/queries";
+import { requireCat } from "./graphqlAccess";
 
 /** 猫。ログイン中のユーザーが参照できることを確かめた猫だけを返す */
 export const catRef = graphqlObjectRef<Cat>("Cat");
@@ -76,6 +77,17 @@ export function defineCatGraphql(builder: GraphqlBuilder) {
         "ログイン中のユーザーが参照できる（所属する家の）ねこ。新しく登録した順",
       resolve: (_root, _args, { user, env }) =>
         listCatsForUser(user.id, env.DB),
+    }),
+  );
+
+  builder.queryField("cat", (t) =>
+    t.field({
+      type: catRef(builder),
+      nullable: true,
+      description:
+        "ねこ 1 匹。存在しない・参照できないときは、どちらも NOT_FOUND",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: (_root, { id }, ctx) => requireCat(ctx, id),
     }),
   );
 }

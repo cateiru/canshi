@@ -112,6 +112,7 @@ import {
 } from "@/features/water-records/application/mutations";
 import { waterRecordFormSchema } from "@/features/water-records/domain/schema";
 import { getWaterRecordForCat } from "@/features/water-records/infrastructure/queries";
+import { toWaterRecordFormValues } from "@/features/water-records/presentation/formValues";
 import {
   createWeightRecord,
   updateWeightRecord,
@@ -391,20 +392,7 @@ const waterRecordOperation = defineRecordOperation({
   defaults: () => nowDateTimeValues("occurredDate", "occurredTime"),
   async load(d1, catId, id) {
     const row = await getWaterRecordForCat(catId, id, d1);
-    if (!row) return null;
-    return {
-      existing: null,
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        measurementMethod: row.measurementMethod,
-        suppliedAmountMl: row.suppliedAmountMl,
-        remainingAmountMl: toOptionalValue(row.remainingAmountMl),
-        hasSpill: toCheckboxValue(row.hasSpill),
-        wasWaterChanged: toCheckboxValue(row.wasWaterChanged),
-        subjectiveAmount: toOptionalValue(row.subjectiveAmount),
-        memo: toOptionalValue(row.memo),
-      },
-    };
+    return row && { existing: null, values: toWaterRecordFormValues(row) };
   },
   create: async ({ ctx, access, cat, data }) =>
     toCreatedResult(

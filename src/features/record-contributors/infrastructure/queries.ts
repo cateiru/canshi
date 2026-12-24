@@ -10,8 +10,10 @@ import {
 } from "@/db/schema";
 import { listUserIdsSharingHousehold } from "@/features/households/infrastructure/queries";
 import {
-  getMcpClientSummary,
+  getMcpClientSummaries,
+  type McpClientRef,
   type McpClientSummary,
+  mcpClientSummaryKey,
 } from "@/features/mcp/infrastructure/connections";
 import type {
   RecordContributions,
@@ -176,7 +178,7 @@ function toRecordContributor(
     };
   }
   const summary = clientSummaries.get(
-    clientSummaryKey(row.userId, row.mcpClientId),
+    mcpClientSummaryKey({ userId: row.userId, clientId: row.mcpClientId }),
   );
   return {
     kind: "ai",
@@ -186,29 +188,17 @@ function toRecordContributor(
   };
 }
 
-function clientSummaryKey(userId: string, clientId: string) {
-  return `${userId}\0${clientId}`;
-}
-
 /** 履歴に現れる接続ごとに、AI のアプリの名前とアイコンを求める */
 async function loadMcpClientSummaries(
   rows: readonly ContributionRow[],
   d1?: D1Database,
 ): Promise<Map<string, McpClientSummary>> {
-  const pairs = new Map<string, { userId: string; clientId: string }>();
+  const refs = new Map<string, McpClientRef>();
   for (const { userId, mcpClientId } of rows) {
     if (mcpClientId !== null) {
-      pairs.set(clientSummaryKey(userId, mcpClientId), {
-        userId,
-        clientId: mcpClientId,
-      });
+      const ref = { userId, clientId: mcpClientId };
+      refs.set(mcpClientSummaryKey(ref), ref);
     }
   }
-  const entries = await Promise.all(
-    [...pairs].map(
-      async ([key, { userId, clientId }]) =>
-        [key, await getMcpClientSummary(userId, clientId, d1)] as const,
-    ),
-  );
-  return new Map(entries);
+  return getMcpClientSummaries([...refs.values()], d1);
 }

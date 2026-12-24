@@ -7,9 +7,10 @@ import type { getDb } from "@/db/client";
 import { mcpConnectionUsages, mcpPermissions, users } from "@/db/schema";
 import {
   getGrantClientId,
-  getMcpClientSummary,
+  getMcpClientSummaries,
   getUserMcpConnection,
   listUserMcpConnections,
+  mcpClientSummaryKey,
   revokeUserMcpConnection,
 } from "./connections";
 import { D1KvStore } from "./d1KvStore";
@@ -418,7 +419,17 @@ describe("revokeUserMcpConnection", () => {
   });
 });
 
-describe("getMcpClientSummary", () => {
+describe("getMcpClientSummaries", () => {
+  async function getMcpClientSummary(
+    userId: string,
+    clientId: string,
+    database: D1Database,
+  ) {
+    const ref = { userId, clientId };
+    const summaries = await getMcpClientSummaries([ref], database);
+    return summaries.get(mcpClientSummaryKey(ref));
+  }
+
   it("登録の名前と、grant の認可コードの渡し先のアプリを返す", async () => {
     await seed();
 
@@ -520,5 +531,47 @@ describe("getMcpClientSummary", () => {
       clientName: null,
       app: null,
     });
+  });
+
+  it("ユーザーごとの grant を取り違えず、期限切れの登録は使わない", async () => {
+    const store = new D1KvStore(d1);
+    const chatgpt = {
+      clientId: "shared",
+      clientName: "共有のアプリ",
+      redirectUris: [
+        "https://chatgpt.com/connector/oauth/callback",
+        "https://claude.ai/api/mcp/auth_callback",
+      ],
+    };
+    await store.put("client:shared", JSON.stringify(chatgpt));
+    await store.put(
+      "client:expired",
+      JSON.stringify({ clientId: "expired", clientName: "期限切れ" }),
+      { expiration: NOW_SECONDS - 1 },
+    );
+    const grant = (userId: string, redirectUri: string) =>
+      store.put(
+        `grant:${userId}:g`,
+        JSON.stringify({
+          ...cimdGrant("g", redirectUri),
+          userId,
+          clientId: "shared",
+        }),
+      );
+    await grant("user-1", chatgpt.redirectUris[0]);
+    await grant("user-10", chatgpt.redirectUris[1]);
+
+    const refs = [
+      { userId: "user-1", clientId: "shared" },
+      { userId: "user-10", clientId: "shared" },
+      { userId: "user-1", clientId: "expired" },
+    ];
+    const summaries = await getMcpClientSummaries(refs, d1);
+
+    expect(refs.map((ref) => summaries.get(mcpClientSummaryKey(ref)))).toEqual([
+      { clientName: "共有のアプリ", app: "openai" },
+      { clientName: "共有のアプリ", app: "claude" },
+      { clientName: null, app: null },
+    ]);
   });
 });

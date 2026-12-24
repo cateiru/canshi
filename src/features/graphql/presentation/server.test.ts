@@ -5,14 +5,16 @@ import type { User } from "@/db/schema";
 import { createGraphqlBuilder } from "./builder";
 import { notFoundError, parseGraphqlInput } from "./errors";
 import {
-  MAX_PAGE_SIZE,
   MAX_QUERY_BREADTH,
   MAX_QUERY_DEPTH,
   MAX_REQUEST_BODY_BYTES,
+} from "./limits";
+import {
+  MAX_PAGE_SIZE,
   pageArgs,
   pageComplexity,
   toPageArgs,
-} from "./limits";
+} from "./pagination";
 import { createGraphqlServer, GRAPHQL_PATH } from "./server";
 
 /** 応答に出てはいけない、例外の中身 */
@@ -84,6 +86,7 @@ function createTestServer() {
         ).name,
     }),
   }));
+  builder.mutationField("noop", (t) => t.boolean({ resolve: () => true }));
   return createGraphqlServer(builder.toSchema());
 }
 
