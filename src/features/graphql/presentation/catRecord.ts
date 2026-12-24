@@ -193,7 +193,8 @@ type CatRecordSaveDefinition<
   toFormValues: (
     record: Row,
     input: Readonly<Record<string, unknown>>,
-  ) => FormValues;
+    d1: D1Database,
+  ) => FormValues | Promise<FormValues>;
   /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば null */
   create: (
     cat: Cat,
@@ -294,7 +295,7 @@ export function defineCatRecordSave<
         const data = parseGraphqlInput(
           schema,
           values,
-          toFormValues(current, values),
+          await toFormValues(current, values, ctx.env.DB),
         );
         if (!(await update(cat, id, data, userActor(ctx.user), ctx.env.DB))) {
           throw notFoundError(definition.notFoundLabel ?? "記録");

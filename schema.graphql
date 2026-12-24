@@ -44,6 +44,30 @@ type Cat {
     last: Int
   ): FeedingRecordConnection!
 
+  """通院のカレンダー。期間内の通院した日だけを古い順に返す"""
+  hospitalVisitCalendar(
+    """この日から（この日を含む）。省略すると、始まりを絞らない"""
+    from: LocalDate
+
+    """この日まで（この日を含む）。省略すると、終わりを絞らない"""
+    to: LocalDate
+  ): [HospitalVisitCalendarDay!]!
+
+  """通院の記録。新しい順"""
+  hospitalVisits(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): HospitalVisitConnection!
+
   """ねこを飼っている家"""
   household: Household!
   id: ID!
@@ -364,6 +388,45 @@ input CreateFoodProductInput {
   """50 文字以内"""
   targetBreed: String
   textureType: FoodTextureType!
+}
+
+input CreateHospitalVisitInput {
+  """500 文字以内"""
+  diagnosis: String
+
+  """500 文字以内"""
+  examinationResults: String
+
+  """病院代（円）。指定すると、同じ日のカテゴリ「病院」の支出の記録を一緒に作る"""
+  expenseAmountYen: Int
+
+  """病院代を指定せずに、もうある支出の記録（受診日と同じ日の、カテゴリ「病院」のもの）と紐付けるときの ID"""
+  linkExpenseRecordId: ID
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+
+  """次回の受診予定。日付と時刻は、両方を指定するか、両方を空にする"""
+  nextVisitDate: LocalDate
+
+  """次回の受診予定。日付と時刻は、両方を指定するか、両方を空にする"""
+  nextVisitTime: LocalTime
+
+  """受診理由。200 文字以内"""
+  reason: String!
+
+  """関連する症状の記録。同じ猫のものに限る"""
+  symptomId: ID
+
+  """500 文字以内"""
+  treatment: String
+  visitedDate: LocalDate!
+  visitedTime: LocalTime!
 }
 
 input CreateHouseholdInput {
@@ -814,6 +877,76 @@ enum GivenAmountLevel {
   NORMAL
 }
 
+"""通院の記録"""
+type HospitalVisit {
+  catId: ID!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """診断・所見"""
+  diagnosis: String
+
+  """検査と結果"""
+  examinationResults: String
+  id: ID!
+
+  """受診理由が、避妊・去勢手術を表しているか。追加した後に、ねこの避妊・去勢を「済」にするか（markCatNeutered）を聞くのに使う"""
+  isNeuterVisit: Boolean!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """この通院で処方された薬。服用開始日の新しい順"""
+  medications: [Medication!]!
+
+  """備考"""
+  memo: String
+
+  """次回受診予定日"""
+  nextVisitDate: LocalDate
+
+  """次回受診予定時刻"""
+  nextVisitTime: LocalTime
+
+  """受診理由"""
+  reason: String!
+
+  """関連する症状の記録"""
+  symptom: Symptom
+  symptomId: ID
+
+  """注射・処置"""
+  treatment: String
+  updatedAt: DateTime!
+
+  """受診日"""
+  visitedDate: LocalDate!
+
+  """受診時刻"""
+  visitedTime: LocalTime!
+}
+
+"""通院した日と、その日の回数"""
+type HospitalVisitCalendarDay {
+  """通院の回数"""
+  count: Int!
+  date: LocalDate!
+}
+
+type HospitalVisitConnection {
+  edges: [HospitalVisitEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type HospitalVisitEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: HospitalVisit!
+}
+
 """家。ねこ・ごはん商品・支出などが属する"""
 type Household {
   """この家のねこ。新しく登録した順"""
@@ -983,6 +1116,9 @@ type Medication {
   endDate: LocalDate
 
   """処方元の通院の記録"""
+  hospitalVisit: HospitalVisit
+
+  """処方元の通院の記録"""
   hospitalVisitId: ID
   id: ID!
 
@@ -1081,6 +1217,9 @@ type Mutation {
   """家にごはん商品を登録する"""
   createFoodProduct(input: CreateFoodProductInput!): SaveFoodProductPayload!
 
+  """通院の記録を追加する"""
+  createHospitalVisit(catId: ID!, input: CreateHospitalVisitInput!): SaveHospitalVisitPayload!
+
   """家を作成する。作成したユーザーがオーナーになる"""
   createHousehold(input: CreateHouseholdInput!): SaveHouseholdPayload!
 
@@ -1122,6 +1261,9 @@ type Mutation {
 
   """ごはん商品を削除し、その ID を返す。記録・プリセットに使われている商品と、保管庫の商品は削除できない（CONFLICT）"""
   deleteFoodProduct(id: ID!): ID!
+
+  """通院の記録を削除し、その ID を返す"""
+  deleteHospitalVisit(catId: ID!, id: ID!): ID!
 
   """家を、ごはん商品・支出の記録などごと削除し、その ID を返す。オーナーだけが、ねこのいない家だけを削除できる。元に戻せない"""
   deleteHousehold(id: ID!): ID!
@@ -1204,6 +1346,9 @@ type Mutation {
 
   """ごはん商品を編集する。保管庫の商品は編集できない（CONFLICT）"""
   updateFoodProduct(id: ID!, input: UpdateFoodProductInput!): SaveFoodProductPayload!
+
+  """通院の記録を編集する"""
+  updateHospitalVisit(catId: ID!, id: ID!, input: UpdateHospitalVisitInput!): SaveHospitalVisitPayload!
 
   """家の名前を変える。オーナーだけが変えられる"""
   updateHousehold(id: ID!, input: UpdateHouseholdInput!): SaveHouseholdPayload!
@@ -1333,6 +1478,9 @@ type Query {
   """ごはん商品 1 件（保管庫の商品も返す）。存在しない・所属していない家の商品は、どちらも NOT_FOUND"""
   foodProduct(id: ID!): FoodProduct
 
+  """通院の記録 1 件。見つからなければ NOT_FOUND"""
+  hospitalVisit(catId: ID!, id: ID!): HospitalVisit
+
   """家 1 つ。存在しない・所属していないときは、どちらも NOT_FOUND"""
   household(id: ID!): Household
 
@@ -1457,6 +1605,12 @@ type SaveFoodProductPayload {
   mediaError: MediaSaveError
 }
 
+type SaveHospitalVisitPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: HospitalVisit!
+}
+
 type SaveHouseholdPayload {
   household: Household!
 }
@@ -1506,6 +1660,9 @@ type Symptom {
 
   """回数・程度"""
   frequencyOrSeverity: String
+
+  """関連する通院の記録"""
+  hospitalVisit: HospitalVisit
 
   """関連する通院の記録"""
   hospitalVisitId: ID
@@ -1654,6 +1811,43 @@ input UpdateFoodProductInput {
   """50 文字以内"""
   targetBreed: String
   textureType: FoodTextureType
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateHospitalVisitInput {
+  """500 文字以内"""
+  diagnosis: String
+
+  """500 文字以内"""
+  examinationResults: String
+
+  """病院代（円）。支出の記録の金額も変わる。null を指定すると、その支出の記録を削除する（ほかの通院と共有していれば、紐付けだけを外す）"""
+  expenseAmountYen: Int
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """500 文字以内"""
+  memo: String
+
+  """次回の受診予定。日付と時刻は、両方を指定するか、両方を空にする"""
+  nextVisitDate: LocalDate
+
+  """次回の受診予定。日付と時刻は、両方を指定するか、両方を空にする"""
+  nextVisitTime: LocalTime
+
+  """受診理由。200 文字以内"""
+  reason: String
+
+  """関連する症状の記録。同じ猫のものに限る"""
+  symptomId: ID
+
+  """500 文字以内"""
+  treatment: String
+  visitedDate: LocalDate
+  visitedTime: LocalTime
 }
 
 """省略した項目は変えない"""

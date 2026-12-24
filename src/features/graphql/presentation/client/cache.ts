@@ -165,6 +165,7 @@ export const cacheOptions = {
     FeedingChartPoint: embedded,
     FeedingPresetItem: embedded,
     FeedingTotals: embedded,
+    HospitalVisitCalendarDay: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
     MediaSaveError: embedded,
@@ -177,6 +178,7 @@ export const cacheOptions = {
     SaveFeedingRecordPayload: embedded,
     SaveFeedingSchedulePayload: embedded,
     SaveFoodProductPayload: embedded,
+    SaveHospitalVisitPayload: embedded,
     SaveHouseholdPayload: embedded,
     SaveMedicationDosePayload: embedded,
     SaveMedicationPayload: embedded,
@@ -239,6 +241,19 @@ export const cacheOptions = {
       createFeedingSchedule: refreshHouseholdList("feedingSchedules"),
       updateFeedingSchedule: () => {},
       deleteFeedingSchedule: removeEntity("FeedingSchedule"),
+
+      createHospitalVisit: updateAll(
+        refreshCatList("hospitalVisits"),
+        refreshCatList("hospitalVisitCalendar"),
+      ),
+      updateHospitalVisit: updateAll(
+        refreshCatList("hospitalVisits"),
+        refreshCatList("hospitalVisitCalendar"),
+      ),
+      deleteHospitalVisit: updateAll(
+        removeFromCatList("hospitalVisits", "HospitalVisit"),
+        refreshCatList("hospitalVisitCalendar"),
+      ),
 
       createMedication: refreshCatList("medications"),
       updateMedication: refreshCatList("medications"),
