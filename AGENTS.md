@@ -191,6 +191,25 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   CI の `graphql-schema` が PR のベースと比べて落とす。わざと壊すときは、PR に `graphql-breaking-change` の
   ラベルを付けて再実行する
 
+### GraphQL で作る画面
+
+画面のデータはブラウザから GraphQL で読み書きし、サーバーでは読まない（SSR しない）。手本は飲水の記録の 3 画面
+（`src/features/water-records/presentation/` の `WaterRecordsPage.tsx`・`NewWaterRecordPage.tsx`・`EditWaterRecordPage.tsx`）。
+共通の部品は `src/features/graphql/presentation/client/` にある。
+
+1. クエリを `src/features/<機能>/presentation/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
+   作ってコミットする（忘れると CI の `ci` ジョブが落ちる）。スキーマも変えたときは、先に `pnpm graphql:schema` を実行する
+2. `src/app/**/page.tsx` は、URL の値を渡すだけの Server Component にする。title は `metadata` に猫の名前なしで書き、
+   名前入りの title は、画面の中の `PageTitle` で読み終わった後に入れる
+3. 画面は Client Component にし、`useGraphqlQuery` で読む。読み込み中とエラーは `GraphqlQueryFallback` で表示する。
+   見つからないとき（404）とログインが切れたとき（ログイン画面へ移る）は、`useGraphqlQuery` が受け持つ
+4. 編集画面では `forEditing: true` を付ける（前に読んだ古い値を編集させないため）
+5. フォームは `useGraphqlMutation` と `submitGraphqlForm` で保存する。画面でも同じ zod スキーマで先に確かめ、サーバーが返した
+   項目ごとのエラーも同じ場所に出す。編集の入力は省略した項目を変えないため、空にした項目は null で送る
+6. 一覧からの削除は `useGraphqlDelete` を使う
+
+`infrastructure` と、サーバー側の `presentation`（`graphql.ts` など）は、画面から import しない。
+
 ## サーバーのログ
 
 メインアプリのサーバー側のエラーは、`console` ではなく `logError`・`logWarning`（`src/features/shared/logError.ts`）で残す
