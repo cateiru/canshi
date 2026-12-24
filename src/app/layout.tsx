@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Footer, IconButtonLink, ToastRegionRoot } from "@/components/ui";
 import { getAppearance } from "@/features/appearance/infrastructure/queries";
 import { getCurrentUser } from "@/features/auth/presentation/session";
+import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { NavigationProgress } from "@/features/navigation/NavigationProgress";
 import { NavigationTracker } from "@/features/navigation/NavigationTracker";
 import { PageTransition } from "@/features/navigation/PageTransition";
@@ -123,7 +124,11 @@ export default async function RootLayout({
           {user ? <TourGuideLoader /> : null}
           {/* 別のページへ移ったときに、ページの中身をクロスフェードする */}
           <PageTransition>
-            <div className={styles.content}>{children}</div>
+            <div className={styles.content}>
+              <GraphqlProvider userId={user?.id ?? null}>
+                {children}
+              </GraphqlProvider>
+            </div>
           </PageTransition>
           <Footer />
         </div>
