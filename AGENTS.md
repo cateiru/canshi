@@ -209,6 +209,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 5. フォームは `useGraphqlMutation` と `submitGraphqlForm` で保存する。画面でも同じ zod スキーマで先に確かめ、サーバーが返した
    項目ごとのエラーも同じ場所に出す。編集の入力は省略した項目を変えないため、空にした項目は null で送る
 6. 一覧からの削除は `useGraphqlDelete` を使う
+7. enum の値は GraphQL では大文字なので、表示名・フォームに使うときは `fromGraphqlEnum`、送るときは `toGraphqlEnum`
+   （`src/features/graphql/presentation/enumValues.ts`）で変える
 
 `infrastructure` と、サーバー側の `presentation`（`graphql.ts` など）は、画面から import しない。
 
