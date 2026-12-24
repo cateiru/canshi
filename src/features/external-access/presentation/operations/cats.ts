@@ -15,6 +15,10 @@ import {
   catFormSchema,
   resolveBirthDate,
 } from "@/features/cats/domain/schema";
+import {
+  toBirthDateFormValues,
+  toCatFormValues,
+} from "@/features/cats/presentation/formValues";
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
 import { getCatForUser } from "@/features/households/infrastructure/queries";
 import { saveCatNotificationSettings } from "@/features/notifications/application/settingsUpsert";
@@ -91,29 +95,6 @@ const catFields = {
 const INVALID_BIRTH_DATE_ERROR =
   "入力が正しくありません。birthDate: 生年月日は YYYY-MM-DD の形式で指定してください";
 
-/**
- * 生年月日（`YYYY-MM-DD`）とわかっている範囲を、猫のフォームの生年月日の入力欄の値に直す。
- * 年のみ・年月のみの場合は、フォームと同じく年・月の入力欄に分ける
- */
-function birthDateFormValues(
-  birthDate: string | null,
-  precision: BirthDatePrecision,
-): FormValues | null {
-  const empty = { birthDatePrecision: precision, birthDate: "" };
-  if (birthDate === null || precision === "day") {
-    return { ...empty, birthDate: birthDate ?? "" };
-  }
-  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(birthDate);
-  if (!match) {
-    return null;
-  }
-  return {
-    ...empty,
-    birthYear: match[1],
-    birthMonth: precision === "month" ? String(Number(match[2])) : "",
-  };
-}
-
 /** 猫の項目の引数をフォームの値に直し、フォームと同じ検証を通す */
 function parseCatValues(
   base: { values: FormValues; birthDate: string | null },
@@ -129,7 +110,7 @@ function parseCatValues(
     base.values.birthDatePrecision) as BirthDatePrecision;
   const birthDate =
     argBirthDate === undefined ? base.birthDate : (argBirthDate as string);
-  const birthValues = birthDateFormValues(birthDate, precision);
+  const birthValues = toBirthDateFormValues(birthDate, precision);
   if (!birthValues) {
     return { error: INVALID_BIRTH_DATE_ERROR };
   }
@@ -164,13 +145,8 @@ function catCurrentValues(cat: Cat) {
   return {
     birthDate: cat.birthDate,
     values: {
-      name: cat.name,
-      sex: cat.sex,
+      ...toCatFormValues(cat),
       birthDatePrecision: cat.birthDatePrecision,
-      breed: cat.breed ?? "",
-      adoptedAt: cat.adoptedAt ?? "",
-      neuterStatus: cat.neuterStatus ?? "",
-      coatColor: cat.coatColor ?? "",
     },
   };
 }

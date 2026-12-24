@@ -168,7 +168,7 @@ describe("applyProfileImageChange", () => {
         { type: "set", assetId: videoId },
         USER_ID,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect(
       await applyProfileImageChange(
         cat.id,
@@ -178,7 +178,7 @@ describe("applyProfileImageChange", () => {
         },
         USER_ID,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
     expect((await getAsset(videoId)).recordType).toBe("pending");
   });
@@ -192,7 +192,7 @@ describe("applyProfileImageChange", () => {
         { type: "set", assetId: othersDraftId },
         USER_ID,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
     expect((await getAsset(othersDraftId)).recordType).toBe("pending");
   });
@@ -209,7 +209,7 @@ describe("applyProfileImageChange", () => {
         { type: "set", assetId },
         USER_ID,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(owner.id)).profileMediaAssetId).toBe(assetId);
     expect((await getCat(other.id)).profileMediaAssetId).toBeNull();
   });
@@ -300,7 +300,7 @@ describe("applyProfileImageChange", () => {
         { type: "set", assetId: nextId },
         USER_ID,
       ),
-    ).toMatch(/保存できませんでした/);
+    ).toMatchObject({ code: "failed" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBe(nextId);
     expect(await getAsset(oldId)).toBeDefined();
 
