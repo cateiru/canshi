@@ -51,9 +51,15 @@ export default new WebAssembly.Module(fs.readFileSync(${JSON.stringify(filePath)
 export default defineConfig({
   plugins: [wasmModulePlugin, react()],
   resolve: {
-    alias: {
-      "@": path.resolve(dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(dirname, "./src") },
+      // Vitest は graphql の `development` 向けのファイルを、Pothos・Yoga（Node.js が読み込む）は通常のファイルを選ぶ。
+      // graphql が 2 つになると「from another module or realm」で失敗するため、Node.js が選ぶものに揃える
+      {
+        find: /^graphql$/,
+        replacement: path.resolve(dirname, "./node_modules/graphql/index.mjs"),
+      },
+    ],
   },
   test: {
     environment: "jsdom",

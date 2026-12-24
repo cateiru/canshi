@@ -34,18 +34,25 @@ const PUBLIC_PAGE_PATHS = [
 ];
 
 /**
- * ログインのセッションではなくトークンで認証するパス（そのパスと、その下のパス）。
+ * middleware ではなく、処理の中で認証するパス（そのパスと、その下のパス）。
  * API（`/api/v1`）の認証は `src/features/api/presentation/app.ts` で、カレンダーの購読 URL
  * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で、お知らせのメールの
- * 配信停止（`/unsubscribe`）の認証は `src/features/email-notifications/presentation/unsubscribe.ts` で行う
+ * 配信停止（`/unsubscribe`）の認証は `src/features/email-notifications/presentation/unsubscribe.ts` で行う。
+ * GraphQL（`/api/app/graphql`）は、Cookie を持たないスマホアプリが `Authorization` ヘッダーでセッションの
+ * トークンを送るため、`src/features/graphql/presentation/handler.ts` で確かめる
  */
-const TOKEN_AUTH_PATHS = ["/api/v1", "/calendar", "/unsubscribe"];
+const SELF_AUTH_PATHS = [
+  "/api/v1",
+  "/api/app/graphql",
+  "/calendar",
+  "/unsubscribe",
+];
 
 /** middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
 export function isPublicPath(pathname: string) {
   return (
     PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
-    [...PUBLIC_PAGE_PATHS, ...TOKEN_AUTH_PATHS].some(
+    [...PUBLIC_PAGE_PATHS, ...SELF_AUTH_PATHS].some(
       (path) => pathname === path || pathname.startsWith(`${path}/`),
     )
   );
