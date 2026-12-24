@@ -22,6 +22,7 @@ import {
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
 import { getCatForUser } from "@/features/households/infrastructure/queries";
 import { saveCatNotificationSettings } from "@/features/notifications/application/settingsUpsert";
+import { toCatNotificationSettingsInput } from "@/features/notifications/domain/notificationSettings";
 import { catNotificationSettingsFormSchema } from "@/features/notifications/domain/settingsSchema";
 import { getResolvedSettingsForCat } from "@/features/notifications/infrastructure/queries";
 import {
@@ -33,7 +34,6 @@ import {
   type FormValues,
   mergeFormValues,
   parseFormValues,
-  toCheckboxValue,
 } from "./formValues";
 import {
   errorResult,
@@ -360,11 +360,12 @@ export function registerCatOperations(
       if ("error" in resolved) {
         return errorResult(resolved.error);
       }
-      const current = await readNotificationSettings(ctx, catId);
+      const { cleaningTargets: currentTargets, ...currentSettings } =
+        await readNotificationSettings(ctx, catId);
       // 掃除対象は、この猫のものだけを受け付ける
       const unknownTarget = targetArgs?.find(
         ({ cleaningTargetId }) =>
-          !current.cleaningTargets.some(
+          !currentTargets.some(
             (target) => target.cleaningTargetId === cleaningTargetId,
           ),
       );
@@ -377,36 +378,14 @@ export function registerCatOperations(
       }
       const parsed = parseFormValues(
         catNotificationSettingsFormSchema,
-        mergeFormValues(
-          {
-            birthdayYearlyEnabled: toCheckboxValue(
-              current.birthdayYearlyEnabled,
-            ),
-            birthdayHalfYearEnabled: toCheckboxValue(
-              current.birthdayHalfYearEnabled,
-            ),
-            daysMilestoneEnabled: toCheckboxValue(current.daysMilestoneEnabled),
-            shampooElapsedEnabled: toCheckboxValue(
-              current.shampooElapsedEnabled,
-            ),
-            shampooElapsedMonths: current.shampooElapsedMonths,
-            weightMeasurementEnabled: toCheckboxValue(
-              current.weightMeasurementEnabled,
-            ),
-            weightMeasurementDays: current.weightMeasurementDays,
-            symptomOngoingEnabled: toCheckboxValue(
-              current.symptomOngoingEnabled,
-            ),
-          },
-          args,
-        ),
+        mergeFormValues(mergeFormValues({}, currentSettings), args),
       );
       if ("error" in parsed) {
         return errorResult(parsed.error);
       }
       await saveCatNotificationSettings(
         catId,
-        current.cleaningTargets.map((target) => ({
+        currentTargets.map((target) => ({
           id: target.cleaningTargetId,
           isEnabled:
             targetArgs?.find(
@@ -431,14 +410,7 @@ async function readNotificationSettings(ctx: OperationContext, catId: string) {
     ctx.env.DB,
   );
   return {
-    birthdayYearlyEnabled: settings.birthdayYearly.isEnabled,
-    birthdayHalfYearEnabled: settings.birthdayHalfYear.isEnabled,
-    daysMilestoneEnabled: settings.daysMilestone.isEnabled,
-    shampooElapsedEnabled: settings.shampooElapsed.isEnabled,
-    shampooElapsedMonths: settings.shampooElapsed.months,
-    weightMeasurementEnabled: settings.weightMeasurement.isEnabled,
-    weightMeasurementDays: settings.weightMeasurement.days,
-    symptomOngoingEnabled: settings.symptomOngoing.isEnabled,
+    ...toCatNotificationSettingsInput(settings),
     cleaningTargets: cleaningTargets.map((target) => ({
       cleaningTargetId: target.id,
       name: target.name,
