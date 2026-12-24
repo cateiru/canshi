@@ -489,6 +489,30 @@ describe("支出の記録の読み取り", () => {
     ]);
   });
 
+  it("月の合計が Int の範囲を超えても返せる", async () => {
+    for (let i = 0; i < 22; i++) {
+      await insertExpense({
+        id: `e${i}`,
+        date: "2026-12-24",
+        catIds: [],
+        amountYen: 99_999_999,
+      });
+    }
+
+    const { data, errors } = await executeGraphql(
+      user,
+      `{ household(id: "house-1") { expenseMonths {
+        amountYen categories { amountYen }
+      } } }`,
+    );
+
+    expect(errors).toBe(undefined);
+    const amountYen = 22 * 99_999_999;
+    expect(data.household.expenseMonths).toEqual([
+      { amountYen, categories: [{ amountYen }] },
+    ]);
+  });
+
   it("ねこ・通院とのつながりを読む。支出が増えても D1 への往復は増えない", async () => {
     const link = (expenseRecordId: string, hospitalVisitId: string) =>
       db
