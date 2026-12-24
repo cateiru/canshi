@@ -198,7 +198,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 画面のデータはブラウザから GraphQL で読み書きし、サーバーでは読まない（SSR しない）。手本は飲水の記録の 3 画面
 （`src/features/water-records/presentation/` の `WaterRecordsPage.tsx`・`NewWaterRecordPage.tsx`・`EditWaterRecordPage.tsx`）。
-共通の部品は `src/features/graphql/presentation/client/` にある。
+共通の部品は `src/features/graphql/presentation/client/` にある。通信とキャッシュは urql と Graphcache を使うが、
+画面からは直接使わず、下の hook を通す。
 
 1. クエリを `src/features/<機能>/presentation/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
    作ってコミットする（忘れると CI の `ci` ジョブが落ちる）。スキーマも変えたときは、先に `pnpm graphql:schema` を実行する
@@ -209,9 +210,18 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 4. 編集画面では `forEditing: true` を付ける（前に読んだ古い値を編集させないため）
 5. フォームは `useGraphqlMutation` と `submitGraphqlForm` で保存する。画面でも同じ zod スキーマで先に確かめ、サーバーが返した
    項目ごとのエラーも同じ場所に出す。編集の入力は省略した項目を変えないため、空にした項目は null で送る
-6. 一覧からの削除は `useGraphqlDelete` を使う
+6. 一覧からの削除は `useGraphqlDelete` を使い、一覧の `useGraphqlQuery` が返す `reload` を渡す
 7. enum の値は GraphQL では大文字なので、表示名・フォームに使うときは `fromGraphqlEnum`、送るときは `toGraphqlEnum`
    （`src/features/graphql/presentation/enumValues.ts`）で変える
+
+読んだデータは型と `id` ごとに 1 つにまとまり、画面をまたいで使われる（`client/cache.ts`）。次は `cache.test.ts` で確かめている。
+
+- クエリでは、`id` を持つ型は必ず `id` を読む
+- 書き込みを足したら、応答だけでは直らない一覧（追加・削除・並び順が変わるもの）を `updates` に書く。
+  猫の一覧なら、追加・編集は `refreshCatList`、削除は `removeFromCatList` を使う
+- `id` を持たない型を足したら `keys` に書く
+
+書き込みの応答で変わった項目も読むと、同じデータを表示しているほかの画面にも反映される。
 
 `infrastructure` と、サーバー側の `presentation`（`graphql.ts` など）は、画面から import しない。
 
