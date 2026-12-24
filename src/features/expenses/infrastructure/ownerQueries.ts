@@ -28,7 +28,7 @@ type ExpenseColumns = RecordPageColumns<typeof expenseRecords>;
 
 const spentAt: ExpenseColumns["at"] = (table) => table.spentAt;
 
-const COLUMNS: Record<ExpenseOwner, ExpenseColumns> = {
+export const EXPENSE_COLUMNS: Record<ExpenseOwner, ExpenseColumns> = {
   household: { owner: ({ householdId }) => householdId, at: spentAt },
   cat: {
     // 支出は家に属するため、猫が紐付いていても、猫の家の支出だけを読む
@@ -56,7 +56,7 @@ export function listExpensePages(
     expenseRecords,
     ownerIds,
     page,
-    COLUMNS[owner],
+    EXPENSE_COLUMNS[owner],
   );
 }
 
@@ -71,7 +71,7 @@ export function countExpenses(
     getDb(d1),
     expenseRecords,
     ownerIds,
-    COLUMNS[owner],
+    EXPENSE_COLUMNS[owner],
     range,
   );
 }
@@ -102,7 +102,10 @@ export async function listMonthlyExpenseTotals(
       count: sql<number>`COUNT(*)`,
     })
     .from(catIdsTable(ownerIds))
-    .innerJoin(expenseRecords, belongsTo(expenseRecords, COLUMNS[owner], range))
+    .innerJoin(
+      expenseRecords,
+      belongsTo(expenseRecords, EXPENSE_COLUMNS[owner], range),
+    )
     .groupBy(ownerId, ym, expenseRecords.category)
     .orderBy(ym);
   const totals = new Map<string, MonthlyExpenseTotal[]>();

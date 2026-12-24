@@ -1,4 +1,5 @@
 import { getBirthdayMilestone } from "@/features/cats/domain/birthday";
+import { formatYm, shiftYm } from "@/features/shared/yearMonth";
 
 /** 誕生日のエントリ。生まれた日そのもの（生後0ヶ月）も含む */
 export type TimelineBirthdayRecord = {
@@ -104,6 +105,52 @@ export function listAnniversariesForMonth(
   }
 
   return { memorials, birthdays, adoptions };
+}
+
+export type TimelineAnniversary =
+  | ({ type: "memorial" } & TimelineMemorialRecord)
+  | ({ type: "birthday" } & TimelineBirthdayRecord)
+  | ({ type: "adoption" } & TimelineAdoptionRecord);
+
+/** 記念日を求める月の数の上限。期間の終わりに遠い未来を指定されても、計算を終えられるようにする */
+const MAX_ANNIVERSARY_MONTHS = 100 * 12;
+
+/**
+ * 期間（どちらの日も含む）の記念日を、すべて返す。日付は YYYY-MM-DD。
+ * `from` が null なら、いちばん古い記念日から、`to` が null なら、今日までを返す
+ */
+export function listAnniversaries(
+  cat: AnniversaryCat,
+  { from, to }: { from: string | null; to: string | null },
+  today: string,
+): TimelineAnniversary[] {
+  const [oldest] = [cat.birthDate, cat.adoptedAt, cat.memorialDate]
+    .filter((date) => date != null)
+    .sort();
+  if (oldest === undefined) {
+    return [];
+  }
+  const first = from !== null && from > oldest ? from : oldest;
+  const last = to ?? today;
+  const [year, month] = first.split("-").map(Number);
+  const anniversaries: TimelineAnniversary[] = [];
+  for (let i = 0; i < MAX_ANNIVERSARY_MONTHS; i++) {
+    const current = shiftYm({ year, month }, i);
+    if (`${formatYm(current)}-01` > last) {
+      break;
+    }
+    const { memorials, birthdays, adoptions } = listAnniversariesForMonth(
+      cat,
+      current.year,
+      current.month,
+    );
+    anniversaries.push(
+      ...memorials.map((record) => ({ type: "memorial" as const, ...record })),
+      ...birthdays.map((record) => ({ type: "birthday" as const, ...record })),
+      ...adoptions.map((record) => ({ type: "adoption" as const, ...record })),
+    );
+  }
+  return anniversaries.filter(({ date }) => date >= first && date <= last);
 }
 
 /** 誕生日エントリの表示用の文言（例: 「生まれた日」「3歳の誕生日」「生後3ヶ月」） */
