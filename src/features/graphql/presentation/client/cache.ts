@@ -155,28 +155,35 @@ const refreshFeedingRecords = updateAll(
 
 /**
  * 支出の一覧・合計・紐付けの候補を読み直させる。支出は家に属し、関連するどの猫の一覧にも出る。書き込みの引数からは
- * 変わる家・猫がわからないため、`Query` から読んだことのある家・猫をすべて対象にする
+ * 変わる家・猫がわからないため、読んだことのある家・猫をすべて対象にする
  */
 const refreshExpenses: UpdateResolver = (_result, _args, cache) => {
-  const parents = new Set<string>();
-  for (const { fieldName, fieldKey } of cache.inspectFields("Query")) {
-    if (["cat", "cats", "household", "households"].includes(fieldName)) {
-      const read = cache.resolve("Query", fieldKey) as string | string[] | null;
-      for (const key of [read ?? []].flat()) {
-        parents.add(key);
-      }
-    } else if (/^linkable(HospitalVisits|Expenses)$/.test(fieldName)) {
-      cache.invalidate("Query", fieldKey);
-    }
-  }
+  // `cat { household { expenses } }` のように入れ子で読んだ家・猫もたどる（回している間に足したものも対象になる）
+  const parents = new Set(["Query"]);
   for (const parent of parents) {
     for (const { fieldName, fieldKey } of cache.inspectFields(parent)) {
-      if (fieldName === "expenses" || fieldName === "expenseMonths") {
+      if (["cat", "cats", "household", "households"].includes(fieldName)) {
+        const read = cache.resolve(parent, fieldKey) as
+          | string
+          | string[]
+          | null;
+        for (const key of [read ?? []].flat()) {
+          parents.add(key);
+        }
+      } else if (EXPENSE_FIELDS.includes(fieldName)) {
         cache.invalidate(parent, fieldKey);
       }
     }
   }
 };
+
+/** 支出を書き込むと変わる、家・猫・`Query` の項目 */
+const EXPENSE_FIELDS = [
+  "expenses",
+  "expenseMonths",
+  "linkableHospitalVisits",
+  "linkableExpenses",
+];
 
 /** 支出の追加・編集。通院の記録から読む病院代も変わる */
 const refreshExpensesAndVisits = updateAll(
