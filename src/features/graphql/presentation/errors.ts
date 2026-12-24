@@ -70,6 +70,11 @@ export function memorialCatError() {
   return new AppGraphqlError("FORBIDDEN", MEMORIAL_CAT_READ_ONLY_MESSAGE);
 }
 
+/** 発行・送信など、画面と同じ制限を付けた操作が、短い時間に集中したとき */
+export function rateLimitedError() {
+  return new AppGraphqlError("RATE_LIMITED", RATE_LIMITED_MESSAGE);
+}
+
 export function invalidInputError(
   fieldErrors: GraphqlFieldErrors,
   message = "入力内容を確認してください",

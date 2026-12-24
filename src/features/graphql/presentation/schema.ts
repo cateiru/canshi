@@ -1,4 +1,5 @@
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
+import { defineHouseholdGraphql } from "@/features/households/presentation/graphql";
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
 import { defineUserGraphql } from "@/features/users/presentation/graphql";
@@ -11,6 +12,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   definePaginationGraphql,
   defineUserGraphql,
   defineCatGraphql,
+  defineHouseholdGraphql,
   defineRecordContributorGraphql,
   defineMediaGraphql,
   defineWaterRecordGraphql,
