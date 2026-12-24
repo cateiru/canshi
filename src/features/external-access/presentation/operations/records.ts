@@ -29,6 +29,7 @@ import {
 } from "@/features/expenses/application/mutations";
 import { expenseFormSchema } from "@/features/expenses/domain/schema";
 import { getExpenseRecordForCat } from "@/features/expenses/infrastructure/queries";
+import { toExpenseFormValues } from "@/features/expenses/presentation/formValues";
 import {
   createFeedingRecord,
   updateFeedingRecord,
@@ -95,7 +96,6 @@ import {
 } from "@/features/shampoo-records/application/mutations";
 import { shampooRecordFormSchema } from "@/features/shampoo-records/domain/schema";
 import { getShampooRecordForCat } from "@/features/shampoo-records/infrastructure/queries";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import { logError } from "@/features/shared/logError";
 import { paginate } from "@/features/shared/pagination";
 import {
@@ -946,14 +946,7 @@ const expenseOperation = defineRecordOperation({
         householdId: record.householdId,
         catIds,
       },
-      values: {
-        spentDate: splitDateTimeUtc(record.spentAt).date,
-        amountYen: record.amountYen,
-        category: record.category,
-        memo: toOptionalValue(record.memo),
-        catIds,
-        hospitalVisitIds,
-      },
+      values: toExpenseFormValues(record, { catIds, hospitalVisitIds }),
     };
   },
   async create({ ctx, access, cat, data, args }) {
