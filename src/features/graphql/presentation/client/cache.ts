@@ -118,7 +118,9 @@ function removeFromCatList(
   fieldName: string,
   typename: string,
 ): UpdateResolver<unknown, { catId: string; id: string }> {
-  return (_result, { catId, id }, cache) => {
+  const removeRecord = removeEntity(typename);
+  return (result, args, cache, info) => {
+    const { catId, id } = args;
     const deletedKey = cache.keyOfEntity({ __typename: typename, id });
     for (const field of readCatFields(cache, catId, fieldName)) {
       const connection = cache.resolve(
@@ -134,6 +136,8 @@ function removeFromCatList(
         );
       }
     }
+    // 一覧から外した後に消す。1 件だけを読んでいた画面も読み直す
+    removeRecord(result, args, cache, info);
   };
 }
 
@@ -206,6 +210,12 @@ const refreshMemoLabels = updateAll<{ catId: string }>(
   refreshCatList("usedMemoLabels"),
   refreshType("Household"),
   refreshType("MemoLabel"),
+);
+
+/** 服薬予定の編集。服薬予定・服薬歴のどちらの一覧に入るかと、終わったかどうか（`isEnded` など）も変わる */
+const refreshMedications = updateAll<{ catId: string }>(
+  refreshCatList("medications"),
+  refreshType("Medication"),
 );
 
 export const cacheOptions = {
@@ -298,14 +308,17 @@ export const cacheOptions = {
 
       createCleaningTarget: refreshCatList("cleaningTargets"),
       // 頻度を変えると、次回の予定日も変わる
-      updateCleaningTarget: refreshCatList("cleaningTargets"),
+      updateCleaningTarget: refreshType("CleaningTarget"),
       deleteCleaningTarget: removeEntity("CleaningTarget"),
 
       // 記録は掃除対象に属し、前回の実施日・次回の予定日も変わる
       createCleaningRecord: refreshType("CleaningTarget"),
       createCleaningRecordNow: refreshType("CleaningTarget"),
       updateCleaningRecord: refreshType("CleaningTarget"),
-      deleteCleaningRecord: refreshType("CleaningTarget"),
+      deleteCleaningRecord: updateAll(
+        removeEntity("CleaningRecord"),
+        refreshType("CleaningTarget"),
+      ),
 
       createExpense: refreshExpensesAndVisits,
       updateExpense: refreshExpensesAndVisits,
@@ -358,14 +371,17 @@ export const cacheOptions = {
       ),
 
       createMedication: refreshCatList("medications"),
-      updateMedication: refreshCatList("medications"),
+      updateMedication: refreshMedications,
       deleteMedication: removeEntity("Medication"),
-      archiveMedication: refreshCatList("medications"),
-      restoreMedication: refreshCatList("medications"),
+      archiveMedication: refreshMedications,
+      restoreMedication: refreshMedications,
 
       createMedicationDose: refreshType("Medication"),
       updateMedicationDose: refreshType("Medication"),
-      deleteMedicationDose: refreshType("Medication"),
+      deleteMedicationDose: updateAll(
+        removeEntity("MedicationDose"),
+        refreshType("Medication"),
+      ),
 
       createPoopRecord: updateAll(
         refreshCatList("poopRecords"),

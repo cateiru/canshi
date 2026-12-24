@@ -333,6 +333,59 @@ it("支出や通院を書き込むと、読んだことのある家・ねこの�
   }
 });
 
+it("記録や掃除対象を 1 件だけ読んでいた画面は、削除・編集の後に読み直す", async () => {
+  const target = { __typename: "CleaningTarget", id: "t" };
+  const cases = [
+    {
+      query: '{ poopRecord(catId: "c", id: "r") { id memo } }',
+      data: { poopRecord: { __typename: "PoopRecord", id: "r", memo: "x" } },
+      mutation: 'mutation { deletePoopRecord(catId: "c", id: "r") }',
+      result: { deletePoopRecord: "r" },
+    },
+    {
+      query: '{ cleaningRecord(catId: "c", id: "r") { id memo } }',
+      data: {
+        cleaningRecord: { __typename: "CleaningRecord", id: "r", memo: "x" },
+      },
+      mutation: 'mutation { deleteCleaningRecord(catId: "c", id: "r") }',
+      result: { deleteCleaningRecord: "r" },
+    },
+    {
+      // 応答で読まなくても、頻度から求める値を古いまま残さない
+      query: '{ cleaningTarget(catId: "c", id: "t") { id nextDueDate } }',
+      data: { cleaningTarget: { ...target, nextDueDate: "2026-12-24" } },
+      mutation:
+        'mutation { updateCleaningTarget(catId: "c", id: "t", input: {}) { record { id } } }',
+      result: {
+        updateCleaningTarget: {
+          __typename: "SaveCleaningTargetPayload",
+          record: target,
+        },
+      },
+    },
+  ];
+  for (const { query, data, mutation, result } of cases) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    const readCache = () =>
+      client.query(query, {}, { requestPolicy: "cache-only" }).toPromise();
+    fetchMock.mockResolvedValueOnce(Response.json({ data }));
+    await client.query(query, {}).toPromise();
+    expect((await readCache()).data).toBeTruthy();
+
+    fetchMock.mockResolvedValueOnce(Response.json({ data: result }));
+    const { error } = await client.mutation(mutation, {}).toPromise();
+
+    expect(error).toBeUndefined();
+    expect((await readCache()).data).toBeFalsy();
+  }
+});
+
 describe("飲水の記録を書き込むと", () => {
   /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter<Data, Variables>(
