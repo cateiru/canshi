@@ -287,6 +287,9 @@ importers:
       '@pothos/core':
         specifier: 4.18.1
         version: 4.18.1(graphql@17.1.0)
+      '@pothos/plugin-complexity':
+        specifier: 4.2.3
+        version: 4.2.3(@pothos/core@4.18.1(graphql@17.1.0))(graphql@17.1.0)
       '@react-spring/web':
         specifier: 10.1.2
         version: 10.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2905,6 +2908,12 @@ packages:
   '@pothos/core@4.18.1':
     resolution: {integrity: sha512-BkrVQ9e50jL+hRiR7bF5LVhJ62uzgpMATM4wANsiLQXPCpBCOSw5OTT3cEJYob1j8YaZYJe/gm+2K9O0tPHOEw==}
     peerDependencies:
+      graphql: ^16.10.0 || ^17.0.0
+
+  '@pothos/plugin-complexity@4.2.3':
+    resolution: {integrity: sha512-pZToOeAuCuJR6Zt3mpXM9+VxOmYQsQI/XXY/Za65ALmEIBFmyOcwMoP5/nTWFNL8rPnulltP89Tw1xF4lunqVA==}
+    peerDependencies:
+      '@pothos/core': '*'
       graphql: ^16.10.0 || ^17.0.0
 
   '@react-email/render@2.3.2':
@@ -9512,6 +9521,11 @@ snapshots:
 
   '@pothos/core@4.18.1(graphql@17.1.0)':
     dependencies:
+      graphql: 17.1.0
+
+  '@pothos/plugin-complexity@4.2.3(@pothos/core@4.18.1(graphql@17.1.0))(graphql@17.1.0)':
+    dependencies:
+      '@pothos/core': 4.18.1(graphql@17.1.0)
       graphql: 17.1.0
 
   '@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':

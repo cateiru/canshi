@@ -1,4 +1,5 @@
 import type { User } from "@/db/schema";
+import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 
 /**
  * GraphQL のリゾルバーに渡す値。リクエストごとに作る。
@@ -11,4 +12,4 @@ export interface GraphqlContext {
 }
 
 /** GraphQL から使うバインディング。D1 はリゾルバーから application・queries の関数に渡す */
-export type GraphqlEnv = Pick<Env, "DB">;
+export type GraphqlEnv = Pick<Env, "DB"> & RateLimitEnv;

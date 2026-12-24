@@ -1,5 +1,7 @@
 import SchemaBuilder, { ObjectRef } from "@pothos/core";
+import ComplexityPlugin from "@pothos/plugin-complexity";
 import type { GraphqlContext } from "./context";
+import { COMPLEXITY_OPTIONS } from "./limits";
 
 /** Pothos に渡す型の設定 */
 interface GraphqlSchemaTypes {
@@ -18,6 +20,8 @@ interface GraphqlSchemaTypes {
 export function createGraphqlBuilder() {
   const builder = new SchemaBuilder<GraphqlSchemaTypes>({
     defaultFieldNullability: false,
+    plugins: [ComplexityPlugin],
+    complexity: COMPLEXITY_OPTIONS,
   });
   builder.scalarType("LocalDate", {
     description: "時刻を持たない日付（YYYY-MM-DD）",
