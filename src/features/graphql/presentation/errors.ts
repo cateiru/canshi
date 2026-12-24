@@ -40,7 +40,10 @@ export const GRAPHQL_ERROR_STATUS = {
 
 export type GraphqlErrorCode = keyof typeof GRAPHQL_ERROR_STATUS;
 
-/** 項目の名前ごとの、入力のエラーの文言 */
+/**
+ * 項目の名前ごとの、入力のエラーの文言。明細のように、項目を持つものの一覧では、画面のフォームと同じ
+ * 「一覧の名前.位置.項目の名前」（例：`items.0.givenAmountG`）にする
+ */
 export type GraphqlFieldErrors = Record<string, string[]>;
 
 /**
@@ -98,8 +101,27 @@ export function parseGraphqlInput<Schema extends z.ZodType>(
   if (parsed.success) {
     return parsed.data;
   }
-  const { fieldErrors, formErrors } = parsed.error.flatten();
-  throw invalidInputError(fieldErrors as GraphqlFieldErrors, formErrors[0]);
+  const { fieldErrors, formErrors } = splitZodErrors(parsed.error);
+  throw invalidInputError(fieldErrors, formErrors[0]);
+}
+
+/** zod のエラーを項目ごとに分ける。どの項目のものでもないエラーは `formErrors` に入れる */
+function splitZodErrors(error: z.ZodError) {
+  const fieldErrors: GraphqlFieldErrors = {};
+  const formErrors: string[] = [];
+  for (const { path, message } of error.issues) {
+    if (path.length === 0) {
+      formErrors.push(message);
+      continue;
+    }
+    const [name, index, itemField] = path;
+    const field =
+      itemField === undefined
+        ? String(name)
+        : [name, index, itemField].map(String).join(".");
+    fieldErrors[field] = [...(fieldErrors[field] ?? []), message];
+  }
+  return { fieldErrors, formErrors };
 }
 
 /**
