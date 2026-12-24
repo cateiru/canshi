@@ -15,6 +15,7 @@ import {
   brushingRecordFormSchema,
 } from "@/features/brushing-records/domain/schema";
 import { getBrushingRecordForCat } from "@/features/brushing-records/infrastructure/queries";
+import { toBrushingRecordFormValues } from "@/features/brushing-records/presentation/formValues";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import {
   createCleaningRecord,
@@ -96,6 +97,7 @@ import {
 } from "@/features/shampoo-records/application/mutations";
 import { shampooRecordFormSchema } from "@/features/shampoo-records/domain/schema";
 import { getShampooRecordForCat } from "@/features/shampoo-records/infrastructure/queries";
+import { toShampooRecordFormValues } from "@/features/shampoo-records/presentation/formValues";
 import { logError } from "@/features/shared/logError";
 import { paginate } from "@/features/shared/pagination";
 import {
@@ -472,13 +474,7 @@ const shampooRecordOperation = defineRecordOperation({
   async load(d1, catId, id) {
     const row = await getShampooRecordForCat(catId, id, d1);
     if (!row) return null;
-    return {
-      existing: null,
-      values: {
-        ...dateTimeValues("performedDate", "performedTime", row.performedAt),
-        memo: toOptionalValue(row.memo),
-      },
-    };
+    return { existing: null, values: toShampooRecordFormValues(row) };
   },
   create: async ({ ctx, access, cat, data }) =>
     toCreatedResult(
@@ -525,17 +521,7 @@ const brushingRecordOperation = defineRecordOperation({
   async load(d1, catId, id) {
     const row = await getBrushingRecordForCat(catId, id, d1);
     if (!row) return null;
-    return {
-      existing: null,
-      values: {
-        ...dateTimeValues("performedDate", "performedTime", row.performedAt),
-        durationMinutes: toOptionalValue(row.durationMinutes),
-        shedAmount: toOptionalValue(row.shedAmount),
-        hasMats: toCheckboxValue(row.hasMats),
-        hasSkinIssue: toCheckboxValue(row.hasSkinIssue),
-        memo: toOptionalValue(row.memo),
-      },
-    };
+    return { existing: null, values: toBrushingRecordFormValues(row) };
   },
   create: async ({ ctx, access, cat, data }) =>
     toCreatedResult(
