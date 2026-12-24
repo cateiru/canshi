@@ -10,14 +10,14 @@ import { createCleaningTargetRepository } from "../infrastructure/cleaningTarget
  * ほかの記録の mutations と揃えて、D1 は引数でも受け取れるようにする
  */
 
-/** 掃除対象を一覧の末尾に追加する */
+/** 掃除対象を一覧の末尾に追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */
 export async function createCleaningTarget(
   catId: string,
   data: Omit<CleaningTargetContent, "notifyTime"> &
     Partial<Pick<CleaningTargetContent, "notifyTime">>,
   d1?: D1Database,
-): Promise<void> {
-  await createCleaningTargetRepository(d1).add(
+): Promise<string | null> {
+  return createCleaningTargetRepository(d1).add(
     catId,
     toCleaningTargetContent(data),
   );

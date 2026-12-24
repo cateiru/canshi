@@ -14,8 +14,8 @@ export interface CleaningTargetRepository {
     id: string,
     options: { activeOnly: boolean },
   ): Promise<CleaningTargetSchedule | null>;
-  /** 掃除対象を一覧の末尾に追加する。猫がメモリーへ移されていれば追加しない */
-  add(catId: string, content: CleaningTargetContent): Promise<void>;
+  /** 掃除対象を一覧の末尾に追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */
+  add(catId: string, content: CleaningTargetContent): Promise<string | null>;
   /** 掃除対象を書き換える。見つからない・猫がメモリーへ移されていれば false */
   update(
     catId: string,
