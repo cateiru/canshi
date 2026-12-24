@@ -72,9 +72,19 @@ function removeFromCatList(
   };
 }
 
+/** 削除したもの（`typename`）を消す。それを読んでいた画面は、どこから参照していても読み直す */
+function removeEntity(
+  typename: string,
+): UpdateResolver<unknown, { id: string }> {
+  return (_result, { id }, cache) => {
+    cache.invalidate({ __typename: typename, id });
+  };
+}
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
+    MediaSaveError: embedded,
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
@@ -82,6 +92,9 @@ export const cacheOptions = {
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
+      deleteMediaAsset: removeEntity("MediaAsset"),
+      discardPendingMedia: () => {},
+
       createWaterRecord: refreshCatList("waterRecords"),
       updateWaterRecord: refreshCatList("waterRecords"),
       deleteWaterRecord: removeFromCatList("waterRecords", "WaterRecord"),

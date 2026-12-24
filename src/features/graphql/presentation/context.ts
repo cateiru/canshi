@@ -1,4 +1,5 @@
 import type { User } from "@/db/schema";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 
 /**
@@ -11,5 +12,5 @@ export interface GraphqlContext {
   env: GraphqlEnv;
 }
 
-/** GraphQL から使うバインディング。D1 はリゾルバーから application・queries の関数に渡す */
-export type GraphqlEnv = Pick<Env, "DB"> & RateLimitEnv;
+/** GraphQL から使うバインディング。D1・R2 は、リゾルバーから application・queries の関数に渡す */
+export type GraphqlEnv = MediaEnv & RateLimitEnv;
