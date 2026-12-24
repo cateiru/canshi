@@ -43,6 +43,9 @@ test("水の記録の登録・編集・削除ができる", async ({ page }) => 
   await page.getByRole("button", { name: "更新する" }).click();
   await expect(page).toHaveURL(/water-records$/);
   await expect(record.getByText("180")).toBeVisible();
+  // 変えていない選択肢が、編集のフォームを通しても残る
+  await expect(record.getByText("秤")).toBeVisible();
+  await expect(record.getByText("多い")).toBeVisible();
 
   await page.getByRole("button", { name: "削除する" }).click();
   await page
