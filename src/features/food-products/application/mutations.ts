@@ -1,12 +1,21 @@
 import {
+  deleteMediaAssetsByRecord,
+  type MediaEnv,
+} from "@/features/media/infrastructure/storage";
+import {
   type ArchiveFoodProductResult,
   type ChangeFoodProductResult,
+  type DeleteFoodProductResult,
   isArchivedFoodProduct,
   toFoodProductContent,
 } from "../domain/foodProduct";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import type { FoodProductFormInput } from "../domain/schema";
 import { createFoodProductRepository } from "../infrastructure/foodProductRepository";
-import { getFoodProductForUser } from "../infrastructure/queries";
+import {
+  getFoodProductForUser,
+  listFoodProductUsages,
+} from "../infrastructure/queries";
 
 /*
  * ごはん商品の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
@@ -64,7 +73,7 @@ export async function updateFoodProduct(
 /**
  * 家の商品を削除する。ユーザーが家のメンバーでない、または見つからなければ `notFound`。
  * 保管庫の商品は削除せずに `archived`。
- * 画像の削除と、記録・プリセットで使われていないかの確認は呼び出し側で行う
+ * 画像の削除と、記録・プリセットで使われていないかの確認は `deleteFoodProduct` で行う
  */
 export async function deleteFoodProductForUser(
   userId: string,
@@ -76,6 +85,42 @@ export async function deleteFoodProductForUser(
     id,
   );
   return removed ? "ok" : changeFailureReason(userId, id, d1);
+}
+
+/**
+ * 家の商品を、商品画像ごと削除する。保管庫の商品・使われている商品は削除しない。
+ *
+ * ごはん記録から参照されている商品は ON DELETE 制約でこのまま削除すると失敗し、プリセットから
+ * 参照されている商品を削除するとプリセットに壊れた参照（存在しない商品 ID）が残る。一覧でも削除できない
+ * ことを先に表示しているが、一覧を開いた後に使われた・保管庫へ移された場合に備えて、ここでも確かめる
+ */
+export async function deleteFoodProduct(
+  userId: string,
+  id: string,
+  env?: MediaEnv,
+): Promise<DeleteFoodProductResult> {
+  const product = await getFoodProductForUser(userId, id, env?.DB);
+  if (!product) {
+    return { status: "notFound" };
+  }
+  // 下の画像の削除より前に断る
+  if (isArchivedFoodProduct(product)) {
+    return { status: "archived" };
+  }
+  const usage = (await listFoodProductUsages([id], env?.DB)).get(id);
+  if (usage) {
+    return { status: "inUse", usage };
+  }
+
+  // 商品画像（R2 のオブジェクトと media_assets 行）を先に削除する。ほかの記録の削除と同じく、
+  // R2 の削除に失敗したときは例外で止まり商品が残るため、もう一度削除し直せる（商品を先に削除すると、
+  // 画像の削除に失敗したときに商品がなくなり、残った画像を誰も削除できなくなる）。
+  // 引き換えに、画像の削除から下の商品の削除までの間に家から外された・保管庫へ移された場合は、画像だけが消えて
+  // 商品が残る。R2 の削除は D1 のトランザクションに含められないため、孤立した画像を作らないことを
+  // 優先した（`syncRecordMedia` と同じく、PR #257 のレビューで見送った）
+  await deleteMediaAssetsByRecord(FOOD_PRODUCT_MEDIA_TYPE, id, env);
+  // 最初の確認の後に家から外された場合に削除が通らないよう、所属は削除の文の中でも確かめる
+  return { status: await deleteFoodProductForUser(userId, id, env?.DB) };
 }
 
 /**

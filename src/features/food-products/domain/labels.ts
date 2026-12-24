@@ -63,6 +63,9 @@ export const FOOD_PRODUCT_IN_USE_MESSAGE: Record<FoodProductUsage, string> = {
 export const FOOD_PRODUCT_ARCHIVE_HINT =
   "もう使わない商品は、保管庫に移動すると、ごはんを記録するときの選択肢に表示されなくなります。";
 
+/** 商品がない・別の家の商品だったときの文言 */
+export const FOOD_PRODUCT_NOT_FOUND_MESSAGE = "商品が見つかりませんでした";
+
 /** 保管庫の商品を編集・削除しようとしたときの文言 */
 export const FOOD_PRODUCT_ARCHIVED_MESSAGE =
   "この商品は保管庫にあるため編集・削除できません。先に保管庫から戻してください";
