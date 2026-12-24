@@ -244,6 +244,7 @@ describe("addCatalogFoodProductAction", () => {
     expect(added.id).not.toBe("wet-kitten");
     expect(readMediaObject).toHaveBeenCalledWith(
       "catalog_food_product/wet-kitten/catalog-image",
+      undefined,
     );
     expect(storeMediaAsset).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -251,6 +252,7 @@ describe("addCatalogFoodProductAction", () => {
         recordId: added.id,
         catId: null,
       }),
+      undefined,
     );
     expect([
       ...(await listAddedCatalogFoodProducts("household-1")).keys(),
