@@ -15,6 +15,15 @@ type Cat {
   name: String!
   neuterStatus: CatNeuterStatus
   sex: CatSex!
+
+  """飲水の記録。新しい順"""
+  waterRecords(
+    """ページ番号（1 から）。最後のページより後なら最後のページ"""
+    page: Int! = 1
+
+    """1 ページの件数（100 まで）"""
+    pageSize: Int! = 50
+  ): WaterRecordPage!
 }
 
 """生年月日のうち、わかっている範囲。year・month のとき、わからない部分は 1 月・1 日で補ってある"""
@@ -51,19 +60,187 @@ enum CatSex {
   unknown
 }
 
+input CreateWaterRecordInput {
+  hasSpill: Boolean! = false
+  measurementMethod: WaterMeasurementMethod!
+  memo: String
+  occurredDate: LocalDate!
+  occurredTime: LocalTime!
+  remainingAmountMl: Float
+  subjectiveAmount: WaterSubjectiveAmount
+  suppliedAmountMl: Float!
+  wasWaterChanged: Boolean! = false
+}
+
+"""実際の日時（ISO 8601、UTC。例：2026-12-24T03:04:05.000Z）。応答だけに使う"""
+scalar DateTime
+
 """時刻を持たない日付（YYYY-MM-DD）"""
 scalar LocalDate
 
+"""時刻（HH:mm）。記録の日付・時刻は、記録した人の時計の数字のままで、タイムゾーンを持たない"""
+scalar LocalTime
+
+type Mutation {
+  """飲水の記録を追加する"""
+  createWaterRecord(catId: ID!, input: CreateWaterRecordInput!): WaterRecord!
+
+  """飲水の記録を削除し、その ID を返す"""
+  deleteWaterRecord(catId: ID!, id: ID!): ID!
+
+  """飲水の記録を編集する"""
+  updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!
+}
+
 type Query {
+  """ねこ 1 匹。存在しない・参照できないときは、どちらも NOT_FOUND"""
+  cat(id: ID!): Cat
+
   """ログイン中のユーザーが参照できる（所属する家の）ねこ。新しく登録した順"""
   cats: [Cat!]!
 
   """ログイン中のユーザー"""
   viewer: Viewer!
+
+  """飲水の記録 1 件。見つからなければ NOT_FOUND"""
+  waterRecord(catId: ID!, id: ID!): WaterRecord
+}
+
+"""1 回の保存"""
+type RecordChange {
+  action: RecordChangeAction!
+  changedAt: DateTime!
+
+  """保存した人。contributors の何番目か（0 から）"""
+  contributorIndex: Int!
+}
+
+enum RecordChangeAction {
+  create
+  update
+}
+
+"""記録を作成・編集した人と、その履歴"""
+type RecordContributions {
+  """最初に操作した順。作成した人が先頭"""
+  contributors: [RecordContributor!]!
+
+  """古い順"""
+  history: [RecordChange!]!
+}
+
+"""記録を作成・編集した人。同じ人でも、画面・AI との接続・API は別に数える"""
+type RecordContributor {
+  """kind が ai で、わかるときだけ入る"""
+  app: RecordContributorApp
+
+  """AI のアプリが名乗った名前。kind が ai のときだけ入る"""
+  clientName: String
+
+  """アイコンの画像。kind が user のときだけ入る"""
+  iconMediaAssetId: ID
+  kind: RecordContributorKind!
+
+  """API トークンの名前。kind が api のときだけ入り、削除されたトークンなら null"""
+  tokenName: String
+
+  """ai・api では、接続を許可した人・トークンを発行した人"""
+  userName: String!
+}
+
+"""アイコンを見分けられる AI のアプリ"""
+enum RecordContributorApp {
+  claude
+  gemini
+  meta
+  openai
+  perplexity
+}
+
+"""user=画面から、ai=AI との接続から、api=API から"""
+enum RecordContributorKind {
+  ai
+  api
+  user
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateWaterRecordInput {
+  hasSpill: Boolean
+  measurementMethod: WaterMeasurementMethod
+  memo: String
+  occurredDate: LocalDate
+  occurredTime: LocalTime
+  remainingAmountMl: Float
+  subjectiveAmount: WaterSubjectiveAmount
+  suppliedAmountMl: Float
+  wasWaterChanged: Boolean
 }
 
 """ログイン中のユーザー"""
 type Viewer {
   id: ID!
   name: String!
+}
+
+"""測定方法。measuring_cup=計量カップ、scale=秤、visual=目視"""
+enum WaterMeasurementMethod {
+  measuring_cup
+  scale
+  visual
+}
+
+"""飲水の記録"""
+type WaterRecord {
+  catId: ID!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+
+  """推定飲水量（ml）。残量がなければ null。hasSpill が true なら参考値"""
+  estimatedIntakeMl: Float
+
+  """こぼれがあった"""
+  hasSpill: Boolean!
+  id: ID!
+  measurementMethod: WaterMeasurementMethod!
+
+  """備考"""
+  memo: String
+
+  """記録日"""
+  occurredDate: LocalDate!
+
+  """記録時刻"""
+  occurredTime: LocalTime!
+
+  """残量（ml）"""
+  remainingAmountMl: Float
+  subjectiveAmount: WaterSubjectiveAmount
+
+  """給水量（ml）"""
+  suppliedAmountMl: Float!
+  updatedAt: DateTime!
+
+  """水を交換した"""
+  wasWaterChanged: Boolean!
+}
+
+type WaterRecordPage {
+  items: [WaterRecord!]!
+
+  """実際のページ番号。最後のページより後を指定したときは、最後のページ"""
+  page: Int!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+
+  """総ページ数（0 件でも 1）"""
+  totalPages: Int!
+}
+
+"""主観評価。more=多い、usual=いつも通り、less=少ない"""
+enum WaterSubjectiveAmount {
+  less
+  more
+  usual
 }
