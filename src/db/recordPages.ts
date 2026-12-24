@@ -19,7 +19,7 @@ import type { getDb } from "./client";
 import { type DateRange, withinDateRange } from "./dateRange";
 
 /** 論理削除する記録のテーブル */
-type RecordTable = SQLiteTable & {
+export type RecordTable = SQLiteTable & {
   id: SQLiteColumn;
   deletedAt: SQLiteColumn;
 };
@@ -169,6 +169,64 @@ export async function selectRecordPages(
     }
   }
   return pages;
+}
+
+/**
+ * すべて読んである `rows` から、`selectRecordPages` と同じ並び・同じ範囲の 1 ページを切り出す。
+ * D1 の記録ではないもの（記念日など）を、記録のページと合わせるのに使う（`range` は見ない）
+ */
+export function pageOfRecords<Row>(
+  rows: readonly Row[],
+  { direction, cursor, size }: RecordPageRequest,
+  positionOf: (row: Row) => RecordCursor,
+): RecordPage<Row> {
+  const isNext = direction === "next";
+  const beyondCursor = rows.filter((row) => {
+    const order = cursor ? compareRecords(positionOf(row), cursor) : null;
+    return order === null || (isNext ? order > 0 : order < 0);
+  });
+  const hasOpposite = beyondCursor.length < rows.length;
+  return mergeRecordPages(
+    [
+      {
+        items: beyondCursor,
+        hasPreviousPage: isNext && hasOpposite,
+        hasNextPage: !isNext && hasOpposite,
+      },
+    ],
+    { direction, size },
+    positionOf,
+  );
+}
+
+/**
+ * 種類の違う記録のページを、`selectRecordPages` と同じ並びの 1 ページにまとめる。
+ * どのページも、同じ範囲（`RecordPageRequest`）で読んでおくこと
+ */
+export function mergeRecordPages<Row>(
+  pages: readonly RecordPage<Row>[],
+  { direction, size }: Pick<RecordPageRequest, "direction" | "size">,
+  positionOf: (row: Row) => RecordCursor,
+): RecordPage<Row> {
+  const isNext = direction === "next";
+  const items = pages
+    .flatMap((page) => page.items)
+    .sort((a, b) => compareRecords(positionOf(a), positionOf(b)));
+  const hasMore = items.length > size;
+  return {
+    items: isNext ? items.slice(0, size) : items.slice(-size),
+    hasPreviousPage:
+      pages.some((page) => page.hasPreviousPage) || (!isNext && hasMore),
+    hasNextPage: pages.some((page) => page.hasNextPage) || (isNext && hasMore),
+  };
+}
+
+/** 一覧の並び順（新しい順、同じ日時なら ID の逆順）で比べる */
+function compareRecords(a: RecordCursor, b: RecordCursor): number {
+  return (
+    b.occurredAt.getTime() - a.occurredAt.getTime() ||
+    (a.id === b.id ? 0 : a.id < b.id ? 1 : -1)
+  );
 }
 
 /**
