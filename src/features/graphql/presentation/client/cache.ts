@@ -92,6 +92,17 @@ function readCatFields(
     .filter((field) => field.fieldName === fieldName);
 }
 
+/** 猫の項目（`fieldName`）を、引数の違うものも含めて読み直させる */
+function refreshCatField(cache: Cache, catId: string, fieldName: string) {
+  for (const field of readCatFields(cache, catId, fieldName)) {
+    cache.invalidate(
+      { __typename: "Cat", id: catId },
+      field.fieldName,
+      field.arguments ?? undefined,
+    );
+  }
+}
+
 /**
  * 追加・編集の後に、猫の一覧（`fieldName`）をどのページも読み直させる。編集でも、日時を変えると並び順が変わる。
  * どの猫かは、書き込みの引数の `catId` で決まる
@@ -100,19 +111,34 @@ function refreshCatList(
   fieldName: string,
 ): UpdateResolver<unknown, { catId: string }> {
   return (_result, { catId }, cache) => {
-    for (const field of readCatFields(cache, catId, fieldName)) {
-      cache.invalidate(
-        { __typename: "Cat", id: catId },
-        field.fieldName,
-        field.arguments ?? undefined,
-      );
-    }
+    refreshCatField(cache, catId, fieldName);
   };
 }
 
+/** 記録の書き込みで変わる、猫のタイムラインとそのカレンダー */
+const refreshTimeline = updateAll(
+  refreshCatList("timeline"),
+  refreshCatList("timelineCalendar"),
+);
+
+/** 記録の追加・編集の後に、猫の記録の一覧（`fieldName`）と、タイムラインを読み直させる */
+function refreshRecords(fieldName: string) {
+  return updateAll(refreshCatList(fieldName), refreshTimeline);
+}
+
+/** 猫のプロフィールの編集。生年月日・お迎え日・メモリーへ移した日を変えると、タイムラインの記念日も変わる */
+const refreshCatTimeline: UpdateResolver<unknown, { id: string }> = (
+  _result,
+  { id },
+  cache,
+) => {
+  refreshCatField(cache, id, "timeline");
+  refreshCatField(cache, id, "timelineCalendar");
+};
+
 /**
  * 削除した記録を、猫の一覧（`fieldName`）のどのページからも外す。表示中の一覧からもすぐに消える。
- * 件数や次のページの有無は、`useGraphqlDelete` が読み直して合わせる
+ * 件数や次のページの有無は、`useGraphqlDelete` が読み直して合わせる。タイムラインは読み直させる
  */
 function removeFromCatList(
   fieldName: string,
@@ -138,6 +164,7 @@ function removeFromCatList(
     }
     // 一覧から外した後に消す。1 件だけを読んでいた画面も読み直す
     removeRecord(result, args, cache, info);
+    refreshTimeline(result, args, cache, info);
   };
 }
 
@@ -152,7 +179,7 @@ function removeEntity(
 
 /** ごはんの記録の追加・編集で変わる、猫の一覧・グラフ */
 const refreshFeedingRecords = updateAll(
-  refreshCatList("feedingRecords"),
+  refreshRecords("feedingRecords"),
   refreshCatList("feedingChart"),
   refreshCatList("recentFoodProducts"),
 );
@@ -185,6 +212,8 @@ const refreshExpenses: UpdateResolver = (_result, _args, cache) => {
 const EXPENSE_FIELDS = [
   "expenses",
   "expenseMonths",
+  "timeline",
+  "timelineCalendar",
   "linkableHospitalVisits",
   "linkableExpenses",
 ];
@@ -210,6 +239,18 @@ const refreshMemoLabels = updateAll<{ catId: string }>(
   refreshCatList("usedMemoLabels"),
   refreshType("Household"),
   refreshType("MemoLabel"),
+);
+
+/** 掃除の記録は掃除対象に属し、前回の実施日・次回の予定日も変わる */
+const refreshCleaningRecords = updateAll<{ catId: string }>(
+  refreshType("CleaningTarget"),
+  refreshTimeline,
+);
+
+/** 投薬実績は服薬予定に属す */
+const refreshMedicationDoses = updateAll<{ catId: string }>(
+  refreshType("Medication"),
+  refreshTimeline,
 );
 
 /** 服薬予定の編集。服薬予定・服薬歴のどちらの一覧に入るかと、終わったかどうか（`isEnded` など）も変わる */
@@ -259,16 +300,20 @@ export const cacheOptions = {
     SaveSymptomPayload: embedded,
     SaveVomitRecordPayload: embedded,
     SaveWeightRecordPayload: embedded,
+    TimelineAdoption: embedded,
+    TimelineBirthday: embedded,
+    TimelineCalendarDay: embedded,
+    TimelineMemorial: embedded,
     WeightChartPoint: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
       createCat: updateAll(refreshQuery("cats"), refreshHouseholdList("cats")),
-      updateCat: () => {},
+      updateCat: refreshCatTimeline,
       markCatNeutered: () => {},
-      memorializeCat: () => {},
-      restoreCatFromMemorial: () => {},
+      memorializeCat: refreshCatTimeline,
+      restoreCatFromMemorial: refreshCatTimeline,
       deleteCat: removeEntity("Cat"),
 
       createHousehold: refreshQuery("households"),
@@ -299,8 +344,8 @@ export const cacheOptions = {
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
 
-      createBrushingRecord: refreshCatList("brushingRecords"),
-      updateBrushingRecord: refreshCatList("brushingRecords"),
+      createBrushingRecord: refreshRecords("brushingRecords"),
+      updateBrushingRecord: refreshRecords("brushingRecords"),
       deleteBrushingRecord: removeFromCatList(
         "brushingRecords",
         "BrushingRecord",
@@ -309,15 +354,17 @@ export const cacheOptions = {
       createCleaningTarget: refreshCatList("cleaningTargets"),
       // 頻度を変えると、次回の予定日も変わる
       updateCleaningTarget: refreshType("CleaningTarget"),
-      deleteCleaningTarget: removeEntity("CleaningTarget"),
+      deleteCleaningTarget: updateAll<{ catId: string; id: string }>(
+        removeEntity("CleaningTarget"),
+        refreshTimeline,
+      ),
 
-      // 記録は掃除対象に属し、前回の実施日・次回の予定日も変わる
-      createCleaningRecord: refreshType("CleaningTarget"),
-      createCleaningRecordNow: refreshType("CleaningTarget"),
-      updateCleaningRecord: refreshType("CleaningTarget"),
-      deleteCleaningRecord: updateAll(
+      createCleaningRecord: refreshCleaningRecords,
+      createCleaningRecordNow: refreshCleaningRecords,
+      updateCleaningRecord: refreshCleaningRecords,
+      deleteCleaningRecord: updateAll<{ catId: string; id: string }>(
         removeEntity("CleaningRecord"),
-        refreshType("CleaningTarget"),
+        refreshCleaningRecords,
       ),
 
       createExpense: refreshExpensesAndVisits,
@@ -341,11 +388,11 @@ export const cacheOptions = {
       deleteFeedingSchedule: removeEntity("FeedingSchedule"),
 
       createHospitalVisit: updateAll(
-        refreshCatList("hospitalVisits"),
+        refreshRecords("hospitalVisits"),
         refreshVisitSummaries,
       ),
       updateHospitalVisit: updateAll(
-        refreshCatList("hospitalVisits"),
+        refreshRecords("hospitalVisits"),
         refreshVisitSummaries,
       ),
       deleteHospitalVisit: updateAll(
@@ -358,11 +405,11 @@ export const cacheOptions = {
       deleteMemoLabel: removeEntity("MemoLabel"),
 
       createMemoRecord: updateAll(
-        refreshCatList("memoRecords"),
+        refreshRecords("memoRecords"),
         refreshMemoLabels,
       ),
       updateMemoRecord: updateAll(
-        refreshCatList("memoRecords"),
+        refreshRecords("memoRecords"),
         refreshMemoLabels,
       ),
       deleteMemoRecord: updateAll(
@@ -372,23 +419,26 @@ export const cacheOptions = {
 
       createMedication: refreshCatList("medications"),
       updateMedication: refreshMedications,
-      deleteMedication: removeEntity("Medication"),
+      deleteMedication: updateAll<{ catId: string; id: string }>(
+        removeEntity("Medication"),
+        refreshTimeline,
+      ),
       archiveMedication: refreshMedications,
       restoreMedication: refreshMedications,
 
-      createMedicationDose: refreshType("Medication"),
-      updateMedicationDose: refreshType("Medication"),
-      deleteMedicationDose: updateAll(
+      createMedicationDose: refreshMedicationDoses,
+      updateMedicationDose: refreshMedicationDoses,
+      deleteMedicationDose: updateAll<{ catId: string; id: string }>(
         removeEntity("MedicationDose"),
-        refreshType("Medication"),
+        refreshMedicationDoses,
       ),
 
       createPoopRecord: updateAll(
-        refreshCatList("poopRecords"),
+        refreshRecords("poopRecords"),
         refreshCatList("poopChart"),
       ),
       updatePoopRecord: updateAll(
-        refreshCatList("poopRecords"),
+        refreshRecords("poopRecords"),
         refreshCatList("poopChart"),
       ),
       deletePoopRecord: updateAll(
@@ -396,28 +446,28 @@ export const cacheOptions = {
         refreshCatList("poopChart"),
       ),
 
-      createShampooRecord: refreshCatList("shampooRecords"),
-      updateShampooRecord: refreshCatList("shampooRecords"),
+      createShampooRecord: refreshRecords("shampooRecords"),
+      updateShampooRecord: refreshRecords("shampooRecords"),
       deleteShampooRecord: removeFromCatList("shampooRecords", "ShampooRecord"),
 
-      createSymptom: refreshCatList("symptoms"),
-      updateSymptom: refreshCatList("symptoms"),
+      createSymptom: refreshRecords("symptoms"),
+      updateSymptom: refreshRecords("symptoms"),
       deleteSymptom: removeFromCatList("symptoms", "Symptom"),
 
-      createVomitRecord: refreshCatList("vomitRecords"),
-      updateVomitRecord: refreshCatList("vomitRecords"),
+      createVomitRecord: refreshRecords("vomitRecords"),
+      updateVomitRecord: refreshRecords("vomitRecords"),
       deleteVomitRecord: removeFromCatList("vomitRecords", "VomitRecord"),
 
-      createWaterRecord: refreshCatList("waterRecords"),
-      updateWaterRecord: refreshCatList("waterRecords"),
+      createWaterRecord: refreshRecords("waterRecords"),
+      updateWaterRecord: refreshRecords("waterRecords"),
       deleteWaterRecord: removeFromCatList("waterRecords", "WaterRecord"),
 
       createWeightRecord: updateAll(
-        refreshCatList("weightRecords"),
+        refreshRecords("weightRecords"),
         refreshCatList("weightChart"),
       ),
       updateWeightRecord: updateAll(
-        refreshCatList("weightRecords"),
+        refreshRecords("weightRecords"),
         refreshCatList("weightChart"),
       ),
       deleteWeightRecord: updateAll(
