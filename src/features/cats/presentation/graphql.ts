@@ -34,7 +34,7 @@ import {
 } from "../application/mutations";
 import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "../domain/cat";
 import { isMemorialCat, memorialFormSchema } from "../domain/memorial";
-import type { ProfileImageChange } from "../domain/profileImageForm";
+import { toProfileImageChange } from "../domain/profileImageForm";
 import type { BirthDatePrecision } from "../domain/schema";
 import { applyProfileImageChange } from "../infrastructure/applyProfileImage";
 import {
@@ -380,14 +380,4 @@ function parseCatInput(
     ...fieldErrors,
     ...(birthDateErrors.length > 0 && { birthDate: birthDateErrors }),
   } as GraphqlFieldErrors);
-}
-
-/** 省略なら変えず、null なら外し、ID ならその画像にする */
-function toProfileImageChange(
-  assetId: string | null | undefined,
-): ProfileImageChange {
-  if (assetId === undefined) {
-    return { type: "keep" };
-  }
-  return assetId === null ? { type: "remove" } : { type: "set", assetId };
 }

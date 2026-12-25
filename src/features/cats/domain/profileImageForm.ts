@@ -34,3 +34,13 @@ export function parseProfileImageChange(
   }
   return { type: "keep" };
 }
+
+/** GraphQL の入力の画像の ID を、変更の内容にする。省略なら変えず、null なら外し、ID ならその画像にする */
+export function toProfileImageChange(
+  assetId: string | null | undefined,
+): ProfileImageChange {
+  if (assetId === undefined) {
+    return { type: "keep" };
+  }
+  return assetId === null ? { type: "remove" } : { type: "set", assetId };
+}
