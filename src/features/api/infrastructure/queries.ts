@@ -5,7 +5,7 @@ import type { AccessPermissions } from "@/features/external-access/domain/permis
 import { toAccessPermissions } from "@/features/external-access/infrastructure/permissions";
 import { hashApiToken } from "../domain/apiToken";
 
-/** 設定の「APIトークン」に表示するトークン。トークンのハッシュは画面に渡さない */
+/** 設定の「APIトークン」に表示するトークンと、許可した範囲。トークンのハッシュは画面に渡さない */
 export interface ApiTokenSummary {
   id: string;
   name: string;
@@ -14,6 +14,7 @@ export interface ApiTokenSummary {
   createdAt: Date;
   /** 最後に使った日時（アクセス履歴の最も新しい日時）。まだ使っていなければ null */
   lastUsedAt: Date | null;
+  permissions: AccessPermissions;
 }
 
 // 最も新しい履歴は、トークンごとのインデックスの末尾だけを読んで求める（履歴をすべて読まない）。
@@ -29,8 +30,21 @@ const summaryColumns = {
   )`,
 };
 
-function toLastUsedAt(seconds: number | null): Date | null {
-  return seconds === null ? null : new Date(seconds * 1000);
+function selectApiTokens(d1?: D1Database) {
+  return getDb(d1)
+    .select({ summary: summaryColumns, token: apiTokens })
+    .from(apiTokens);
+}
+
+function toSummary({
+  summary: { lastUsedAt, ...summary },
+  token,
+}: Awaited<ReturnType<typeof selectApiTokens>>[number]): ApiTokenSummary {
+  return {
+    ...summary,
+    lastUsedAt: lastUsedAt === null ? null : new Date(lastUsedAt * 1000),
+    permissions: toAccessPermissions(token),
+  };
 }
 
 /** ユーザーが発行したトークンの一覧（期限が切れたものを含む）を、新しい順に返す */
@@ -38,37 +52,23 @@ export async function listApiTokensForUser(
   userId: string,
   d1?: D1Database,
 ): Promise<ApiTokenSummary[]> {
-  const rows = await getDb(d1)
-    .select(summaryColumns)
-    .from(apiTokens)
+  const rows = await selectApiTokens(d1)
     .where(eq(apiTokens.userId, userId))
     // created_at は秒単位のため、同じ秒に発行したものは rowid（挿入順）で新しい順に並べる
     .orderBy(desc(apiTokens.createdAt), desc(sql`${apiTokens}.rowid`));
-  return rows.map((row) => ({
-    ...row,
-    lastUsedAt: toLastUsedAt(row.lastUsedAt),
-  }));
+  return rows.map(toSummary);
 }
 
-/** ユーザーが発行したトークンと、許可した範囲。無い・別のユーザーのトークンなら null */
+/** ユーザーが発行したトークン。無い・別のユーザーのトークンなら null */
 export async function getApiTokenForUser(
   userId: string,
   id: string,
   d1?: D1Database,
-): Promise<(ApiTokenSummary & { permissions: AccessPermissions }) | null> {
-  const [row] = await getDb(d1)
-    .select({ summary: summaryColumns, token: apiTokens })
-    .from(apiTokens)
+): Promise<ApiTokenSummary | null> {
+  const [row] = await selectApiTokens(d1)
     .where(and(eq(apiTokens.id, id), eq(apiTokens.userId, userId)))
     .limit(1);
-  if (!row) {
-    return null;
-  }
-  return {
-    ...row.summary,
-    lastUsedAt: toLastUsedAt(row.summary.lastUsedAt),
-    permissions: toAccessPermissions(row.token),
-  };
+  return row ? toSummary(row) : null;
 }
 
 /** API のリクエストに付けられたトークンの、ユーザーと許可した範囲 */

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/features/auth/presentation/session";
+import { INVALID_PERMISSIONS_ERROR } from "@/features/external-access/presentation/messages";
 import type { PermissionsFormState } from "@/features/external-access/presentation/PermissionsForm";
 import {
   getUserMcpConnection,
@@ -51,10 +52,7 @@ export async function updateMcpPermissionsAction(
   if (
     !(await saveMcpPermissionsFromForm(user.id, connection.clientId, formData))
   ) {
-    return {
-      formError:
-        "許可する範囲を保存できませんでした。ページを読み込み直して、もう一度お試しください。",
-    };
+    return { formError: INVALID_PERMISSIONS_ERROR };
   }
   revalidatePath(`/settings/ai-connections/${connection.id}`);
   return {};

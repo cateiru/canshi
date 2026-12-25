@@ -15,6 +15,7 @@ import {
   PERMISSIONS_FIELD_NAME,
   type PermissionTree,
   parsePermissionsInput,
+  parsePermissionsValue,
 } from "../domain/permissionRules";
 
 /*
@@ -66,6 +67,33 @@ function filterValues<T extends string>(
   return filtered;
 }
 
+/** 範囲を選べる家・猫と、共通のごはん商品の操作を選べるか */
+export interface PermissionSubjects {
+  households: Awaited<ReturnType<typeof listHouseholdsForUser>>;
+  /** 登録した順 */
+  cats: Awaited<ReturnType<typeof listCatsForUser>>;
+  /** admin のユーザーだけが選べる */
+  canUseCatalog: boolean;
+}
+
+/** ユーザーが範囲を選べる家（所属する家）・猫（参照できる猫） */
+export async function getPermissionSubjects(
+  userId: string,
+  d1?: D1Database,
+): Promise<PermissionSubjects> {
+  const [households, cats, user] = await Promise.all([
+    listHouseholdsForUser(userId, d1),
+    listCatsForUser(userId, d1),
+    getUserById(userId, d1),
+  ]);
+  return {
+    households,
+    // `listCatsForUser` は新しい順
+    cats: [...cats].reverse(),
+    canUseCatalog: user?.role === "admin",
+  };
+}
+
 /**
  * 設定画面・同意画面に表示する、家・猫・記録の種類と操作のチェックの状態。
  * 共通のごはん商品の操作は、ユーザーが admin のときだけ含める
@@ -75,20 +103,13 @@ export async function getPermissionTree(
   permissions: AccessPermissions,
   d1?: D1Database,
 ): Promise<PermissionTree> {
-  const [households, cats, user] = await Promise.all([
-    listHouseholdsForUser(userId, d1),
-    listCatsForUser(userId, d1),
-    getUserById(userId, d1),
-  ]);
+  const { households, cats, canUseCatalog } = await getPermissionSubjects(
+    userId,
+    d1,
+  );
   return {
-    // 猫は登録した順に並べる（`listCatsForUser` は新しい順）
-    households: buildPermissionTree(
-      permissions,
-      households,
-      [...cats].reverse(),
-    ),
-    catalogOperations:
-      user?.role === "admin" ? permissions.catalogOperations : null,
+    households: buildPermissionTree(permissions, households, cats),
+    catalogOperations: canUseCatalog ? permissions.catalogOperations : null,
   };
 }
 
@@ -102,16 +123,31 @@ export async function parsePermissionsFromForm(
   formData: FormData,
   d1?: D1Database,
 ): Promise<AccessPermissions | null> {
-  const [households, cats, user] = await Promise.all([
-    listHouseholdsForUser(userId, d1),
-    listCatsForUser(userId, d1),
-    getUserById(userId, d1),
-  ]);
-  return parsePermissionsInput(formData.get(PERMISSIONS_FIELD_NAME), {
+  return parsePermissionsInput(
+    formData.get(PERMISSIONS_FIELD_NAME),
+    toAccessible(await getPermissionSubjects(userId, d1)),
+  );
+}
+
+/** `parsePermissionsFromForm` と同じ規則で、フォームの JSON ではなく値から範囲を読む */
+export async function parsePermissions(
+  userId: string,
+  value: unknown,
+  d1?: D1Database,
+): Promise<AccessPermissions | null> {
+  return parsePermissionsValue(
+    value,
+    toAccessible(await getPermissionSubjects(userId, d1)),
+  );
+}
+
+function toAccessible({ households, cats, canUseCatalog }: PermissionSubjects) {
+  return {
     householdIds: households.map((household) => household.id),
-    cats,
-    canUseCatalog: user?.role === "admin",
-  });
+    // 保存する順は、これまでと同じ新しい順にする
+    cats: [...cats].reverse(),
+    canUseCatalog,
+  };
 }
 
 /**

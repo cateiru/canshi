@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/features/auth/presentation/session";
 import { parsePermissionsFromForm } from "@/features/external-access/infrastructure/permissions";
+import { INVALID_PERMISSIONS_ERROR } from "@/features/external-access/presentation/messages";
 import type { PermissionsFormState } from "@/features/external-access/presentation/PermissionsForm";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
@@ -16,9 +17,6 @@ import {
   apiTokenFormSchema,
 } from "../domain/schema";
 import { API_TOKENS_PATH } from "./paths";
-
-const INVALID_PERMISSIONS_ERROR =
-  "許可する範囲を保存できませんでした。ページを読み込み直して、もう一度お試しください。";
 
 export type ApiTokenFormState = {
   fieldErrors?: ApiTokenFormFieldErrors;
