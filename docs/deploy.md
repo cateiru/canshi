@@ -219,8 +219,8 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 
 ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
 セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/features/auth/infrastructure/sessions.ts`）。
-`src/middleware.ts` はリクエストごとに Cookie のトークンを D1 のセッションと照合し、有効なセッションが
-なければ `/login` へリダイレクトする（API・メディアは 401）。
+`src/middleware.ts` はリクエストごとに Cookie（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと
+照合し、有効なセッションがなければ `/login` へリダイレクトする（API・メディア・スマホアプリは 401）。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
