@@ -56,7 +56,13 @@ export async function findUnlinkedUserByEmailHash(
   const [user] = await db
     .select()
     .from(users)
-    .where(and(eq(users.emailHash, emailHash), isNull(users.email)))
+    .where(
+      and(
+        eq(users.emailHash, emailHash),
+        isNull(users.email),
+        isNull(users.deletedAt),
+      ),
+    )
     .limit(1);
   return user ?? null;
 }
@@ -74,7 +80,14 @@ export async function linkUserEmail(
   await db
     .update(users)
     .set({ email, updatedAt: new Date() })
-    .where(and(eq(users.id, userId), isNull(users.email)));
+    .where(
+      and(
+        eq(users.id, userId),
+        isNull(users.email),
+        // 探してから保存するまでの間に、アカウントが削除されたユーザーを元に戻さない
+        isNull(users.deletedAt),
+      ),
+    );
   const user = await findUserByEmail(email, d1);
   if (user?.id !== userId) {
     throw new Error(
@@ -112,8 +125,13 @@ export async function findOrCreateUserByEmail(email: string, d1?: D1Database) {
   return user;
 }
 
+/** ID のユーザー。いない・アカウントを削除していれば null */
 export async function getUserById(id: string, d1?: D1Database) {
   const db = getDb(d1);
-  const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
   return user ?? null;
 }
