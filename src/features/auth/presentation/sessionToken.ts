@@ -1,5 +1,5 @@
 import { parse } from "hono/utils/cookie";
-import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
+import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
 
 /**
  * リクエストのセッショントークン。スマホアプリは `Authorization: Bearer <トークン>` で、ブラウザは Cookie で送る。
