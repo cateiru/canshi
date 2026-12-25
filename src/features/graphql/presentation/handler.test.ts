@@ -12,6 +12,7 @@ import {
   deleteSession,
 } from "@/features/auth/infrastructure/sessions";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tour";
 import type { GraphqlEnv } from "./context";
 import { handleGraphqlRequest } from "./handler";
 import { GRAPHQL_PATH } from "./server";
@@ -319,6 +320,40 @@ describe("handleGraphqlRequest", () => {
     await send();
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it("Cookie でログインしている端末をログアウトすると、その Cookie を消す", async () => {
+    const logout = async (headers: Record<string, string>) => {
+      const response = await handleGraphqlRequest(
+        request("mutation { logout { isCurrent } }", headers),
+        env,
+      );
+      expect(await response.json()).toEqual({
+        data: { logout: { isCurrent: true } },
+      });
+      return response.headers.getSetCookie();
+    };
+
+    const { token } = await createSession("user-1");
+    const cookie = `${SESSION_COOKIE_NAME}=${token}`;
+    const expired = await logout({ Cookie: cookie });
+    expect(expired.map((value) => value.split("=")[0])).toEqual([
+      SESSION_COOKIE_NAME,
+      TOUR_COOKIE_NAME,
+    ]);
+    for (const value of expired) {
+      expect(value).toMatch(/^[a-z-]+=; .*Path=\/; Expires=Thu, 01 Jan 1970/);
+    }
+    const next = await handleGraphqlRequest(
+      request(CATS_QUERY, { Cookie: cookie }),
+      env,
+    );
+    expect(next.status).toBe(401);
+    expect(next.headers.getSetCookie()).toEqual([]);
+
+    // スマホアプリは Cookie を使わない
+    const { token: appToken } = await createSession("user-1");
+    expect(await logout({ Authorization: `Bearer ${appToken}` })).toEqual([]);
   });
 
   it("Authorization の形が正しくなければ、Cookie が有効でも断る", async () => {

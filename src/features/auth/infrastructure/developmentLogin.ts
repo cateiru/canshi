@@ -3,7 +3,7 @@ import { getOidcConfig } from "./oidc";
 /** 開発用ログインのメールアドレスの初期値。e2e・VRT（`e2e/auth.setup.ts`）もこれでログインする */
 export const DEVELOPMENT_LOGIN_EMAIL = "e2e@example.com";
 
-type DevelopmentLoginEnv = Parameters<typeof getOidcConfig>[0] &
+export type DevelopmentLoginEnv = Parameters<typeof getOidcConfig>[0] &
   Pick<CloudflareEnv, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">;
 
 /**

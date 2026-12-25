@@ -1,7 +1,14 @@
+import { serialize } from "hono/utils/cookie";
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { logError } from "@/features/shared/logError";
+import { originFromHeaders } from "@/features/shared/requestOrigin";
+import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tour";
 import type { GraphqlEnv } from "./context";
 import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";
@@ -49,7 +56,7 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
 
   const token = readSessionToken(request.headers);
   const user = token ? await getSessionUser(token, env.DB) : null;
-  if (!user) {
+  if (!token || !user) {
     return graphqlErrorResponse("UNAUTHENTICATED", {
       "WWW-Authenticate": "Bearer",
     });
@@ -58,7 +65,37 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
     return graphqlErrorResponse("RATE_LIMITED", rateLimitedHeaders());
   }
 
-  const response = await server.fetch(request, { user, env });
+  let isSessionEnded = false;
+  const response = await server.fetch(request, {
+    user,
+    session: {
+      token,
+      end: () => {
+        isSessionEnded = true;
+      },
+    },
+    env,
+    origin: originFromHeaders(request.headers),
+  });
   response.headers.set("Cache-Control", "private, no-store");
+  // Cookie でログインしている端末をログアウトしたら、画面のログアウト（`src/features/auth/presentation/actions.ts`）と
+  // 同じ Cookie を消す
+  if (isSessionEnded && !request.headers.has("Authorization")) {
+    for (const name of [SESSION_COOKIE_NAME, TOUR_COOKIE_NAME]) {
+      response.headers.append("Set-Cookie", expiredCookie(name));
+    }
+  }
   return response;
+}
+
+/** Cookie を消す `Set-Cookie` の値。期限を過去にする */
+function expiredCookie(name: string): string {
+  const { httpOnly, secure, path, expires } = sessionCookieOptions(new Date(0));
+  return serialize(name, "", {
+    httpOnly,
+    secure,
+    path,
+    expires,
+    sameSite: "Lax",
+  });
 }
