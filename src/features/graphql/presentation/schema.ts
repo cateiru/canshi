@@ -1,6 +1,7 @@
 import { defineAnnouncementGraphql } from "@/features/announcements/presentation/graphql";
 import { defineAuthGraphql } from "@/features/auth/presentation/graphql";
 import { defineBrushingRecordGraphql } from "@/features/brushing-records/presentation/graphql";
+import { defineCalendarFeedGraphql } from "@/features/calendar-feeds/presentation/graphql";
 import { defineCatalogFoodProductGraphql } from "@/features/catalog-food-products/presentation/graphql";
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
 import { defineCleaningRecordGraphql } from "@/features/cleaning/presentation/recordGraphql";
@@ -24,6 +25,7 @@ import { defineCatNotificationSettingsGraphql } from "@/features/notifications/p
 import { definePoopRecordGraphql } from "@/features/poop-records/presentation/graphql";
 import { definePushGraphql } from "@/features/push/presentation/graphql";
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
+import { defineRecordExportGraphql } from "@/features/record-exports/presentation/graphql";
 import { defineShampooRecordGraphql } from "@/features/shampoo-records/presentation/graphql";
 import { defineSymptomGraphql } from "@/features/symptoms/presentation/graphql";
 import { defineTimelineGraphql } from "@/features/timeline/presentation/graphql";
@@ -70,6 +72,8 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   definePushGraphql,
   defineAuthGraphql,
   defineInquiryGraphql,
+  defineCalendarFeedGraphql,
+  defineRecordExportGraphql,
 ];
 
 /**

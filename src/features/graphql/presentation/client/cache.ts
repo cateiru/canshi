@@ -329,6 +329,7 @@ export const cacheOptions = {
     HospitalVisitCalendarDay: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
+    IssueCalendarFeedPayload: embedded,
     LogoutPayload: embedded,
     MarkNotificationsReadPayload: embedded,
     MediaSaveError: embedded,
@@ -358,6 +359,7 @@ export const cacheOptions = {
     SaveNotificationPayload: embedded,
     SavePoopRecordPayload: embedded,
     SavePushSubscriptionPayload: embedded,
+    SaveRecordExportPayload: embedded,
     SaveShampooRecordPayload: embedded,
     SaveSymptomPayload: embedded,
     SaveViewerPayload: embedded,
@@ -580,6 +582,12 @@ export const cacheOptions = {
       // 返信の通知も完了になる
       sendInquiryMessage: refreshInquiries,
       closeInquiry: refreshInquiries,
+
+      issueCalendarFeed: refreshViewer("calendarFeed"),
+      deleteCalendarFeed: refreshViewer("calendarFeed"),
+
+      requestRecordExport: refreshHouseholdList("recordExports"),
+      deleteRecordExport: removeEntity("RecordExport"),
     },
   },
 } satisfies Partial<CacheExchangeOpts>;
