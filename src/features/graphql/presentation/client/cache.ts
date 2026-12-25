@@ -163,6 +163,7 @@ export const cacheOptions = {
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
     MediaSaveError: embedded,
+    PoopChartPoint: embedded,
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
@@ -172,6 +173,8 @@ export const cacheOptions = {
     SaveFeedingSchedulePayload: embedded,
     SaveFoodProductPayload: embedded,
     SaveHouseholdPayload: embedded,
+    SavePoopRecordPayload: embedded,
+    SaveVomitRecordPayload: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
@@ -226,6 +229,23 @@ export const cacheOptions = {
       createFeedingSchedule: refreshHouseholdList("feedingSchedules"),
       updateFeedingSchedule: () => {},
       deleteFeedingSchedule: removeEntity("FeedingSchedule"),
+
+      createPoopRecord: updateAll(
+        refreshCatList("poopRecords"),
+        refreshCatList("poopChart"),
+      ),
+      updatePoopRecord: updateAll(
+        refreshCatList("poopRecords"),
+        refreshCatList("poopChart"),
+      ),
+      deletePoopRecord: updateAll(
+        removeFromCatList("poopRecords", "PoopRecord"),
+        refreshCatList("poopChart"),
+      ),
+
+      createVomitRecord: refreshCatList("vomitRecords"),
+      updateVomitRecord: refreshCatList("vomitRecords"),
+      deleteVomitRecord: removeFromCatList("vomitRecords", "VomitRecord"),
 
       createWaterRecord: refreshCatList("waterRecords"),
       updateWaterRecord: refreshCatList("waterRecords"),

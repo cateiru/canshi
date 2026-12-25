@@ -1,5 +1,10 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import {
+  countRecords,
+  type RecordPageRequest,
+  selectRecordPages,
+} from "@/db/recordPages";
 import { type VomitRecord, vomitRecords } from "@/db/schema";
 
 export async function listVomitRecords(catId: string) {
@@ -39,4 +44,24 @@ export async function getVomitRecordForCat(
     )
     .limit(1);
   return record ?? null;
+}
+
+/**
+ * 複数の猫の嘔吐の記録を、猫ごとに 1 ページずつ、新しい順に読む
+ * （猫を参照できるかは呼び出し元で確かめる）
+ */
+export function listVomitRecordPages(
+  catIds: readonly string[],
+  page: RecordPageRequest,
+  d1?: D1Database,
+) {
+  return selectRecordPages(getDb(d1), vomitRecords, catIds, page);
+}
+
+/** 複数の猫の嘔吐の記録の件数 */
+export function countVomitRecords(
+  catIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, number>> {
+  return countRecords(getDb(d1), vomitRecords, catIds);
 }

@@ -82,6 +82,7 @@ import {
 } from "@/features/poop-records/application/mutations";
 import { poopRecordFormSchema } from "@/features/poop-records/domain/schema";
 import { getPoopRecordForCat } from "@/features/poop-records/infrastructure/queries";
+import { toPoopRecordFormValues } from "@/features/poop-records/presentation/formValues";
 import {
   listRecordContributors,
   recordContributorKey,
@@ -107,6 +108,7 @@ import {
 } from "@/features/vomit-records/application/mutations";
 import { vomitRecordFormSchema } from "@/features/vomit-records/domain/schema";
 import { getVomitRecordForCat } from "@/features/vomit-records/infrastructure/queries";
+import { toVomitRecordFormValues } from "@/features/vomit-records/presentation/formValues";
 import {
   createWaterRecord,
   updateWaterRecord,
@@ -295,17 +297,7 @@ const poopRecordOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: null,
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        amount: toOptionalValue(row.amount),
-        color: toOptionalValue(row.color),
-        consistency: row.consistency,
-        hasBlood: toCheckboxValue(row.hasBlood),
-        hasForeignObject: toCheckboxValue(row.hasForeignObject),
-        appetiteNote: toOptionalValue(row.appetiteNote),
-        energyNote: toOptionalValue(row.energyNote),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toPoopRecordFormValues(row),
     };
   },
   create: async ({ ctx, access, cat, data }) =>
@@ -343,16 +335,7 @@ const vomitRecordOperation = defineRecordOperation({
     if (!row) return null;
     return {
       existing: null,
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        amount: toOptionalValue(row.amount),
-        color: toOptionalValue(row.color),
-        hasBlood: toCheckboxValue(row.hasBlood),
-        hasForeignObject: toCheckboxValue(row.hasForeignObject),
-        appetiteNote: toOptionalValue(row.appetiteNote),
-        energyNote: toOptionalValue(row.energyNote),
-        memo: toOptionalValue(row.memo),
-      },
+      values: toVomitRecordFormValues(row),
     };
   },
   create: async ({ ctx, access, cat, data }) =>
