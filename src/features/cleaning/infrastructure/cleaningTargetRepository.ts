@@ -53,12 +53,13 @@ export function createCleaningTargetRepository(
     },
     async add(catId, content) {
       // メモリーへ移した猫には追加しない
-      await insertWhere(
+      const [created] = await insertWhere(
         db,
         cleaningTargets,
         { catId, ...content, sortOrder: await nextSortOrder(catId) },
         writableCatCondition(catId),
-      );
+      ).returning({ id: cleaningTargets.id });
+      return created?.id ?? null;
     },
     async update(catId, id, content) {
       const result = await db

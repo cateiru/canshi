@@ -1,6 +1,8 @@
 import { defineBrushingRecordGraphql } from "@/features/brushing-records/presentation/graphql";
 import { defineCatalogFoodProductGraphql } from "@/features/catalog-food-products/presentation/graphql";
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
+import { defineCleaningRecordGraphql } from "@/features/cleaning/presentation/recordGraphql";
+import { defineCleaningTargetGraphql } from "@/features/cleaning/presentation/targetGraphql";
 import { defineExpenseGraphql } from "@/features/expenses/presentation/graphql";
 import { defineFeedingPresetGraphql } from "@/features/feeding-presets/presentation/graphql";
 import { defineFeedingRecordGraphql } from "@/features/feeding-records/presentation/graphql";
@@ -46,6 +48,8 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineExpenseGraphql,
   defineBrushingRecordGraphql,
   defineShampooRecordGraphql,
+  defineCleaningTargetGraphql,
+  defineCleaningRecordGraphql,
 ];
 
 /**

@@ -118,7 +118,9 @@ function removeFromCatList(
   fieldName: string,
   typename: string,
 ): UpdateResolver<unknown, { catId: string; id: string }> {
-  return (_result, { catId, id }, cache) => {
+  const removeRecord = removeEntity(typename);
+  return (result, args, cache, info) => {
+    const { catId, id } = args;
     const deletedKey = cache.keyOfEntity({ __typename: typename, id });
     for (const field of readCatFields(cache, catId, fieldName)) {
       const connection = cache.resolve(
@@ -134,6 +136,8 @@ function removeFromCatList(
         );
       }
     }
+    // 一覧から外した後に消す。1 件だけを読んでいた画面も読み直す
+    removeRecord(result, args, cache, info);
   };
 }
 
@@ -198,11 +202,19 @@ const refreshVisitSummaries = updateAll<{ catId: string }>(
   refreshType("Expense"),
 );
 
+/** 服薬予定の編集。服薬予定・服薬歴のどちらの一覧に入るかと、終わったかどうか（`isEnded` など）も変わる */
+const refreshMedications = updateAll<{ catId: string }>(
+  refreshCatList("medications"),
+  refreshType("Medication"),
+);
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
+    CleaningCalendarDay: embedded,
+    CleaningTargetPreset: embedded,
     CreateHouseholdInvitationPayload: embedded,
     ExpenseCategoryTotal: embedded,
     ExpenseMonth: embedded,
@@ -219,6 +231,8 @@ export const cacheOptions = {
     RecordContributor: embedded,
     SaveBrushingRecordPayload: embedded,
     SaveCatPayload: embedded,
+    SaveCleaningRecordPayload: embedded,
+    SaveCleaningTargetPayload: embedded,
     SaveExpensePayload: embedded,
     SaveFeedingPresetPayload: embedded,
     SaveFeedingRecordPayload: embedded,
@@ -280,6 +294,24 @@ export const cacheOptions = {
         "BrushingRecord",
       ),
 
+      createCleaningTarget: refreshCatList("cleaningTargets"),
+      // 頻度を変えると、次回の予定日も変わる
+      updateCleaningTarget: refreshType("CleaningTarget"),
+      // 掃除対象の記録も一緒に消える
+      deleteCleaningTarget: updateAll(
+        removeEntity("CleaningTarget"),
+        refreshType("CleaningRecord"),
+      ),
+
+      // 記録は掃除対象に属し、前回の実施日・次回の予定日も変わる
+      createCleaningRecord: refreshType("CleaningTarget"),
+      createCleaningRecordNow: refreshType("CleaningTarget"),
+      updateCleaningRecord: refreshType("CleaningTarget"),
+      deleteCleaningRecord: updateAll(
+        removeEntity("CleaningRecord"),
+        refreshType("CleaningTarget"),
+      ),
+
       createExpense: refreshExpensesAndVisits,
       updateExpense: refreshExpensesAndVisits,
       deleteExpense: updateAll(removeEntity("Expense"), refreshExpenses),
@@ -314,14 +346,17 @@ export const cacheOptions = {
       ),
 
       createMedication: refreshCatList("medications"),
-      updateMedication: refreshCatList("medications"),
+      updateMedication: refreshMedications,
       deleteMedication: removeEntity("Medication"),
-      archiveMedication: refreshCatList("medications"),
-      restoreMedication: refreshCatList("medications"),
+      archiveMedication: refreshMedications,
+      restoreMedication: refreshMedications,
 
       createMedicationDose: refreshType("Medication"),
       updateMedicationDose: refreshType("Medication"),
-      deleteMedicationDose: refreshType("Medication"),
+      deleteMedicationDose: updateAll(
+        removeEntity("MedicationDose"),
+        refreshType("Medication"),
+      ),
 
       createPoopRecord: updateAll(
         refreshCatList("poopRecords"),
