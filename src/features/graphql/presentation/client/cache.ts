@@ -314,6 +314,8 @@ export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
     AccessPermissions: embedded,
+    AccountDeletionHousehold: embedded,
+    AccountDeletionPlan: embedded,
     CatAccessPermissions: embedded,
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
@@ -323,6 +325,7 @@ export const cacheOptions = {
     CleaningTargetPreset: embedded,
     CreateApiTokenPayload: embedded,
     CreateHouseholdInvitationPayload: embedded,
+    DeleteAccountPayload: embedded,
     EmailNotificationSettings: embedded,
     ExpenseCategoryTotal: embedded,
     ExpenseMonth: embedded,
@@ -578,10 +581,11 @@ export const cacheOptions = {
 
       // 名前とアイコンは、家のメンバーの一覧にも出る
       updateViewer: refreshType("Household"),
-      // この端末のログアウトでは、何も読み直さない。読み直すとログインが切れたエラーになり、応答の `redirectTo` より先に
+      // この端末のログアウト・アカウントの削除では、何も読み直さない。読み直すとログインが切れたエラーになり、応答の `redirectTo` より先に
       // ログイン画面へ移ってしまう。画面は `redirectTo` へページごと移り、読んだデータも残らない
       logout: () => {},
       logoutAllDevices: () => {},
+      deleteAccount: () => {},
       logoutSession: refreshOtherLoginSessions,
 
       createInquiry: refreshViewer("inquiries"),
