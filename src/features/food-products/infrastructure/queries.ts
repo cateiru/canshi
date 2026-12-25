@@ -143,6 +143,36 @@ export async function getFoodProductForUser(
 }
 
 /**
+ * 指定した ID のうち、ユーザーが所属する家のごはん商品だけを返す。保管庫の商品も返す
+ */
+export async function listFoodProductsByIdsForUser(
+  userId: string,
+  ids: readonly string[],
+  d1?: D1Database,
+): Promise<FoodProduct[]> {
+  const db = getDb(d1);
+  const products: FoodProduct[] = [];
+  // ユーザーの比較値の分を 1 個予約し、ID は D1 のバインド上限に収まるよう分割する
+  for (const chunk of chunkForBoundParameters([...new Set(ids)], 1)) {
+    const rows = await db
+      .select({ foodProduct: foodProducts })
+      .from(foodProducts)
+      .innerJoin(
+        householdMembers,
+        eq(foodProducts.householdId, householdMembers.householdId),
+      )
+      .where(
+        and(
+          eq(householdMembers.userId, userId),
+          inArray(foodProducts.id, chunk),
+        ),
+      );
+    products.push(...rows.map((row) => row.foodProduct));
+  }
+  return products;
+}
+
+/**
  * 共通のごはん商品の ID → それを追加した、ユーザーが所属する家のごはん商品。保管庫の商品も返す。
  * 同じ家に同じ共通のごはん商品は 1 件しか追加できない
  */

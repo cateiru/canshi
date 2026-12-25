@@ -196,8 +196,12 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `connectionComplexity`）。画面の「前のページ」「次のページ」は `GraphqlPagination` を使う
 - 家のごはん商品・プリセットのように、日々増えるものではなく、選ぶ欄などで一度にすべて使う一覧は、ページに分けずに
   `Household` の項目として配列で返す
+- グラフのように期間に入るものをすべて返す項目は、`dateRangeArgs`・`toDateRange`
+  （`src/features/graphql/presentation/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
   `selectRecordPages`（`src/db/recordPages.ts`）で読む
+- 1 回のリクエストに並べて使う書き込み（複数の猫にまとめて記録する `createFeedingRecord`）は、結果を `nullable: true` に
+  する。null にならない項目が失敗すると、後ろの書き込みが実行されないため
 - エラーは `AppGraphqlError` で投げる。ほかの例外は中身を隠して `logError` で残る
 - 日付・時刻の項目は `LocalDate`・`LocalTime`、作成・編集の日時のような実際の日時は `DateTime` にする
 - enum の値は `graphqlEnumValues` で作る。GraphQL では大文字（`DARK_BROWN`）、リゾルバーと DB では小文字

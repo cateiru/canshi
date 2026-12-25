@@ -10,7 +10,8 @@ import type {
  * 書き込みの応答で返した項目は、同じデータを表示しているほかの画面にも反映される。
  *
  * 記録の追加・削除・並び順は応答からはわからないため、どの一覧を読み直すかを `updates` に書く。
- * 書き忘れは `cache.test.ts` で見つかる
+ * 書き忘れは `cache.test.ts` で見つかる。画面は開くたびにサーバーから読み直すため、ほかの画面の表示が
+ * 一瞬古いだけで困らないもの（商品の使われ方など）までは書かなくてよい
  */
 
 /** `id` を持たない型。まとめる先がないため、読んだ場所（親の項目）ごとに持つ */
@@ -143,12 +144,21 @@ function removeEntity(
   };
 }
 
+/** ごはんの記録の追加・編集で変わる、猫の一覧・グラフ */
+const refreshFeedingRecords = updateAll(
+  refreshCatList("feedingRecords"),
+  refreshCatList("feedingChart"),
+  refreshCatList("recentFoodProducts"),
+);
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
     CreateHouseholdInvitationPayload: embedded,
+    FeedingChartPoint: embedded,
+    FeedingTotals: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
     MediaSaveError: embedded,
@@ -156,6 +166,7 @@ export const cacheOptions = {
     RecordContributions: embedded,
     RecordContributor: embedded,
     SaveCatPayload: embedded,
+    SaveFeedingRecordPayload: embedded,
     SaveFoodProductPayload: embedded,
     SaveHouseholdPayload: embedded,
   },
@@ -196,6 +207,14 @@ export const cacheOptions = {
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
+
+      createFeedingRecord: refreshFeedingRecords,
+      updateFeedingRecord: refreshFeedingRecords,
+      deleteFeedingRecord: updateAll(
+        removeFromCatList("feedingRecords", "FeedingRecord"),
+        refreshCatList("feedingChart"),
+        refreshCatList("recentFoodProducts"),
+      ),
 
       createWaterRecord: refreshCatList("waterRecords"),
       updateWaterRecord: refreshCatList("waterRecords"),

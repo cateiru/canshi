@@ -38,6 +38,7 @@ import {
   getFeedingRecordRowForCat,
   listFeedingRecordItemRows,
 } from "@/features/feeding-records/infrastructure/queries";
+import { toFeedingRecordFormValues } from "@/features/feeding-records/presentation/formValues";
 import {
   createHospitalVisit,
   updateHospitalVisit,
@@ -1102,21 +1103,7 @@ const feedingRecordOperation = defineRecordOperation({
     const items = await listFeedingRecordItemRows(id, d1);
     return {
       existing: null,
-      values: {
-        ...dateTimeValues("occurredDate", "occurredTime", row.occurredAt),
-        mode: row.mode,
-        givenAmountRate: row.givenAmountRate ?? undefined,
-        leftoverRate: row.leftoverRate ?? undefined,
-        memo: toOptionalValue(row.memo),
-        items: items.map((item) => ({
-          foodProductId: item.foodProductId,
-          givenAmountG: item.givenAmountG ?? undefined,
-          leftoverAmountG: item.leftoverAmountG ?? undefined,
-          givenAmountLevel: item.givenAmountLevel ?? undefined,
-          leftoverLevel: item.leftoverLevel ?? undefined,
-          baseAmount: item.baseAmount ?? undefined,
-        })),
-      },
+      values: toFeedingRecordFormValues(row, items),
     };
   },
   create: ({ ctx, access, cat, data }) =>

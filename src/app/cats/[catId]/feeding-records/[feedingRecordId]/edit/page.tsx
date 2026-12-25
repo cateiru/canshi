@@ -47,7 +47,7 @@ export default async function EditFeedingRecordPage({
         cat.householdId,
         feedingRecord.items.map((item) => item.foodProductId),
       ),
-      listRecentlyUsedFoodProductIds(catId, cat.householdId),
+      listRecentlyUsedFoodProductIds([catId]),
       listFeedingPresets(cat.householdId),
     ],
   );
@@ -73,7 +73,7 @@ export default async function EditFeedingRecordPage({
         action={updateFeedingRecordAction.bind(null, catId, feedingRecord.id)}
         foodProducts={foodProducts}
         foodProductImageUrls={foodProductImageUrls}
-        recentlyUsedFoodProductIds={recentlyUsedFoodProductIds}
+        recentlyUsedFoodProductIds={recentlyUsedFoodProductIds.get(catId) ?? []}
         presets={presets}
         feedingRecord={feedingRecord}
         submitLabel="更新する"

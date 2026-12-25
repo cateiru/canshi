@@ -157,7 +157,7 @@ export async function countRecords(
 }
 
 /** 猫の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */
-function catIdsTable(catIds: readonly string[]) {
+export function catIdsTable(catIds: readonly string[]) {
   return sql`json_each(${JSON.stringify([...new Set(catIds)])}) AS cat_ids`;
 }
 

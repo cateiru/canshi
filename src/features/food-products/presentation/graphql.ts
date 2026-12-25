@@ -50,6 +50,7 @@ import { foodProductFormSchema } from "../domain/schema";
 import {
   getFoodProductForUser,
   listArchivedFoodProductsForUser,
+  listFoodProductsByIdsForUser,
   listFoodProductsForUser,
   listFoodProductUsedIn,
 } from "../infrastructure/queries";
@@ -104,6 +105,23 @@ const householdProductsLoader = graphqlLoader<
 const usedInLoader = graphqlLoader<FoodProductUsage[]>((ids, _args, { env }) =>
   listFoodProductUsedIn([...new Set(ids)], env.DB),
 );
+
+const foodProductLoader = graphqlLoader<FoodProduct>(
+  async (ids, _args, { user, env }) =>
+    new Map(
+      (await listFoodProductsByIdsForUser(user.id, ids, env.DB)).map(
+        (product) => [product.id, product],
+      ),
+    ),
+);
+
+/** 記録・プリセットの明細の商品を読む。ログイン中のユーザーが所属する家の商品でなければ null */
+export async function loadFoodProduct(
+  ctx: GraphqlContext,
+  id: string,
+): Promise<FoodProduct | null> {
+  return (await foodProductLoader(ctx, null).load(id)) ?? null;
+}
 
 /** ログイン中のユーザーが所属する家の商品。別の家の商品は、存在しない商品と区別しない */
 export async function requireFoodProduct(

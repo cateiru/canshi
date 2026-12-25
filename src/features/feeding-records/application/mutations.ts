@@ -14,7 +14,10 @@ import { listFeedingRecordItemRows } from "../infrastructure/queries";
  * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
  */
 
-export type SaveFeedingRecordResult = { id: string } | { error: string };
+/** 商品を選び直せば保存できるときは、`field` に明細（`items`）を入れる */
+type SaveFeedingRecordError = { error: string; field?: "items" };
+
+export type SaveFeedingRecordResult = { id: string } | SaveFeedingRecordError;
 
 /** 保存する猫。家は参照できるかを確かめた時点のもの */
 type FeedingRecordCat = { id: string; householdId: string | null };
@@ -26,8 +29,12 @@ const HOUSEHOLD_CHANGED_ERROR =
  * リポジトリの文の中の確認で保存されなかった理由。商品を読み直して中身を作れなければその理由
  * （確認の後に商品が保管庫へ移されたなど）、作れれば猫の家が変わったとみなす
  */
-function saveFailureReason(rebuilt: ReturnType<typeof toFeedingRecordContent>) {
-  return "error" in rebuilt ? rebuilt.error : HOUSEHOLD_CHANGED_ERROR;
+function saveFailure(
+  rebuilt: ReturnType<typeof toFeedingRecordContent>,
+): SaveFeedingRecordError {
+  return "error" in rebuilt
+    ? { error: rebuilt.error, field: "items" }
+    : { error: HOUSEHOLD_CHANGED_ERROR };
 }
 
 /** 記録を追加する。明細の商品は猫の家の商品に限り、保管庫の商品は選べない */
@@ -47,7 +54,7 @@ export async function createFeedingRecord(
     );
   const built = await buildContent();
   if ("error" in built) {
-    return { error: built.error };
+    return { error: built.error, field: "items" };
   }
   // 家のない猫は商品を選べないため、ここには来ない（型を絞るための確認）
   if (householdId == null) {
@@ -62,7 +69,7 @@ export async function createFeedingRecord(
     actor,
   );
   if (id == null) {
-    return { error: saveFailureReason(await buildContent()) };
+    return saveFailure(await buildContent());
   }
   return { id };
 }
@@ -95,7 +102,7 @@ export async function updateFeedingRecord(
     );
   const built = await buildContent();
   if ("error" in built) {
-    return { error: built.error };
+    return { error: built.error, field: "items" };
   }
   // 参照できる猫は必ず家に所属している（型を絞るための確認）
   if (householdId == null) {
@@ -115,7 +122,7 @@ export async function updateFeedingRecord(
     actor,
   );
   if (!updated) {
-    return { error: saveFailureReason(await buildContent()) };
+    return saveFailure(await buildContent());
   }
   return { id };
 }
