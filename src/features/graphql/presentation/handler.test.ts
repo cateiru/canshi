@@ -5,7 +5,13 @@ import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import { cats, householdMembers, households, users } from "@/db/schema";
+import {
+  cats,
+  householdMembers,
+  households,
+  sessions,
+  users,
+} from "@/db/schema";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import {
   createSession,
@@ -128,6 +134,29 @@ describe("handleGraphqlRequest", () => {
     );
 
     expect(await response.json()).toEqual(USER_1_RESULT);
+  });
+
+  it("スマホアプリの版が変わったら、セッションの User-Agent を今のものにする", async () => {
+    const { token } = await createSession("user-1", {
+      userAgent: "CANSHI/1.0.0 (iPhone; iOS 26.1)",
+    });
+    const savedUserAgent = async () =>
+      (await db.select().from(sessions))[0].userAgent;
+    const send = (userAgent: string) =>
+      handleGraphqlRequest(
+        request(CATS_QUERY, {
+          Authorization: `Bearer ${token}`,
+          "User-Agent": userAgent,
+        }),
+        env,
+      );
+
+    await send("CANSHI/1.1.0 (iPhone; iOS 26.2)");
+    expect(await savedUserAgent()).toBe("CANSHI/1.1.0 (iPhone; iOS 26.2)");
+
+    // ブラウザなど、アプリ以外のものでは変えない
+    await send("Mozilla/5.0");
+    expect(await savedUserAgent()).toBe("CANSHI/1.1.0 (iPhone; iOS 26.2)");
   });
 
   it("未ログイン・ログアウト済みのセッションは 401 で断る", async () => {

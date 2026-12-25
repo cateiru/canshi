@@ -36,17 +36,17 @@ export async function createSession(
 }
 
 /**
- * セッショントークンに対応するユーザーを返す。存在しない・期限切れのセッションや、
+ * セッショントークンに対応するユーザーと、保存してある User-Agent を返す。存在しない・期限切れのセッションや、
  * セッションのユーザーが削除されている場合は null。
  *
  * メールアドレス（`users.email`）を持たないユーザーのセッションも null にする。メールアドレスを
  * ハッシュにして保存していたころ（#593 より前）のユーザーをログアウトさせ、次のログインで
  * メールアドレスを保存させるため。全員のメールアドレスがそろったら、この条件は外してよい
  */
-export async function getSessionUser(token: string, d1?: D1Database) {
+export async function getSession(token: string, d1?: D1Database) {
   const db = getDb(d1);
   const [row] = await db
-    .select({ user: users })
+    .select({ user: users, userAgent: sessions.userAgent })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(
@@ -57,7 +57,27 @@ export async function getSessionUser(token: string, d1?: D1Database) {
       ),
     )
     .limit(1);
-  return row?.user ?? null;
+  return row ?? null;
+}
+
+/** `getSession` のユーザーだけを返す */
+export async function getSessionUser(token: string, d1?: D1Database) {
+  return (await getSession(token, d1))?.user ?? null;
+}
+
+/**
+ * セッションの User-Agent を、今のものに変える。スマホアプリは更新してもログインし直さないため、
+ * 使われている版がわかるよう、リクエストのたびに見比べて変わったときだけ呼ぶ
+ */
+export async function updateSessionUserAgent(
+  token: string,
+  userAgent: string,
+  d1?: D1Database,
+) {
+  await getDb(d1)
+    .update(sessions)
+    .set({ userAgent: normalizeUserAgent(userAgent) })
+    .where(eq(sessions.tokenHash, await hashSessionToken(token)));
 }
 
 /** ログアウトしたセッションを削除する。以降そのトークンでは何も参照できない */
