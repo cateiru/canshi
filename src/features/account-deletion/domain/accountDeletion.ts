@@ -3,20 +3,28 @@
  * オーナーかどうかで、扱いが決まる
  */
 
+export const ACCOUNT_DELETION_ACTIONS = [
+  "delete",
+  "transfer",
+  "leave",
+] as const;
+
 /**
- * アカウントを削除したときの、入っている家の扱い
+ * アカウントを削除したときの、入っている家の扱い。この順に見せる
  *
  * - `delete`：ほかに誰もいない家。ねこと記録ごと削除する
  * - `transfer`：ほかのメンバーがいて、自分がオーナーの家。選んだ人がオーナーを引き継ぐ
  * - `leave`：ほかの人がオーナーの家。メンバーから外れるだけで、家は残る
  */
-export type AccountDeletionAction = "delete" | "transfer" | "leave";
+export type AccountDeletionAction = (typeof ACCOUNT_DELETION_ACTIONS)[number];
 
-/** 次のオーナーに選べる人 */
+/** 次のオーナーに選べる人（家のメンバー） */
 export type AccountDeletionSuccessor = {
   userId: string;
   name: string;
   iconMediaAssetId: string | null;
+  role: "owner" | "member";
+  joinedAt: Date;
 };
 
 export type AccountDeletionHousehold = {
@@ -54,18 +62,12 @@ export function accountDeletionAction(membership: {
   return membership.role === "owner" ? "transfer" : "leave";
 }
 
-const ACTION_ORDER: readonly AccountDeletionAction[] = [
-  "delete",
-  "transfer",
-  "leave",
-];
-
 /** 家を扱いの順に並べ、確かめた内容の版を付ける */
 export async function toAccountDeletionPlan(
   households: readonly AccountDeletionHousehold[],
 ): Promise<AccountDeletionPlan> {
   return {
-    households: ACTION_ORDER.flatMap((action) =>
+    households: ACCOUNT_DELETION_ACTIONS.flatMap((action) =>
       households.filter((household) => household.action === action),
     ),
     version: await planVersion(households),
