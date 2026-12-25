@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createMigratedDatabase, toAdminDb } from "../test/d1";
 import { BASE_TIME, seed } from "../test/fixtures";
+import { sendAnnouncement } from "./announcements";
 import {
   type AdminDb,
   addHouseholdMember,
@@ -14,6 +16,7 @@ import {
   removeHouseholdMember,
   updateUserRole,
 } from "./queries";
+import { notifications, users } from "./schema";
 
 const NOW = new Date(BASE_TIME * 1000);
 
@@ -379,5 +382,43 @@ describe("removeHouseholdMember", () => {
     expect((await removeHouseholdMember(db, "household-1", "user-3")).ok).toBe(
       false,
     );
+  });
+});
+
+describe("アカウントを削除したユーザー", () => {
+  beforeEach(async () => {
+    await db
+      .update(users)
+      .set({ deletedAt: NOW })
+      .where(eq(users.id, "user-3"));
+  });
+
+  it("人数・一覧・詳細に出さない", async () => {
+    expect((await getOverview(db)).userCount).toBe(2);
+    for (const list of [await listUsers(db, NOW), await listUserOptions(db)]) {
+      expect(list.map(({ id }) => id)).toEqual(["user-1", "user-2"]);
+    }
+    expect(await getUserDetail(db, "user-3", NOW)).toBeNull();
+  });
+
+  it("権限を変えず、家にも加えず、お知らせも送らない", async () => {
+    expect((await updateUserRole(db, "user-3", "admin")).ok).toBe(false);
+    expect((await addHouseholdMember(db, "household-1", "user-3")).ok).toBe(
+      false,
+    );
+    await sendAnnouncement(db, {
+      id: "announcement-1",
+      title: "お知らせ",
+      body: "本文",
+      sendsPush: false,
+      sendsEmail: false,
+    });
+    const sent = await db
+      .select({ userId: notifications.userId })
+      .from(notifications);
+    expect(sent.map(({ userId }) => userId).sort()).toEqual([
+      "user-1",
+      "user-2",
+    ]);
   });
 });

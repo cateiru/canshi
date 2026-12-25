@@ -11,7 +11,7 @@
 // - 別のユーザーがすでに同じメールアドレスで登録されている場合は、何もせずにエラーにする
 // - `--remote` では実行前に確認する。`--yes` で確認を省略できる
 import { parseArgs } from "node:util";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { normalizeEmail } from "../src/features/auth/domain/email.ts";
 import {
   confirm,
@@ -40,7 +40,8 @@ async function findUserBy(db: ScriptDb, column: "id" | "email", value: string) {
   const [user] = await db
     .select({ id: users.id, name: users.name, email: users.email })
     .from(users)
-    .where(eq(users[column], value))
+    // アカウントを削除したユーザーを、メールアドレスで元に戻さない
+    .where(and(eq(users[column], value), isNull(users.deletedAt)))
     .limit(1);
   return user;
 }
