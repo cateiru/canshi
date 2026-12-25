@@ -15,6 +15,7 @@ import {
   type SQLiteTable,
 } from "drizzle-orm/sqlite-core";
 import type { getDb } from "./client";
+import { type DateRange, withinDateRange } from "./dateRange";
 
 /** 論理削除する記録のテーブル */
 type RecordTable = SQLiteTable & {
@@ -207,6 +208,42 @@ export async function countRecords(
     })
     .from(catIdsTable(ownerIds));
   return new Map(rows.map(({ ownerId, count }) => [ownerId, count]));
+}
+
+/**
+ * 猫の ID → 期間に入る記録の、`fields` の列だけを、古い順（同じ日時なら ID の順）に読む。記録のない猫は含まない。
+ * グラフのように、期間に入るものをすべて使うときのためのもので、件数の上限はない
+ */
+export async function selectRecordsInRange<
+  Table extends CatRecordTable,
+  Field extends keyof Table["$inferSelect"] & string,
+>(
+  db: ReturnType<typeof getDb>,
+  table: Table,
+  catIds: readonly string[],
+  range: DateRange,
+  fields: readonly Field[],
+): Promise<Map<string, Pick<Table["$inferSelect"], Field>[]>> {
+  const columns = table as unknown as Record<string, SQLiteColumn>;
+  const rows = await db
+    .select({
+      ownerId: table.catId,
+      record: Object.fromEntries(fields.map((name) => [name, columns[name]])),
+    })
+    .from(catIdsTable(catIds))
+    .innerJoin(table, sql`${table.catId} = cat_ids.value`)
+    .where(
+      and(isNull(table.deletedAt), withinDateRange(table.occurredAt, range)),
+    )
+    .orderBy(asc(table.occurredAt), asc(table.id));
+  const records = new Map<string, Pick<Table["$inferSelect"], Field>[]>();
+  for (const row of rows) {
+    const ownerId = row.ownerId as string;
+    const ofCat = records.get(ownerId) ?? [];
+    ofCat.push(row.record as Pick<Table["$inferSelect"], Field>);
+    records.set(ownerId, ofCat);
+  }
+  return records;
 }
 
 /** 猫（など）の ID の表（`cat_ids.value`）。JSON の 1 個の値で渡し、猫が多くてもバインドの上限に当たらないようにする */

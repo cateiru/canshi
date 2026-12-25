@@ -175,6 +175,8 @@ export const cacheOptions = {
     SaveHouseholdPayload: embedded,
     SavePoopRecordPayload: embedded,
     SaveVomitRecordPayload: embedded,
+    SaveWeightRecordPayload: embedded,
+    WeightChartPoint: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
@@ -250,6 +252,19 @@ export const cacheOptions = {
       createWaterRecord: refreshCatList("waterRecords"),
       updateWaterRecord: refreshCatList("waterRecords"),
       deleteWaterRecord: removeFromCatList("waterRecords", "WaterRecord"),
+
+      createWeightRecord: updateAll(
+        refreshCatList("weightRecords"),
+        refreshCatList("weightChart"),
+      ),
+      updateWeightRecord: updateAll(
+        refreshCatList("weightRecords"),
+        refreshCatList("weightChart"),
+      ),
+      deleteWeightRecord: updateAll(
+        removeFromCatList("weightRecords", "WeightRecord"),
+        refreshCatList("weightChart"),
+      ),
     },
   },
 } satisfies Partial<CacheExchangeOpts>;

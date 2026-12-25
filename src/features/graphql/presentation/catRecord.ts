@@ -142,8 +142,14 @@ type CatRecordSaveDefinition<
 > = CatRecordDefinition<Row> & {
   /** 画面のフォームと同じスキーマ */
   schema: Schema;
-  /** 保存済みの記録をフォームの値にする。編集で省略された項目を、今の値のままにするのに使う */
-  toFormValues: (record: Row) => FormValues;
+  /**
+   * 保存済みの記録をフォームの値にする。編集で省略された項目を、今の値のままにするのに使う。
+   * 編集の入力（`input`）によって、今の値を引き継げない項目があれば、空にして返す
+   */
+  toFormValues: (
+    record: Row,
+    input: Readonly<Record<string, unknown>>,
+  ) => FormValues;
   /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば null */
   create: (
     cat: Cat,
@@ -173,8 +179,8 @@ type CatRecordInput = { mediaAssetIds?: string[] | null };
 export function defineCatRecordSave<
   Row extends { id: string },
   Schema extends z.ZodType,
-  CreateInput extends CatRecordInput,
-  UpdateInput extends CatRecordInput,
+  CreateInput extends object,
+  UpdateInput extends object,
 >(
   builder: GraphqlBuilder,
   definition: CatRecordSaveDefinition<Row, Schema>,
@@ -238,10 +244,11 @@ export function defineCatRecordSave<
       resolve: async (_root, { catId, id, input }, ctx) => {
         const cat = await requireWritableCat(ctx, catId);
         const current = await requireRecord(definition, ctx, cat, id);
+        const values = withoutMedia(input);
         const data = parseGraphqlInput(
           schema,
-          withoutMedia(input),
-          toFormValues(current),
+          values,
+          toFormValues(current, values),
         );
         if (!(await update(cat, id, data, userActor(ctx.user), ctx.env.DB))) {
           throw notFoundError("記録");
@@ -277,7 +284,7 @@ function withoutShape<Row extends { id: string }>(
   return type as unknown as ObjectRef<SchemaTypes, { id: string }>;
 }
 
-function commonInput<Input extends CatRecordInput>(
+function commonInput<Input extends object>(
   type: InputObjectRef<SchemaTypes, Input>,
 ) {
   return type as unknown as InputObjectRef<SchemaTypes, CatRecordInput>;

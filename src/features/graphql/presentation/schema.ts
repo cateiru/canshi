@@ -11,6 +11,7 @@ import { defineRecordContributorGraphql } from "@/features/record-contributors/p
 import { defineUserGraphql } from "@/features/users/presentation/graphql";
 import { defineVomitRecordGraphql } from "@/features/vomit-records/presentation/graphql";
 import { defineWaterRecordGraphql } from "@/features/water-records/presentation/graphql";
+import { defineWeightRecordGraphql } from "@/features/weight-records/presentation/graphql";
 import { createGraphqlBuilder, type GraphqlBuilder } from "./builder";
 import { definePaginationGraphql } from "./pagination";
 
@@ -30,6 +31,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineWaterRecordGraphql,
   definePoopRecordGraphql,
   defineVomitRecordGraphql,
+  defineWeightRecordGraphql,
 ];
 
 /**

@@ -1,11 +1,11 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { type DateRange, withinDateRange } from "@/db/dateRange";
+import type { DateRange } from "@/db/dateRange";
 import {
-  catIdsTable,
   countRecords,
   type RecordPageRequest,
   selectRecordPages,
+  selectRecordsInRange,
 } from "@/db/recordPages";
 import { type PoopRecord, poopRecords } from "@/db/schema";
 
@@ -75,34 +75,14 @@ export type PoopChartRecord = Pick<
 >;
 
 /** 猫の ID → 期間内のうんちの記録（グラフに使う項目だけ）。古い順。記録のない猫は含まない */
-export async function listPoopChartRecords(
+export function listPoopChartRecords(
   catIds: readonly string[],
   range: DateRange,
   d1?: D1Database,
 ): Promise<Map<string, PoopChartRecord[]>> {
-  const rows = await getDb(d1)
-    .select({
-      catId: poopRecords.catId,
-      record: {
-        id: poopRecords.id,
-        occurredAt: poopRecords.occurredAt,
-        consistency: poopRecords.consistency,
-      },
-    })
-    .from(catIdsTable(catIds))
-    .innerJoin(poopRecords, sql`${poopRecords.catId} = cat_ids.value`)
-    .where(
-      and(
-        isNull(poopRecords.deletedAt),
-        withinDateRange(poopRecords.occurredAt, range),
-      ),
-    )
-    .orderBy(asc(poopRecords.occurredAt), asc(poopRecords.id));
-  const byCatId = new Map<string, PoopChartRecord[]>();
-  for (const { catId, record } of rows) {
-    const records = byCatId.get(catId) ?? [];
-    records.push(record);
-    byCatId.set(catId, records);
-  }
-  return byCatId;
+  return selectRecordsInRange(getDb(d1), poopRecords, catIds, range, [
+    "id",
+    "occurredAt",
+    "consistency",
+  ]);
 }
