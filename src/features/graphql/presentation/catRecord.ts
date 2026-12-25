@@ -13,7 +13,12 @@ import { saveInputMedia } from "@/features/media/presentation/graphql";
 import { userActor } from "@/features/shared/recordActor";
 import type { GraphqlBuilder } from "./builder";
 import type { GraphqlContext } from "./context";
-import { memorialCatError, notFoundError, parseGraphqlInput } from "./errors";
+import {
+  invalidInputError,
+  memorialCatError,
+  notFoundError,
+  parseGraphqlInput,
+} from "./errors";
 import { graphqlLoader } from "./loader";
 import {
   connectionArgs,
@@ -36,24 +41,32 @@ type CatRecordDefinition<Row> = {
   /** 説明に使う名前（「うんちの記録」など） */
   label: string;
   type: ObjectRef<SchemaTypes, Row>;
+  /** 見つからないときのエラーで使う名前。省略すると「記録」 */
+  notFoundLabel?: string;
   /** 猫の記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
   get: (catId: string, id: string, d1: D1Database) => Promise<Row | null>;
 };
 
-type CatRecordListDefinition<Row> = CatRecordDefinition<Row> & {
+type RecordConnectionDefinition<Row> = Pick<
+  CatRecordDefinition<Row>,
+  "name" | "label" | "type"
+> & {
   /** 一覧を並べるのに使う日時 */
   occurredAt: (record: Row) => Date;
-  /** 複数の猫の記録を、猫ごとに 1 ページずつ読む（`selectRecordPages`） */
+  /** 記録を、属するもの（猫・薬など）ごとに 1 ページずつ読む（`selectRecordPages`） */
   listPages: (
-    catIds: readonly string[],
+    ownerIds: readonly string[],
     page: RecordPageRequest,
     d1: D1Database,
   ) => Promise<Map<string, RecordPage<Row>>>;
-  /** 複数の猫の記録の件数（`countRecords`） */
+  /** 属するものごとの記録の件数（`countRecords`） */
   count: (
-    catIds: readonly string[],
+    ownerIds: readonly string[],
     d1: D1Database,
   ) => Promise<Map<string, number>>;
+};
+
+type CatRecordItemDefinition<Row> = CatRecordDefinition<Row> & {
   /** 猫の記録を削除する。見つからなければ false */
   remove: (
     catId: string,
@@ -64,47 +77,78 @@ type CatRecordListDefinition<Row> = CatRecordDefinition<Row> & {
 };
 
 /**
- * 記録の一覧（`Cat.<名前>s`）・1 件の読み取り（`<名前>`）・削除（`delete<名前>`）を足す。
+ * 猫の記録の一覧（`Cat.<名前>s`）・1 件の読み取り（`<名前>`）・削除（`delete<名前>`）を足す。
  * 一覧は新しい順で、カーソルでページに分ける
  */
 export function defineCatRecord<Row extends { id: string }>(
   builder: GraphqlBuilder,
-  definition: CatRecordListDefinition<Row>,
+  definition: RecordConnectionDefinition<Row> & CatRecordItemDefinition<Row>,
 ) {
-  const { name, label, type, occurredAt, listPages, count, remove } =
-    definition;
-  const fieldName = lowerFirst(name);
-  const pagesLoader = graphqlLoader((catIds, page: RecordPageRequest, ctx) =>
-    listPages(catIds, page, ctx.env.DB),
+  defineRecordConnection(
+    builder,
+    catRef(builder),
+    `${lowerFirst(definition.name)}s`,
+    definition,
   );
-  const countLoader = graphqlLoader((catIds, _args: null, ctx) =>
-    count(catIds, ctx.env.DB),
+  defineCatRecordItem(builder, definition);
+}
+
+/**
+ * `parent`（猫・薬など）の項目 `field` に、属する記録の一覧を足す。新しい順で、カーソルでページに分ける。
+ * `parent` は、猫を参照できることを確かめたものだけを渡すこと
+ */
+export function defineRecordConnection<
+  Row extends { id: string },
+  Parent extends { id: string },
+>(
+  builder: GraphqlBuilder,
+  parent: ObjectRef<SchemaTypes, Parent>,
+  field: string,
+  {
+    name,
+    label,
+    type,
+    occurredAt,
+    listPages,
+    count,
+  }: RecordConnectionDefinition<Row>,
+) {
+  const pagesLoader = graphqlLoader((ownerIds, page: RecordPageRequest, ctx) =>
+    listPages(ownerIds, page, ctx.env.DB),
+  );
+  const countLoader = graphqlLoader((ownerIds, _args: null, ctx) =>
+    count(ownerIds, ctx.env.DB),
   );
   const connection = defineConnectionType(builder, name, type, occurredAt);
 
-  builder.objectField(catRef(builder), `${fieldName}s`, (t) =>
+  builder.objectField(withoutShape(parent), field, (t) =>
     t.field({
       type: connection,
       description: `${label}。新しい順`,
       args: connectionArgs(builder),
       complexity: connectionComplexity,
-      resolve: async (cat, args, ctx) => {
-        const page = await pagesLoader(ctx, toRecordPageRequest(args)).load(
-          cat.id,
-        );
+      resolve: async ({ id }, args, ctx) => {
+        const page = await pagesLoader(ctx, toRecordPageRequest(args)).load(id);
         if (!page) {
           throw new Error(`${label}のページを読めませんでした`);
         }
         return {
           ...page,
-          countTotal: async () =>
-            (await countLoader(ctx, null).load(cat.id)) ?? 0,
+          countTotal: async () => (await countLoader(ctx, null).load(id)) ?? 0,
         };
       },
     }),
   );
+}
 
-  builder.queryField(fieldName, (t) =>
+/** 記録の 1 件の読み取り（`<名前>`）と削除（`delete<名前>`）を足す。どちらも猫の ID と記録の ID で決める */
+export function defineCatRecordItem<Row extends { id: string }>(
+  builder: GraphqlBuilder,
+  definition: CatRecordItemDefinition<Row>,
+) {
+  const { name, label, type, remove, notFoundLabel = "記録" } = definition;
+
+  builder.queryField(lowerFirst(name), (t) =>
     t.field({
       type: withoutShape(type),
       nullable: true,
@@ -128,7 +172,7 @@ export function defineCatRecord<Row extends { id: string }>(
       resolve: async (_root, { catId, id }, ctx) => {
         const cat = await requireWritableCat(ctx, catId);
         if (!(await remove(cat.id, id, userActor(ctx.user), ctx.env.DB))) {
-          throw notFoundError("記録");
+          throw notFoundError(notFoundLabel);
         }
         return id;
       },
@@ -174,7 +218,9 @@ type CatRecordInput = { mediaAssetIds?: string[] | null };
 
 /**
  * 記録の追加（`create<名前>`）と編集（`update<名前>`）を足す。入力は画面のフォームと同じスキーマで確かめ、
- * 保存した記録を `Save<名前>Payload` で返す
+ * 保存した記録を `Save<名前>Payload` で返す。ほかの書き込みの結果にも使えるよう、その型の目印を返す。
+ *
+ * `create`・`update` は、紐付けた記録が見つからないときなど、項目のエラーを `invalidInputError` で投げてよい
  */
 export function defineCatRecordSave<
   Row extends { id: string },
@@ -251,30 +297,51 @@ export function defineCatRecordSave<
           toFormValues(current, values),
         );
         if (!(await update(cat, id, data, userActor(ctx.user), ctx.env.DB))) {
-          throw notFoundError("記録");
+          throw notFoundError(definition.notFoundLabel ?? "記録");
         }
         return toResult(ctx, cat, id, input);
       },
     }),
   );
+
+  return payload;
+}
+
+/**
+ * application の保存の結果から、保存した記録の ID を取り出す。関連する記録が見つからないなど、入力の項目が
+ * もとの失敗は、その項目のエラーにする。記録が見つからない・猫がメモリーへ移されていれば null
+ */
+export function savedRecordId(
+  saved: { id: string } | { error: string; field?: string } | null,
+): string | null {
+  if (!saved) {
+    return null;
+  }
+  if ("id" in saved) {
+    return saved.id;
+  }
+  if (saved.field) {
+    throw invalidInputError({ [saved.field]: [saved.error] });
+  }
+  return null;
 }
 
 /** 猫の記録を 1 件読む。書き込みの直後に、ほかの人が削除していれば「見つからない」にする */
 async function requireRecord<Row>(
-  { get }: CatRecordDefinition<Row>,
+  { get, notFoundLabel = "記録" }: CatRecordDefinition<Row>,
   { env }: GraphqlContext,
   cat: Cat,
   id: string,
 ): Promise<Row> {
   const record = await get(cat.id, id, env.DB);
   if (!record) {
-    throw notFoundError("記録");
+    throw notFoundError(notFoundLabel);
   }
   return record;
 }
 
 /*
- * 記録ごとに違う型（`Row`・入力）のままでは、Pothos がリゾルバーの引数と結果の型を決められないため、
+ * 記録ごとに違う型（`Row`・入力など）のままでは、Pothos がリゾルバーの引数と結果の型を決められないため、
  * どの記録にもある項目だけの型にする
  */
 

@@ -79,6 +79,11 @@ const refreshHouseholds: UpdateResolver = (_result, _args, cache) => {
   cache.invalidate("Household");
 };
 
+/** 読んだことのある服薬予定をすべて読み直させる。投薬実績の書き込みで、服薬予定ごとの一覧が変わるときに使う */
+const refreshMedications: UpdateResolver = (_result, _args, cache) => {
+  cache.invalidate("Medication");
+};
+
 /** 猫の一覧のうち、読んだことのあるもの（引数の違うページごとに 1 つ） */
 function readCatFields(
   cache: Cache,
@@ -173,7 +178,10 @@ export const cacheOptions = {
     SaveFeedingSchedulePayload: embedded,
     SaveFoodProductPayload: embedded,
     SaveHouseholdPayload: embedded,
+    SaveMedicationDosePayload: embedded,
+    SaveMedicationPayload: embedded,
     SavePoopRecordPayload: embedded,
+    SaveSymptomPayload: embedded,
     SaveVomitRecordPayload: embedded,
     SaveWeightRecordPayload: embedded,
     WeightChartPoint: embedded,
@@ -232,6 +240,16 @@ export const cacheOptions = {
       updateFeedingSchedule: () => {},
       deleteFeedingSchedule: removeEntity("FeedingSchedule"),
 
+      createMedication: refreshCatList("medications"),
+      updateMedication: refreshCatList("medications"),
+      deleteMedication: removeEntity("Medication"),
+      archiveMedication: refreshCatList("medications"),
+      restoreMedication: refreshCatList("medications"),
+
+      createMedicationDose: refreshMedications,
+      updateMedicationDose: refreshMedications,
+      deleteMedicationDose: refreshMedications,
+
       createPoopRecord: updateAll(
         refreshCatList("poopRecords"),
         refreshCatList("poopChart"),
@@ -244,6 +262,10 @@ export const cacheOptions = {
         removeFromCatList("poopRecords", "PoopRecord"),
         refreshCatList("poopChart"),
       ),
+
+      createSymptom: refreshCatList("symptoms"),
+      updateSymptom: refreshCatList("symptoms"),
+      deleteSymptom: removeFromCatList("symptoms", "Symptom"),
 
       createVomitRecord: refreshCatList("vomitRecords"),
       updateVomitRecord: refreshCatList("vomitRecords"),

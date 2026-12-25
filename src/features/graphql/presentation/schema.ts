@@ -6,8 +6,11 @@ import { defineFeedingScheduleGraphql } from "@/features/feeding-schedules/prese
 import { defineFoodProductGraphql } from "@/features/food-products/presentation/graphql";
 import { defineHouseholdGraphql } from "@/features/households/presentation/graphql";
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
+import { defineMedicationDoseGraphql } from "@/features/medications/presentation/doseGraphql";
+import { defineMedicationGraphql } from "@/features/medications/presentation/graphql";
 import { definePoopRecordGraphql } from "@/features/poop-records/presentation/graphql";
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
+import { defineSymptomGraphql } from "@/features/symptoms/presentation/graphql";
 import { defineUserGraphql } from "@/features/users/presentation/graphql";
 import { defineVomitRecordGraphql } from "@/features/vomit-records/presentation/graphql";
 import { defineWaterRecordGraphql } from "@/features/water-records/presentation/graphql";
@@ -32,6 +35,9 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   definePoopRecordGraphql,
   defineVomitRecordGraphql,
   defineWeightRecordGraphql,
+  defineSymptomGraphql,
+  defineMedicationGraphql,
+  defineMedicationDoseGraphql,
 ];
 
 /**

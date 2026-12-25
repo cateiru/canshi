@@ -16,15 +16,20 @@ type CatRecordCase<Table extends RecordTable> = {
   /** 型の名前（`PoopRecord` など） */
   name: string;
   table: Table;
+  /** 記録を入れる前に、記録が参照する行（薬など）を入れる */
+  prepare?: (db: TestDb) => Promise<unknown>;
   /** 記録の行の、ID・猫のほかの列。`at` は一覧を並べるのに使う日時 */
   values: (
     at: Date,
+    catId: string,
   ) => Omit<Table["$inferInsert"], "id" | "catId" | "deletedAt">;
   createInput: Record<string, unknown>;
   /** 1 つの項目だけを変える編集の入力 */
   updateInput: Record<string, unknown>;
   /** 写真・動画を添付できるか */
   hasMedia?: boolean;
+  /** 猫の項目にページに分けた一覧（`Cat.<名前>s`）があるか。false なら、一覧は機能ごとのテストで確かめる */
+  hasCatList?: boolean;
 };
 
 /**
@@ -39,7 +44,9 @@ export function testCatRecordGraphql<Table extends RecordTable>({
   values,
   createInput,
   updateInput,
+  prepare,
   hasMedia = false,
+  hasCatList = true,
 }: CatRecordCase<Table>) {
   const field = name.charAt(0).toLowerCase() + name.slice(1);
   const recordType = name.replace(/(?<!^)[A-Z]/g, "_$&").toLowerCase();
@@ -61,9 +68,11 @@ export function testCatRecordGraphql<Table extends RecordTable>({
   let user: User;
 
   async function insertRecord(id: string, catId: string, at: string) {
-    await db
-      .insert(table)
-      .values({ id, catId, ...values(new Date(at)) } as Table["$inferInsert"]);
+    await db.insert(table).values({
+      id,
+      catId,
+      ...values(new Date(at), catId),
+    } as Table["$inferInsert"]);
   }
 
   const rowOf = async (id: string) =>
@@ -83,6 +92,7 @@ export function testCatRecordGraphql<Table extends RecordTable>({
     beforeEach(async () => {
       ({ db, queries } = await createTestDb());
       ({ user } = await insertHouseholds(db));
+      await prepare?.(db);
       for (const catId of ["cat-1", "memorial", "other"]) {
         await insertRecord(`record-${catId}`, catId, "2026-11-01T08:30:00Z");
       }
@@ -167,49 +177,52 @@ export function testCatRecordGraphql<Table extends RecordTable>({
       expect(results.map(errorCodeOf)).toEqual(Array(3).fill("NOT_FOUND"));
     });
 
-    it("一覧は新しい順で、カーソルで次のページと前のページを読む", async () => {
-      await insertRecord("newest", "cat-1", "2026-11-03T08:30:00Z");
-      await insertRecord("middle", "cat-1", "2026-11-02T08:30:00Z");
-      const read = async (args: string) => {
-        const { data, errors } = await executeGraphql(
-          user,
-          `{ cat(id: "cat-1") { records: ${field}s(${args}) {
+    it.runIf(hasCatList)(
+      "一覧は新しい順で、カーソルで次のページと前のページを読む",
+      async () => {
+        await insertRecord("newest", "cat-1", "2026-11-03T08:30:00Z");
+        await insertRecord("middle", "cat-1", "2026-11-02T08:30:00Z");
+        const read = async (args: string) => {
+          const { data, errors } = await executeGraphql(
+            user,
+            `{ cat(id: "cat-1") { records: ${field}s(${args}) {
             pageInfo { hasNextPage hasPreviousPage startCursor endCursor }
             totalCount
             edges { node { id } }
           } } }`,
-        );
-        expect(errors).toBe(undefined);
-        const { pageInfo, totalCount, edges } = data.cat.records;
-        expect(totalCount).toBe(3);
-        return {
-          ids: edges.map(({ node }: { node: { id: string } }) => node.id),
-          ...pageInfo,
+          );
+          expect(errors).toBe(undefined);
+          const { pageInfo, totalCount, edges } = data.cat.records;
+          expect(totalCount).toBe(3);
+          return {
+            ids: edges.map(({ node }: { node: { id: string } }) => node.id),
+            ...pageInfo,
+          };
         };
-      };
 
-      const first = await read("first: 1");
-      expect(first).toMatchObject({
-        ids: ["newest"],
-        hasNextPage: true,
-        hasPreviousPage: false,
-      });
-      const second = await read(`first: 1, after: "${first.endCursor}"`);
-      expect(second).toMatchObject({
-        ids: ["middle"],
-        hasNextPage: true,
-        hasPreviousPage: true,
-      });
-      expect(
-        await read(`last: 1, before: "${second.startCursor}"`),
-      ).toMatchObject({ ids: ["newest"], hasPreviousPage: false });
-      expect(await read("first: 3")).toMatchObject({
-        ids: ["newest", "middle", "record-cat-1"],
-        hasNextPage: false,
-      });
-    });
+        const first = await read("first: 1");
+        expect(first).toMatchObject({
+          ids: ["newest"],
+          hasNextPage: true,
+          hasPreviousPage: false,
+        });
+        const second = await read(`first: 1, after: "${first.endCursor}"`);
+        expect(second).toMatchObject({
+          ids: ["middle"],
+          hasNextPage: true,
+          hasPreviousPage: true,
+        });
+        expect(
+          await read(`last: 1, before: "${second.startCursor}"`),
+        ).toMatchObject({ ids: ["newest"], hasPreviousPage: false });
+        expect(await read("first: 3")).toMatchObject({
+          ids: ["newest", "middle", "record-cat-1"],
+          hasNextPage: false,
+        });
+      },
+    );
 
-    it("猫が増えても、D1 への往復は増えない", async () => {
+    it.runIf(hasCatList)("猫が増えても、D1 への往復は増えない", async () => {
       const LIST = `{ cats { id records: ${field}s(first: 20) {
         totalCount
         edges { node {

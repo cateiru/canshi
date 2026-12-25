@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type Medication, medications } from "@/db/schema";
 
@@ -57,4 +58,44 @@ export async function getMedicationById(id: string) {
     .where(and(eq(medications.id, id), isNull(medications.deletedAt)))
     .limit(1);
   return medication ?? null;
+}
+
+/** 猫の服薬予定を ID で 1 件読む。別の猫のもの・見つからなければ null */
+export async function getMedicationForCat(
+  catId: string,
+  id: string,
+  d1?: D1Database,
+): Promise<Medication | null> {
+  const [medication] = await getDb(d1)
+    .select()
+    .from(medications)
+    .where(
+      and(
+        eq(medications.id, id),
+        eq(medications.catId, catId),
+        isNull(medications.deletedAt),
+      ),
+    )
+    .limit(1);
+  return medication ?? null;
+}
+
+/** 猫の ID → 服薬予定（服薬歴のものも含む）。服用開始日の新しい順。服薬予定のない猫は含まない */
+export async function listMedicationsByCatIds(
+  catIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, Medication[]>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(catIds)]).map((chunk) =>
+      db
+        .select()
+        .from(medications)
+        .where(
+          and(inArray(medications.catId, chunk), isNull(medications.deletedAt)),
+        )
+        .orderBy(desc(medications.startDate), asc(medications.id)),
+    ),
+  );
+  return Map.groupBy(rows.flat(), ({ catId }) => catId);
 }
