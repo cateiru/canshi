@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { announcementNotificationBody } from "../announcements/send";
 import type { SendAnnouncementRequest } from "../api/types";
 import {
@@ -88,7 +88,11 @@ export async function sendAnnouncement(
         })
         .from(users)
         .where(
-          sql`NOT EXISTS (SELECT 1 FROM ${announcements} WHERE ${announcements.id} = ${id})`,
+          and(
+            // アカウントを削除したユーザーには送らない
+            isNull(users.deletedAt),
+            sql`NOT EXISTS (SELECT 1 FROM ${announcements} WHERE ${announcements.id} = ${id})`,
+          ),
         ),
     ),
     db
