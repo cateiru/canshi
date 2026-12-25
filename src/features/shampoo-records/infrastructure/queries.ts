@@ -1,5 +1,11 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import {
+  countRecords,
+  type RecordPageColumns,
+  type RecordPageRequest,
+  selectRecordPages,
+} from "@/db/recordPages";
 import { type ShampooRecord, shampooRecords } from "@/db/schema";
 
 export async function listShampooRecords(catId: string) {
@@ -41,4 +47,35 @@ export async function getShampooRecordForCat(
     )
     .limit(1);
   return record ?? null;
+}
+
+const PAGE_COLUMNS: RecordPageColumns<typeof shampooRecords> = {
+  owner: ({ catId }) => catId,
+  at: ({ performedAt }) => performedAt,
+};
+
+/**
+ * 複数の猫のシャンプーの記録を、猫ごとに 1 ページずつ、新しい順に読む
+ * （猫を参照できるかは呼び出し元で確かめる）
+ */
+export function listShampooRecordPages(
+  catIds: readonly string[],
+  page: RecordPageRequest,
+  d1?: D1Database,
+) {
+  return selectRecordPages(
+    getDb(d1),
+    shampooRecords,
+    catIds,
+    page,
+    PAGE_COLUMNS,
+  );
+}
+
+/** 複数の猫のシャンプーの記録の件数 */
+export function countShampooRecords(
+  catIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, number>> {
+  return countRecords(getDb(d1), shampooRecords, catIds, PAGE_COLUMNS);
 }

@@ -217,6 +217,7 @@ export const cacheOptions = {
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
+    SaveBrushingRecordPayload: embedded,
     SaveCatPayload: embedded,
     SaveExpensePayload: embedded,
     SaveFeedingPresetPayload: embedded,
@@ -228,6 +229,7 @@ export const cacheOptions = {
     SaveMedicationDosePayload: embedded,
     SaveMedicationPayload: embedded,
     SavePoopRecordPayload: embedded,
+    SaveShampooRecordPayload: embedded,
     SaveSymptomPayload: embedded,
     SaveVomitRecordPayload: embedded,
     SaveWeightRecordPayload: embedded,
@@ -270,6 +272,13 @@ export const cacheOptions = {
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
+
+      createBrushingRecord: refreshCatList("brushingRecords"),
+      updateBrushingRecord: refreshCatList("brushingRecords"),
+      deleteBrushingRecord: removeFromCatList(
+        "brushingRecords",
+        "BrushingRecord",
+      ),
 
       createExpense: refreshExpensesAndVisits,
       updateExpense: refreshExpensesAndVisits,
@@ -326,6 +335,10 @@ export const cacheOptions = {
         removeFromCatList("poopRecords", "PoopRecord"),
         refreshCatList("poopChart"),
       ),
+
+      createShampooRecord: refreshCatList("shampooRecords"),
+      updateShampooRecord: refreshCatList("shampooRecords"),
+      deleteShampooRecord: removeFromCatList("shampooRecords", "ShampooRecord"),
 
       createSymptom: refreshCatList("symptoms"),
       updateSymptom: refreshCatList("symptoms"),
