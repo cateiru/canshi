@@ -8,6 +8,12 @@ import {
   linkUserEmail,
 } from "../infrastructure/users";
 
+/** ログインに使う環境変数（以前のユーザーを探すときの SALT と、その開発用の値を使ってよいか） */
+export type LoginEnv = Pick<
+  CloudflareEnv,
+  "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
+>;
+
 /**
  * 認証済みのメールアドレスでログインする。メールアドレスのユーザー（いなければ新しく作った
  * ユーザー）のセッションを作り、Cookie に保存するトークンと有効期限を返す。
@@ -17,34 +23,26 @@ import {
  */
 export async function loginWithEmail(
   email: string,
-  env: Pick<
-    CloudflareEnv,
-    "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
-  >,
+  env: LoginEnv,
   userAgent: string | null,
 ) {
-  const { user, isNewUser } = await findOrCreateLoginUser(
-    normalizeEmail(email),
-    env,
-  );
+  const { user, isNewUser } = await findOrCreateLoginUser(email, env);
   const session = await createSession(user.id, { userAgent });
   return { ...session, userId: user.id, isNewUser };
 }
 
 /**
- * メールアドレスのユーザーを探し、いなければ作る。
+ * 認証済みのメールアドレスのユーザーを探し、いなければ作る。
  *
  * メールアドレスをハッシュにして保存していたころ（#593 より前）のユーザーは `email` を持たないため、
  * `email` で見つからなければ `email_hash` でも探し、見つかればメールアドレスを保存して同じユーザーとして
  * ログインさせる。ハッシュの計算は重いため、`email` で見つかったときは計算しない
  */
-async function findOrCreateLoginUser(
-  email: string,
-  env: Pick<
-    CloudflareEnv,
-    "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
-  >,
+export async function findOrCreateLoginUser(
+  verifiedEmail: string,
+  env: LoginEnv,
 ) {
+  const email = normalizeEmail(verifiedEmail);
   const user = await findUserByEmail(email);
   if (user) {
     return { user, isNewUser: false };
