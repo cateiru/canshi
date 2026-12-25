@@ -5,7 +5,7 @@ import { getUnsubscribeSecret } from "./unsubscribeToken";
 /** お知らせのメールの差出人の名前 */
 const SENDER_NAME = "CANSHI";
 
-type EmailEnv = {
+export type EmailEnv = {
   EMAIL?: SendEmail;
   APP_ORIGIN?: string;
   NOTIFICATION_EMAIL_FROM?: string;

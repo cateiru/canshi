@@ -10,6 +10,10 @@ import {
   resolveSymptomNotification,
   snoozeNotification,
 } from "../application/mutations";
+import {
+  CLEANING_TARGET_INACTIVE_MESSAGE,
+  NOTIFIED_SYMPTOM_NOT_FOUND_MESSAGE,
+} from "./messages";
 
 export type NotificationActionResult = { error?: string };
 
@@ -44,10 +48,7 @@ export async function markCleaningNotificationDoneAction(
       case "not-found":
         return { error: "通知が見つかりませんでした" };
       case "target-inactive":
-        return {
-          error:
-            "掃除対象が無効になっているため記録できません。「無視する」で通知を閉じてください",
-        };
+        return { error: CLEANING_TARGET_INACTIVE_MESSAGE };
     }
   } catch (error) {
     logError("掃除記録の追加と通知の完了処理に失敗しました", error);
@@ -71,10 +72,7 @@ export async function resolveSymptomNotificationAction(
       case "not-found":
         return { error: "通知が見つかりませんでした" };
       case "symptom-not-found":
-        return {
-          error:
-            "症状の記録が見つかりませんでした。「無視する」で通知を閉じてください",
-        };
+        return { error: NOTIFIED_SYMPTOM_NOT_FOUND_MESSAGE };
     }
   } catch (error) {
     logError("症状の解消と通知の完了処理に失敗しました", error);

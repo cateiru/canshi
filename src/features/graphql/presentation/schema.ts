@@ -1,8 +1,10 @@
+import { defineAnnouncementGraphql } from "@/features/announcements/presentation/graphql";
 import { defineBrushingRecordGraphql } from "@/features/brushing-records/presentation/graphql";
 import { defineCatalogFoodProductGraphql } from "@/features/catalog-food-products/presentation/graphql";
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
 import { defineCleaningRecordGraphql } from "@/features/cleaning/presentation/recordGraphql";
 import { defineCleaningTargetGraphql } from "@/features/cleaning/presentation/targetGraphql";
+import { defineEmailNotificationGraphql } from "@/features/email-notifications/presentation/graphql";
 import { defineExpenseGraphql } from "@/features/expenses/presentation/graphql";
 import { defineFeedingPresetGraphql } from "@/features/feeding-presets/presentation/graphql";
 import { defineFeedingRecordGraphql } from "@/features/feeding-records/presentation/graphql";
@@ -15,7 +17,10 @@ import { defineMedicationDoseGraphql } from "@/features/medications/presentation
 import { defineMedicationGraphql } from "@/features/medications/presentation/graphql";
 import { defineMemoRecordGraphql } from "@/features/memo-records/presentation/graphql";
 import { defineMemoLabelGraphql } from "@/features/memo-records/presentation/labelGraphql";
+import { defineNotificationGraphql } from "@/features/notifications/presentation/graphql";
+import { defineCatNotificationSettingsGraphql } from "@/features/notifications/presentation/settingsGraphql";
 import { definePoopRecordGraphql } from "@/features/poop-records/presentation/graphql";
+import { definePushGraphql } from "@/features/push/presentation/graphql";
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
 import { defineShampooRecordGraphql } from "@/features/shampoo-records/presentation/graphql";
 import { defineSymptomGraphql } from "@/features/symptoms/presentation/graphql";
@@ -56,6 +61,11 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineMemoLabelGraphql,
   defineMemoRecordGraphql,
   defineTimelineGraphql,
+  defineNotificationGraphql,
+  defineCatNotificationSettingsGraphql,
+  defineAnnouncementGraphql,
+  defineEmailNotificationGraphql,
+  definePushGraphql,
 ];
 
 /**

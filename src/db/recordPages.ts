@@ -346,7 +346,7 @@ function aliasOf(table: RecordTable, name: string) {
  * カーソルより古い（`<`・`<=`）・新しい（`>`・`>=`）位置にあるか。`<=`・`>=` では、カーソルの位置も含める。
  * 猫と日時のインデックスで絞れるよう、日時だけの条件を先に書く
  */
-function beyond(
+export function beyond(
   { at, id }: { at: SQLiteColumn | SQL; id: SQLiteColumn },
   cursor: RecordCursor,
   compare: "<" | "<=" | ">" | ">=",

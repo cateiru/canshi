@@ -11,6 +11,10 @@ import {
   unsubscribeFromPush,
 } from "../application/mutations";
 import { pushSubscribeSchema } from "../domain/subscriptionSchema";
+import {
+  INVALID_PUSH_SUBSCRIPTION_MESSAGE,
+  PUSH_NOT_SUBSCRIBED_MESSAGE,
+} from "./messages";
 
 export type PushSubscriptionActionResult = { error?: string };
 
@@ -25,7 +29,7 @@ export async function subscribeToPushAction(
   const user = await requireUser();
   const parsed = pushSubscribeSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: "購読情報が正しくありません" };
+    return { error: INVALID_PUSH_SUBSCRIPTION_MESSAGE };
   }
   // 登録した購読には定期的に通知を送るため、短い時間に大量に登録されないよう、ユーザーごとに数える
   if (await isRateLimited("push-subscribe", { userId: user.id })) {
@@ -74,10 +78,7 @@ export async function requestTestPushAction(
   try {
     const result = await requestTestPushForUser(user.id, endpoint);
     if (result.outcome === "not-subscribed") {
-      return {
-        error:
-          "この端末の通知の登録が見つかりませんでした。通知を一度オフにしてから、もう一度オンにしてください",
-      };
+      return { error: PUSH_NOT_SUBSCRIBED_MESSAGE };
     }
     return { scheduledAt: nextScheduledRunAt(new Date()).toISOString() };
   } catch (error) {

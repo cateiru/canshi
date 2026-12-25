@@ -1,4 +1,5 @@
 import type { NotificationKind } from "@/db/schema";
+import type { ResolvedNotificationSettings } from "./rules";
 import type { CatNotificationSettingsFormInput } from "./settingsSchema";
 
 /** 猫ごとの通知設定のうち、掃除対象ごとではない種類の設定 */
@@ -50,4 +51,20 @@ export function toCatNotificationKindSettings(
       params: null,
     },
   ];
+}
+
+/** 今の設定を、入力（`CatNotificationSettingsFormInput`）と同じ名前の項目にする。掃除対象ごとの設定は含まない */
+export function toCatNotificationSettingsInput(
+  settings: ResolvedNotificationSettings,
+): CatNotificationSettingsFormInput {
+  return {
+    birthdayYearlyEnabled: settings.birthdayYearly.isEnabled,
+    birthdayHalfYearEnabled: settings.birthdayHalfYear.isEnabled,
+    daysMilestoneEnabled: settings.daysMilestone.isEnabled,
+    shampooElapsedEnabled: settings.shampooElapsed.isEnabled,
+    shampooElapsedMonths: settings.shampooElapsed.months,
+    weightMeasurementEnabled: settings.weightMeasurement.isEnabled,
+    weightMeasurementDays: settings.weightMeasurement.days,
+    symptomOngoingEnabled: settings.symptomOngoing.isEnabled,
+  };
 }

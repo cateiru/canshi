@@ -456,6 +456,83 @@ it("記録・ねこのプロフィールを書き込むと、そのねこのタ�
   }
 });
 
+it("通知を操作したときと、通知が完了になる書き込みをしたとき、通知の一覧と未読の件数を読み直す", async () => {
+  const list = "pendingNotifications { edges { node { id status } } }";
+  const query = `{ viewer { id ${list} ofCat: pendingNotifications(catId: "a") { edges { node { id status } } } } }`;
+  const unread = "{ viewer { id unreadNotificationCount } }";
+  const name = "{ viewer { id name } }";
+  const connection = {
+    __typename: "PendingNotificationConnection",
+    edges: [
+      {
+        __typename: "PendingNotificationEdge",
+        node: { __typename: "Notification", id: "n", status: "PENDING" },
+      },
+    ],
+  };
+  const viewer = { __typename: "Viewer", id: "u" };
+  const pages = {
+    [query]: { ...viewer, pendingNotifications: connection, ofCat: connection },
+    [unread]: { ...viewer, unreadNotificationCount: 1 },
+    [name]: { ...viewer, name: "ユーザー" },
+  };
+  const names = [
+    "markNotificationDone",
+    "dismissNotification",
+    "snoozeNotification",
+    "memorializeCat",
+    "deleteCat",
+    "createCleaningRecord",
+    "createCleaningRecordNow",
+    "updateCleaningRecord",
+    "deleteCleaningTarget",
+    "createFeedingRecord",
+    "updateFeedingRecord",
+    "updateFeedingSchedule",
+    "deleteFeedingSchedule",
+    "updateSymptom",
+    "deleteSymptom",
+  ];
+  for (const mutation of [...names, "createPoopRecord"]) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    for (const [page, data] of Object.entries(pages)) {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ data: { viewer: data } }),
+      );
+      await client.query(page, {}).toPromise();
+    }
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ data: { [mutation]: "r" } }),
+    );
+    const { error } = await client
+      .mutation(`mutation { ${mutation}(catId: "a", id: "r") }`, {})
+      .toPromise();
+    expect(error).toBeUndefined();
+
+    const isCached = async (page: string) =>
+      Boolean(
+        (
+          await client
+            .query(page, {}, { requestPolicy: "cache-only" })
+            .toPromise()
+        ).data,
+      );
+    const isUnrelated = mutation === "createPoopRecord";
+    expect([
+      mutation,
+      await isCached(query),
+      await isCached(unread),
+      await isCached(name),
+    ]).toEqual([mutation, isUnrelated, isUnrelated, true]);
+  }
+});
+
 describe("飲水の記録を書き込むと", () => {
   /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter<Data, Variables>(
