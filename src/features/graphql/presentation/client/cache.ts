@@ -74,15 +74,12 @@ function refreshHouseholdList(
   };
 }
 
-/** 読んだことのある家をすべて読み直させる。書き込みの引数から、どの家の一覧が変わるかわからないときに使う */
-const refreshHouseholds: UpdateResolver = (_result, _args, cache) => {
-  cache.invalidate("Household");
-};
-
-/** 読んだことのある服薬予定をすべて読み直させる。投薬実績の書き込みで、服薬予定ごとの一覧が変わるときに使う */
-const refreshMedications: UpdateResolver = (_result, _args, cache) => {
-  cache.invalidate("Medication");
-};
+/** 読んだことのある `typename` をすべて読み直させる。書き込みの引数から、どれが変わるかわからないときに使う */
+function refreshType(typename: string): UpdateResolver {
+  return (_result, _args, cache) => {
+    cache.invalidate(typename);
+  };
+}
 
 /** 猫の一覧のうち、読んだことのあるもの（引数の違うページごとに 1 つ） */
 function readCatFields(
@@ -156,12 +153,59 @@ const refreshFeedingRecords = updateAll(
   refreshCatList("recentFoodProducts"),
 );
 
+/**
+ * 支出の一覧・合計・紐付けの候補を読み直させる。支出は家に属し、関連するどの猫の一覧にも出る。書き込みの引数からは
+ * 変わる家・猫がわからないため、読んだことのある家・猫をすべて対象にする
+ */
+const refreshExpenses: UpdateResolver = (_result, _args, cache) => {
+  // `cat { household { expenses } }` のように入れ子で読んだ家・猫もたどる（回している間に足したものも対象になる）
+  const parents = new Set(["Query"]);
+  for (const parent of parents) {
+    for (const { fieldName, fieldKey } of cache.inspectFields(parent)) {
+      if (["cat", "cats", "household", "households"].includes(fieldName)) {
+        const read = cache.resolve(parent, fieldKey) as
+          | string
+          | string[]
+          | null;
+        for (const key of [read ?? []].flat()) {
+          parents.add(key);
+        }
+      } else if (EXPENSE_FIELDS.includes(fieldName)) {
+        cache.invalidate(parent, fieldKey);
+      }
+    }
+  }
+};
+
+/** 支出を書き込むと変わる、家・猫・`Query` の項目 */
+const EXPENSE_FIELDS = [
+  "expenses",
+  "expenseMonths",
+  "linkableHospitalVisits",
+  "linkableExpenses",
+];
+
+/** 支出の追加・編集。通院の記録から読む病院代も変わる */
+const refreshExpensesAndVisits = updateAll(
+  refreshExpenses,
+  refreshType("HospitalVisit"),
+);
+
+/** 通院の記録の書き込みで変わる、カレンダーと病院代の支出 */
+const refreshVisitSummaries = updateAll<{ catId: string }>(
+  refreshCatList("hospitalVisitCalendar"),
+  refreshExpenses,
+  refreshType("Expense"),
+);
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
     CreateHouseholdInvitationPayload: embedded,
+    ExpenseCategoryTotal: embedded,
+    ExpenseMonth: embedded,
     FeedingChartPoint: embedded,
     FeedingPresetItem: embedded,
     FeedingTotals: embedded,
@@ -174,6 +218,7 @@ export const cacheOptions = {
     RecordContributions: embedded,
     RecordContributor: embedded,
     SaveCatPayload: embedded,
+    SaveExpensePayload: embedded,
     SaveFeedingPresetPayload: embedded,
     SaveFeedingRecordPayload: embedded,
     SaveFeedingSchedulePayload: embedded,
@@ -211,8 +256,8 @@ export const cacheOptions = {
       createFoodProduct: refreshHouseholdList("foodProducts"),
       updateFoodProduct: () => {},
       deleteFoodProduct: removeEntity("FoodProduct"),
-      archiveFoodProduct: refreshHouseholds,
-      restoreFoodProduct: refreshHouseholds,
+      archiveFoodProduct: refreshType("Household"),
+      restoreFoodProduct: refreshType("Household"),
       addCatalogFoodProduct: updateAll<{
         id: string;
         input: { householdId: string };
@@ -225,6 +270,10 @@ export const cacheOptions = {
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
+
+      createExpense: refreshExpensesAndVisits,
+      updateExpense: refreshExpensesAndVisits,
+      deleteExpense: updateAll(removeEntity("Expense"), refreshExpenses),
 
       createFeedingRecord: refreshFeedingRecords,
       updateFeedingRecord: refreshFeedingRecords,
@@ -244,15 +293,15 @@ export const cacheOptions = {
 
       createHospitalVisit: updateAll(
         refreshCatList("hospitalVisits"),
-        refreshCatList("hospitalVisitCalendar"),
+        refreshVisitSummaries,
       ),
       updateHospitalVisit: updateAll(
         refreshCatList("hospitalVisits"),
-        refreshCatList("hospitalVisitCalendar"),
+        refreshVisitSummaries,
       ),
       deleteHospitalVisit: updateAll(
         removeFromCatList("hospitalVisits", "HospitalVisit"),
-        refreshCatList("hospitalVisitCalendar"),
+        refreshVisitSummaries,
       ),
 
       createMedication: refreshCatList("medications"),
@@ -261,9 +310,9 @@ export const cacheOptions = {
       archiveMedication: refreshCatList("medications"),
       restoreMedication: refreshCatList("medications"),
 
-      createMedicationDose: refreshMedications,
-      updateMedicationDose: refreshMedications,
-      deleteMedicationDose: refreshMedications,
+      createMedicationDose: refreshType("Medication"),
+      updateMedicationDose: refreshType("Medication"),
+      deleteMedicationDose: refreshType("Medication"),
 
       createPoopRecord: updateAll(
         refreshCatList("poopRecords"),

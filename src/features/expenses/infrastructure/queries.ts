@@ -8,6 +8,7 @@ import {
   expenseRecordHospitalVisits,
   expenseRecords,
   hospitalVisits,
+  householdMembers,
 } from "@/db/schema";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
 import type { YearMonth } from "@/features/shared/yearMonth";
@@ -33,13 +34,14 @@ export function getMonthRangeUtc(
  * まとめて引いてグループ化する
  */
 export async function listCatIdsByExpenseRecords(
-  expenseRecordIds: string[],
+  expenseRecordIds: readonly string[],
+  d1?: D1Database,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>();
   if (expenseRecordIds.length === 0) {
     return grouped;
   }
-  const db = getDb();
+  const db = getDb(d1);
   for (const ids of chunkForBoundParameters(expenseRecordIds)) {
     const rows = await db
       .select({
@@ -64,13 +66,14 @@ export async function listCatIdsByExpenseRecords(
  * 一覧で N+1 クエリにならないよう、まとめて引いてグループ化する
  */
 export async function listHospitalVisitIdsByExpenseRecords(
-  expenseRecordIds: string[],
+  expenseRecordIds: readonly string[],
+  d1?: D1Database,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>();
   if (expenseRecordIds.length === 0) {
     return grouped;
   }
-  const db = getDb();
+  const db = getDb(d1);
   for (const ids of chunkForBoundParameters(expenseRecordIds)) {
     const rows = await db
       .select({
@@ -100,11 +103,12 @@ export async function listHospitalVisitIdsByExpenseRecords(
 
 async function attachCatIds(
   records: ExpenseRecord[],
+  d1?: D1Database,
 ): Promise<ExpenseWithCats[]> {
   const recordIds = records.map((record) => record.id);
   const [catIdsByRecord, hospitalVisitIdsByRecord] = await Promise.all([
-    listCatIdsByExpenseRecords(recordIds),
-    listHospitalVisitIdsByExpenseRecords(recordIds),
+    listCatIdsByExpenseRecords(recordIds, d1),
+    listHospitalVisitIdsByExpenseRecords(recordIds, d1),
   ]);
   return records.map((record) => ({
     ...record,
@@ -208,8 +212,9 @@ export async function listExpenseAmountsForMonthRange(
 export async function getExpenseById(
   householdId: string,
   id: string,
+  d1?: D1Database,
 ): Promise<ExpenseWithCats | null> {
-  const db = getDb();
+  const db = getDb(d1);
   const [record] = await db
     .select()
     .from(expenseRecords)
@@ -224,8 +229,35 @@ export async function getExpenseById(
   if (record == null) {
     return null;
   }
-  const [withCats] = await attachCatIds([record]);
+  const [withCats] = await attachCatIds([record], d1);
   return withCats;
+}
+
+/**
+ * ユーザーが所属する家の支出記録を ID で 1 件読む。所属していない家の支出記録は、存在しないものと
+ * 同じく null を返す
+ */
+export async function getExpenseRecordForUser(
+  userId: string,
+  id: string,
+  d1?: D1Database,
+): Promise<ExpenseRecord | null> {
+  const [row] = await getDb(d1)
+    .select({ record: expenseRecords })
+    .from(expenseRecords)
+    .innerJoin(
+      householdMembers,
+      eq(expenseRecords.householdId, householdMembers.householdId),
+    )
+    .where(
+      and(
+        eq(expenseRecords.id, id),
+        eq(householdMembers.userId, userId),
+        isNull(expenseRecords.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row?.record ?? null;
 }
 
 /** 通院記録に紐付く病院代の支出記録を取得する */
@@ -241,18 +273,14 @@ export async function getExpenseByHospitalVisitId(
  * 共有している場合は、それぞれの通院記録 ID に同じ支出記録を対応させる。
  * 通院記録の一覧で N+1 クエリにならないよう、まとめて引く
  */
-export async function listExpensesByHospitalVisitIds(
-  hospitalVisitIds: string[],
-): Promise<Map<string, ExpenseWithCats>> {
-  const byVisitId = new Map<string, ExpenseWithCats>();
-  if (hospitalVisitIds.length === 0) {
-    return byVisitId;
-  }
-  const db = getDb();
-  const rows: { hospitalVisitId: string; record: ExpenseRecord }[] = [];
-  for (const ids of chunkForBoundParameters(hospitalVisitIds)) {
-    rows.push(
-      ...(await db
+export async function listExpenseRecordsByHospitalVisitIds(
+  hospitalVisitIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, ExpenseRecord>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(hospitalVisitIds)]).map((ids) =>
+      db
         .select({
           hospitalVisitId: expenseRecordHospitalVisits.hospitalVisitId,
           record: expenseRecords,
@@ -267,22 +295,31 @@ export async function listExpensesByHospitalVisitIds(
             inArray(expenseRecordHospitalVisits.hospitalVisitId, ids),
             isNull(expenseRecords.deletedAt),
           ),
-        )),
-    );
-  }
+        ),
+    ),
+  );
+  return new Map(
+    rows.flat().map((row) => [row.hospitalVisitId, row.record] as const),
+  );
+}
+
+/** `listExpenseRecordsByHospitalVisitIds` に、紐付く猫・通院記録の ID を添える */
+export async function listExpensesByHospitalVisitIds(
+  hospitalVisitIds: string[],
+): Promise<Map<string, ExpenseWithCats>> {
+  const records = await listExpenseRecordsByHospitalVisitIds(hospitalVisitIds);
   const uniqueRecords = [
-    ...new Map(rows.map((row) => [row.record.id, row.record])).values(),
+    ...new Map([...records.values()].map((row) => [row.id, row])).values(),
   ];
   const withCatsById = new Map(
     (await attachCatIds(uniqueRecords)).map((record) => [record.id, record]),
   );
-  for (const row of rows) {
-    const record = withCatsById.get(row.record.id);
-    if (record != null) {
-      byVisitId.set(row.hospitalVisitId, record);
-    }
-  }
-  return byVisitId;
+  return new Map(
+    [...records].map(([visitId, { id }]) => [
+      visitId,
+      withCatsById.get(id) as ExpenseWithCats,
+    ]),
+  );
 }
 
 /** 通院記録の作成時に、紐付けるかを確認する候補として表示する支出記録 */
@@ -294,17 +331,17 @@ export type HospitalExpenseCandidate = Pick<
 };
 
 /**
- * 指定した家の、指定した日（`YYYY-MM-DD`）のカテゴリ「病院」の支出記録を、関連する猫の
- * 名前と一緒に返す。通院記録を作成するときに、同じ日の病院代と紐付けるかを確認するために使う
+ * 指定した家の、指定した日（`YYYY-MM-DD`）のカテゴリ「病院」の支出記録を返す。
+ * 通院記録を作成するときに、同じ日の病院代と紐付けるかを確認するために使う
  */
-export async function listHospitalExpensesOnDate(
+export function listHospitalExpenseRecordsOnDate(
   householdId: string,
   date: string,
-): Promise<HospitalExpenseCandidate[]> {
-  const db = getDb();
+  d1?: D1Database,
+): Promise<ExpenseRecord[]> {
   const start = combineDateTimeUtc(date, "00:00");
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-  const records = await db
+  return getDb(d1)
     .select()
     .from(expenseRecords)
     .where(
@@ -317,6 +354,15 @@ export async function listHospitalExpensesOnDate(
       ),
     )
     .orderBy(asc(expenseRecords.createdAt), asc(expenseRecords.id));
+}
+
+/** `listHospitalExpenseRecordsOnDate` に、関連する猫の名前を添える */
+export async function listHospitalExpensesOnDate(
+  householdId: string,
+  date: string,
+): Promise<HospitalExpenseCandidate[]> {
+  const db = getDb();
+  const records = await listHospitalExpenseRecordsOnDate(householdId, date);
   if (records.length === 0) {
     return [];
   }

@@ -231,6 +231,108 @@ describe("ねこ・家を書き込むと", () => {
   });
 });
 
+it("支出や通院を書き込むと、読んだことのある家・ねこの支出の一覧だけを読み直す", async () => {
+  const expenses = {
+    __typename: "ExpenseConnection",
+    edges: [
+      {
+        __typename: "ExpenseEdge",
+        node: { __typename: "Expense", id: "e", amountYen: 100 },
+      },
+    ],
+  };
+  const LIST =
+    'expenses(from: "2026-12-01") { edges { node { id amountYen } } }';
+  const pages = {
+    names: {
+      query: '{ cats { id name } household(id: "h") { id name } }',
+      data: {
+        cats: [{ __typename: "Cat", id: "a", name: "たま" }],
+        household: { __typename: "Household", id: "h", name: "家" },
+      },
+    },
+    household: {
+      query: `{ household(id: "h") { id ${LIST} } }`,
+      data: { household: { __typename: "Household", id: "h", expenses } },
+    },
+    cat: {
+      query: `{ cat(id: "a") { id ${LIST} } }`,
+      data: { cat: { __typename: "Cat", id: "a", expenses } },
+    },
+    householdOfCat: {
+      query: `{ cat(id: "b") { id household { id ${LIST} } } }`,
+      data: {
+        cat: {
+          __typename: "Cat",
+          id: "b",
+          household: { __typename: "Household", id: "h2", expenses },
+        },
+      },
+    },
+    catsOfHousehold: {
+      query: `{ household(id: "h3") { id cats { id ${LIST} } } }`,
+      data: {
+        household: {
+          __typename: "Household",
+          id: "h3",
+          cats: [{ __typename: "Cat", id: "c", expenses }],
+        },
+      },
+    },
+  };
+  const { names, ...lists } = pages;
+  const mutations = [
+    {
+      query:
+        'mutation { updateExpense(id: "e", input: {}) { record { id amountYen } } }',
+      data: {
+        updateExpense: {
+          __typename: "SaveExpensePayload",
+          record: { __typename: "Expense", id: "e", amountYen: 200 },
+        },
+      },
+    },
+    {
+      query: 'mutation { deleteHospitalVisit(catId: "a", id: "v") }',
+      data: { deleteHospitalVisit: "v" },
+    },
+  ];
+
+  for (const mutation of mutations) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    for (const { query, data } of Object.values(pages)) {
+      fetchMock.mockResolvedValueOnce(Response.json({ data }));
+      await client.query(query, {}).toPromise();
+    }
+    const isCached = async ({ query }: { query: string }) =>
+      Boolean(
+        (
+          await client
+            .query(query, {}, { requestPolicy: "cache-only" })
+            .toPromise()
+        ).data,
+      );
+    for (const list of Object.values(lists)) {
+      expect(await isCached(list)).toBe(true);
+    }
+
+    fetchMock.mockResolvedValueOnce(Response.json({ data: mutation.data }));
+    const { error } = await client.mutation(mutation.query, {}).toPromise();
+
+    expect(error).toBeUndefined();
+    expect(await isCached(names)).toBe(true);
+    for (const list of Object.values(lists)) {
+      expect(await isCached(list)).toBe(false);
+    }
+  }
+});
+
 describe("飲水の記録を書き込むと", () => {
   /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter<Data, Variables>(

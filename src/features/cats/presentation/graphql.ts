@@ -9,6 +9,7 @@ import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
+import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import {
   type GraphqlFieldErrors,
@@ -16,6 +17,7 @@ import {
   notFoundError,
   parseGraphqlInput,
 } from "@/features/graphql/presentation/errors";
+import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { listCatsForUser } from "@/features/households/infrastructure/queries";
 import {
@@ -44,6 +46,24 @@ import { requireCat, requireWritableCat } from "./graphqlAccess";
 
 /** 猫。ログイン中のユーザーが参照できることを確かめた猫だけを返す */
 export const catRef = graphqlObjectRef<Cat>("Cat");
+
+const catLoader = graphqlLoader<Cat>(
+  async (_ids, _args, { user, env }) =>
+    new Map(
+      (await listCatsForUser(user.id, env.DB)).map((cat) => [cat.id, cat]),
+    ),
+);
+
+/** 記録・支出などに紐付いた猫を読む。ログイン中のユーザーが参照できない猫は含めない */
+export async function loadCats(
+  ctx: GraphqlContext,
+  ids: readonly string[],
+): Promise<Cat[]> {
+  const loaded = await Promise.all(
+    ids.map((id) => catLoader(ctx, null).load(id)),
+  );
+  return loaded.filter((cat) => cat !== undefined);
+}
 
 export function defineCatGraphql(builder: GraphqlBuilder) {
   const CatSexEnum = builder.enumType("CatSex", {

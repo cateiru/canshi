@@ -6,15 +6,14 @@ import {
   requireCatAccess,
   requireWritableCatAccess,
 } from "@/features/auth/presentation/session";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
 import {
   type LinkableHospitalVisit,
   listHospitalVisitsOnDate,
 } from "@/features/hospital-visits/infrastructure/queries";
-import { listCatsForUser } from "@/features/households/infrastructure/queries";
 import { syncRecordMediaFromForm } from "@/features/media/presentation/attach";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
 import { userActor } from "@/features/shared/recordActor";
+import { findMemorialCatErrors } from "../application/memorialCats";
 import {
   createExpense,
   deleteExpense,
@@ -67,27 +66,6 @@ async function requireExpenseHousehold(
   return { user, householdId: cat.householdId as string };
 }
 
-const MEMORIAL_CAT_NOT_SELECTABLE_ERROR =
-  "メモリーに移したねこは、関連するねこに新しく加えられません";
-
-/**
- * 関連する猫に、メモリーへ移した猫を新しく加えようとしていれば true。すでに関連する猫に
- * 含まれている（`currentCatIds`）メモリーの猫は、そのまま残してよい
- */
-async function addsMemorialCat(
-  userId: string,
-  catIds: readonly string[],
-  currentCatIds: readonly string[] = [],
-) {
-  const cats = await listCatsForUser(userId);
-  return cats.some(
-    (cat) =>
-      isMemorialCat(cat) &&
-      catIds.includes(cat.id) &&
-      !currentCatIds.includes(cat.id),
-  );
-}
-
 /** `catId` は記録したページの猫。支出はその猫の家に属する */
 export async function createExpenseAction(
   catId: string,
@@ -102,8 +80,9 @@ export async function createExpenseAction(
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
   }
-  if (await addsMemorialCat(user.id, parsed.data.catIds)) {
-    return { fieldErrors: { catIds: [MEMORIAL_CAT_NOT_SELECTABLE_ERROR] } };
+  const catErrors = await findMemorialCatErrors(user.id, parsed.data.catIds);
+  if (catErrors) {
+    return { fieldErrors: catErrors };
   }
 
   const saved = await createExpense(householdId, parsed.data, userActor(user));
@@ -135,8 +114,13 @@ export async function updateExpenseAction(
     return { fieldErrors: parsed.error.flatten().fieldErrors };
   }
   const current = await getExpenseById(householdId, id);
-  if (await addsMemorialCat(user.id, parsed.data.catIds, current?.catIds)) {
-    return { fieldErrors: { catIds: [MEMORIAL_CAT_NOT_SELECTABLE_ERROR] } };
+  const catErrors = await findMemorialCatErrors(
+    user.id,
+    parsed.data.catIds,
+    current?.catIds,
+  );
+  if (catErrors) {
+    return { fieldErrors: catErrors };
   }
 
   const saved = await updateExpense(
