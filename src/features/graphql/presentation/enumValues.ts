@@ -24,15 +24,17 @@ export function graphqlEnumValues<const Value extends string>(
 
 /**
  * DB の値ではない、コードの中の名前（`medicationDose`・`foodProduct:read`）から、GraphQL の enum の値
- * （`MEDICATION_DOSE`・`FOOD_PRODUCT_READ`）を作る。リゾルバーの中では、元の名前のまま扱える
+ * （`MEDICATION_DOSE`・`FOOD_PRODUCT_READ`）を作る。リゾルバーの中では、元の名前のまま扱える。
+ * 値ごとの説明は `describe` で付ける
  */
 export function graphqlNameEnumValues<const Value extends string>(
   values: readonly Value[],
-): Record<string, { value: Value }> {
+  describe?: (value: Value) => string | undefined,
+): Record<string, { value: Value; description?: string }> {
   return Object.fromEntries(
     values.map((value) => [
       value.replace(/[A-Z]/g, "_$&").replaceAll(":", "_").toUpperCase(),
-      { value },
+      { value, description: describe?.(value) },
     ]),
   );
 }
