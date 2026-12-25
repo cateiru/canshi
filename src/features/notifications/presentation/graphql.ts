@@ -11,7 +11,6 @@ import {
   invalidInputError,
   notFoundError,
 } from "@/features/graphql/presentation/errors";
-import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import {
   connectionArgs,
   connectionComplexity,
@@ -48,14 +47,26 @@ import {
 /** ログイン中のユーザーが参照できる通知（所属する家の猫・家についてのものと、本人宛てのもの） */
 const notificationRef = graphqlObjectRef<Notification>("Notification");
 
+/** リクエストごとの、通知を作る処理 */
+const generations = new WeakMap<GraphqlContext, Promise<void>>();
+
 /**
  * 画面の通知センターと同じく、スケジュール実行を待たずに最新の通知を作る。
  * 1 回のリクエストで何か所から読んでも、1 回だけ作る
  */
-const generateLoader = graphqlLoader<true>(async (keys, _args, { env }) => {
-  await generateNotifications(new Date(), env.DB);
-  return new Map(keys.map((key) => [key, true]));
-});
+function generateOnce(ctx: GraphqlContext): Promise<void> {
+  const generation =
+    generations.get(ctx) ?? generateNotifications(new Date(), ctx.env.DB);
+  generations.set(ctx, generation);
+  return generation;
+}
+
+/** 同じリクエストで未対応の一覧も読むなら、通知を作り終えるまで待つ。件数を一覧とそろえるため */
+async function waitForGeneration(ctx: GraphqlContext): Promise<void> {
+  // 並んだ項目のリゾルバーは続けて呼ばれるため、一覧の項目が後ろにあっても、ここまでに作り始めている
+  await Promise.resolve();
+  await generations.get(ctx);
+}
 
 async function requireNotification(
   { user, env }: GraphqlContext,
@@ -161,13 +172,11 @@ export function defineNotificationGraphql(builder: GraphqlBuilder) {
         complexity: connectionComplexity,
         resolve: async (viewer, { catId, ...args }, ctx) => {
           const page = toRecordPageRequest(args);
-          if (catId != null) {
-            await requireCat(ctx, catId);
-          }
-          // 続きのページを読むときは、読んでいる途中で増えないよう作らない
-          if (state === "pending" && !page.cursor) {
-            await generateLoader(ctx, null).load(viewer.id);
-          }
+          await Promise.all([
+            catId == null ? null : requireCat(ctx, catId),
+            // 続きのページを読むときは、読んでいる途中で増えないよう作らない
+            state === "pending" && !page.cursor ? generateOnce(ctx) : null,
+          ]);
           const now = new Date();
           const filter = { userId: viewer.id, catId: catId ?? undefined };
           return {
@@ -199,8 +208,10 @@ export function defineNotificationGraphql(builder: GraphqlBuilder) {
   builder.objectField(viewerRef(builder), "unreadNotificationCount", (t) =>
     t.int({
       description: "未対応の通知のうち、未読の件数",
-      resolve: ({ id }, _args, { env }) =>
-        countUnreadNotifications(new Date(), id, env.DB),
+      resolve: async ({ id }, _args, ctx) => {
+        await waitForGeneration(ctx);
+        return countUnreadNotifications(new Date(), id, ctx.env.DB);
+      },
     }),
   );
 
