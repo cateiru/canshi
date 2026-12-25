@@ -152,9 +152,7 @@ describe("deleteMedication", () => {
 
     await deleteMedication("tama", "med", actor);
 
-    const byVisitId = await listMedicationsByHospitalVisitIds("tama", [
-      "visit",
-    ]);
+    const byVisitId = await listMedicationsByHospitalVisitIds(["visit"]);
     expect(byVisitId.get("visit")?.map((row) => row.id)).toEqual(["other-med"]);
   });
 

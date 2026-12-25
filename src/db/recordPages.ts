@@ -212,9 +212,10 @@ export async function countRecords(
 
 /**
  * 猫の ID → 期間に入る記録の、`fields` の列だけを、古い順（同じ日時なら ID の順）に読む。記録のない猫は含まない。
- * グラフのように、期間に入るものをすべて使うときのためのもので、件数の上限はない
+ * グラフのように、期間に入るものをすべて使うときのためのもので、件数の上限はない。
+ * `columns` は `selectRecordPages` と同じ
  */
-export async function selectRecordsInRange<
+export function selectRecordsInRange<
   Table extends CatRecordTable,
   Field extends keyof Table["$inferSelect"] & string,
 >(
@@ -223,25 +224,42 @@ export async function selectRecordsInRange<
   catIds: readonly string[],
   range: DateRange,
   fields: readonly Field[],
-): Promise<Map<string, Pick<Table["$inferSelect"], Field>[]>> {
+): Promise<Map<string, Pick<Table["$inferSelect"], Field>[]>>;
+export function selectRecordsInRange<
+  Table extends RecordTable,
+  Field extends keyof Table["$inferSelect"] & string,
+>(
+  db: ReturnType<typeof getDb>,
+  table: Table,
+  ownerIds: readonly string[],
+  range: DateRange,
+  fields: readonly Field[],
+  columns: RecordPageColumns<Table>,
+): Promise<Map<string, Pick<Table["$inferSelect"], Field>[]>>;
+export async function selectRecordsInRange(
+  db: ReturnType<typeof getDb>,
+  table: RecordTable,
+  ownerIds: readonly string[],
+  range: DateRange,
+  fields: readonly string[],
+  { owner, at }: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
+): Promise<Map<string, unknown[]>> {
   const columns = table as unknown as Record<string, SQLiteColumn>;
+  const position = at(table as never);
   const rows = await db
     .select({
-      ownerId: table.catId,
+      ownerId: sql<string>`cat_ids.value`,
       record: Object.fromEntries(fields.map((name) => [name, columns[name]])),
     })
-    .from(catIdsTable(catIds))
-    .innerJoin(table, sql`${table.catId} = cat_ids.value`)
-    .where(
-      and(isNull(table.deletedAt), withinDateRange(table.occurredAt, range)),
-    )
-    .orderBy(asc(table.occurredAt), asc(table.id));
-  const records = new Map<string, Pick<Table["$inferSelect"], Field>[]>();
-  for (const row of rows) {
-    const ownerId = row.ownerId as string;
-    const ofCat = records.get(ownerId) ?? [];
-    ofCat.push(row.record as Pick<Table["$inferSelect"], Field>);
-    records.set(ownerId, ofCat);
+    .from(catIdsTable(ownerIds))
+    .innerJoin(table, sql`${owner(table as never)} = cat_ids.value`)
+    .where(and(isNull(table.deletedAt), withinDateRange(position, range)))
+    .orderBy(asc(position), asc(table.id));
+  const records = new Map<string, unknown[]>();
+  for (const { ownerId, record } of rows) {
+    const ofOwner = records.get(ownerId) ?? [];
+    ofOwner.push(record);
+    records.set(ownerId, ofOwner);
   }
   return records;
 }

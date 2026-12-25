@@ -45,6 +45,7 @@ import {
 } from "@/features/hospital-visits/application/mutations";
 import { hospitalVisitFormSchema } from "@/features/hospital-visits/domain/schema";
 import { getHospitalVisitWithExpenseAmountForCat } from "@/features/hospital-visits/infrastructure/queries";
+import { toHospitalVisitFormValues } from "@/features/hospital-visits/presentation/formValues";
 import {
   getCatForUser,
   listCatsForUser,
@@ -752,25 +753,10 @@ const hospitalVisitOperation = defineRecordOperation({
   async load(d1, catId, id) {
     const row = await getHospitalVisitWithExpenseAmountForCat(catId, id, d1);
     if (!row) return null;
-    const { visit } = row;
-    const nextVisit = visit.nextVisitAt
-      ? splitDateTimeUtc(visit.nextVisitAt)
-      : null;
     return {
       existing: null,
-      values: {
-        ...dateTimeValues("visitedDate", "visitedTime", visit.visitedAt),
-        reason: visit.reason,
-        symptomId: toOptionalValue(visit.symptomId),
-        diagnosis: toOptionalValue(visit.diagnosis),
-        examinationResults: toOptionalValue(visit.examinationResults),
-        treatment: toOptionalValue(visit.treatment),
-        nextVisitDate: nextVisit?.date ?? "",
-        nextVisitTime: nextVisit?.time ?? "",
-        memo: toOptionalValue(visit.memo),
-        // 病院代は画面の編集と同じく今の金額を送り、支出の記録を消さずに残す
-        expenseAmountYen: toOptionalValue(row.expenseAmountYen),
-      },
+      // 病院代は画面の編集と同じく今の金額を送り、支出の記録を消さずに残す
+      values: toHospitalVisitFormValues(row.visit, row.expenseAmountYen),
     };
   },
   create: ({ ctx, access, cat, data }) =>

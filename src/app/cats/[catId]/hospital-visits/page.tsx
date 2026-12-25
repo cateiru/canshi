@@ -90,10 +90,7 @@ export default async function HospitalVisitsPage({
   );
   const [prescribedMedicationsByVisit, mediaByRecordId, expenseByVisitId] =
     await Promise.all([
-      listMedicationsByHospitalVisitIds(
-        catId,
-        pagedVisits.map((visit) => visit.id),
-      ),
+      listMedicationsByHospitalVisitIds(pagedVisits.map((visit) => visit.id)),
       listMediaAssetsByRecords(
         HOSPITAL_VISIT_MEDIA_TYPE,
         pagedVisits.map((visit) => visit.id),
