@@ -3,7 +3,11 @@ import { getDb } from "@/db/client";
 import { mediaAssets, users } from "@/db/schema";
 import type { ProfileImageChange } from "@/features/cats/domain/profileImageForm";
 import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
-import { deleteMediaAssetRows } from "@/features/media/infrastructure/storage";
+import type { MediaSaveError } from "@/features/media/domain/saveError";
+import {
+  deleteMediaAssetRows,
+  type MediaEnv,
+} from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
 import { USER_ICON_MEDIA_TYPE } from "../domain/media";
 
@@ -14,8 +18,11 @@ import { USER_ICON_MEDIA_TYPE } from "../domain/media";
  * 紐付けとユーザーの参照の更新は同じ batch で行うため、紐付け済みで参照されていない画像は古い画像だけになる。
  * 参照先を 1 つの SELECT の中で除外することで、同時に別のリクエストが設定した画像を消さないようにする
  */
-async function deleteReplacedUserIcons(userId: string): Promise<void> {
-  const db = getDb();
+async function deleteReplacedUserIcons(
+  userId: string,
+  env?: MediaEnv,
+): Promise<void> {
+  const db = getDb(env?.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -36,34 +43,35 @@ async function deleteReplacedUserIcons(userId: string): Promise<void> {
         ),
       ),
     );
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
 
 /**
- * アカウント設定で選んだアイコン画像の変更を反映する。
+ * 選んだアイコン画像の変更を反映する。
  *
  * - set：切り抜いてアップロード済みの下書きをユーザーのアイコンとして紐付け、それまでの画像を削除する。
  *   途中で失敗しても同じ asset ID で保存し直せば、紐付け済みの画像のまま処理を再開する
  * - remove：アイコンを外して削除する
  * - keep：何もしない
  *
- * 反映できなかった場合はフォーム用のエラーメッセージを返す
+ * 反映できなかった場合は、その理由を返す
  */
 export async function applyUserIconChange(
   userId: string,
   change: ProfileImageChange,
-): Promise<string | undefined> {
+  env?: MediaEnv,
+): Promise<MediaSaveError | undefined> {
   if (change.type === "keep") {
     return undefined;
   }
-  const db = getDb();
+  const db = getDb(env?.DB);
   try {
     if (change.type === "remove") {
       await db
         .update(users)
         .set({ iconMediaAssetId: null, updatedAt: new Date() })
         .where(eq(users.id, userId));
-      await deleteReplacedUserIcons(userId);
+      await deleteReplacedUserIcons(userId, env);
       return undefined;
     }
 
@@ -112,13 +120,21 @@ export async function applyUserIconChange(
         .returning({ id: users.id }),
     ]);
     if (referenced.length === 0) {
-      return "名前は保存しましたが、アイコン画像が見つかりませんでした。もう一度画像を選び直してから保存してください";
+      return {
+        code: "media_not_found",
+        message:
+          "名前は保存しましたが、アイコン画像が見つかりませんでした。もう一度画像を選び直してから保存してください",
+      };
     }
     // 新しい画像へ付け替えた後に古い画像を消す（途中で失敗しても画像なしにならないように）
-    await deleteReplacedUserIcons(userId);
+    await deleteReplacedUserIcons(userId, env);
     return undefined;
   } catch (error) {
     logError("アイコン画像の保存に失敗しました", error);
-    return "名前は保存しましたが、アイコン画像を保存できませんでした。もう一度保存してください";
+    return {
+      code: "failed",
+      message:
+        "名前は保存しましたが、アイコン画像を保存できませんでした。もう一度保存してください",
+    };
   }
 }
