@@ -1,7 +1,7 @@
 import type { GraphQLSchema } from "graphql";
 import type { User } from "@/db/schema";
 import { requireD1Argument } from "@/db/testing/testDb";
-import type { GraphqlEnv } from "../presentation/context";
+import type { GraphqlEnv, GraphqlSession } from "../presentation/context";
 import { createGraphqlSchema } from "../presentation/schema";
 import { createGraphqlServer, GRAPHQL_PATH } from "../presentation/server";
 
@@ -21,6 +21,8 @@ export type GraphqlResult = {
 type ExecuteOptions = {
   /** 差し替えるバインディング（R2 など） */
   env?: Partial<GraphqlEnv>;
+  /** 端末のログイン。ログイン・ログアウトを確かめるテストだけで指定する */
+  session?: GraphqlSession;
   /** まだ画面に出していない共通の部品を確かめるときの、テスト用のスキーマ */
   schema?: GraphQLSchema;
 };
@@ -35,7 +37,7 @@ export async function executeGraphql(
   user: User,
   query: string,
   variables?: Record<string, unknown>,
-  { env, schema }: ExecuteOptions = {},
+  { env, session, schema }: ExecuteOptions = {},
 ): Promise<GraphqlResult> {
   const { fetch } = schema ? createGraphqlServer(schema) : server;
   const response = await requireD1Argument(async () =>
@@ -45,7 +47,12 @@ export async function executeGraphql(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, variables }),
       }),
-      { user, env: { DB: {}, ...env } as GraphqlEnv },
+      {
+        user,
+        session: session ?? { token: "test-session", end: () => {} },
+        env: { DB: {}, ...env } as GraphqlEnv,
+        origin: "https://canshi.test",
+      },
     ),
   );
   return (await response.json()) as GraphqlResult;

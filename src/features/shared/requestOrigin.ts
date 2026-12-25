@@ -5,7 +5,11 @@ import { headers } from "next/headers";
  * ヘルプに載せる URL・ログアウト後の戻り先は、アクセス先のドメインから組み立てる
  */
 export async function requestOrigin() {
-  const requestHeaders = await headers();
+  return originFromHeaders(await headers());
+}
+
+/** リクエストのヘッダーから、アクセス先のオリジンを組み立てる */
+export function originFromHeaders(requestHeaders: Pick<Headers, "get">) {
   const host =
     requestHeaders.get("x-forwarded-host") ??
     requestHeaders.get("host") ??

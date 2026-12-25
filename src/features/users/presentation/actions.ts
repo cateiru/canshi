@@ -44,7 +44,7 @@ export async function updateUserProfileAction(
 
   revalidatePath("/settings", "layout");
   if (iconError) {
-    return { formError: iconError };
+    return { formError: iconError.message };
   }
   return { redirectTo: "/settings/account" };
 }

@@ -147,10 +147,10 @@ describe("applyUserIconChange", () => {
     const videoId = await createPendingAsset(user.id, "video/mp4");
     expect(
       await applyUserIconChange(user.id, { type: "set", assetId: videoId }),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect(
       await applyUserIconChange(user.id, { type: "set", assetId: "missing" }),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
     expect((await getAsset(videoId)).recordType).toBe("pending");
   });
@@ -164,7 +164,7 @@ describe("applyUserIconChange", () => {
         type: "set",
         assetId: othersDraftId,
       }),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
     expect((await getAsset(othersDraftId)).recordType).toBe("pending");
   });
@@ -177,7 +177,7 @@ describe("applyUserIconChange", () => {
 
     expect(
       await applyUserIconChange(other.id, { type: "set", assetId }),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(owner.id)).iconMediaAssetId).toBe(assetId);
     expect((await getUser(other.id)).iconMediaAssetId).toBeNull();
   });
@@ -221,7 +221,7 @@ describe("applyUserIconChange", () => {
     failNextDelete = true;
     expect(
       await applyUserIconChange(user.id, { type: "set", assetId: nextId }),
-    ).toMatch(/保存できませんでした/);
+    ).toMatchObject({ code: "failed" });
     expect((await getUser(user.id)).iconMediaAssetId).toBe(nextId);
     expect(await getAsset(oldId)).toBeDefined();
 

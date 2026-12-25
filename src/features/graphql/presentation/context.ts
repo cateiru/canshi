@@ -1,4 +1,5 @@
 import type { User } from "@/db/schema";
+import type { DevelopmentLoginEnv } from "@/features/auth/infrastructure/developmentLogin";
 import type { EmailEnv } from "@/features/email-notifications/infrastructure/emailSender";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
@@ -10,8 +11,22 @@ import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLim
 export interface GraphqlContext {
   /** ログイン中のユーザー */
   user: User;
+  /** リクエストを送った端末のログイン */
+  session: GraphqlSession;
   env: GraphqlEnv;
+  /** アクセス先のオリジン（`https://canshi.app` など） */
+  origin: string;
+}
+
+export interface GraphqlSession {
+  /** セッションのトークン。この端末のセッションを見分けるためだけに使い、応答・ログに出さない */
+  token: string;
+  /** この端末のセッションを削除した後に呼ぶ。応答で Cookie も消す（`./handler.ts`） */
+  end: () => void;
 }
 
 /** GraphQL から使うバインディング。D1・R2 は、リゾルバーから application・queries の関数に渡す */
-export type GraphqlEnv = MediaEnv & RateLimitEnv & EmailEnv;
+export type GraphqlEnv = MediaEnv &
+  RateLimitEnv &
+  EmailEnv &
+  DevelopmentLoginEnv;

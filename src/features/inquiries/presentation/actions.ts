@@ -15,7 +15,7 @@ import { INQUIRIES_PATH, inquiryPath } from "../domain/inquiryNotification";
 import {
   AWAITING_INQUIRIES_LIMIT_MESSAGE,
   CLOSED_INQUIRY_MESSAGE,
-  INQUIRY_STATUS_LABEL,
+  inquiryAlreadyClosedMessage,
 } from "../domain/labels";
 import {
   type InquiryMessageFormFieldErrors,
@@ -145,9 +145,7 @@ export async function closeInquiryAction(
   revalidatePath(inquiryPath(inquiryId));
   revalidatePath(INQUIRIES_PATH);
   if (result.status === "already-closed" && result.current !== closedStatus) {
-    return {
-      error: `このお問い合わせは、すでに${INQUIRY_STATUS_LABEL[result.current]}になっています`,
-    };
+    return { error: inquiryAlreadyClosedMessage(result.current) };
   }
   return {};
 }
