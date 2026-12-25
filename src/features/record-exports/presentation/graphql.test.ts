@@ -179,6 +179,29 @@ describe("記録の出力を読む", () => {
       queries.filter((query) => query.includes("record_exports")),
     ).toHaveLength(1);
   });
+
+  it("100 を超える家に所属していても、D1 のバインドパラメーターの上限内で読む", async () => {
+    for (let index = 0; index < 100; index++) {
+      const householdId = `many-${index}`;
+      await db
+        .insert(households)
+        .values({ id: householdId, name: householdId });
+      await db
+        .insert(householdMembers)
+        .values({ householdId, userId: "user-1", role: "owner" });
+      await insert(`export-${index}`, { householdId });
+    }
+
+    const { data } = await execute(
+      "{ households { recordExports { id } } }",
+      {},
+    );
+    expect(
+      data.households.flatMap(
+        (household: { recordExports: unknown[] }) => household.recordExports,
+      ),
+    ).toHaveLength(100);
+  });
 });
 
 describe("記録の出力を依頼する", () => {

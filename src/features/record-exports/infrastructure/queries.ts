@@ -46,7 +46,8 @@ export async function listRecordExportsByHouseholds(
   // created_at は秒単位のため、同じ秒に作られたものは rowid（作った順）で並べる
   const newest = sql`${recordExports.createdAt} DESC, ${recordExports}.rowid DESC`;
   const rows: RecordExportListItem[] = [];
-  for (const ids of chunkForBoundParameters([...new Set(householdIds)])) {
+  // 件数の上限の比較値の分を 1 個予約する
+  for (const ids of chunkForBoundParameters([...new Set(householdIds)], 1)) {
     const ranked = db
       .select({
         id: recordExports.id,
