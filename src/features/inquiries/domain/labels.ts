@@ -31,6 +31,13 @@ export const INQUIRY_CLOSED_LABEL: Record<InquiryClosedStatus, string> = {
   closed: "クローズしました",
 };
 
+/** 開いている間に運営が別の状態で終えていて、終え直せなかったときの案内 */
+export function inquiryAlreadyClosedMessage(
+  current: InquiryClosedStatus,
+): string {
+  return `このお問い合わせは、すでに${INQUIRY_STATUS_LABEL[current]}になっています`;
+}
+
 /**
  * 会話の末尾に出す、お問い合わせを終えたことの説明（例：「あなたが解決済みにしました」）
  */
