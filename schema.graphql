@@ -1590,6 +1590,75 @@ enum HouseholdRole {
   OWNER
 }
 
+"""CANSHI へのお問い合わせ"""
+type Inquiry {
+  """終えた日時。終えていなければ null"""
+  closedAt: DateTime
+
+  """終えた側。終えていなければ null"""
+  closedBy: InquirySender
+  createdAt: DateTime!
+  id: ID!
+  lastMessageAt: DateTime!
+
+  """会話。送った順"""
+  messages: [InquiryMessage!]!
+  status: InquiryStatus!
+
+  """最初のメッセージの、先頭 200 文字"""
+  summary: String!
+}
+
+"""お問い合わせを終えた状態。RESOLVED は解決済み、CLOSED はクローズ"""
+enum InquiryClosedStatus {
+  CLOSED
+  RESOLVED
+}
+
+type InquiryConnection {
+  edges: [InquiryEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type InquiryEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: Inquiry!
+}
+
+"""お問い合わせのメッセージ"""
+type InquiryMessage {
+  """プレーンテキスト"""
+  body: String!
+  id: ID!
+  sender: InquirySender!
+  sentAt: DateTime!
+}
+
+input InquiryMessageInput {
+  """2000 文字以内"""
+  body: String!
+}
+
+"""USER はお問い合わせたユーザー（あなた）、ADMIN は運営（CANSHI）"""
+enum InquirySender {
+  ADMIN
+  USER
+}
+
+"""
+お問い合わせの状態。AWAITING は CANSHI の返信待ち、REPLIED は返信あり、RESOLVED は解決済み、CLOSED はクローズ。RESOLVED・CLOSED には、続きを送れない
+"""
+enum InquiryStatus {
+  AWAITING
+  CLOSED
+  REPLIED
+  RESOLVED
+}
+
 """あいまいモードの残した量。NONE=完食、LITTLE=少し残し、MOST=ほとんど残し"""
 enum LeftoverLevel {
   LITTLE
@@ -1602,6 +1671,27 @@ scalar LocalDate
 
 """時刻（HH:mm）。記録の日付・時刻は、記録した人の時計の数字のままで、タイムゾーンを持たない"""
 scalar LocalTime
+
+"""ログインしている端末"""
+type LoginSession {
+  """端末の名前（「iPhone・Safari」など）。わからなければ「不明な端末」"""
+  deviceName: String!
+  id: ID!
+
+  """このリクエストを送った端末か"""
+  isCurrent: Boolean!
+  loggedInAt: DateTime!
+}
+
+type LogoutPayload {
+  """このリクエストを送った端末をログアウトしたか。true なら、この後のリクエストは UNAUTHENTICATED になる"""
+  isCurrent: Boolean!
+
+  """
+  このリクエストを送った端末をログアウトしたとき、Web の画面が続けて移る URL かパス。ログインに使ったサービス（Auth0）からもログアウトして、ログイン画面に戻る。ほかの端末だけをログアウトしたときは null
+  """
+  redirectTo: String
+}
 
 type MarkNotificationsReadPayload {
   """既読にした通知。参照できない通知は含めない"""
@@ -1824,6 +1914,9 @@ type Mutation {
   """終了予定日を待たずに、服薬予定を服薬歴に移す。もう移してあれば、何もせずに成功する"""
   archiveMedication(catId: ID!, id: ID!): SaveMedicationPayload!
 
+  """お問い合わせを、解決済み・クローズにして終える。終えた後は戻せず、続きも送れない"""
+  closeInquiry(id: ID!, status: InquiryClosedStatus!): SaveInquiryPayload!
+
   """ブラッシングの記録を追加する"""
   createBrushingRecord(catId: ID!, input: CreateBrushingRecordInput!): SaveBrushingRecordPayload!
 
@@ -1869,6 +1962,9 @@ type Mutation {
 
   """家への招待の URL を発行する。オーナーだけが発行でき、7 日間、1 人だけが使える"""
   createHouseholdInvitation(householdId: ID!): CreateHouseholdInvitationPayload!
+
+  """お問い合わせを送る"""
+  createInquiry(input: InquiryMessageInput!): SaveInquiryPayload!
 
   """服薬予定を追加する"""
   createMedication(catId: ID!, input: CreateMedicationInput!): SaveMedicationPayload!
@@ -1977,6 +2073,18 @@ type Mutation {
   """家から抜け、その家の ID を返す。オーナーは、先にほかのメンバーへオーナーを譲る"""
   leaveHousehold(id: ID!): ID!
 
+  """このリクエストを送った端末をログアウトする"""
+  logout: LogoutPayload!
+
+  """このリクエストを送った端末を含めて、すべての端末をログアウトする"""
+  logoutAllDevices: LogoutPayload!
+
+  """端末を選んでログアウトする"""
+  logoutSession(
+    """Viewer.loginSessions の ID"""
+    id: ID!
+  ): LogoutPayload!
+
   """避妊・去勢手術の状況を「済」にする。避妊・去勢の通院記録を追加した後の確認に使う"""
   markCatNeutered(id: ID!): SaveCatPayload!
 
@@ -2023,6 +2131,9 @@ type Mutation {
 
   """まだ使われていない招待を無効にし、その ID を返す。オーナーだけが無効にできる"""
   revokeHouseholdInvitation(householdId: ID!, id: ID!): ID!
+
+  """お問い合わせの続きを送る。返信の通知（INQUIRY_REPLIED）は完了になる"""
+  sendInquiryMessage(id: ID!, input: InquiryMessageInput!): SaveInquiryPayload!
 
   """お知らせをメールでも受け取るかを変える"""
   setEmailNotificationEnabled(isEnabled: Boolean!): SaveEmailNotificationSettingsPayload!
@@ -2107,6 +2218,9 @@ type Mutation {
 
   """症状の記録を編集する"""
   updateSymptom(catId: ID!, id: ID!, input: UpdateSymptomInput!): SaveSymptomPayload!
+
+  """ログイン中のユーザーの名前・アイコンを変える"""
+  updateViewer(input: UpdateViewerInput!): SaveViewerPayload!
 
   """嘔吐の記録を編集する"""
   updateVomitRecord(catId: ID!, id: ID!, input: UpdateVomitRecordInput!): SaveVomitRecordPayload!
@@ -2331,6 +2445,9 @@ type Query {
   """ログイン中のユーザーが所属する家。参加した順"""
   households: [Household!]!
 
+  """ログイン中のユーザーのお問い合わせ"""
+  inquiry(id: ID!): Inquiry!
+
   """
   通院の記録に紐付ける候補の、家の支出の記録（カテゴリが HOSPITAL のもの）。記録した順。createHospitalVisit の linkExpenseRecordId に渡せる
   """
@@ -2525,6 +2642,10 @@ type SaveHouseholdPayload {
   household: Household!
 }
 
+type SaveInquiryPayload {
+  inquiry: Inquiry!
+}
+
 type SaveMedicationDosePayload {
   record: MedicationDose!
 }
@@ -2567,6 +2688,12 @@ type SaveSymptomPayload {
   """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
   mediaError: MediaSaveError
   record: Symptom!
+}
+
+type SaveViewerPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  viewer: Viewer!
 }
 
 type SaveVomitRecordPayload {
@@ -3135,6 +3262,13 @@ input UpdateSymptomInput {
   symptomType: String
 }
 
+"""省略した項目は変えない"""
+input UpdateViewerInput {
+  """アイコンの画像。先に /api/media/uploads へ送った下書きの ID。null を指定すると外す"""
+  iconImageId: ID
+  name: String
+}
+
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
 input UpdateVomitRecordInput {
   """50 文字以内"""
@@ -3200,7 +3334,28 @@ input UpdateWeightRecordInput {
 type Viewer {
   """お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null"""
   emailNotificationSettings: EmailNotificationSettings
+
+  """アイコンの画像（正方形）"""
+  iconImage: MediaAsset
   id: ID!
+
+  """お問い合わせ。最後のメッセージの新しい順"""
+  inquiries(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): InquiryConnection!
+
+  """ログインしている端末。このリクエストを送った端末が先頭で、ほかは新しくログインした順"""
+  loginSessions: [LoginSession!]!
   name: String!
 
   """未対応の通知。延期した通知も、その日時になると入る。対応する日の新しい順"""

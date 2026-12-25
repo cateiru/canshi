@@ -1,4 +1,5 @@
 import { defineAnnouncementGraphql } from "@/features/announcements/presentation/graphql";
+import { defineAuthGraphql } from "@/features/auth/presentation/graphql";
 import { defineBrushingRecordGraphql } from "@/features/brushing-records/presentation/graphql";
 import { defineCatalogFoodProductGraphql } from "@/features/catalog-food-products/presentation/graphql";
 import { defineCatGraphql } from "@/features/cats/presentation/graphql";
@@ -12,6 +13,7 @@ import { defineFeedingScheduleGraphql } from "@/features/feeding-schedules/prese
 import { defineFoodProductGraphql } from "@/features/food-products/presentation/graphql";
 import { defineHospitalVisitGraphql } from "@/features/hospital-visits/presentation/graphql";
 import { defineHouseholdGraphql } from "@/features/households/presentation/graphql";
+import { defineInquiryGraphql } from "@/features/inquiries/presentation/graphql";
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
 import { defineMedicationDoseGraphql } from "@/features/medications/presentation/doseGraphql";
 import { defineMedicationGraphql } from "@/features/medications/presentation/graphql";
@@ -66,6 +68,8 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineAnnouncementGraphql,
   defineEmailNotificationGraphql,
   definePushGraphql,
+  defineAuthGraphql,
+  defineInquiryGraphql,
 ];
 
 /**

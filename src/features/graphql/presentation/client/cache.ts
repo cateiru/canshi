@@ -295,6 +295,21 @@ const refreshMedications = updateAll<{ catId: string }>(
   refreshType("Medication"),
 );
 
+/** お問い合わせの続きを送る・終えると、一覧の並び・状態と、返信の通知が変わる */
+const refreshInquiries = updateAll(
+  refreshViewer("inquiries"),
+  refreshNotifications,
+);
+
+/** ほかの端末をログアウトしたら、端末の一覧を読み直させる */
+const refreshOtherLoginSessions: UpdateResolver<{
+  logoutSession: { isCurrent?: boolean };
+}> = (result, args, cache, info) => {
+  if (!result.logoutSession.isCurrent) {
+    refreshViewer("loginSessions")(result, args, cache, info);
+  }
+};
+
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
@@ -314,6 +329,7 @@ export const cacheOptions = {
     HospitalVisitCalendarDay: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
+    LogoutPayload: embedded,
     MarkNotificationsReadPayload: embedded,
     MediaSaveError: embedded,
     PoopChartPoint: embedded,
@@ -334,6 +350,7 @@ export const cacheOptions = {
     SaveFoodProductPayload: embedded,
     SaveHospitalVisitPayload: embedded,
     SaveHouseholdPayload: embedded,
+    SaveInquiryPayload: embedded,
     SaveMedicationDosePayload: embedded,
     SaveMedicationPayload: embedded,
     SaveMemoLabelPayload: embedded,
@@ -343,6 +360,7 @@ export const cacheOptions = {
     SavePushSubscriptionPayload: embedded,
     SaveShampooRecordPayload: embedded,
     SaveSymptomPayload: embedded,
+    SaveViewerPayload: embedded,
     SaveVomitRecordPayload: embedded,
     SaveWeightRecordPayload: embedded,
     TimelineAdoption: embedded,
@@ -549,6 +567,19 @@ export const cacheOptions = {
       subscribeToPush: () => {},
       unsubscribeFromPush: () => {},
       requestTestPush: () => {},
+
+      // 名前とアイコンは、家のメンバーの一覧にも出る
+      updateViewer: refreshType("Household"),
+      // この端末のログアウトでは、何も読み直さない。読み直すとログインが切れたエラーになり、応答の `redirectTo` より先に
+      // ログイン画面へ移ってしまう。画面は `redirectTo` へページごと移り、読んだデータも残らない
+      logout: () => {},
+      logoutAllDevices: () => {},
+      logoutSession: refreshOtherLoginSessions,
+
+      createInquiry: refreshViewer("inquiries"),
+      // 返信の通知も完了になる
+      sendInquiryMessage: refreshInquiries,
+      closeInquiry: refreshInquiries,
     },
   },
 } satisfies Partial<CacheExchangeOpts>;

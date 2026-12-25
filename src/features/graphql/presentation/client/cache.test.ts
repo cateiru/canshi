@@ -492,6 +492,8 @@ it("通知を操作したときと、通知が完了になる書き込みをし�
     "deleteFeedingSchedule",
     "updateSymptom",
     "deleteSymptom",
+    "sendInquiryMessage",
+    "closeInquiry",
   ];
   for (const mutation of [...names, "createPoopRecord"]) {
     const fetchMock = vi.fn<typeof fetch>();
@@ -530,6 +532,36 @@ it("通知を操作したときと、通知が完了になる書き込みをし�
       await isCached(unread),
       await isCached(name),
     ]).toEqual([mutation, isUnrelated, isUnrelated, true]);
+  }
+});
+
+it("ほかの端末をログアウトしたときだけ、端末の一覧を読み直す", async () => {
+  const query = "{ viewer { id loginSessions { id } } }";
+  for (const isCurrent of [false, true]) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    const viewer = {
+      __typename: "Viewer",
+      id: "u",
+      loginSessions: [{ __typename: "LoginSession", id: "s" }],
+    };
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { viewer } }));
+    await client.query(query, {}).toPromise();
+    const logoutSession = { __typename: "LogoutPayload", isCurrent };
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { logoutSession } }));
+    await client
+      .mutation('mutation { logoutSession(id: "s") { isCurrent } }', {})
+      .toPromise();
+
+    const { data } = await client
+      .query(query, {}, { requestPolicy: "cache-only" })
+      .toPromise();
+    expect([isCurrent, Boolean(data)]).toEqual([isCurrent, isCurrent]);
   }
 });
 
