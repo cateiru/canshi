@@ -132,6 +132,13 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     保存していた（#593 で変更）。`email` が NULL のユーザーのセッションは無効にし、次のログインで
     `email_hash` で見つけて `email` を保存する。全員の `email` がそろったら `email_hash` を削除する
     （`docs/deploy.md` の「メールアドレスの保存への移行手順」）
+- アカウントを削除したユーザーは、記録の作成・編集の履歴に名前を残すため、行を消さずに `users.deleted_at` を入れる
+  （`0084`、#941）。`email`・`email_hash` は NULL にし、同じメールアドレスでログインすると別の新しいユーザーになる
+  - 認証（セッション・API トークン・`getUserById`）、招待での参加、管理画面の一覧・権限の変更・メンバーの追加、
+    運営からのお知らせの配布、運用スクリプトは、`deleted_at` が NULL のユーザーだけを対象にする。`users` を読む処理を
+    足すときも、履歴の名前の表示を除いて同じ条件を付ける
+  - `users.deletion_id` は、削除 1 回ごとに発行する ID。同じ batch の後の文は、この ID が入っているときだけ動く
+    （`household_invitations.acceptance_id` と同じ使い方）
 - `users.role` はアプリ全体の権限（`admin`・`member`）。ユーザーが 1 件もないときに最初に
   ログインしたユーザーは `admin`
 - `users.name`・`users.icon_media_asset_id` は本人がアカウント設定の「プロフィールを編集する」（`/settings/account/profile`）で変えられる。
