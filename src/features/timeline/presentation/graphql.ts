@@ -20,6 +20,7 @@ import {
   TYPICAL_CHART_POINTS,
   toDateRange,
 } from "@/features/graphql/presentation/dateRange";
+import { graphqlNameEnumValues } from "@/features/graphql/presentation/enumValues";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import {
   connectionArgs,
@@ -134,13 +135,7 @@ export function defineTimelineGraphql(builder: GraphqlBuilder) {
   const TimelineEntryTypeEnum = builder.enumType("TimelineEntryType", {
     description:
       "タイムラインに出すものの種別。MEMORIAL・BIRTHDAY・ADOPTION は、記録ではなく、猫のプロフィールから求める記念日",
-    // DB の値ではなく `medicationDose` のような名前のため、`graphqlEnumValues` は使えない
-    values: Object.fromEntries(
-      TIMELINE_RECORD_TYPES.map((type) => [
-        type.replace(/[A-Z]/g, "_$&").toUpperCase(),
-        { value: type },
-      ]),
-    ),
+    values: graphqlNameEnumValues(TIMELINE_RECORD_TYPES),
   });
 
   builder.objectType(memorialRef(builder), {
