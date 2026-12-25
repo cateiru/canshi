@@ -1,6 +1,7 @@
 import type { RecordChangeLogRecordType } from "@/db/schema";
 import {
   type GraphqlBuilder,
+  graphqlDefinition,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
@@ -62,6 +63,14 @@ export async function loadRecordContributions(
   );
 }
 
+/** 見分けられる AI のアプリ。AI との接続でも使う */
+export const recordContributorAppEnum = graphqlDefinition((builder) =>
+  builder.enumType("RecordContributorApp", {
+    description: "アイコンを見分けられる AI のアプリ",
+    values: graphqlEnumValues(MCP_CLIENT_APPS),
+  }),
+);
+
 /** 1 件の記録を作成・編集する人・回数の目安（クエリの上限を数えるのに使う） */
 const TYPICAL_CHANGES = 3;
 
@@ -69,10 +78,6 @@ export function defineRecordContributorGraphql(builder: GraphqlBuilder) {
   const RecordContributorKindEnum = builder.enumType("RecordContributorKind", {
     description: "USER=画面から、AI=AI との接続から、API=API から",
     values: graphqlEnumValues(["user", "ai", "api"]),
-  });
-  const RecordContributorAppEnum = builder.enumType("RecordContributorApp", {
-    description: "アイコンを見分けられる AI のアプリ",
-    values: graphqlEnumValues(MCP_CLIENT_APPS),
   });
   const RecordChangeActionEnum = builder.enumType("RecordChangeAction", {
     values: graphqlEnumValues(["create", "update"]),
@@ -100,7 +105,7 @@ export function defineRecordContributorGraphql(builder: GraphqlBuilder) {
           contributor.kind === "ai" ? contributor.clientName : null,
       }),
       app: t.field({
-        type: RecordContributorAppEnum,
+        type: recordContributorAppEnum(builder),
         nullable: true,
         description: "kind が AI で、わかるときだけ入る",
         resolve: (contributor) =>
