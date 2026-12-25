@@ -276,7 +276,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   内容量の候補（`package_sizes`）と検索キーワード（`search_keywords`）を足したもの
   - `users.role` が `admin` のユーザーは、AI との接続（MCP）からも検索・登録・編集できる（#363、
     `src/features/external-access/presentation/operations/catalogFoodProducts.ts`）。接続に許可した操作（`mcp_permissions.catalog_operations`）
-    だけを行え、権限はツールが呼ばれるたびに DB で確かめる。画像の登録と削除は管理画面だけで行う
+    だけを行え、権限はツールが呼ばれるたびに DB で確かめる。商品の削除と、画像だけの削除は
+    管理画面だけで行う
   - 内容量は管理画面と同じく、`package_amount_g`・`package_unit` に先頭の候補を、`package_sizes` に先頭を含む
     すべての候補を書く（`src/features/catalog-food-products/application/mutations.ts`）。入力の規則は管理画面の
     `packages/admin/src/catalog/form.ts` と `src/features/catalog-food-products/domain/schema.ts` で揃える
