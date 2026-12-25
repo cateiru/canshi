@@ -15,6 +15,7 @@ import {
   getFoodProductForUser,
   listFoodProductsByHouseholdIds,
 } from "@/features/food-products/infrastructure/queries";
+import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
 import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
 import {
   listMediaAssetsByRecord,
@@ -33,12 +34,7 @@ import {
   resolveHouseholdIdsForOperation,
   resolveHouseholdOperation,
 } from "./context";
-import {
-  type FormValues,
-  mergeFormValues,
-  parseFormValues,
-  toOptionalValue,
-} from "./formValues";
+import { mergeFormValues, parseFormValues } from "./formValues";
 import {
   decodeImageBase64,
   INVALID_IMAGE_ERROR,
@@ -128,21 +124,6 @@ function toFoodProductSummary(product: FoodProduct, hasImage: boolean) {
     lifeStages: product.lifeStages,
     targetBreed: product.targetBreed,
     hasImage,
-  };
-}
-
-function toFormValues(product: FoodProduct): FormValues {
-  return {
-    name: product.name,
-    manufacturer: toOptionalValue(product.manufacturer),
-    amountUnit: product.amountUnit,
-    kcalPer100g: product.kcalPer100g,
-    packageAmountG: product.packageAmountG,
-    packageUnit: toOptionalValue(product.packageUnit),
-    nutritionType: product.nutritionType,
-    textureType: product.textureType,
-    lifeStages: product.lifeStages,
-    targetBreed: toOptionalValue(product.targetBreed),
   };
 }
 
@@ -346,7 +327,7 @@ export function registerFoodProductOperations(
       }
       const parsed = parseFormValues(
         foodProductFormSchema,
-        mergeFormValues(toFormValues(product), formArgs(args)),
+        mergeFormValues(toFoodProductFormValues(product), formArgs(args)),
       );
       if ("error" in parsed) {
         return errorResult(parsed.error);

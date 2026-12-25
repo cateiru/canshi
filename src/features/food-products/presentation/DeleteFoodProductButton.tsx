@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { TbTrash } from "react-icons/tb";
 import { addToast, Button, IconButton, Modal } from "@/components/ui";
-import type { DeleteFoodProductResult } from "./actions";
+import type { DeleteFoodProductActionResult } from "./actions";
 import styles from "./DeleteFoodProductButton.module.css";
 
 type DeleteFoodProductButtonProps = {
-  action: () => Promise<DeleteFoodProductResult>;
+  action: () => Promise<DeleteFoodProductActionResult>;
   foodProductName: string;
   /**
    * 商品がごはん記録・プリセットに使われていて削除できないときの理由。

@@ -166,6 +166,56 @@ describe("ねこ・家を書き込むと", () => {
     ).toEqual({ names: ["A", "b"], name: "A" });
   });
 
+  it("ごはん商品を保管庫に移すと、家の商品の一覧を読み直す", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    const query =
+      '{ household(id: "h") { id foodProducts { id } archived: foodProducts(isArchived: true) { id } } }';
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: {
+          household: {
+            __typename: "Household",
+            id: "h",
+            foodProducts: [{ __typename: "FoodProduct", id: "p" }],
+            archived: [],
+          },
+        },
+      }),
+    );
+    await client.query(query, {}).toPromise();
+    const read = async () =>
+      (
+        await client
+          .query(query, {}, { requestPolicy: "cache-only" })
+          .toPromise()
+      ).data;
+    expect(await read()).toBeTruthy();
+
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: {
+          archiveFoodProduct: {
+            __typename: "SaveFoodProductPayload",
+            foodProduct: { __typename: "FoodProduct", id: "p" },
+          },
+        },
+      }),
+    );
+    await client
+      .mutation(
+        'mutation { archiveFoodProduct(id: "p") { foodProduct { id } } }',
+        {},
+      )
+      .toPromise();
+    expect(await read()).toBeFalsy();
+  });
+
   it("家から抜けると、読んだものをすべて読み直す", async () => {
     expect(
       await readAfter('mutation { leaveHousehold(id: "h") }', {

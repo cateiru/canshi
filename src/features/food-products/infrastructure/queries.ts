@@ -81,8 +81,8 @@ export async function listFoodProductsByHouseholdIds(
  * ユーザーが所属する家のごはん商品の一覧。新しく登録した順。保管庫の商品は含まない。
  * 商品一覧・プリセットの登録画面で、家ごとにまとめて表示するために使う
  */
-export async function listFoodProductsForUser(userId: string) {
-  const db = getDb();
+export async function listFoodProductsForUser(userId: string, d1?: D1Database) {
+  const db = getDb(d1);
   const rows = await db
     .select({ foodProduct: foodProducts })
     .from(foodProducts)
@@ -178,9 +178,22 @@ export async function listFoodProductsByIds(
  */
 export async function listFoodProductUsages(
   productIds: string[],
+  d1?: D1Database,
 ): Promise<Map<string, FoodProductUsage>> {
-  const db = getDb();
-  const usages = new Map<string, FoodProductUsage>();
+  const usedIn = await listFoodProductUsedIn(productIds, d1);
+  return new Map([...usedIn].map(([id, [usage]]) => [id, usage]));
+}
+
+/**
+ * 商品 ID → 商品を使っているものすべて（ごはん記録が先）。どちらにも使われていない商品は含まない。
+ * 使われている商品は削除できず、プリセットに使われている商品は保管庫にも移せない
+ */
+export async function listFoodProductUsedIn(
+  productIds: string[],
+  d1?: D1Database,
+): Promise<Map<string, FoodProductUsage[]>> {
+  const db = getDb(d1);
+  const usedIn = new Map<string, FoodProductUsage[]>();
   for (const chunk of chunkForBoundParameters(productIds)) {
     const [recordRows, presetProductIds] = await Promise.all([
       db
@@ -197,16 +210,19 @@ export async function listFoodProductUsages(
             isNull(feedingRecords.deletedAt),
           ),
         ),
-      listFoodProductIdsInPresets(chunk),
+      listFoodProductIdsInPresets(chunk, d1),
     ]);
-    for (const foodProductId of presetProductIds) {
-      usages.set(foodProductId, "feedingPreset");
-    }
     for (const { foodProductId } of recordRows) {
-      usages.set(foodProductId, "feedingRecord");
+      usedIn.set(foodProductId, ["feedingRecord"]);
+    }
+    for (const foodProductId of presetProductIds) {
+      usedIn.set(foodProductId, [
+        ...(usedIn.get(foodProductId) ?? []),
+        "feedingPreset",
+      ]);
     }
   }
-  return usages;
+  return usedIn;
 }
 
 /**

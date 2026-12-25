@@ -65,17 +65,26 @@ function parseString(value: unknown): string {
 export type GraphqlBuilder = ReturnType<typeof createGraphqlBuilder>;
 
 /**
+ * builder ごとに 1 回だけ作るもの（複数の機能で使う enum・結果の型など）を返す関数を作る。
+ * モジュールの直下で 1 つだけ作ると、スキーマを作り直せなくなるため、どれも builder ごとに持つ
+ */
+export function graphqlDefinition<Definition>(
+  define: (builder: GraphqlBuilder) => Definition,
+) {
+  const definitions = new WeakMap<GraphqlBuilder, { value: Definition }>();
+  return (builder: GraphqlBuilder): Definition => {
+    const definition = definitions.get(builder) ?? { value: define(builder) };
+    definitions.set(builder, definition);
+    return definition.value;
+  };
+}
+
+/**
  * 型の目印（ref）を builder ごとに 1 つ作って返す関数を作る。中身は、その型を持つ機能が
- * `builder.objectType(xxxRef(builder), …)` で定義し、ほかの機能からは同じ関数で参照する。
- * ref は定義した中身を持つため、モジュールの直下で 1 つだけ作ると、スキーマを作り直せなくなる
+ * `builder.objectType(xxxRef(builder), …)` で定義し、ほかの機能からは同じ関数で参照する
  */
 export function graphqlObjectRef<Shape>(name: string) {
-  const refs = new WeakMap<GraphqlBuilder, GraphqlObjectRef<Shape>>();
-  return (builder: GraphqlBuilder): GraphqlObjectRef<Shape> => {
-    const ref = refs.get(builder) ?? new ObjectRef(name);
-    refs.set(builder, ref);
-    return ref;
-  };
+  return graphqlDefinition<GraphqlObjectRef<Shape>>(() => new ObjectRef(name));
 }
 
 type GraphqlObjectRef<Shape> = ObjectRef<
