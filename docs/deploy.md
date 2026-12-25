@@ -287,6 +287,21 @@ wrangler secret put EMAIL_HASH_SALT
 デプロイされた版が main のビルドのものかを確かめる（`wrangler versions view <版の ID> --json` の
 `.resources.script.etag`）。
 
+#### アカウントの削除と Auth0 のユーザー
+
+アカウントを削除すると（#941、`src/features/account-deletion/application/deleteAccount.ts`）、Auth0 のユーザーも
+Management API で消す（`src/features/auth/infrastructure/auth0Users.ts`）。メールアドレスで探し、`email` 接続のユーザーだけを
+消す。
+
+- 本番のアプリケーション `CANSHI` の Client Credentials で、`read:users`・`delete:users` だけのトークンを受け取る。権限は
+  `infra/auth0/clients.tf` で付けているため、**`infra/auth0` を apply するまで、アカウントの削除は失敗する**
+  （CANSHI のデータは何も変わらず、「時間をおいて、もう一度お試しください」と出る）。追加のシークレットは要らない
+- Auth0 を先に消し、成功してから CANSHI のデータを消す。CANSHI のほうが失敗しても、同じメールアドレスでログインすれば
+  Auth0 のユーザーが作り直され、同じ CANSHI のユーザーに戻れる
+- 失敗は `アカウントの削除で、Auth0 のユーザーを消せませんでした` のログに残る
+- 開発用のログインを使う環境（`next dev`・プレビュー）では Auth0 を呼ばない。ローカルで `CANSHI (development)` を使って
+  いるときは、権限を付けていないため削除は失敗する
+
 #### スマホアプリのログイン
 
 スマホアプリは、アプリの中の画面ではなく端末のブラウザ（iOS の `ASWebAuthenticationSession`・Android の Custom Tabs）で
