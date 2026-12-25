@@ -1,0 +1,9 @@
+# 静的アセットのレスポンスヘッダー（Workers の静的アセットの _headers。ビルドで .open-next/assets/ に書き出される）
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# Worker が返す応答（HTML・API・写真など）には効かない。そちらはコードで付ける
+
+# Next.js がハッシュ付きの名前で書き出す JS・CSS・フォントは、中身が変わると名前も変わるため長くキャッシュする。
+# sw.js・画像などの固定の名前のファイルは、既定（max-age=0, must-revalidate）の ETag での再検証のままにする
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
