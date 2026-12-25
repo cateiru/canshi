@@ -295,7 +295,8 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 
 1. アプリが `code_verifier` と `state` を作り、端末のブラウザで
    `/login/app?redirect_uri=app.canshi%3A%2Flogin%2Fcallback&code_challenge=...&code_challenge_method=S256&state=...` を開く。
-   `redirect_uri` は `APP_LOGIN_REDIRECT_URIS` に登録したものと完全に一致するものだけを受け付け、違えば 400 で断る
+   `redirect_uri` は `APP_LOGIN_REDIRECT_URIS` に登録したものと完全に一致するものだけを受け付け、違えば 400 で断る。
+   ライブラリが付ける `client_id`・`response_type` などは見ない
 2. Web と同じく Auth0 でログインし、`/login/callback` に戻る。Auth0 に登録する Callback URL は増えない。Auth0 のセッションが
    残っていても `prompt=login` で毎回ログインしてもらう（同じ URL スキームを名乗る別のアプリが、操作なしにログインを
    終えるのを防ぐため）

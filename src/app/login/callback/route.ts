@@ -11,11 +11,13 @@ import {
   sessionCookieOptions,
 } from "@/features/auth/domain/sessionToken";
 import {
+  APP_OIDC_STATE_COOKIE_NAME,
   decodeOidcLoginState,
   exchangeAuthorizationCode,
   getOidcDiscoveryDocument,
   OIDC_CALLBACK_PATH,
   OIDC_STATE_COOKIE_NAME,
+  oidcStateCookieName,
   requireOidcConfig,
   UnverifiedEmailError,
   verifyIdToken,
@@ -42,9 +44,22 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const { env } = getCloudflareContext();
   const { searchParams, origin } = request.nextUrl;
-  const loginState = decodeOidcLoginState(
-    request.cookies.get(OIDC_STATE_COOKIE_NAME)?.value,
-  );
+  const readState = (cookieName: string) =>
+    decodeOidcLoginState(request.cookies.get(cookieName)?.value);
+  // アプリへ移るのは、アプリから始めたログインの戻りだと state で確かめられたときだけにする
+  const appState = readState(APP_OIDC_STATE_COOKIE_NAME);
+  const loginState =
+    appState?.app && appState.state === searchParams.get("state")
+      ? appState
+      : readState(OIDC_STATE_COOKIE_NAME);
+  const withoutStateCookie = (response: NextResponse) => {
+    // 1 回のログインにしか使わない
+    response.cookies.delete({
+      name: oidcStateCookieName({ app: loginState?.app ?? null }),
+      path: OIDC_CALLBACK_PATH,
+    });
+    return response;
+  };
 
   // `reason` は Mackerel にも送るため、決まった文言だけにする（外から受け取った値は `detail` に入れる）
   const failed = (
@@ -155,13 +170,4 @@ export async function GET(request: NextRequest) {
     response.cookies.delete(TOUR_COOKIE_NAME);
   }
   return withoutStateCookie(response);
-}
-
-/** ログインの途中の Cookie を消す。1 回のログインにしか使わない */
-function withoutStateCookie(response: NextResponse): NextResponse {
-  response.cookies.delete({
-    name: OIDC_STATE_COOKIE_NAME,
-    path: OIDC_CALLBACK_PATH,
-  });
-  return response;
 }

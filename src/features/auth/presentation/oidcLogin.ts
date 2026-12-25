@@ -5,9 +5,9 @@ import {
   encodeOidcLoginState,
   getOidcDiscoveryDocument,
   OIDC_CALLBACK_PATH,
-  OIDC_STATE_COOKIE_NAME,
   OIDC_STATE_MAX_AGE_SECONDS,
   type OidcLoginState,
+  oidcStateCookieName,
   requireOidcConfig,
 } from "../infrastructure/oidc";
 
@@ -30,7 +30,7 @@ export async function redirectToAuth0(
 
   const response = NextResponse.redirect(authorizationUrl);
   response.cookies.set(
-    OIDC_STATE_COOKIE_NAME,
+    oidcStateCookieName(loginState),
     encodeOidcLoginState(loginState),
     {
       httpOnly: true,

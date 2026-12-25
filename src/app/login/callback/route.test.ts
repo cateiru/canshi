@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import {
+  APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
   OIDC_STATE_COOKIE_NAME,
 } from "@/features/auth/infrastructure/oidc";
@@ -113,13 +114,17 @@ async function startLogin(callbackUrl: string) {
   return { authorizationUrl, stateCookie };
 }
 
-function callbackRequest(query: Record<string, string>, cookie?: string) {
+function callbackRequest(
+  query: Record<string, string>,
+  cookie?: string,
+  cookieName = OIDC_STATE_COOKIE_NAME,
+) {
   return new NextRequest(
     `${ORIGIN}/login/callback?${new URLSearchParams(query)}`,
     {
       headers: {
         "user-agent": USER_AGENT,
-        ...(cookie ? { cookie: `${OIDC_STATE_COOKIE_NAME}=${cookie}` } : {}),
+        ...(cookie ? { cookie: `${cookieName}=${cookie}` } : {}),
       },
     },
   );
@@ -301,9 +306,12 @@ describe("/login/app → /login/callback", () => {
     const response = await openLogin(APP_REQUEST);
     return {
       authorizationUrl: new URL(response.headers.get("location") ?? ""),
-      stateCookie: response.cookies.get(OIDC_STATE_COOKIE_NAME)?.value,
+      stateCookie: response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)?.value,
     };
   }
+
+  const appCallback = (query: Record<string, string>, cookie?: string) =>
+    callback(callbackRequest(query, cookie, APP_OIDC_STATE_COOKIE_NAME));
 
   it("Auth0 でログインすると、ブラウザにはセッションを作らず、アプリの戻り先にコードを渡す", async () => {
     const { authorizationUrl, stateCookie } = await startAppLogin();
@@ -319,14 +327,12 @@ describe("/login/app → /login/callback", () => {
       email_verified: true,
       nonce: authorizationUrl.searchParams.get("nonce"),
     };
-    const response = await callback(
-      callbackRequest(
-        {
-          code: "auth-code",
-          state: authorizationUrl.searchParams.get("state") ?? "",
-        },
-        stateCookie,
-      ),
+    const response = await appCallback(
+      {
+        code: "auth-code",
+        state: authorizationUrl.searchParams.get("state") ?? "",
+      },
+      stateCookie,
     );
 
     expect(response.status).toBe(302);
@@ -334,7 +340,7 @@ describe("/login/app → /login/callback", () => {
       "app.canshi:/login/callback?code=app-code&state=app-state",
     );
     expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
-    expect(response.cookies.get(OIDC_STATE_COOKIE_NAME)?.value).toBe("");
+    expect(response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)?.value).toBe("");
     expect(loginWithEmail).not.toHaveBeenCalled();
     expect(issueAppLoginCode).toHaveBeenCalledWith(
       "owner@example.com",
@@ -348,16 +354,32 @@ describe("/login/app → /login/callback", () => {
   });
 
   it("Auth0 でログインをやめたら、アプリに access_denied を返す", async () => {
-    const { stateCookie } = await startAppLogin();
+    const { authorizationUrl, stateCookie } = await startAppLogin();
 
-    const response = await callback(
-      callbackRequest({ error: "access_denied" }, stateCookie),
+    const response = await appCallback(
+      {
+        error: "access_denied",
+        state: authorizationUrl.searchParams.get("state") ?? "",
+      },
+      stateCookie,
     );
 
     expect(response.headers.get("location")).toBe(
       "app.canshi:/login/callback?error=access_denied&state=app-state",
     );
     expect(issueAppLoginCode).not.toHaveBeenCalled();
+  });
+
+  it("state が一致しなければ、アプリには移らず、アプリのログインの途中の値も消さない", async () => {
+    const { stateCookie } = await startAppLogin();
+
+    const response = await appCallback(
+      { error: "access_denied", state: "forged" },
+      stateCookie,
+    );
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/login?error=1`);
+    expect(response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)).toBeUndefined();
   });
 
   it("登録していない戻り先では、Auth0 にもアプリにも移らずに断る", async () => {

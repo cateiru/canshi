@@ -10,8 +10,14 @@ import { sanitizeCallbackUrl } from "../domain/callbackUrl";
 /** OIDC で要求するスコープ。個人情報をできるだけ持たないため、メールアドレスだけにする */
 export const OIDC_SCOPE = "openid email";
 
-/** `/login/start`・`/login/app` から `/login/callback` までの間、state・PKCE の値を保存する Cookie */
+/** `/login/start` から `/login/callback` までの間、state・PKCE の値を保存する Cookie */
 export const OIDC_STATE_COOKIE_NAME = "canshi-oidc-state";
+
+/**
+ * スマホアプリのログイン（`/login/app`）で使う、同じ役割の Cookie。同じブラウザで Web のログインと
+ * 並べて始めても互いに上書きしないよう、名前を分ける
+ */
+export const APP_OIDC_STATE_COOKIE_NAME = "canshi-app-oidc-state";
 
 /** state の Cookie の有効期間。Auth0 でのログイン（新規登録・メールの確認を含む）に時間がかかっても間に合うようにする */
 export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
@@ -180,6 +186,11 @@ export function createOidcLoginState(
     callbackUrl: sanitizeCallbackUrl(callbackUrl),
     app,
   };
+}
+
+/** Web とスマホアプリのどちらから始めたログインかに合わせた、Cookie の名前 */
+export function oidcStateCookieName({ app }: Pick<OidcLoginState, "app">) {
+  return app ? APP_OIDC_STATE_COOKIE_NAME : OIDC_STATE_COOKIE_NAME;
 }
 
 export function encodeOidcLoginState(loginState: OidcLoginState): string {
