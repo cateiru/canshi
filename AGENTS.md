@@ -169,8 +169,11 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 1. `src/features/<機能>/presentation/graphql.ts` に `defineXxxGraphql(builder)` を書き、
    `src/features/graphql/presentation/schema.ts` の `DEFINITIONS` に足す
 2. `pnpm graphql:schema` で `schema.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）
-3. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
-   変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる
+3. `src/features/graphql/presentation/client/cache.ts` に、足した型・書き込みを書く（下の「GraphQL で作る画面」を参照。
+   画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
+4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
+   変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる。DB は `createTestDb`（`src/db/testing/testDb.ts`）で
+   作り、人・家・猫は `insertHouseholds` で入れる。この DB では、D1 を引数で渡し忘れた読み書きが失敗する
 
 守ること：
 
@@ -182,6 +185,13 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `userActor(ctx.user)` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
   null で空にする
+- 作成・編集は、保存したものを直接返さず、`defineSavePayload`（`src/features/graphql/presentation/savePayload.ts`）で作る
+  `Save<名前>Payload` で包む。公開した後に、互換性を保ったまま項目を足せるようにするため（飲水の記録だけは、決める前に
+  公開したため直接返す）。記録は、項目の名前を `record` にする
+- 写真・動画を持つ型には `media: t.field(recordMediaField(builder, "<種別>"))` を足し、作成・編集の入力には `mediaAssetIds` を
+  足して `saveInputMedia` で反映する（`src/features/media/presentation/graphql.ts`）。ファイルの本体は GraphQL で送らず、先に
+  `/api/media/uploads` へ送った下書きの ID を渡す。本体は保存できて添付だけ失敗したときは、エラーにせず、結果の
+  `mediaError` に理由を入れて返す（`defineSavePayload` の `hasMedia`）
 - 一覧はページ番号ではなくカーソルでページに分ける（`connectionArgs`・`toRecordPageRequest`・`defineConnectionType`・
   `connectionComplexity`）。画面の「前のページ」「次のページ」は `GraphqlPagination` を使う
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは

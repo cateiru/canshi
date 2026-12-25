@@ -7,8 +7,9 @@ const ORDER = [asc(mediaAssets.sortOrder), asc(mediaAssets.createdAt)];
 
 export async function getMediaAssetById(
   id: string,
+  d1?: D1Database,
 ): Promise<MediaAsset | null> {
-  const db = getDb();
+  const db = getDb(d1);
   const [asset] = await db
     .select()
     .from(mediaAssets)

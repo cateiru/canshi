@@ -87,12 +87,58 @@ scalar LocalDate
 """時刻（HH:mm）。記録の日付・時刻は、記録した人の時計の数字のままで、タイムゾーンを持たない"""
 scalar LocalTime
 
+"""アップロードした写真・動画"""
+type MediaAsset {
+  height: Int
+  id: ID!
+  kind: MediaKind!
+  mimeType: String!
+  sizeBytes: Int!
+
+  """小さくした画像のパス。動画では、1 場面の画像"""
+  thumbnailUrl: String
+
+  """元のファイルのパス（/media/…）。読むにはログインが要る"""
+  url: String!
+
+  """幅（px）。動画では、表示のときの縦横比を決めるための値"""
+  width: Int
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+"""本体は保存できて、添付だけを保存できなかった理由。本体を保存し直すときは、作成ではなく編集を使う"""
+type MediaSaveError {
+  code: MediaSaveErrorCode!
+
+  """利用者に見せる文言"""
+  message: String!
+}
+
+"""
+RECORD_NOT_FOUND=添付先がなくなった、MEDIA_NOT_FOUND=添付の一部が見つからない（ほかは保存した）、FAILED=サーバーのエラー（もう一度保存すれば直ることがある）
+"""
+enum MediaSaveErrorCode {
+  FAILED
+  MEDIA_NOT_FOUND
+  RECORD_NOT_FOUND
+}
+
 type Mutation {
   """飲水の記録を追加する"""
   createWaterRecord(catId: ID!, input: CreateWaterRecordInput!): WaterRecord!
 
+  """記録などに添付した写真・動画を削除し、その ID を返す。元に戻せない"""
+  deleteMediaAsset(id: ID!): ID!
+
   """飲水の記録を削除し、その ID を返す"""
   deleteWaterRecord(catId: ID!, id: ID!): ID!
+
+  """アップロードした後、記録に添付せずに取り消した下書きを削除し、その ID を返す。下書きがなくなっていても成功にする"""
+  discardPendingMedia(id: ID!): ID!
 
   """飲水の記録を編集する"""
   updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!

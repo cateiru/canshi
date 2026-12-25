@@ -1,12 +1,20 @@
 import { planMediaSync } from "../domain/mediaSync";
 import type { MediaRecordType } from "../domain/recordTypes";
+import type { MediaSaveError } from "../domain/saveError";
 import { createMediaAssetRepository } from "../infrastructure/mediaAssetRepository";
 import { listMediaAssetsByRecord } from "../infrastructure/queries";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
-import { deleteMediaAssetRows } from "../infrastructure/storage";
+import { deleteMediaAssetRows, type MediaEnv } from "../infrastructure/storage";
 import { canAccessMediaRecordOwner } from "./access";
 
-export type SyncRecordMediaResult = { error?: string };
+export type SyncRecordMediaResult = { error?: MediaSaveError };
+
+const RECORD_NOT_FOUND: SyncRecordMediaResult = {
+  error: {
+    code: "record_not_found",
+    message: "添付先の記録が見つかりませんでした",
+  },
+};
 
 /**
  * 記録の保存時に、フォームで指定された添付の並びへ記録のメディアを揃える。
@@ -23,11 +31,12 @@ export async function syncRecordMedia(
   recordId: string,
   assetIds: string[] | null,
   userId: string,
+  env?: MediaEnv,
 ): Promise<SyncRecordMediaResult> {
   if (assetIds == null) {
     return {};
   }
-  const owner = await resolveMediaRecordOwner(recordType, recordId);
+  const owner = await resolveMediaRecordOwner(recordType, recordId, env?.DB);
   // 呼び出し元の Server Action で認可済みでも、記録の保存の後に家から外された場合に添付を
   // 削除・付け替えできないよう、添付を書き換える直前にもう一度確かめる。
   // ただし、この確認から下の R2・D1 の書き込みまでの間に家から外された場合は防げない
@@ -39,13 +48,13 @@ export async function syncRecordMedia(
   if (
     !owner ||
     owner.isReadOnly ||
-    !(await canAccessMediaRecordOwner(userId, owner))
+    !(await canAccessMediaRecordOwner(userId, owner, env?.DB))
   ) {
-    return { error: "添付先の記録が見つかりませんでした" };
+    return RECORD_NOT_FOUND;
   }
 
-  const current = await listMediaAssetsByRecord(recordType, recordId);
-  const repository = createMediaAssetRepository();
+  const current = await listMediaAssetsByRecord(recordType, recordId, env?.DB);
+  const repository = createMediaAssetRepository(env?.DB);
   const pending = await repository.listPendingForUser(
     assetIds.filter((id) => !current.some((asset) => asset.id === id)),
     userId,
@@ -69,21 +78,29 @@ export async function syncRecordMedia(
     (item) => !assignedIds.includes(item.id),
   );
   if (unassigned.length > 0) {
-    const latestOwner = await resolveMediaRecordOwner(recordType, recordId);
+    const latestOwner = await resolveMediaRecordOwner(
+      recordType,
+      recordId,
+      env?.DB,
+    );
     if (!latestOwner || latestOwner.isReadOnly) {
-      return { error: "添付先の記録が見つかりませんでした" };
+      return RECORD_NOT_FOUND;
     }
   }
 
   await deleteMediaAssetRows(
     current.filter((asset) => plan.remove.includes(asset.id)),
+    env,
   );
 
   // 同時に別の記録へ紐付けられた下書きなど、付け替えられなかった添付も見つからない扱いにする
   const missingCount = plan.missing.length + unassigned.length;
   if (missingCount > 0) {
     return {
-      error: `${missingCount} 件の添付が見つかりませんでした。もう一度選び直してから保存してください`,
+      error: {
+        code: "media_not_found",
+        message: `${missingCount} 件の添付が見つかりませんでした。もう一度選び直してから保存してください`,
+      },
     };
   }
   return {};

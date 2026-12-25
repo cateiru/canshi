@@ -12,6 +12,7 @@ import {
   deleteSession,
 } from "@/features/auth/infrastructure/sessions";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import type { GraphqlEnv } from "./context";
 import { handleGraphqlRequest } from "./handler";
 import { GRAPHQL_PATH } from "./server";
 
@@ -20,7 +21,7 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
-const env = { DB: {} } as Pick<Env, "DB">;
+const env = { DB: {} } as GraphqlEnv;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
