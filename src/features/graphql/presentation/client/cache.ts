@@ -313,12 +313,15 @@ const refreshOtherLoginSessions: UpdateResolver<{
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
+    AccessPermissions: embedded,
+    CatAccessPermissions: embedded,
     CatalogFoodProductSearchResult: embedded,
     CatalogPackageSize: embedded,
     CatNotificationSettings: embedded,
     CleaningCalendarDay: embedded,
     CleaningTargetNotificationSetting: embedded,
     CleaningTargetPreset: embedded,
+    CreateApiTokenPayload: embedded,
     CreateHouseholdInvitationPayload: embedded,
     EmailNotificationSettings: embedded,
     ExpenseCategoryTotal: embedded,
@@ -327,6 +330,7 @@ export const cacheOptions = {
     FeedingPresetItem: embedded,
     FeedingTotals: embedded,
     HospitalVisitCalendarDay: embedded,
+    HouseholdAccessPermissions: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
     IssueCalendarFeedPayload: embedded,
@@ -338,6 +342,8 @@ export const cacheOptions = {
     RecordContributions: embedded,
     RecordContributor: embedded,
     RequestTestNotificationPayload: embedded,
+    SaveAiConnectionPayload: embedded,
+    SaveApiTokenPayload: embedded,
     SaveBrushingRecordPayload: embedded,
     SaveCatNotificationSettingsPayload: embedded,
     SaveCatPayload: embedded,
@@ -582,6 +588,13 @@ export const cacheOptions = {
       // 返信の通知も完了になる
       sendInquiryMessage: refreshInquiries,
       closeInquiry: refreshInquiries,
+
+      // 同じアプリとのほかの接続とも、範囲を共有することがある
+      updateAiConnectionPermissions: refreshType("AiConnection"),
+      revokeAiConnection: removeEntity("AiConnection"),
+      createApiToken: refreshViewer("apiTokens"),
+      updateApiTokenPermissions: () => {},
+      deleteApiToken: removeEntity("ApiToken"),
 
       issueCalendarFeed: refreshViewer("calendarFeed"),
       deleteCalendarFeed: refreshViewer("calendarFeed"),

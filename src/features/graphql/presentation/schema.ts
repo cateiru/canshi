@@ -1,4 +1,5 @@
 import { defineAnnouncementGraphql } from "@/features/announcements/presentation/graphql";
+import { defineApiTokenGraphql } from "@/features/api/presentation/graphql";
 import { defineAuthGraphql } from "@/features/auth/presentation/graphql";
 import { defineBrushingRecordGraphql } from "@/features/brushing-records/presentation/graphql";
 import { defineCalendarFeedGraphql } from "@/features/calendar-feeds/presentation/graphql";
@@ -8,6 +9,7 @@ import { defineCleaningRecordGraphql } from "@/features/cleaning/presentation/re
 import { defineCleaningTargetGraphql } from "@/features/cleaning/presentation/targetGraphql";
 import { defineEmailNotificationGraphql } from "@/features/email-notifications/presentation/graphql";
 import { defineExpenseGraphql } from "@/features/expenses/presentation/graphql";
+import { defineExternalAccessGraphql } from "@/features/external-access/presentation/graphql";
 import { defineFeedingPresetGraphql } from "@/features/feeding-presets/presentation/graphql";
 import { defineFeedingRecordGraphql } from "@/features/feeding-records/presentation/graphql";
 import { defineFeedingScheduleGraphql } from "@/features/feeding-schedules/presentation/graphql";
@@ -15,6 +17,7 @@ import { defineFoodProductGraphql } from "@/features/food-products/presentation/
 import { defineHospitalVisitGraphql } from "@/features/hospital-visits/presentation/graphql";
 import { defineHouseholdGraphql } from "@/features/households/presentation/graphql";
 import { defineInquiryGraphql } from "@/features/inquiries/presentation/graphql";
+import { defineAiConnectionGraphql } from "@/features/mcp/presentation/graphql";
 import { defineMediaGraphql } from "@/features/media/presentation/graphql";
 import { defineMedicationDoseGraphql } from "@/features/medications/presentation/doseGraphql";
 import { defineMedicationGraphql } from "@/features/medications/presentation/graphql";
@@ -74,6 +77,9 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineInquiryGraphql,
   defineCalendarFeedGraphql,
   defineRecordExportGraphql,
+  defineExternalAccessGraphql,
+  defineAiConnectionGraphql,
+  defineApiTokenGraphql,
 ];
 
 /**

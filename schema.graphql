@@ -1,3 +1,33 @@
+"""外部接続に許可した範囲。ここにないものは、読み取りも書き込みもできない。後から作った家・登録したねこも、許可し直すまで読み取れない"""
+type AccessPermissions {
+  catalogOperations: [CatalogAccessOperation!]!
+  households: [HouseholdAccessPermissions!]!
+}
+
+"""外部接続に許可する範囲。前の範囲はすべて置き換わり、指定しなかったものは許可しない。所属していない家・参照できないねこは無視する"""
+input AccessPermissionsInput {
+  """Viewer.canAllowCatalogOperations が true のときだけ許可できる"""
+  catalogOperations: [CatalogAccessOperation!]
+  households: [HouseholdAccessPermissionsInput!]!
+}
+
+"""外部接続に、読み取り・書き込みを許可できる記録の種類"""
+enum AccessRecordType {
+  BRUSHING
+  CLEANING
+  EXPENSE
+  FEEDING
+  HOSPITAL_VISIT
+  MEDICATION_DOSE
+  MEMO
+  POOP
+  SHAMPOO
+  SYMPTOM
+  VOMIT
+  WATER
+  WEIGHT
+}
+
 input AddCatalogFoodProductInput {
   """追加する家"""
   householdId: ID!
@@ -9,6 +39,24 @@ input AddCatalogFoodProductInput {
   packageUnit: String
 }
 
+"""ChatGPT などの AI のアプリに、同意画面で許可した接続"""
+type AiConnection {
+  """接続先からわかるアプリ。わからなければ null"""
+  app: RecordContributorApp
+
+  """アプリが名乗った名前。自己申告のため、どのアプリかは destination で確かめてもらう"""
+  clientName: String
+  connectedAt: DateTime!
+
+  """接続先。Web のアプリはホスト名、それ以外はアプリの URI。わからなければ null"""
+  destination: String
+  id: ID!
+
+  """アプリが最後に使った日時。記録がなければ null。1 分より短い間の利用は反映されない"""
+  lastUsedAt: DateTime
+  permissions: AccessPermissions!
+}
+
 """運営からのお知らせ。すべてのユーザーに送る"""
 type Announcement {
   """本文。プレーンテキストで、改行はそのまま表示し、URL はリンクにする"""
@@ -18,6 +66,33 @@ type Announcement {
   """送った日時"""
   sentAt: DateTime!
   title: String!
+}
+
+"""API（/api/v1）を使うためのトークン"""
+type ApiToken {
+  createdAt: DateTime!
+
+  """使えなくなる日時。期限なしなら null"""
+  expiresAt: DateTime
+  id: ID!
+
+  """期限が切れているか"""
+  isExpired: Boolean!
+
+  """最後に使った日時。まだ使っていなければ null"""
+  lastUsedAt: DateTime
+  name: String!
+  permissions: AccessPermissions!
+}
+
+"""API トークンを発行してから、使えなくなるまでの期間"""
+enum ApiTokenExpiration {
+  """期限なし"""
+  NEVER
+  NINETY_DAYS
+  ONE_DAY
+  SEVEN_DAYS
+  THIRTY_DAYS
 }
 
 """ブラッシングの記録"""
@@ -382,6 +457,24 @@ type Cat {
   ): WeightRecordConnection!
 }
 
+"""読み取りを許可したねこ。プロフィールと記念日は、記録の種類によらず読み取れる"""
+type CatAccessPermissions {
+  catId: ID!
+  readableRecordTypes: [AccessRecordType!]!
+
+  """追加・編集を許可した記録"""
+  writableRecordTypes: [AccessRecordType!]!
+}
+
+"""読み取りを許可するねこ。プロフィールと記念日を読み取れるようになる"""
+input CatAccessPermissionsInput {
+  catId: ID!
+  readableRecordTypes: [AccessRecordType!]
+
+  """追加・編集を許可する記録。readableRecordTypes にもあるものだけを許可する。メモリーへ移したねこには許可できない"""
+  writableRecordTypes: [AccessRecordType!]
+}
+
 """生年月日のうち、わかっている範囲。YEAR・MONTH のとき、わからない部分は 1 月・1 日で補ってある"""
 enum CatBirthDatePrecision {
   DAY
@@ -444,6 +537,18 @@ enum CatSex {
   FEMALE
   MALE
   UNKNOWN
+}
+
+"""外部接続に許可できる、共通のごはん商品の操作"""
+enum CatalogAccessOperation {
+  """共通のごはん商品：追加"""
+  CATALOG_FOOD_PRODUCT_CREATE
+
+  """共通のごはん商品：読む"""
+  CATALOG_FOOD_PRODUCT_READ
+
+  """共通のごはん商品：編集"""
+  CATALOG_FOOD_PRODUCT_UPDATE
 }
 
 """共通のごはん商品。家に追加すると、内容を写した家のごはん商品ができる。その後の変更は、互いに反映されない"""
@@ -629,6 +734,21 @@ type CleaningTargetPreset {
   frequencyUnit: CleaningFrequencyUnit!
   frequencyValue: Int!
   name: String!
+}
+
+input CreateApiTokenInput {
+  expiration: ApiTokenExpiration!
+
+  """50 文字以内"""
+  name: String!
+  permissions: AccessPermissionsInput!
+}
+
+type CreateApiTokenPayload {
+  apiToken: ApiToken!
+
+  """発行したトークン。返すのはこのときだけで、後から読むことはできない"""
+  token: String!
 }
 
 input CreateBrushingRecordInput {
@@ -1550,6 +1670,100 @@ type Household {
   viewerRole: HouseholdRole!
 }
 
+"""外部接続に、家ごとに許可できる操作"""
+enum HouseholdAccessOperation {
+  """ねこのプロフィール：追加"""
+  CAT_CREATE
+
+  """ねこの通知の設定：読む"""
+  CAT_NOTIFICATION_READ
+
+  """ねこの通知の設定：編集"""
+  CAT_NOTIFICATION_UPDATE
+
+  """ねこのプロフィール：編集"""
+  CAT_UPDATE
+
+  """ごはんのプリセット：追加"""
+  FEEDING_PRESET_CREATE
+
+  """ごはんのプリセット：削除"""
+  FEEDING_PRESET_DELETE
+
+  """ごはんのプリセット：読む"""
+  FEEDING_PRESET_READ
+
+  """ごはんのプリセット：編集"""
+  FEEDING_PRESET_UPDATE
+
+  """ごはんの時間：追加"""
+  FEEDING_SCHEDULE_CREATE
+
+  """ごはんの時間：削除"""
+  FEEDING_SCHEDULE_DELETE
+
+  """ごはんの時間：読む"""
+  FEEDING_SCHEDULE_READ
+
+  """ごはんの時間：編集"""
+  FEEDING_SCHEDULE_UPDATE
+
+  """ごはん商品：追加"""
+  FOOD_PRODUCT_CREATE
+
+  """ごはん商品：読む"""
+  FOOD_PRODUCT_READ
+
+  """ごはん商品：編集"""
+  FOOD_PRODUCT_UPDATE
+
+  """家への招待：発行"""
+  HOUSEHOLD_INVITATION_CREATE
+
+  """家への招待：無効化"""
+  HOUSEHOLD_INVITATION_DELETE
+
+  """家への招待：読む"""
+  HOUSEHOLD_INVITATION_READ
+
+  """家のメンバー：読む"""
+  HOUSEHOLD_MEMBER_READ
+
+  """家のメンバー：編集"""
+  HOUSEHOLD_MEMBER_UPDATE
+
+  """家の名前：編集"""
+  HOUSEHOLD_UPDATE
+
+  """メモのラベル：追加"""
+  MEMO_LABEL_CREATE
+
+  """メモのラベル：削除"""
+  MEMO_LABEL_DELETE
+
+  """メモのラベル：読む"""
+  MEMO_LABEL_READ
+
+  """メモのラベル：編集"""
+  MEMO_LABEL_UPDATE
+}
+
+"""読み取りを許可した家"""
+type HouseholdAccessPermissions {
+  """この家のねこのうち、読み取りを許可したもの"""
+  cats: [CatAccessPermissions!]!
+  householdId: ID!
+  operations: [HouseholdAccessOperation!]!
+}
+
+"""読み取りを許可する家"""
+input HouseholdAccessPermissionsInput {
+  """この家のねこ"""
+  cats: [CatAccessPermissionsInput!]
+  householdId: ID!
+  operations: [HouseholdAccessOperation!]
+}
+
 """まだ使われていない、期限内の招待。URL は発行したときにしか読めない"""
 type HouseholdInvitation {
   createdAt: DateTime!
@@ -1938,6 +2152,9 @@ type Mutation {
   """お問い合わせを、解決済み・クローズにして終える。終えた後は戻せず、続きも送れない"""
   closeInquiry(id: ID!, status: InquiryClosedStatus!): SaveInquiryPayload!
 
+  """API トークンを発行する"""
+  createApiToken(input: CreateApiTokenInput!): CreateApiTokenPayload!
+
   """ブラッシングの記録を追加する"""
   createBrushingRecord(catId: ID!, input: CreateBrushingRecordInput!): SaveBrushingRecordPayload!
 
@@ -2016,6 +2233,9 @@ type Mutation {
 
   """体重の記録を追加する"""
   createWeightRecord(catId: ID!, input: CreateWeightRecordInput!): SaveWeightRecordPayload!
+
+  """API トークンを、アクセスの履歴とあわせて削除し、その ID を返す。次のリクエストから使えなくなる"""
+  deleteApiToken(id: ID!): ID!
 
   """ブラッシングの記録を削除し、その ID を返す"""
   deleteBrushingRecord(catId: ID!, id: ID!): ID!
@@ -2162,6 +2382,9 @@ type Mutation {
   """手動で服薬歴に移した服薬予定を、服薬予定に戻す。終了予定日を過ぎたものは、戻しても服薬歴に入ったままになる（isEnded）"""
   restoreMedication(catId: ID!, id: ID!): SaveMedicationPayload!
 
+  """AI のアプリとの接続を解除し、その ID を返す。アプリは次のリクエストから使えなくなる"""
+  revokeAiConnection(id: ID!): ID!
+
   """まだ使われていない招待を無効にし、その ID を返す。オーナーだけが無効にできる"""
   revokeHouseholdInvitation(householdId: ID!, id: ID!): ID!
 
@@ -2194,6 +2417,12 @@ type Mutation {
     """ブラウザの PushSubscription の endpoint"""
     endpoint: String!
   ): String!
+
+  """AI のアプリに許可する範囲を変える。接続済みのアプリにもすぐに反映される"""
+  updateAiConnectionPermissions(id: ID!, permissions: AccessPermissionsInput!): SaveAiConnectionPayload!
+
+  """API トークンに許可する範囲を変える。次のリクエストから反映される"""
+  updateApiTokenPermissions(id: ID!, permissions: AccessPermissionsInput!): SaveApiTokenPayload!
 
   """ブラッシングの記録を編集する"""
   updateBrushingRecord(catId: ID!, id: ID!, input: UpdateBrushingRecordInput!): SaveBrushingRecordPayload!
@@ -2427,8 +2656,14 @@ type PoopRecordEdge {
 }
 
 type Query {
+  """ログイン中のユーザーの、AI のアプリとの接続"""
+  aiConnection(id: ID!): AiConnection!
+
   """運営からのお知らせ。ANNOUNCEMENT の通知の referenceId で読む。送った後に登録したユーザーも読める"""
   announcement(id: ID!): Announcement!
+
+  """ログイン中のユーザーが発行した API トークン"""
+  apiToken(id: ID!): ApiToken!
 
   """ブラッシングの記録 1 件。見つからなければ NOT_FOUND"""
   brushingRecord(catId: ID!, id: ID!): BrushingRecord
@@ -2676,6 +2911,14 @@ type ResolvedNotificationEdge {
   """この項目の位置。after・before に渡せる"""
   cursor: String!
   node: Notification!
+}
+
+type SaveAiConnectionPayload {
+  aiConnection: AiConnection!
+}
+
+type SaveApiTokenPayload {
+  apiToken: ApiToken!
 }
 
 type SaveBrushingRecordPayload {
@@ -3434,8 +3677,17 @@ input UpdateWeightRecordInput {
 
 """ログイン中のユーザー"""
 type Viewer {
+  """AI のアプリとの接続。新しく接続した順"""
+  aiConnections: [AiConnection!]!
+
+  """発行した API トークン。期限が切れたものを含む。新しく発行した順"""
+  apiTokens: [ApiToken!]!
+
   """カレンダーの購読 URL。発行していなければ null。URL そのものは、発行したときにだけ返す"""
   calendarFeed: CalendarFeed
+
+  """外部接続に、共通のごはん商品の操作を許可できるか。false なら選択肢を出さない"""
+  canAllowCatalogOperations: Boolean!
 
   """お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null"""
   emailNotificationSettings: EmailNotificationSettings
