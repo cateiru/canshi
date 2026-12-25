@@ -395,6 +395,67 @@ it("記録や掃除対象を 1 件だけ読んでいた画面は、削除・編�
   }
 });
 
+it("記録・ねこのプロフィールを書き込むと、そのねこのタイムラインを読み直す", async () => {
+  const query = `{ cats {
+    id
+    timeline(from: "2026-12-01") { edges { node { id } } }
+    timelineCalendar { date }
+  } }`;
+  const timelineOf = (id: string) => ({
+    __typename: "Cat",
+    id,
+    timeline: { __typename: "TimelineEntryConnection", edges: [] },
+    timelineCalendar: [],
+  });
+  const readTimeline = (id: string) =>
+    `{ cat(id: "${id}") { id timeline(from: "2026-12-01") { edges { node { id } } } } }`;
+  const names = Object.keys(cacheOptions.updates.Mutation).filter((name) =>
+    /^(create|update|delete)(Brushing|Cleaning|Feeding|Memo|Poop|Shampoo|Vomit|Water|Weight)Record$|^(create|update|delete)(Expense|HospitalVisit|MedicationDose|Symptom)$|^createCleaningRecordNow$|^delete(CleaningTarget|Medication)$/.test(
+      name,
+    ),
+  );
+  expect(names).toHaveLength(3 * 13 + 3);
+
+  for (const name of names) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ data: { cats: [timelineOf("a"), timelineOf("b")] } }),
+    );
+    await client.query(query, {}).toPromise();
+    for (const id of ["a", "b"]) {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ data: { cat: timelineOf(id) } }),
+      );
+      await client.query(readTimeline(id), {}).toPromise();
+    }
+
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { [name]: "r" } }));
+    const { error } = await client
+      .mutation(`mutation { ${name}(catId: "a", id: "r") }`, {})
+      .toPromise();
+
+    expect(error).toBeUndefined();
+    const isCached = async (id: string) =>
+      Boolean(
+        (
+          await client
+            .query(readTimeline(id), {}, { requestPolicy: "cache-only" })
+            .toPromise()
+        ).data,
+      );
+    expect([name, await isCached("a")]).toEqual([name, false]);
+    // 支出は、関連するねこがわからないため、どのねこも読み直す
+    const refreshesAll = /Expense|HospitalVisit/.test(name);
+    expect([name, await isCached("b")]).toEqual([name, !refreshesAll]);
+  }
+});
+
 describe("飲水の記録を書き込むと", () => {
   /** 2 匹の猫の一覧（猫 1 は 2 ページ）を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter<Data, Variables>(

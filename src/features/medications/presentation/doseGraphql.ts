@@ -27,10 +27,11 @@ import {
   listMedicationDosePages,
 } from "../infrastructure/doseQueries";
 import { toMedicationDoseFormValues } from "./formValues";
-import { medicationRef } from "./graphql";
+import { loadMedication, medicationRef } from "./graphql";
 
 /** 投薬実績。猫を参照できることを確かめたものだけを返す */
-const medicationDoseRef = graphqlObjectRef<MedicationDose>("MedicationDose");
+export const medicationDoseRef =
+  graphqlObjectRef<MedicationDose>("MedicationDose");
 
 const doseInputSchema = medicationDoseFormSchema.extend({
   medicationId: z.string(),
@@ -44,6 +45,13 @@ export function defineMedicationDoseGraphql(builder: GraphqlBuilder) {
       id: t.exposeID("id"),
       catId: t.exposeID("catId"),
       medicationId: t.exposeID("medicationId", { description: "服薬予定" }),
+      medication: t.field({
+        type: medicationRef(builder),
+        nullable: true,
+        description: "服薬予定。削除されていれば null",
+        resolve: ({ medicationId }, _args, ctx) =>
+          loadMedication(ctx, medicationId),
+      }),
       occurredDate: t.field({
         type: "LocalDate",
         description: "投薬日",

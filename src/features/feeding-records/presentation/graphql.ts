@@ -65,7 +65,8 @@ import { type FeedingChartPoint, toFeedingChartPoints } from "./chart";
 import { toFeedingRecordFormValues } from "./formValues";
 
 /** ごはんの記録。猫を参照できることを確かめた記録だけを返す */
-const feedingRecordRef = graphqlObjectRef<FeedingRecord>("FeedingRecord");
+export const feedingRecordRef =
+  graphqlObjectRef<FeedingRecord>("FeedingRecord");
 
 const feedingRecordItemRef =
   graphqlObjectRef<FeedingRecordItemWithProduct>("FeedingRecordItem");

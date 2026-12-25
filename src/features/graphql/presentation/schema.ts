@@ -19,6 +19,7 @@ import { definePoopRecordGraphql } from "@/features/poop-records/presentation/gr
 import { defineRecordContributorGraphql } from "@/features/record-contributors/presentation/graphql";
 import { defineShampooRecordGraphql } from "@/features/shampoo-records/presentation/graphql";
 import { defineSymptomGraphql } from "@/features/symptoms/presentation/graphql";
+import { defineTimelineGraphql } from "@/features/timeline/presentation/graphql";
 import { defineUserGraphql } from "@/features/users/presentation/graphql";
 import { defineVomitRecordGraphql } from "@/features/vomit-records/presentation/graphql";
 import { defineWaterRecordGraphql } from "@/features/water-records/presentation/graphql";
@@ -54,6 +55,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineCleaningRecordGraphql,
   defineMemoLabelGraphql,
   defineMemoRecordGraphql,
+  defineTimelineGraphql,
 ];
 
 /**

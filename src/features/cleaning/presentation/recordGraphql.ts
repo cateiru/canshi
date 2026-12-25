@@ -47,7 +47,8 @@ import {
 import { cleaningTargetRef, loadCleaningTarget } from "./targetGraphql";
 
 /** 掃除の記録。猫を参照できることを確かめたものだけを返す */
-const cleaningRecordRef = graphqlObjectRef<CleaningRecord>("CleaningRecord");
+export const cleaningRecordRef =
+  graphqlObjectRef<CleaningRecord>("CleaningRecord");
 
 const calendarDayRef = graphqlObjectRef<CleaningRecordCalendarDatum>(
   "CleaningCalendarDay",

@@ -82,7 +82,7 @@ import {
 import { toExpenseFormValues } from "./formValues";
 
 /** 支出の記録。ログイン中のユーザーが所属する家のものだけを返す */
-const expenseRef = graphqlObjectRef<ExpenseRecord>("Expense");
+export const expenseRef = graphqlObjectRef<ExpenseRecord>("Expense");
 
 /** 1 か月分の支出の、カテゴリごとの合計 */
 type ExpenseMonth = YearMonth & { totals: MonthlyExpenseTotal[] };

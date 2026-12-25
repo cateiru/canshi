@@ -61,6 +61,12 @@ export const TIMELINE_RECORD_TYPES = [
 
 export type TimelineRecordType = (typeof TIMELINE_RECORD_TYPES)[number];
 
+/** 記念日ではない、D1 に保存した記録の種別 */
+export type TimelineSourceType = Exclude<
+  TimelineRecordType,
+  TimelineAnniversaryType
+>;
+
 export function isTimelineAnniversaryType(
   type: TimelineRecordType,
 ): type is TimelineAnniversaryType {
@@ -72,10 +78,7 @@ export function isTimelineAnniversaryType(
  * 記念日は記録ではないため持たない
  */
 export const TIMELINE_RECORD_CHANGE_LOG_TYPES: Readonly<
-  Record<
-    Exclude<TimelineRecordType, TimelineAnniversaryType>,
-    RecordChangeLogRecordType
-  >
+  Record<TimelineSourceType, RecordChangeLogRecordType>
 > = {
   feeding: "feeding_record",
   poop: "poop_record",

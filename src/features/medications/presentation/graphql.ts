@@ -44,6 +44,7 @@ import { medicationFormSchema } from "../domain/schema";
 import {
   getMedicationForCat,
   listMedicationsByCatIds,
+  listMedicationsByIds,
 } from "../infrastructure/queries";
 import { toMedicationFormValues } from "./formValues";
 
@@ -53,6 +54,18 @@ export const medicationRef = graphqlObjectRef<Medication>("Medication");
 const catMedicationsLoader = graphqlLoader<Medication[]>(
   (catIds, _args, { env }) => listMedicationsByCatIds(catIds, env.DB),
 );
+
+const medicationLoader = graphqlLoader<Medication>((ids, _args, { env }) =>
+  listMedicationsByIds(ids, env.DB),
+);
+
+/** 投薬実績の服薬予定を読む。猫を参照できることを確かめた記録が持つ ID だけを渡すこと。削除されていれば null */
+export async function loadMedication(
+  ctx: GraphqlContext,
+  id: string,
+): Promise<Medication | null> {
+  return (await medicationLoader(ctx, null).load(id)) ?? null;
+}
 
 /** 1 匹の服薬予定の数の目安（クエリの上限を数えるのに使う） */
 const TYPICAL_MEDICATIONS = 10;

@@ -79,6 +79,25 @@ export async function getMedicationForCat(
   return medication ?? null;
 }
 
+/** 服薬予定の ID → 服薬予定（猫を参照できるかは呼び出し元で確かめる） */
+export async function listMedicationsByIds(
+  ids: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, Medication>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(ids)]).map((chunk) =>
+      db
+        .select()
+        .from(medications)
+        .where(
+          and(inArray(medications.id, chunk), isNull(medications.deletedAt)),
+        ),
+    ),
+  );
+  return new Map(rows.flat().map((medication) => [medication.id, medication]));
+}
+
 /** 猫の ID → 服薬予定（服薬歴のものも含む）。服用開始日の新しい順。服薬予定のない猫は含まない */
 export async function listMedicationsByCatIds(
   catIds: readonly string[],

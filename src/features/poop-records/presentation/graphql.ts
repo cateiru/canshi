@@ -45,7 +45,7 @@ import { toPoopRecordFormValues } from "./formValues";
  */
 
 /** うんちの記録。猫を参照できることを確かめた記録だけを返す */
-const poopRecordRef = graphqlObjectRef<PoopRecord>("PoopRecord");
+export const poopRecordRef = graphqlObjectRef<PoopRecord>("PoopRecord");
 
 const poopChartPointRef = graphqlObjectRef<PoopChartRecord>("PoopChartPoint");
 

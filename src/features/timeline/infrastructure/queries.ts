@@ -41,10 +41,10 @@ import {
   isTimelineAnniversaryType,
   TIMELINE_ANNIVERSARY_TYPES,
   TIMELINE_RECORD_TYPES,
-  type TimelineAnniversaryType,
   type TimelineEntry,
   type TimelineFeedingItem,
   type TimelineRecordType,
+  type TimelineSourceType,
 } from "../domain/timelineEntry";
 
 /**
@@ -641,7 +641,7 @@ function toAnniversaryEntries(
 }
 
 const FETCHERS: Record<
-  Exclude<TimelineRecordType, TimelineAnniversaryType>,
+  TimelineSourceType,
   (catId: string, range: DateRange, d1?: D1Database) => Promise<TimelineEntry[]>
 > = {
   feeding: fetchFeedingEntries,
