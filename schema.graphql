@@ -177,6 +177,24 @@ type Cat {
     isInHistory: Boolean! = false
   ): [Medication!]!
 
+  """メモ。新しい順。日付を残さないメモは、作成した日時の位置に並べる"""
+  memoRecords(
+    """この位置の次から読む。前に読んだページの endCursor"""
+    after: String
+
+    """この位置の手前を読む。前に読んだページの startCursor"""
+    before: String
+
+    """先頭（after があればその次）から読む件数（100 まで）。first も last もなければ 50 件"""
+    first: Int
+
+    """このラベルが付いたメモだけに絞る"""
+    labelId: ID
+
+    """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
+    last: Int
+  ): MemoRecordConnection!
+
   """メモリーへ移した日。null でなければ、記録やプロフィールを変更できない"""
   memorialDate: LocalDate
   name: String!
@@ -242,6 +260,9 @@ type Cat {
     """末尾（before があればその手前）から読む件数（100 まで）。並び順は first と同じ"""
     last: Int
   ): SymptomConnection!
+
+  """この猫のメモに付いているラベル。作った順。メモを絞り込む選択肢に使う"""
+  usedMemoLabels: [MemoLabel!]!
 
   """嘔吐の記録。新しい順"""
   vomitRecords(
@@ -768,6 +789,31 @@ input CreateMedicationInput {
 
   """関連する症状の記録。同じ猫のものに限る"""
   symptomId: ID
+}
+
+input CreateMemoLabelInput {
+  """ラベルを管理する家。登録した後は変えられない"""
+  householdId: ID!
+
+  """30 文字以内。家の中で、ほかのラベルと同じ名前にはできない"""
+  name: String!
+}
+
+input CreateMemoRecordInput {
+  """2000 文字以内"""
+  content: String!
+
+  """付けるラベル。20 個まで"""
+  labels: [MemoRecordLabelInput!]
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """日付を残すときだけ指定する。recordedTime も要る"""
+  recordedDate: LocalDate
+  recordedTime: LocalTime
 }
 
 input CreatePoopRecordInput {
@@ -1377,6 +1423,9 @@ type Household {
 
   """オーナーが先頭。ほかは参加した順"""
   members: [HouseholdMember!]!
+
+  """メモのラベル。作った順"""
+  memoLabels: [MemoLabel!]!
   name: String!
 
   """ログイン中のユーザーの権限"""
@@ -1588,6 +1637,62 @@ type MedicationDoseEdge {
   node: MedicationDose!
 }
 
+"""メモに付けるラベル。家に属し、その家のどの猫のメモにも付けられる"""
+type MemoLabel {
+  id: ID!
+
+  """付いているメモの数。家のすべての猫の分を数える"""
+  memoCount: Int!
+  name: String!
+}
+
+"""メモ"""
+type MemoRecord {
+  catId: ID!
+
+  """メモの本文"""
+  content: String!
+  contributions: RecordContributions!
+  createdAt: DateTime!
+  id: ID!
+
+  """付いているラベル。ラベルを作った順"""
+  labels: [MemoLabel!]!
+
+  """添付した写真・動画。表示する順"""
+  media: [MediaAsset!]!
+
+  """メモに残した日付。日付を残さないメモは null で、タイムラインには出ない"""
+  recordedDate: LocalDate
+
+  """メモに残した時刻。日付を残さないメモは null"""
+  recordedTime: LocalTime
+  updatedAt: DateTime!
+}
+
+type MemoRecordConnection {
+  edges: [MemoRecordEdge!]!
+  pageInfo: PageInfo!
+
+  """すべてのページを合わせた件数"""
+  totalCount: Int!
+}
+
+type MemoRecordEdge {
+  """この項目の位置。after・before に渡せる"""
+  cursor: String!
+  node: MemoRecord!
+}
+
+"""メモに付けるラベル"""
+input MemoRecordLabelInput {
+  """すでにあるラベルの ID。新しいラベルを付けるときは省略する。編集している間に削除されていれば、name のラベルを付ける"""
+  id: ID
+
+  """ラベルの名前。30 文字以内。id を省略すると、家にあれば同じ名前のラベルを付け、なければ作って付ける"""
+  name: String!
+}
+
 type Mutation {
   """招待の URL から家に参加する。1 つの招待で参加できるのは 1 人だけ。使えない招待では CONFLICT"""
   acceptHouseholdInvitation(token: String!): SaveHouseholdPayload!
@@ -1659,6 +1764,12 @@ type Mutation {
   """投薬実績を追加する"""
   createMedicationDose(catId: ID!, input: CreateMedicationDoseInput!): SaveMedicationDosePayload!
 
+  """家にメモのラベルを追加する"""
+  createMemoLabel(input: CreateMemoLabelInput!): SaveMemoLabelPayload!
+
+  """メモを追加する"""
+  createMemoRecord(catId: ID!, input: CreateMemoRecordInput!): SaveMemoRecordPayload!
+
   """うんちの記録を追加する"""
   createPoopRecord(catId: ID!, input: CreatePoopRecordInput!): SavePoopRecordPayload!
 
@@ -1720,6 +1831,12 @@ type Mutation {
 
   """投薬実績を削除し、その ID を返す"""
   deleteMedicationDose(catId: ID!, id: ID!): ID!
+
+  """メモのラベルを削除し、その ID を返す。メモに付いているラベルは削除できず、CONFLICT になる"""
+  deleteMemoLabel(id: ID!): ID!
+
+  """メモを削除し、その ID を返す"""
+  deleteMemoRecord(catId: ID!, id: ID!): ID!
 
   """うんちの記録を削除し、その ID を返す"""
   deletePoopRecord(catId: ID!, id: ID!): ID!
@@ -1817,6 +1934,12 @@ type Mutation {
 
   """投薬実績を編集する"""
   updateMedicationDose(catId: ID!, id: ID!, input: UpdateMedicationDoseInput!): SaveMedicationDosePayload!
+
+  """メモのラベルを編集する。付いているメモの表示も変わる"""
+  updateMemoLabel(id: ID!, input: UpdateMemoLabelInput!): SaveMemoLabelPayload!
+
+  """メモを編集する"""
+  updateMemoRecord(catId: ID!, id: ID!, input: UpdateMemoRecordInput!): SaveMemoRecordPayload!
 
   """うんちの記録を編集する"""
   updatePoopRecord(catId: ID!, id: ID!, input: UpdatePoopRecordInput!): SavePoopRecordPayload!
@@ -1997,6 +2120,9 @@ type Query {
   """投薬実績 1 件。見つからなければ NOT_FOUND"""
   medicationDose(catId: ID!, id: ID!): MedicationDose
 
+  """メモ 1 件。見つからなければ NOT_FOUND"""
+  memoRecord(catId: ID!, id: ID!): MemoRecord
+
   """うんちの記録 1 件。見つからなければ NOT_FOUND"""
   poopRecord(catId: ID!, id: ID!): PoopRecord
 
@@ -2142,6 +2268,16 @@ type SaveMedicationPayload {
   """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
   mediaError: MediaSaveError
   record: Medication!
+}
+
+type SaveMemoLabelPayload {
+  memoLabel: MemoLabel!
+}
+
+type SaveMemoRecordPayload {
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+  record: MemoRecord!
 }
 
 type SavePoopRecordPayload {
@@ -2512,6 +2648,30 @@ input UpdateMedicationInput {
 
   """関連する症状の記録。同じ猫のものに限る"""
   symptomId: ID
+}
+
+"""省略した項目は変えない"""
+input UpdateMemoLabelInput {
+  """30 文字以内。家の中で、ほかのラベルと同じ名前にはできない"""
+  name: String
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateMemoRecordInput {
+  """2000 文字以内"""
+  content: String
+
+  """付けるラベル。20 個まで。指定すると、すべてのラベルを付け直す"""
+  labels: [MemoRecordLabelInput!]
+
+  """
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  """
+  mediaAssetIds: [ID!]
+
+  """null にすると、日付を残さないメモになる（時刻も空になる）。日付を残さないメモに日付を残すときは、recordedTime も要る"""
+  recordedDate: LocalDate
+  recordedTime: LocalTime
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""

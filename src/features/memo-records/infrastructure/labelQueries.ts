@@ -25,6 +25,52 @@ export async function listMemoLabels(
     .orderBy(asc(memoLabels.createdAt), asc(memoLabels.name));
 }
 
+/**
+ * 家の ID → メモのラベルの一覧。作った順。ラベルのない家は含まない
+ * （ユーザーが家に所属していることは呼び出し元で確認する）
+ */
+export async function listMemoLabelsByHouseholdIds(
+  householdIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, MemoLabel[]>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(householdIds)]).map((ids) =>
+      db
+        .select()
+        .from(memoLabels)
+        .where(inArray(memoLabels.householdId, ids))
+        .orderBy(asc(memoLabels.createdAt), asc(memoLabels.name)),
+    ),
+  );
+  return Map.groupBy(rows.flat(), ({ householdId }) => householdId);
+}
+
+/** ラベルの ID → 付いているメモ（削除したものを除く）の数。付いていないラベルは含まない */
+export async function countMemoRecordsByLabelIds(
+  labelIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, number>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(labelIds)]).map((ids) =>
+      db
+        .select({ labelId: memoRecordLabels.memoLabelId, count: count() })
+        .from(memoRecordLabels)
+        .innerJoin(
+          memoRecords,
+          and(
+            eq(memoRecords.id, memoRecordLabels.memoRecordId),
+            isNull(memoRecords.deletedAt),
+          ),
+        )
+        .where(inArray(memoRecordLabels.memoLabelId, ids))
+        .groupBy(memoRecordLabels.memoLabelId),
+    ),
+  );
+  return new Map(rows.flat().map(({ labelId, count }) => [labelId, count]));
+}
+
 /** メモのラベルと、付いているメモ（削除したものを除く）の数 */
 export type MemoLabelWithCount = MemoLabel & { memoCount: number };
 
@@ -112,22 +158,47 @@ export async function listMemoLabelsUsedByCat(
   catId: string,
   d1?: D1Database,
 ): Promise<MemoLabelView[]> {
-  const rows = await getDb(d1)
-    .selectDistinct({
-      id: memoLabels.id,
-      name: memoLabels.name,
-      // SELECT DISTINCT の並び順に使うため、列に含める
-      createdAt: memoLabels.createdAt,
-    })
-    .from(memoLabels)
-    .innerJoin(
-      memoRecordLabels,
-      eq(memoRecordLabels.memoLabelId, memoLabels.id),
-    )
-    .innerJoin(memoRecords, eq(memoRecords.id, memoRecordLabels.memoRecordId))
-    .where(and(eq(memoRecords.catId, catId), isNull(memoRecords.deletedAt)))
-    .orderBy(asc(memoLabels.createdAt), asc(memoLabels.name));
-  return rows.map(({ createdAt: _createdAt, ...label }) => label);
+  return (await listMemoLabelsUsedByCats([catId], d1)).get(catId) ?? [];
+}
+
+/** 猫の ID → メモに付いているラベルの一覧（`listMemoLabelsUsedByCat`）。ラベルのない猫は含まない */
+export async function listMemoLabelsUsedByCats(
+  catIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, MemoLabelView[]>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(catIds)]).map((ids) =>
+      db
+        .selectDistinct({
+          catId: memoRecords.catId,
+          id: memoLabels.id,
+          name: memoLabels.name,
+          // SELECT DISTINCT の並び順に使うため、列に含める
+          createdAt: memoLabels.createdAt,
+        })
+        .from(memoLabels)
+        .innerJoin(
+          memoRecordLabels,
+          eq(memoRecordLabels.memoLabelId, memoLabels.id),
+        )
+        .innerJoin(
+          memoRecords,
+          eq(memoRecords.id, memoRecordLabels.memoRecordId),
+        )
+        .where(
+          and(inArray(memoRecords.catId, ids), isNull(memoRecords.deletedAt)),
+        )
+        .orderBy(asc(memoLabels.createdAt), asc(memoLabels.name)),
+    ),
+  );
+  const labelsByCatId = new Map<string, MemoLabelView[]>();
+  for (const { catId, createdAt: _createdAt, ...label } of rows.flat()) {
+    const labels = labelsByCatId.get(catId) ?? [];
+    labels.push(label);
+    labelsByCatId.set(catId, labels);
+  }
+  return labelsByCatId;
 }
 
 /**
