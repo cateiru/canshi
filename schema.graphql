@@ -14,6 +14,9 @@ type Cat {
   memorialDate: LocalDate
   name: String!
   neuterStatus: CatNeuterStatus
+
+  """プロフィール画像（正方形）"""
+  profileImage: MediaAsset
   sex: CatSex!
 
   """飲水の記録。新しい順"""
@@ -64,6 +67,31 @@ enum CatSex {
   FEMALE
   MALE
   UNKNOWN
+}
+
+input CreateCatInput {
+  """お迎え日"""
+  adoptedAt: LocalDate
+
+  """
+  生年月日。birthDatePrecision が YEAR・MONTH のとき、わからない月・日は 01 にする（例：2020 年 5 月生まれなら 2020-05-01）
+  """
+  birthDate: LocalDate
+
+  """省略すると DAY"""
+  birthDatePrecision: CatBirthDatePrecision
+
+  """猫種。50 文字以内"""
+  breed: String
+  coatColor: CatCoatColor
+
+  """ねこを飼う家。登録した後は変えられない"""
+  householdId: ID!
+
+  """50 文字以内"""
+  name: String!
+  neuterStatus: CatNeuterStatus
+  sex: CatSex!
 }
 
 input CreateWaterRecordInput {
@@ -128,8 +156,14 @@ enum MediaSaveErrorCode {
 }
 
 type Mutation {
+  """ねこを登録する。所属する家にだけ登録できる"""
+  createCat(input: CreateCatInput!): SaveCatPayload!
+
   """飲水の記録を追加する"""
   createWaterRecord(catId: ID!, input: CreateWaterRecordInput!): WaterRecord!
+
+  """ねこを、記録・写真・通知ごと削除し、その ID を返す。支出の記録は残し、このねこの関連だけを外す。元に戻せない"""
+  deleteCat(id: ID!): ID!
 
   """記録などに添付した写真・動画を削除し、その ID を返す。元に戻せない"""
   deleteMediaAsset(id: ID!): ID!
@@ -139,6 +173,23 @@ type Mutation {
 
   """アップロードした後、記録に添付せずに取り消した下書きを削除し、その ID を返す。下書きがなくなっていても成功にする"""
   discardPendingMedia(id: ID!): ID!
+
+  """避妊・去勢手術の状況を「済」にする。避妊・去勢の通院記録を追加した後の確認に使う"""
+  markCatNeutered(id: ID!): SaveCatPayload!
+
+  """ねこをメモリーへ移す。まだ終わっていない通知を閉じ、AI との接続からの書き込みの許可を外す。もう移してあれば、何もせずに今のねこを返す"""
+  memorializeCat(
+    id: ID!
+
+    """メモリーへ移した日。今日（日本時間）以前で、生年月日・お迎え日より前にはできない"""
+    memorialDate: LocalDate!
+  ): SaveCatPayload!
+
+  """メモリーへ移したねこを元に戻す。閉じた通知と、外した AI との接続の許可は戻らない。もう戻してあれば、何もせずに今のねこを返す"""
+  restoreCatFromMemorial(id: ID!): SaveCatPayload!
+
+  """ねこのプロフィールを編集する。飼う家は変えられない"""
+  updateCat(id: ID!, input: UpdateCatInput!): SaveCatPayload!
 
   """飲水の記録を編集する"""
   updateWaterRecord(catId: ID!, id: ID!, input: UpdateWaterRecordInput!): WaterRecord!
@@ -229,6 +280,39 @@ enum RecordContributorKind {
   AI
   API
   USER
+}
+
+type SaveCatPayload {
+  cat: Cat!
+
+  """本体は保存できて、添付だけを保存できなかったときの理由。すべて保存できたら null"""
+  mediaError: MediaSaveError
+}
+
+"""省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
+input UpdateCatInput {
+  """お迎え日"""
+  adoptedAt: LocalDate
+
+  """
+  生年月日。birthDatePrecision が YEAR・MONTH のとき、わからない月・日は 01 にする（例：2020 年 5 月生まれなら 2020-05-01）
+  """
+  birthDate: LocalDate
+  birthDatePrecision: CatBirthDatePrecision
+
+  """猫種。50 文字以内"""
+  breed: String
+  coatColor: CatCoatColor
+
+  """50 文字以内"""
+  name: String
+  neuterStatus: CatNeuterStatus
+
+  """
+  プロフィール画像。正方形に切り抜いてアップロードした下書きの ID（POST /api/media/uploads の応答の ID）。null を指定すると画像を外す
+  """
+  profileImageId: ID
+  sex: CatSex
 }
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""

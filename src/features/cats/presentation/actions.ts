@@ -26,15 +26,14 @@ import { parseProfileImageChange } from "../domain/profileImageForm";
 import {
   BIRTH_DATE_PRECISIONS,
   type CatFormFieldErrors,
-  catFormSchema,
   newCatFormSchema,
-  resolveBirthDate,
 } from "../domain/schema";
 import {
   readSubmittedCatChoices,
   type SubmittedCatChoices,
 } from "../domain/submittedChoices";
 import { applyProfileImageChange } from "../infrastructure/applyProfileImage";
+import { parseCatForm } from "./formValues";
 
 export type CatFormState = SubmitRedirect & {
   fieldErrors?: CatFormFieldErrors;
@@ -68,7 +67,7 @@ function readSubmittedValues(formData: FormData) {
 
 /** 猫のプロフィールの項目を読む。猫を飼う家は登録後は変えられないため、ここでは読まない */
 function parseFormData(formData: FormData) {
-  const parsed = catFormSchema.safeParse({
+  return parseCatForm({
     name: formData.get("name"),
     sex: formData.get("sex"),
     birthDatePrecision: formData.get("birthDatePrecision"),
@@ -80,34 +79,6 @@ function parseFormData(formData: FormData) {
     neuterStatus: formData.get("neuterStatus"),
     coatColor: formData.get("coatColor"),
   });
-  if (!parsed.success) {
-    return {
-      success: false as const,
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
-  }
-
-  const birth = resolveBirthDate(parsed.data);
-  if (!birth.success) {
-    return {
-      success: false as const,
-      fieldErrors: birth.fieldErrors,
-    };
-  }
-
-  return {
-    success: true as const,
-    data: {
-      name: parsed.data.name,
-      sex: parsed.data.sex,
-      birthDate: birth.data.birthDate,
-      birthDatePrecision: birth.data.birthDatePrecision,
-      breed: parsed.data.breed ?? null,
-      adoptedAt: parsed.data.adoptedAt ?? null,
-      neuterStatus: parsed.data.neuterStatus ?? null,
-      coatColor: parsed.data.coatColor ?? null,
-    },
-  };
 }
 
 /** 登録するときの項目を読む。プロフィールの項目に加えて、猫を飼う家を読む */
@@ -186,7 +157,10 @@ export async function updateCatAction(
   );
   if (profileImageError) {
     // ねこの情報はすでに保存済み。作り直した入力欄が古い値に戻らないよう、送信した値を返す
-    return { formError: profileImageError, ...readSubmittedValues(formData) };
+    return {
+      formError: profileImageError.message,
+      ...readSubmittedValues(formData),
+    };
   }
 
   return { redirectTo: `/cats/${id}` };
