@@ -438,27 +438,21 @@ const mcpPermissionsInputSchema = z.object({
     .default([]),
 });
 
-/**
- * フォームで送られた範囲を検証し、ユーザーが所属する家・参照できる猫だけに絞り込む。
- * 形が正しくなければ null。
- *
- * 猫は、読み取りを許可した家の猫だけを保存する。記録の種類・書き込みの範囲は、読み取りを許可した
- * 猫の分だけを、家の操作は、読み取りを許可した家の分だけを保存する。書き込みの範囲は、読み取りも
- * 許可している種類だけで、メモリーへ移した猫の分は保存しない。
- * 共通のごはん商品の操作は、admin のユーザー（`accessible.canUseCatalog`）のときだけ保存する。
- * どれも決まった並び順（所属する家・参照できる猫の順、記録の種類・操作の定義の順）で保存する
- */
+/** 範囲を選べる家・猫 */
+type AccessiblePermissionSubjects = {
+  householdIds: string[];
+  cats: {
+    id: string;
+    householdId: string | null;
+    memorialDate: string | null;
+  }[];
+  canUseCatalog: boolean;
+};
+
+/** フォームで送られた範囲（JSON）を、`parsePermissionsValue` で読む。JSON でなければ null */
 export function parsePermissionsInput(
   value: FormDataEntryValue | null,
-  accessible: {
-    householdIds: string[];
-    cats: {
-      id: string;
-      householdId: string | null;
-      memorialDate: string | null;
-    }[];
-    canUseCatalog: boolean;
-  },
+  accessible: AccessiblePermissionSubjects,
 ): AccessPermissions | null {
   if (typeof value !== "string") {
     return null;
@@ -469,7 +463,24 @@ export function parsePermissionsInput(
   } catch {
     return null;
   }
-  const parsed = mcpPermissionsInputSchema.safeParse(json);
+  return parsePermissionsValue(json, accessible);
+}
+
+/**
+ * 送られた範囲を検証し、ユーザーが所属する家・参照できる猫だけに絞り込む。
+ * 形が正しくなければ null。
+ *
+ * 猫は、読み取りを許可した家の猫だけを保存する。記録の種類・書き込みの範囲は、読み取りを許可した
+ * 猫の分だけを、家の操作は、読み取りを許可した家の分だけを保存する。書き込みの範囲は、読み取りも
+ * 許可している種類だけで、メモリーへ移した猫の分は保存しない。
+ * 共通のごはん商品の操作は、admin のユーザー（`accessible.canUseCatalog`）のときだけ保存する。
+ * どれも決まった並び順（所属する家・参照できる猫の順、記録の種類・操作の定義の順）で保存する
+ */
+export function parsePermissionsValue(
+  value: unknown,
+  accessible: AccessiblePermissionSubjects,
+): AccessPermissions | null {
+  const parsed = mcpPermissionsInputSchema.safeParse(value);
   if (!parsed.success) {
     return null;
   }

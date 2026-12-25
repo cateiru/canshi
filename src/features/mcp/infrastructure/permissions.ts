@@ -33,6 +33,20 @@ export async function getMcpPermissions(
   return row ? toAccessPermissions(row) : DEFAULT_PERMISSIONS;
 }
 
+/** クライアントの ID → 許可した範囲。保存していない接続は含まない */
+export async function listMcpPermissions(
+  userId: string,
+  d1?: D1Database,
+): Promise<Map<string, AccessPermissions>> {
+  const rows = await getDb(d1)
+    .select()
+    .from(mcpPermissions)
+    .where(eq(mcpPermissions.userId, userId));
+  return new Map(
+    rows.map((row) => [row.clientId, toAccessPermissions(row)] as const),
+  );
+}
+
 /**
  * 設定画面・同意画面に表示する、接続の家・猫・記録の種類と操作のチェックの状態。
  * 共通のごはん商品の操作は、ユーザーが admin のときだけ含める
@@ -65,7 +79,17 @@ export async function saveMcpPermissionsFromForm(
   if (!permissions) {
     return false;
   }
+  await saveMcpPermissions(userId, clientId, permissions, d1);
+  return true;
+}
 
+/** 接続の範囲を保存する。`permissions` は、`parsePermissions` で許可できるものだけに絞り込んだもの */
+export async function saveMcpPermissions(
+  userId: string,
+  clientId: string,
+  permissions: AccessPermissions,
+  d1?: D1Database,
+): Promise<void> {
   const db = getDb(d1);
   const values = { ...permissions, updatedAt: new Date() };
   await db.batch([
@@ -86,7 +110,6 @@ export async function saveMcpPermissionsFromForm(
       })
       .where(permissionsKey(userId, clientId)),
   ]);
-  return true;
 }
 
 /** 接続を解除したときに、その接続の範囲を消す */
