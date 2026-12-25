@@ -18,6 +18,20 @@ import {
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
+// テストの DB はすぐに応答するため、猫を確かめる間に D1 との往復の時間がかかることを再現する
+vi.mock(
+  import("@/features/cats/presentation/graphqlAccess"),
+  async (importOriginal) => {
+    const original = await importOriginal();
+    return {
+      ...original,
+      requireCat: async (...args) => {
+        await new Promise((resolve) => setImmediate(resolve));
+        return original.requireCat(...args);
+      },
+    };
+  },
+);
 
 let db: TestDb;
 let queries: string[];
@@ -163,6 +177,7 @@ describe("通知の一覧", () => {
       .where(eq(cats.id, "cat-1"));
 
     const { data } = await execute(`{ viewer {
+      unreadNotificationCount
       a: pendingNotifications { edges { node { kind catId } } }
       b: pendingNotifications(catId: "cat-1") { totalCount }
     } }`);
@@ -172,6 +187,10 @@ describe("通知の一覧", () => {
       catId: "cat-1",
     });
     expect(data.viewer.b.totalCount).toBe(data.viewer.a.edges.length);
+    // 件数も、作った後のものになる
+    expect(data.viewer.unreadNotificationCount).toBe(
+      data.viewer.a.edges.length,
+    );
     expect(
       queries.filter((query) => query.includes(`from "feeding_schedules"`)),
     ).toHaveLength(1);
