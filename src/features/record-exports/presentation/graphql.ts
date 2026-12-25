@@ -107,7 +107,7 @@ export function defineRecordExportGraphql(builder: GraphqlBuilder) {
       downloadUrl: t.string({
         nullable: true,
         description:
-          "zip をダウンロードするパス。status が COMPLETED のときだけ入る。ログイン中の家のメンバーだけが読める",
+          "zip をダウンロードするパス。status が COMPLETED のときだけ入る。家のメンバーだけが読める。今は Cookie でログインしているときだけ使え、Authorization ヘッダーでは読めない",
         resolve: (recordExport) =>
           displayStatus(recordExport) === "completed"
             ? recordExportDownloadPath(
