@@ -134,8 +134,9 @@ export async function deleteRecordExport(
   userId: string,
   recordExportId: string,
   now: Date = new Date(),
+  env?: RecordExportEnv,
 ): Promise<DeleteRecordExportResult> {
-  const removed = await createRecordExportRepository().removeForMember(
+  const removed = await createRecordExportRepository(env?.DB).removeForMember(
     householdId,
     userId,
     recordExportId,
@@ -149,7 +150,7 @@ export async function deleteRecordExport(
   }
   if (removed.objectKey) {
     try {
-      await deleteRecordExportObjects([removed.objectKey]);
+      await deleteRecordExportObjects([removed.objectKey], env);
     } catch (error) {
       logError("記録の出力の zip を削除できませんでした", error, {
         objectKey: removed.objectKey,

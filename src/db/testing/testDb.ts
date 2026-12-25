@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
+import { D1_MAX_BOUND_PARAMETERS } from "@/db/batch";
 import type { getDb as getRealDb } from "@/db/client";
 
 /*
@@ -66,7 +67,17 @@ export async function createTestDb(): Promise<{
   sqlite.run("PRAGMA foreign_keys = ON");
   const queries: string[] = [];
   const base = drizzle(sqlite, {
-    logger: { logQuery: (query) => queries.push(query) },
+    logger: {
+      logQuery: (query, params) => {
+        // D1 と同じく、1 つの文のバインドパラメーターが上限を超えたら失敗させる（SQLite の上限はもっと大きい）
+        if (params.length > D1_MAX_BOUND_PARAMETERS) {
+          throw new Error(
+            `バインドパラメーターが D1 の上限を超えています（${params.length} 個）: ${query}`,
+          );
+        }
+        queries.push(query);
+      },
+    },
   });
   // sql.js のドライバーには batch がないため、順に実行し、途中で失敗したら D1 と同じく全部を取り消す
   current = Object.assign(base, {

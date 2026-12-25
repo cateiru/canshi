@@ -22,6 +22,21 @@ export function graphqlEnumValues<const Value extends string>(
   ) as GraphqlEnumValues<Value>;
 }
 
+/**
+ * DB の値ではない、コードの中の名前（`medicationDose`・`foodProduct:read`）から、GraphQL の enum の値
+ * （`MEDICATION_DOSE`・`FOOD_PRODUCT_READ`）を作る。リゾルバーの中では、元の名前のまま扱える
+ */
+export function graphqlNameEnumValues<const Value extends string>(
+  values: readonly Value[],
+): Record<string, { value: Value }> {
+  return Object.fromEntries(
+    values.map((value) => [
+      value.replace(/[A-Z]/g, "_$&").replaceAll(":", "_").toUpperCase(),
+      { value },
+    ]),
+  );
+}
+
 /** 画面で、GraphQL で読んだ enum の値（`DARK_BROWN`）を、表示名やフォームで使う DB の値（`dark_brown`）に戻す */
 export function fromGraphqlEnum<Value extends string>(value: Value) {
   return value.toLowerCase() as Lowercase<Value>;

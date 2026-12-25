@@ -19,6 +19,7 @@ function item(
 ): RecordExportListItem {
   return {
     id,
+    householdId: "house-1",
     recordTypes: ["memo", "poop"],
     includeMedia: false,
     status: "completed",

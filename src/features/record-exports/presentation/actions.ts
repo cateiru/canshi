@@ -1,25 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { requireHouseholdAccess } from "@/features/auth/presentation/session";
 import type { HouseholdMemberActionResult } from "@/features/households/presentation/actions";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
-import { logError } from "@/features/shared/logError";
 import {
   deleteRecordExport,
-  failRecordExport,
   requestRecordExport,
-  runRecordExport,
 } from "../application/mutations";
 import {
   type RecordExportFormFieldErrors,
   recordExportFormSchema,
 } from "../domain/schema";
-import { getRecordExportEnv } from "../infrastructure/storage";
-import { startRecordExportWorkflow } from "../infrastructure/workflow";
+import { RECORD_EXPORT_START_ERROR } from "./messages";
 import { recordExportsPath } from "./paths";
+import { startRecordExport } from "./startRecordExport";
 
 export type RecordExportFormState = {
   fieldErrors?: RecordExportFormFieldErrors;
@@ -58,44 +54,11 @@ export async function requestRecordExportAction(
   const started = await startRecordExport(result.recordExportId);
   revalidatePath(recordExportsPath(householdId));
   if (!started) {
-    return {
-      formError:
-        "出力を始められませんでした。時間をおいてもう一度お試しください。",
-    };
+    return { formError: RECORD_EXPORT_START_ERROR };
   }
   return {
     message: "出力を始めました。完了すると、下の一覧からダウンロードできます。",
   };
-}
-
-/**
- * 出力のバッチを起動する。Workflow をバインドしていない環境（`next dev`・Worker Previews）では、
- * 応答を返した後に同じ処理を実行する（Worker Previews では `waitUntil` の時間の上限があるため、
- * 大きな出力は終わらないことがある）。起動できなければ出力を失敗にして false を返す
- */
-async function startRecordExport(recordExportId: string): Promise<boolean> {
-  try {
-    if (await startRecordExportWorkflow(recordExportId)) {
-      return true;
-    }
-  } catch (error) {
-    logError("記録の出力のバッチを起動できませんでした", error, {
-      recordExportId,
-    });
-    await failRecordExport(recordExportId);
-    return false;
-  }
-
-  const env = getRecordExportEnv();
-  after(async () => {
-    try {
-      await runRecordExport(recordExportId, env);
-    } catch (error) {
-      logError("記録の出力に失敗しました", error, { recordExportId });
-      await failRecordExport(recordExportId, env);
-    }
-  });
-  return true;
 }
 
 /** 出力を削除する。処理中の出力は削除できない */

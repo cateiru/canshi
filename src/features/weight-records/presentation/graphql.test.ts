@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chunkRowsForInsert } from "@/db/batch";
 import { type User, weightRecords } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
@@ -158,16 +159,17 @@ it("グラフは、一覧の件数の上限によらず、期間内の記録を�
   const days = Array.from({ length: 150 }, (_, index) => index);
   const dayAt = (index: number) =>
     new Date(Date.UTC(2026, 5, 1 + index, 8, 30));
-  await db.insert(weightRecords).values(
-    days.map((index) => ({
-      id: `record-${index}`,
-      catId: "cat-1",
-      occurredAt: dayAt(index),
-      inputMethod: "direct" as const,
-      catWeightKg: 4 + index / 100,
-      deletedAt: index === 1 ? new Date() : null,
-    })),
-  );
+  const records = days.map((index) => ({
+    id: `record-${index}`,
+    catId: "cat-1",
+    occurredAt: dayAt(index),
+    inputMethod: "direct" as const,
+    catWeightKg: 4 + index / 100,
+    deletedAt: index === 1 ? new Date() : null,
+  }));
+  for (const rows of chunkRowsForInsert(records, weightRecords)) {
+    await db.insert(weightRecords).values(rows);
+  }
   const chart = async (args: string) => {
     const { data, errors } = await executeGraphql(
       user,

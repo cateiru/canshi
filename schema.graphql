@@ -71,6 +71,17 @@ enum BrushingShedAmount {
   USUAL
 }
 
+"""カレンダーアプリが購読する URL。所属するすべての家のねこの予定を載せる"""
+type CalendarFeed {
+  id: ID!
+
+  """発行した日時。作り直したときは、その日時"""
+  issuedAt: DateTime!
+
+  """カレンダーアプリが最後に読んだ日時。まだ読まれていなければ null"""
+  lastAccessedAt: DateTime
+}
+
 """ねこ"""
 type Cat {
   """お迎え日"""
@@ -1532,6 +1543,9 @@ type Household {
   memoLabels: [MemoLabel!]!
   name: String!
 
+  """記録の出力。新しい順に 50 件まで"""
+  recordExports: [RecordExport!]!
+
   """ログイン中のユーザーの権限"""
   viewerRole: HouseholdRole!
 }
@@ -1657,6 +1671,13 @@ enum InquiryStatus {
   CLOSED
   REPLIED
   RESOLVED
+}
+
+type IssueCalendarFeedPayload {
+  calendarFeed: CalendarFeed!
+
+  """カレンダーアプリに登録する URL。知っている人は誰でも予定を見られる。返すのはこのときだけで、後から読むことはできない"""
+  url: String!
 }
 
 """あいまいモードの残した量。NONE=完食、LITTLE=少し残し、MOST=ほとんど残し"""
@@ -1999,6 +2020,9 @@ type Mutation {
   """ブラッシングの記録を削除し、その ID を返す"""
   deleteBrushingRecord(catId: ID!, id: ID!): ID!
 
+  """カレンダーの購読 URL を停止する。停止したら true、発行していなければ false"""
+  deleteCalendarFeed: Boolean!
+
   """ねこを、記録・写真・通知ごと削除し、その ID を返す。支出の記録は残し、このねこの関連だけを外す。元に戻せない"""
   deleteCat(id: ID!): ID!
 
@@ -2049,6 +2073,9 @@ type Mutation {
   """うんちの記録を削除し、その ID を返す"""
   deletePoopRecord(catId: ID!, id: ID!): ID!
 
+  """出力を削除し、その ID を返す。家のメンバーの誰もダウンロードできなくなる。記録そのものは削除しない。処理中の出力は削除できない"""
+  deleteRecordExport(householdId: ID!, id: ID!): ID!
+
   """シャンプーの記録を削除し、その ID を返す"""
   deleteShampooRecord(catId: ID!, id: ID!): ID!
 
@@ -2069,6 +2096,9 @@ type Mutation {
 
   """通知を無視する"""
   dismissNotification(id: ID!): SaveNotificationPayload!
+
+  """カレンダーの購読 URL を発行する。すでに発行していれば作り直し、前の URL は使えなくなる"""
+  issueCalendarFeed: IssueCalendarFeedPayload!
 
   """家から抜け、その家の ID を返す。オーナーは、先にほかのメンバーへオーナーを譲る"""
   leaveHousehold(id: ID!): ID!
@@ -2107,6 +2137,9 @@ type Mutation {
 
   """メンバーを家から外す。オーナーだけが、自分以外を外せる。外した人は、この家のねこを見られなくなる"""
   removeHouseholdMember(householdId: ID!, userId: ID!): SaveHouseholdPayload!
+
+  """記録の出力を依頼する。処理は応答の後も続くため、終わったかどうかは status で確かめる。処理中の出力は、家ごとに 1 つだけ"""
+  requestRecordExport(input: RequestRecordExportInput!): SaveRecordExportPayload!
 
   """ログインに使っているメールアドレスへのテストメールを予約する"""
   requestTestEmail: RequestTestNotificationPayload!
@@ -2561,6 +2594,73 @@ enum RecordContributorKind {
   USER
 }
 
+"""家の記録を CSV に書き出し、zip にまとめたもの。家のメンバーなら誰でもダウンロード・削除できる"""
+type RecordExport {
+  """
+  zip をダウンロードするパス。status が COMPLETED のときだけ入る。家のメンバーだけが読める。今は Cookie でログインしているときだけ使え、Authorization ヘッダーでは読めない
+  """
+  downloadUrl: String
+
+  """status が FAILED のときだけ入る"""
+  failureReason: RecordExportFailureReason
+  finishedAt: DateTime
+  id: ID!
+
+  """写真・動画を含めるか"""
+  includeMedia: Boolean!
+  recordTypes: [RecordExportType!]!
+  requestedAt: DateTime!
+
+  """依頼した人の名前"""
+  requestedByName: String!
+
+  """zip の大きさ（バイト）。status が COMPLETED のときだけ入る"""
+  sizeBytes: Float
+
+  """RUNNING のあいだは、COMPLETED か FAILED になるまで読み直す"""
+  status: RecordExportStatus!
+}
+
+"""TOO_LARGE はファイルが大きすぎる（写真・動画を含めないか、記録の種類を減らす）、ERROR はそれ以外"""
+enum RecordExportFailureReason {
+  ERROR
+  TOO_LARGE
+}
+
+"""RUNNING は処理中"""
+enum RecordExportStatus {
+  COMPLETED
+  FAILED
+  RUNNING
+}
+
+"""出力できる記録の種類。MEDICATION は、服薬予定と投薬の記録の両方"""
+enum RecordExportType {
+  BRUSHING
+  CLEANING
+  EXPENSE
+  FEEDING
+  HOSPITAL_VISIT
+  MEDICATION
+  MEMO
+  POOP
+  SHAMPOO
+  SYMPTOM
+  VOMIT
+  WATER
+  WEIGHT
+}
+
+input RequestRecordExportInput {
+  householdId: ID!
+
+  """写真・動画を含めるか"""
+  includeMedia: Boolean = false
+
+  """1 つ以上"""
+  recordTypes: [RecordExportType!]!
+}
+
 type RequestTestNotificationPayload {
   """この時刻ごろに届く。お知らせと同じ、15 分ごとの送信で送るため、すぐには届かない"""
   scheduledAt: DateTime!
@@ -2678,6 +2778,10 @@ type SavePoopRecordPayload {
 
 type SavePushSubscriptionPayload {
   viewer: Viewer!
+}
+
+type SaveRecordExportPayload {
+  recordExport: RecordExport!
 }
 
 type SaveShampooRecordPayload {
@@ -3332,6 +3436,9 @@ input UpdateWeightRecordInput {
 
 """ログイン中のユーザー"""
 type Viewer {
+  """カレンダーの購読 URL。発行していなければ null。URL そのものは、発行したときにだけ返す"""
+  calendarFeed: CalendarFeed
+
   """お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null"""
   emailNotificationSettings: EmailNotificationSettings
 

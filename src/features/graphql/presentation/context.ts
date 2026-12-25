@@ -3,6 +3,7 @@ import type { DevelopmentLoginEnv } from "@/features/auth/infrastructure/develop
 import type { EmailEnv } from "@/features/email-notifications/infrastructure/emailSender";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
+import type { RecordExportWorkflowEnv } from "@/features/record-exports/infrastructure/workflow";
 
 /**
  * GraphQL のリゾルバーに渡す値。リクエストごとに作る。
@@ -29,4 +30,5 @@ export interface GraphqlSession {
 export type GraphqlEnv = MediaEnv &
   RateLimitEnv &
   EmailEnv &
-  DevelopmentLoginEnv;
+  DevelopmentLoginEnv &
+  RecordExportWorkflowEnv;
