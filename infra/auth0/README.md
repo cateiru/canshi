@@ -17,6 +17,7 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 | ログイン画面の文言 | 管理しない（Auth0 の既定の日本語のまま。「ログイン画面の見た目」） | - |
 | ブランディングの設定（Branding → Universal Login の色・ロゴ。`auth0_branding`） | 管理しない（テーマで同じ項目を決めるため。以前に入れた値（主の色 `#2e3142`・背景 `#ffffff`・ロゴ）が残っている） | - |
 | アプリケーション `CANSHI`（本番）・`CANSHI (development)`（ローカル開発）と、トークンエンドポイントの認証方式 | 管理する（消せないようにしている） | `clients.tf` |
+| アプリケーション `CANSHI` が Management API でできること（`read:users`・`delete:users`。アカウントの削除で使う） | 管理する | `clients.tf` |
 | 接続（`email`。メールに届くコード）と、それを使えるアプリケーション | 管理する（接続は消せないようにしている） | `connections.tf` |
 | メールの送信（Cloudflare Email Service の SMTP） | 管理する | `email.tf` |
 | メールの文面 | 管理しない（Auth0 の既定の英語の文面のまま。「無料プランでできないこと」） | - |
