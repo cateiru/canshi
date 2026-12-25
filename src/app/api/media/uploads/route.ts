@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { toMediaAssetView } from "@/features/media/domain/view";
 import {
   deleteStalePendingMediaAssets,
@@ -34,7 +34,7 @@ function jsonError(
  * 紐付かないまま放置された下書きは、次回以降のアップロード時に削除する
  */
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getRequestUser(request);
   if (!user) {
     return jsonError("ログインしてください", 401);
   }
