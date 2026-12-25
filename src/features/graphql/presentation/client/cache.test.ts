@@ -98,7 +98,7 @@ function selectionsWithoutId(document: DocumentNode): string[] {
   return missing;
 }
 
-describe("ねこを書き込むと", () => {
+describe("ねこ・家を書き込むと", () => {
   /** ねこ一覧とねこ 1 匹を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter(mutation: string, data: object) {
     const fetchMock = vi.fn<typeof fetch>();
@@ -164,6 +164,14 @@ describe("ねこを書き込むと", () => {
         },
       ),
     ).toEqual({ names: ["A", "b"], name: "A" });
+  });
+
+  it("家から抜けると、読んだものをすべて読み直す", async () => {
+    expect(
+      await readAfter('mutation { leaveHousehold(id: "h") }', {
+        leaveHousehold: "h",
+      }),
+    ).toEqual({ names: undefined, name: undefined });
   });
 
   it("削除では、そのねこを読んでいた画面をどれも読み直す", async () => {

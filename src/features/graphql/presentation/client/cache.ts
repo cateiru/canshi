@@ -27,6 +27,24 @@ function refreshQuery(fieldName: string): UpdateResolver {
   };
 }
 
+/**
+ * 読んだものをすべて読み直させる。所属する家が変わり、参照できる猫・記録がまとめて変わるときに使う
+ */
+const refreshAll: UpdateResolver = (_result, _args, cache) => {
+  for (const field of cache.inspectFields("Query")) {
+    cache.invalidate("Query", field.fieldName, field.arguments ?? undefined);
+  }
+};
+
+/** 書き込みの引数の `householdId` の家を読み直させる。メンバー・権限・招待が変わるときに使う */
+const refreshHousehold: UpdateResolver<unknown, { householdId: string }> = (
+  _result,
+  { householdId },
+  cache,
+) => {
+  cache.invalidate({ __typename: "Household", id: householdId });
+};
+
 /** 猫の一覧のうち、読んだことのあるもの（引数の違うページごとに 1 つ） */
 function readCatFields(
   cache: Cache,
@@ -95,21 +113,40 @@ function removeEntity(
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
+    CreateHouseholdInvitationPayload: embedded,
+    HouseholdInvitationPreview: embedded,
+    HouseholdMember: embedded,
     MediaSaveError: embedded,
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
     SaveCatPayload: embedded,
+    SaveHouseholdPayload: embedded,
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
-      createCat: refreshQuery("cats"),
+      createCat: (result, args, cache, info) => {
+        refreshQuery("cats")(result, args, cache, info);
+        const { householdId } = (args as { input: { householdId: string } })
+          .input;
+        cache.invalidate({ __typename: "Household", id: householdId }, "cats");
+      },
       updateCat: () => {},
       markCatNeutered: () => {},
       memorializeCat: () => {},
       restoreCatFromMemorial: () => {},
       deleteCat: removeEntity("Cat"),
+
+      createHousehold: refreshQuery("households"),
+      updateHousehold: () => {},
+      deleteHousehold: refreshAll,
+      removeHouseholdMember: refreshHousehold,
+      transferHouseholdOwnership: refreshHousehold,
+      leaveHousehold: refreshAll,
+      acceptHouseholdInvitation: refreshAll,
+      createHouseholdInvitation: refreshHousehold,
+      revokeHouseholdInvitation: refreshHousehold,
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},
