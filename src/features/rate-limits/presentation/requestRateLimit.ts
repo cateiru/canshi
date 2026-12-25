@@ -1,3 +1,7 @@
+import {
+  APP_LOGIN_PATH,
+  APP_LOGIN_TOKEN_PATH,
+} from "@/features/auth/domain/appLogin";
 import { OIDC_CALLBACK_PATH } from "@/features/auth/infrastructure/oidc";
 import {
   OAUTH_AUTHORIZE_PATH,
@@ -19,7 +23,7 @@ const LOGIN_START_PATH = "/login/start";
 
 /**
  * 未ログインで呼べる経路のうち、送信元の IP アドレスごとに数えるもの。
- * OAuth のクライアント（AI のサービス）が呼ぶものは、OAuth のエラーの形（JSON）で断る
+ * OAuth のクライアント（AI のサービス・スマホアプリ）が呼ぶものは、OAuth のエラーの形（JSON）で断る
  */
 function scopeForRequest(
   request: Request,
@@ -36,8 +40,11 @@ function scopeForRequest(
     case OAUTH_AUTHORIZE_PATH:
       return { scope: "oauth-authorize", format: "text" };
     case LOGIN_START_PATH:
+    case APP_LOGIN_PATH:
     case OIDC_CALLBACK_PATH:
       return { scope: "login", format: "text" };
+    case APP_LOGIN_TOKEN_PATH:
+      return { scope: "app-login-token", format: "oauth" };
     default:
       return null;
   }
