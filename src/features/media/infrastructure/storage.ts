@@ -410,6 +410,20 @@ function objectKeysOf(
   return keys;
 }
 
+/** R2 の写真・動画だけを消す。`media_assets` の行を先に消したときに使う。存在しないキーは無視される */
+export async function deleteMediaObjects(
+  objectKeys: string[],
+  env?: MediaEnv,
+): Promise<void> {
+  if (objectKeys.length === 0) {
+    return;
+  }
+  const bucket = getBucket(env);
+  for (const keys of chunk(objectKeys, R2_MAX_DELETE_KEYS)) {
+    await bucket.delete(keys);
+  }
+}
+
 /**
  * 指定した行の R2 オブジェクトと `media_assets` 行を削除する。
  * R2 の削除に失敗した場合は行を残して例外を投げる（行だけ消えて参照先のない状態を避ける）
@@ -421,10 +435,7 @@ export async function deleteMediaAssetRows(
   if (assets.length === 0) {
     return;
   }
-  const bucket = getBucket(env);
-  for (const keys of chunk(objectKeysOf(assets), R2_MAX_DELETE_KEYS)) {
-    await bucket.delete(keys);
-  }
+  await deleteMediaObjects(objectKeysOf(assets), env);
   const db = getDb(env?.DB);
   const assetIds = assets.map((asset) => asset.id);
   // cats.profile_media_asset_id・users.icon_media_asset_id から参照されている行は先に参照を外す（外部キー制約）
