@@ -146,6 +146,8 @@ function removeEntity(
 export const cacheOptions = {
   // 一覧の Connection・Edge・PageInfo は、書かなくても `id` のない型として扱われる
   keys: {
+    CatalogFoodProductSearchResult: embedded,
+    CatalogPackageSize: embedded,
     CreateHouseholdInvitationPayload: embedded,
     HouseholdInvitationPreview: embedded,
     HouseholdMember: embedded,
@@ -182,6 +184,15 @@ export const cacheOptions = {
       deleteFoodProduct: removeEntity("FoodProduct"),
       archiveFoodProduct: refreshHouseholds,
       restoreFoodProduct: refreshHouseholds,
+      addCatalogFoodProduct: updateAll<{
+        id: string;
+        input: { householdId: string };
+      }>(refreshHouseholdList("foodProducts"), (_result, { id }, cache) => {
+        cache.invalidate(
+          { __typename: "CatalogFoodProduct", id },
+          "addedFoodProducts",
+        );
+      }),
 
       deleteMediaAsset: removeEntity("MediaAsset"),
       discardPendingMedia: () => {},

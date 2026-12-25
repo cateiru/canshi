@@ -1,23 +1,37 @@
 import type { CatalogPackageSize } from "@/db/schema";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { createFoodProductRepository } from "@/features/food-products/infrastructure/foodProductRepository";
+import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import {
   formatBytes,
   hasStorageCapacity,
   resolveMediaLimits,
 } from "@/features/media/domain/limits";
-import { sumMediaStorageBytes } from "@/features/media/infrastructure/queries";
+import type { MediaSaveError } from "@/features/media/domain/saveError";
+import {
+  listMediaAssetsByRecord,
+  sumMediaStorageBytes,
+} from "@/features/media/infrastructure/queries";
 import {
   type MediaEnv,
   MediaUploadError,
+  readMediaObject,
+  storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import { toCatalogFoodProductContent } from "../domain/catalogFoodProduct";
 import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import type { CatalogFoodProductInput } from "../domain/schema";
 import { createCatalogFoodProductRepository } from "../infrastructure/catalogFoodProductRepository";
+import {
+  getCatalogFoodProduct,
+  listAddedCatalogFoodProducts,
+} from "../infrastructure/queries";
 
 /*
- * 共通のごはん商品の保存（ユースケース）。AI との接続（MCP）から使う（管理画面は `packages/admin` で
- * 別に書く）。admin のユーザーであることは呼び出し元で確かめる。MCP は Next.js（OpenNext）の外で動き
+ * 共通のごはん商品の保存（ユースケース）。登録・更新・画像の差し替えは AI との接続（MCP）から使い、
+ * admin のユーザーであることは呼び出し元で確かめる（管理画面は `packages/admin` で別に書く）。MCP は Next.js（OpenNext）の外で動き
  * `getCloudflareContext()` を使えないため、D1・R2 は引数で受け取る
  */
 
@@ -73,22 +87,110 @@ export async function replaceCatalogFoodProductImage(
   return repository.replaceImage(productId, image);
 }
 
+/** 家に追加できなかった理由 */
+export type AddCatalogFoodProductFailure =
+  /** 追加済みで、保管庫にある */
+  | "archived"
+  /** 選んだ内容量が、商品の候補にない */
+  | "packageSizeNotFound"
+  /** 商品がない・家に所属していない */
+  | "notFound";
+
+/** 商品を追加できても、画像を写せなかったときは `mediaError` に理由を入れる */
+export type AddCatalogFoodProductResult =
+  | { foodProductId: string; mediaError?: MediaSaveError }
+  | { failure: AddCatalogFoodProductFailure };
+
 /**
- * 共通のごはん商品の内容を写して、家のごはん商品を追加し、その ID を返す。
- * ユーザーが家のメンバーでない、共通のごはん商品か選んだ内容量が見つからない、
- * または同じ家にすでに追加済みのときは追加せずに null（画面の「家に追加」から使う）
+ * 共通のごはん商品の内容を、画像とあわせて写し、家のごはん商品を追加する。
+ * 同じ家にすでに追加してあれば（別の内容量を選んでも）重ねて追加せず、その商品を返す。
+ * ただし、保管庫にある商品は一覧に出ないため、理由を返す
  */
 export async function addCatalogFoodProductToHousehold(
   userId: string,
   householdId: string,
   catalogFoodProductId: string,
   packageSize: CatalogPackageSize,
-  d1?: D1Database,
-): Promise<string | null> {
-  return createFoodProductRepository(d1).addFromCatalogForMember(
+  env?: MediaEnv,
+): Promise<AddCatalogFoodProductResult> {
+  // 家のメンバーであること・選んだ内容量が候補にあることは、リポジトリの文の中で確かめる
+  const createdId = await createFoodProductRepository(
+    env?.DB,
+  ).addFromCatalogForMember(
     userId,
     householdId,
     catalogFoodProductId,
     packageSize,
+  );
+  if (createdId) {
+    try {
+      await copyCatalogImage(catalogFoodProductId, createdId, env);
+    } catch (error) {
+      // 画像を保存できなくても（保存容量の上限など）、商品は追加したままにする。
+      // 画像は追加した後に商品の編集から登録し直せる
+      logError("共通のごはん商品の画像を保存できませんでした", error);
+      return {
+        foodProductId: createdId,
+        mediaError: {
+          code: "failed",
+          message:
+            error instanceof MediaUploadError
+              ? error.message
+              : "画像を写せませんでした。商品の編集から登録し直してください",
+        },
+      };
+    }
+    return { foodProductId: createdId };
+  }
+
+  if (!(await getHouseholdForUser(userId, householdId, env?.DB))) {
+    return { failure: "notFound" };
+  }
+  const added = (await listAddedCatalogFoodProducts(householdId, env?.DB)).get(
+    catalogFoodProductId,
+  );
+  if (added) {
+    return added.isArchived
+      ? { failure: "archived" }
+      : { foodProductId: added.foodProductId };
+  }
+  // 家に所属していて商品もあるなら、選んだ内容量が候補になかった
+  return {
+    failure: (await getCatalogFoodProduct(catalogFoodProductId, env?.DB))
+      ? "packageSizeNotFound"
+      : "notFound",
+  };
+}
+
+/**
+ * 共通のごはん商品の画像を、家に追加した商品の画像として保存し直す。家の商品の画像は家ごとに
+ * 差し替え・削除できるため、R2 のオブジェクトを共有せず、通常のアップロードと同じ経路
+ * （メタデータの除去・サムネイルの作成・保存容量の確認）で別のオブジェクトにする
+ */
+async function copyCatalogImage(
+  catalogFoodProductId: string,
+  foodProductId: string,
+  env?: MediaEnv,
+) {
+  const [image] = await listMediaAssetsByRecord(
+    CATALOG_FOOD_PRODUCT_MEDIA_TYPE,
+    catalogFoodProductId,
+    env?.DB,
+  );
+  if (!image) {
+    return;
+  }
+  const file = await readMediaObject(image.objectKey, env);
+  if (!file) {
+    throw new Error("共通のごはん商品の画像のファイルが見つかりません");
+  }
+  await storeMediaAsset(
+    {
+      recordType: FOOD_PRODUCT_MEDIA_TYPE,
+      recordId: foodProductId,
+      catId: null,
+      file,
+    },
+    env,
   );
 }

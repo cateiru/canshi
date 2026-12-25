@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
@@ -140,6 +140,49 @@ export async function getFoodProductForUser(
     .where(and(eq(foodProducts.id, id), eq(householdMembers.userId, userId)))
     .limit(1);
   return row?.foodProduct ?? null;
+}
+
+/**
+ * 共通のごはん商品の ID → それを追加した、ユーザーが所属する家のごはん商品。保管庫の商品も返す。
+ * 同じ家に同じ共通のごはん商品は 1 件しか追加できない
+ */
+export async function listFoodProductsAddedFromCatalog(
+  userId: string,
+  catalogFoodProductIds: readonly string[],
+  d1?: D1Database,
+): Promise<Map<string, FoodProduct[]>> {
+  const db = getDb(d1);
+  const byCatalogId = new Map<string, FoodProduct[]>();
+  // ユーザーの比較値の分を 1 個予約し、ID は D1 のバインド上限に収まるよう分割する
+  for (const ids of chunkForBoundParameters(
+    [...new Set(catalogFoodProductIds)],
+    1,
+  )) {
+    const rows = await db
+      .select({
+        catalogId: sql<string>`${foodProducts.catalogFoodProductId}`,
+        foodProduct: foodProducts,
+      })
+      .from(foodProducts)
+      .innerJoin(
+        householdMembers,
+        eq(foodProducts.householdId, householdMembers.householdId),
+      )
+      .where(
+        and(
+          eq(householdMembers.userId, userId),
+          inArray(foodProducts.catalogFoodProductId, ids),
+        ),
+      )
+      .orderBy(desc(foodProducts.createdAt));
+    for (const { catalogId, foodProduct } of rows) {
+      byCatalogId.set(catalogId, [
+        ...(byCatalogId.get(catalogId) ?? []),
+        foodProduct,
+      ]);
+    }
+  }
+  return byCatalogId;
 }
 
 /**

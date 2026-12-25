@@ -33,7 +33,8 @@ vi.mock("@/db/client", () => ({ getDb: () => db }));
 vi.mock("@/features/auth/presentation/session", () => ({
   requireUser: async () => ({ id: "user-1" }),
 }));
-vi.mock("@/features/media/infrastructure/storage", () => ({
+vi.mock("@/features/media/infrastructure/storage", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   readMediaObject: vi.fn(async () => new Blob(["image"])),
   storeMediaAsset: vi.fn(async () => ({})),
 }));
@@ -244,6 +245,7 @@ describe("addCatalogFoodProductAction", () => {
     expect(added.id).not.toBe("wet-kitten");
     expect(readMediaObject).toHaveBeenCalledWith(
       "catalog_food_product/wet-kitten/catalog-image",
+      undefined,
     );
     expect(storeMediaAsset).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -251,6 +253,7 @@ describe("addCatalogFoodProductAction", () => {
         recordId: added.id,
         catId: null,
       }),
+      undefined,
     );
     expect([
       ...(await listAddedCatalogFoodProducts("household-1")).keys(),
