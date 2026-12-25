@@ -21,9 +21,14 @@ export const FEEDING_PRESET_NOT_FOUND_ERROR =
 
 const PRODUCT_NOT_FOUND_ERROR = "選択された商品が見つかりませんでした";
 
-/** 家に追加できなかったときは `householdError`、それ以外の失敗は `error` */
+/**
+ * 家に追加できなかったときは `householdError`、それ以外の失敗は `error`。
+ * 商品を選び直せば保存できるときは、`field` に明細（`items`）を入れる
+ */
 export type SaveFeedingPresetResult =
-  { id: string } | { householdError: string } | { error: string };
+  | { id: string }
+  | { householdError: string }
+  | { error: string; field?: "items" };
 
 /**
  * 明細の商品をプリセットに使えない理由。プリセットと同じ家の商品で、保管庫にないものに限る。
@@ -54,7 +59,7 @@ export async function createFeedingPreset(
   const content = toFeedingPresetContent(data);
   const productsError = await findProductsError(householdId, content, d1);
   if (productsError) {
-    return { error: productsError };
+    return { error: productsError, field: "items" };
   }
 
   const id = await createFeedingPresetRepository(d1).addForMember(
@@ -65,7 +70,9 @@ export async function createFeedingPreset(
   if (id == null) {
     // 最初の確認の後に商品が保管庫へ移された場合も、リポジトリの文の中の確認で追加されない
     const error = await findProductsError(householdId, content, d1);
-    return error ? { error } : { householdError: HOUSEHOLD_NOT_ALLOWED_ERROR };
+    return error
+      ? { error, field: "items" }
+      : { householdError: HOUSEHOLD_NOT_ALLOWED_ERROR };
   }
   return { id };
 }
@@ -88,16 +95,15 @@ export async function updateFeedingPreset(
   const content = toFeedingPresetContent(data);
   const productsError = await findProductsError(householdId, content, d1);
   if (productsError) {
-    return { error: productsError };
+    return { error: productsError, field: "items" };
   }
 
   // 最初の確認の後に家から外された・商品が保管庫へ移された場合は、リポジトリの文の中の確認で書き換わらない
   if (!(await repository.updateForMember(userId, householdId, id, content))) {
-    return {
-      error:
-        (await findProductsError(householdId, content, d1)) ??
-        FEEDING_PRESET_NOT_FOUND_ERROR,
-    };
+    const error = await findProductsError(householdId, content, d1);
+    return error
+      ? { error, field: "items" }
+      : { error: FEEDING_PRESET_NOT_FOUND_ERROR };
   }
   return { id };
 }
