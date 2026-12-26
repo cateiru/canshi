@@ -75,7 +75,7 @@ func waitForServer(t *testing.T, base string) {
 		var res *http.Response
 		if res, err = http.Get(base + "/healthz"); err == nil {
 			res.Body.Close()
-			if res.StatusCode == http.StatusNoContent {
+			if res.StatusCode == http.StatusOK {
 				return
 			}
 			err = fmt.Errorf("status = %d", res.StatusCode)
