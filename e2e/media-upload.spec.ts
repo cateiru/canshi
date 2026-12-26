@@ -40,7 +40,8 @@ test("うんち記録に画像を添付すると一覧・タイムラインに�
 
   await page.getByRole("button", { name: "記録する" }).click();
 
-  // 保存とアップロードが終わると一覧に遷移し、サムネイルが 2 枚表示される
+  // 保存とアップロードが終わると一覧に遷移し、サムネイルが 2 枚表示される。
+  // ローカルの開発環境には canshi-image がなく、サムネイルの代わりに元の画像が返る
   await expect(page).toHaveURL(/poop-records$/);
   const thumbnails = page.getByRole("button", {
     name: /うんちの写真 \d を表示/,
@@ -53,7 +54,7 @@ test("うんち記録に画像を添付すると一覧・タイムラインに�
         .locator("img")
         .evaluate((el: HTMLImageElement) => el.naturalWidth),
     )
-    .toBe(512);
+    .toBe(800);
 
   // タップで元画像をモーダル表示できる
   await thumbnails.first().click();

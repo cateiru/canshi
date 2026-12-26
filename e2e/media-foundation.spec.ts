@@ -21,12 +21,12 @@ test("画像をアップロードするとサムネイルが配信され、削�
   await expect(card.locator("pre")).toContainText('"mimeType": "image/png"');
   await expect(card.locator("pre")).toContainText('"width": 1024');
 
-  // サムネイル（長辺 512px の WebP）が配信され、ブラウザでデコードできている
+  // ローカルの開発環境には canshi-image がなくサムネイルを作れないため、サムネイルの URL で元の画像が返る
   const thumbnail = card.getByRole("img", { name: fileName });
   await expect(thumbnail).toBeVisible();
   await expect
     .poll(() => thumbnail.evaluate((el: HTMLImageElement) => el.naturalWidth))
-    .toBe(512);
+    .toBe(1024);
   const thumbnailUrl = (await thumbnail.getAttribute("src")) ?? "";
   expect(thumbnailUrl).toMatch(/^\/media\/[^/]+\/thumbnail$/);
 
@@ -57,9 +57,7 @@ test("非対応の形式はエラーメッセージが表示される", async ({
   await expect(card.getByRole("alert")).toContainText("対応していない形式");
 });
 
-// Workers は元画像をデコードしない（メモリ上限対策）。4 MP を超える画像はブラウザ側で縮小した
-// サムネイル候補があれば登録でき、候補なしで API を直接呼んだ場合は拒否される
-test("4 MP を超える画像はブラウザ側の縮小経由で登録でき、縮小なしの直接アップロードは拒否される", async ({
+test("1,200 万画素の画像を、縮小した画像を付けずに登録できる", async ({
   page,
 }) => {
   const large = Buffer.from(solidPng(4000, 3000, [0, 128, 255, 255]));
@@ -74,10 +72,6 @@ test("4 MP を超える画像はブラウザ側の縮小経由で登録でき、
   const card = page.getByRole("heading", { name: fileName }).locator("..");
   await expect(card.locator("pre")).toContainText('"width": 4000');
   await expect(card.locator("pre")).toContainText('"height": 3000');
-  const thumbnail = card.getByRole("img", { name: fileName });
-  await expect
-    .poll(() => thumbnail.evaluate((el: HTMLImageElement) => el.naturalWidth))
-    .toBe(512);
   await card.getByRole("button", { name: "削除する" }).click();
   await expect(page.getByRole("heading", { name: fileName })).toHaveCount(0);
 
@@ -89,6 +83,7 @@ test("4 MP を超える画像はブラウザ側の縮小経由で登録でき、
       file: { name: fileName, mimeType: "image/png", buffer: large },
     },
   });
-  expect(response.status()).toBe(400);
-  expect((await response.json()).error).toContain("画像が大きすぎる");
+  expect(response.status()).toBe(201);
+  const { asset } = await response.json();
+  expect(asset).toMatchObject({ width: 4000, height: 3000 });
 });
