@@ -13,6 +13,8 @@ import {
 } from "./document";
 import { PRIVACY_SECTIONS } from "./privacy";
 import { PRIVACY_AMENDMENTS } from "./privacyAmendments";
+import { TERMS_ARTICLES } from "./terms";
+import { TERMS_AMENDMENTS } from "./termsAmendments";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => null }));
 
@@ -66,23 +68,34 @@ describe("fullText", () => {
   });
 });
 
-describe("PRIVACY_AMENDMENTS", () => {
+describe.each([
+  {
+    documentTitle: "利用規約",
+    amendments: TERMS_AMENDMENTS,
+    current: TERMS_ARTICLES,
+  },
+  {
+    documentTitle: "プライバシーポリシー",
+    amendments: PRIVACY_AMENDMENTS,
+    current: PRIVACY_SECTIONS,
+  },
+])("$documentTitle の改定", ({ documentTitle, amendments, current }) => {
   it("適用を始める日の新しい順に並べ、最後の改定は今の本文にする", () => {
-    const dates = PRIVACY_AMENDMENTS.map(({ effectiveOn }) => effectiveOn);
+    const dates = amendments.map(({ effectiveOn }) => effectiveOn);
     expect(dates).toEqual([...new Set(dates)].sort().reverse());
-    expect(PRIVACY_AMENDMENTS[0].sections).toBe(PRIVACY_SECTIONS);
+    expect(amendments[0].sections).toBe(current);
   });
 
   it("どの改定にも、変わった文がある", () => {
-    for (const { sections } of PRIVACY_AMENDMENTS) {
+    for (const { sections } of amendments) {
       expect(sections.flatMap(revisedTexts).length).toBeGreaterThan(0);
     }
   });
 
   // 印を付け忘れた変更や、前の改定から外し忘れた印があると食い違う
   it("改定前の文は、1 つ前の改定の後の文と同じ", () => {
-    for (const [index, older] of PRIVACY_AMENDMENTS.slice(1).entries()) {
-      const newer = PRIVACY_AMENDMENTS[index];
+    for (const [index, older] of amendments.slice(1).entries()) {
+      const newer = amendments[index];
       expect(fullText(newer.sections, "before")).toEqual(
         fullText(older.sections, "after"),
       );
@@ -90,10 +103,10 @@ describe("PRIVACY_AMENDMENTS", () => {
   });
 
   it("適用を始める日を、その日より前の更新情報でお知らせしている", () => {
-    for (const { effectiveOn } of PRIVACY_AMENDMENTS) {
+    for (const { effectiveOn } of amendments) {
       const notice = listReleaseNotes().find(
         (note) =>
-          note.title.includes("プライバシーポリシーの改定") &&
+          note.title.includes(`${documentTitle}の改定`) &&
           note.items.some((item) =>
             item.includes(formatLegalDate(effectiveOn)),
           ),

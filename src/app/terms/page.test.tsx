@@ -44,10 +44,28 @@ describe("TermsPage", () => {
     const headings = screen
       .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
-    expect(headings).toEqual(
-      TERMS_ARTICLES.map(
+    expect(headings).toEqual([
+      "2027年1月7日の改定",
+      ...TERMS_ARTICLES.map(
         (article, index) => `第${index + 1}条（${article.title}）`,
       ),
+    ]);
+  });
+
+  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", async () => {
+    await renderPage();
+
+    const amendment = screen.getByRole("region", { name: /の改定$/ });
+    expect(
+      within(amendment).getByText(/この日より前は、改定前の内容を適用します/),
+    ).toHaveTextContent("2027年1月7日から適用します");
+    expect(
+      within(amendment).getByRole("link", {
+        name: "改定前と改定後の差分を見る",
+      }),
+    ).toHaveAttribute("href", "/terms/changes");
+    expect(screen.getByText(/^改定日：/)).toHaveTextContent(
+      "改定日：2027年1月7日",
     );
   });
 
@@ -64,16 +82,14 @@ describe("TermsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("退会はお問い合わせから申し出ると書き、お問い合わせへのリンクを出す", async () => {
+  it("退会はアカウント設定からできると書き、改定前の文は表示しない", async () => {
     await renderPage();
 
     const account = screen.getByRole("region", { name: /（アカウント）/ });
-    expect(
-      within(account).getByText(/退会（アカウントの削除）できます/),
-    ).toBeInTheDocument();
-    expect(
-      within(account).getByRole("link", { name: "お問い合わせ" }),
-    ).toHaveAttribute("href", "/contact");
+    expect(account).toHaveTextContent(
+      "アカウント設定から、退会（アカウントの削除）できます",
+    );
+    expect(account).not.toHaveTextContent("退会を申し出る前に");
   });
 
   it("ログインできないときのメールでのお問い合わせ先を書く", async () => {

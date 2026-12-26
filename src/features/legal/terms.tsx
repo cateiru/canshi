@@ -5,7 +5,7 @@ import {
   PRIVACY_PATH,
   SERVICE_TERMINATION_NOTICE_DAYS,
 } from "./constants";
-import type { LegalSection } from "./document";
+import { type LegalSection, revised } from "./document";
 import { InlineLink } from "./InlineLink";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 
@@ -13,6 +13,7 @@ import { LegalDocumentLink } from "./LegalDocumentLink";
 export const TERMS_PREAMBLE =
   "この利用規約（以下「本規約」といいます）は、CANSHI（以下「本サービス」といいます）を利用するときの条件を定めるものです。本サービスを利用する方（以下「ユーザー」といいます）は、本規約をよく読み、同意したうえで本サービスを利用してください。";
 
+/** 本文。最後の改定で変わった文は `revised` で書く（次に改定するときの手順は README.md） */
 export const TERMS_ARTICLES: LegalSection[] = [
   {
     id: "agreement",
@@ -30,12 +31,40 @@ export const TERMS_ARTICLES: LegalSection[] = [
       "本サービスで記録をつけるなどの機能を使うには、アカウントの登録が必要です。ヘルプや本規約など一部のページは、登録しなくても見られます。",
       "アカウントは、ユーザー自身が受け取れるメールアドレスで登録してください。",
       "ユーザーは、自分のアカウントを自分の責任で管理し、第三者に使わせたり、譲ったり、貸したりしてはいけません。API のトークンやカレンダーの購読 URL も、第三者に知られないよう管理してください。",
-      <>
-        ユーザーは、本サービスの
-        <InlineLink href={INQUIRIES_PATH}>お問い合わせ</InlineLink>
-        から運営者に申し出ることで、退会（アカウントの削除）できます。
-      </>,
-      "退会を申し出る前に、オーナーになっている家は、ねこと家を削除するか、ほかのメンバーにオーナーを交代してから家を抜けてください。メンバーとして参加している家は、家から抜けてください。",
+      revised(
+        "ユーザーは、本サービスの",
+        {
+          removed: (
+            <>
+              <InlineLink href={INQUIRIES_PATH}>お問い合わせ</InlineLink>
+              から運営者に申し出ることで
+            </>
+          ),
+        },
+        { added: "アカウント設定から" },
+        "、退会（アカウントの削除）できます。",
+        {
+          added:
+            "ログインできないときなどは、「お問い合わせ」に定める窓口から運営者に申し出ることもできます。",
+        },
+      ),
+      revised(
+        {
+          removed:
+            "退会を申し出る前に、オーナーになっている家は、ねこと家を削除するか、ほかのメンバーにオーナーを交代してから家を抜けてください。メンバーとして参加している家は、家から抜けてください。",
+        },
+        {
+          added: (
+            <>
+              退会すると、ほかのメンバーがいない家は、ねこ・記録・写真を含めて削除され、元に戻せません。必要な記録は、退会する前に
+              <InlineLink href={helpHref("record-exports")}>
+                記録の出力
+              </InlineLink>
+              などで保存してください。ほかのメンバーがいる家のオーナーは、次のオーナーを選んで引き継ぎます。メンバーとして参加している家からは、自動で抜けます。
+            </>
+          ),
+        },
+      ),
       "退会したあとも、家で共有している記録や、記録を作成・編集した人の履歴は、その家のほかのメンバーが引き続き見られることがあります。",
     ],
   },
