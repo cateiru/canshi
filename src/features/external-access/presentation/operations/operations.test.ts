@@ -174,10 +174,23 @@ function operations(...allowed: HouseholdOperation[]) {
 }
 
 /** 操作に渡す環境。画像の数（レート制限）のバインディングはテストごとに作り直す */
-const env: Record<string, unknown> = { DB: {} };
+/** 画像処理の Worker（`canshi-image`）の代わり。800×800 の JPEG のヘッダーだけを返す */
+const processImage = vi.fn(async () => new Response());
+const squareJpeg = () =>
+  new Response(
+    new Uint8Array([
+      ...[0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 3, 0x20, 3, 0x20],
+      ...[1, 1, 0x11, 0, 0xff, 0xd9],
+    ]),
+  );
+const env: Record<string, unknown> = {
+  DB: {},
+  IMAGE_PROCESSOR: { fetch: processImage },
+};
 
 beforeEach(async () => {
   env.MEDIA_UPLOAD_RATE_LIMITER = createFakeRateLimiter(100);
+  processImage.mockImplementation(async () => squareJpeg());
   const SQL = await initSqlJs();
   const raw = drizzle(new SQL.Database());
   await migrate(raw, { migrationsFolder: "./drizzle" });
@@ -1644,7 +1657,7 @@ describe("共通のごはん商品", () => {
     expect(created.value).toEqual({ id: row.id });
     expect(replaceCatalogFoodProductImage).toHaveBeenCalledWith(
       row.id,
-      { bytes: expect.any(Uint8Array), size: 1 },
+      { bytes: expect.any(Uint8Array), size: 800 },
       expect.anything(),
     );
 
@@ -1739,6 +1752,24 @@ describe("共通のごはん商品", () => {
       "まぐろ",
     );
     expect(replaceCatalogFoodProductImage).not.toHaveBeenCalled();
+  });
+
+  it("画像の処理が使えないときは、商品を保存せず、やり直せるとわかるように断る", async () => {
+    await makeAdmin();
+    await allow({ catalogOperations: ["catalogFoodProduct:create"] });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    processImage.mockImplementation(async () =>
+      Response.json({ error: { code: "busy" } }, { status: 503 }),
+    );
+
+    const { error } = await call("create_catalog_food_product", {
+      ...product,
+      image: PNG_BASE64,
+    });
+
+    expect(error).toContain("商品を保存していません");
+    expect(error).toContain("時間をおいて");
+    expect(await db.select().from(catalogFoodProducts)).toEqual([]);
   });
 
   it("許可した後に admin でなくなると、編集できなくなる", async () => {
