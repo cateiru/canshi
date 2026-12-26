@@ -314,6 +314,21 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 開発用のログインの環境（Worker Previews・`AUTH0_*` のない `next dev`）では、Auth0 の代わりに `/login` の開発用のログインを通り、
 そのユーザーでコードを渡す。
 
+#### スマホアプリの版
+
+公開したアプリは後から直せないため、GraphQL の互換性をどうしても保てない変更をするときに、古い版のアプリに更新を促せるように
+している（#967、`src/features/auth/domain/appVersion.ts`）。
+
+- `GET /api/app/compatibility` が、対応する最低の版を `{"minimumVersion":{"ios":"0.0.0","android":"0.0.0"}}` の形で返す。
+  ログインは要らない。アプリは起動したときに読み、自分の版のほうが古ければ更新を促す。上げるときは `MINIMUM_APP_VERSIONS` を
+  変えてデプロイする（5 分までキャッシュされる）
+- アプリが GraphQL を使うたびに User-Agent を見て、変わっていれば `sessions.user_agent` を今のものにする。使われている版は、
+  次のように数える。セッションは 30 日で切れるため、30 日より前にログインした端末は含まれない。最後に使った日時は持たない
+
+  ```sh
+  wrangler d1 execute DB --remote --command "SELECT user_agent, COUNT(*) AS sessions FROM sessions WHERE user_agent LIKE 'CANSHI/%' AND expires_at > unixepoch() GROUP BY user_agent ORDER BY sessions DESC"
+  ```
+
 #### Auth0 の設定
 
 テナントは `cateiru`（`cateiru.jp.auth0.com`、日本のリージョン、無料プラン）。Auth0 CLI（`auth0`）で作り（2026-12）、

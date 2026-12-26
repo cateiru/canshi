@@ -175,6 +175,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     User-Agent（`user_agent`、512 文字までに切り詰める）を保存する。生の値を保存し、表示するときに
     「iPhone・Safari」のような端末名に変換する（`src/features/auth/domain/deviceName.ts`）。`0042` より前の
     セッションは NULL で、「不明な端末」と表示する
+  - スマホアプリのセッションでは、アプリを更新して User-Agent の版が変わると、`user_agent` も今のものに変える
+    （GraphQL を使ったとき、`src/features/graphql/presentation/handler.ts`）。使われている版を知るため（#967）
   - 端末を指定してログアウトするときは、`token_hash` を画面に出さず、画面用の ID（`id`、一意）で指す。
     `id` は DB 側の既定値（`lower(hex(randomblob(16)))`）で振るため、既存の行にも値が入る。削除は
     ユーザーの一致を WHERE に含め、別のユーザーのセッションは削除できない
