@@ -37,11 +37,11 @@ const QUESTIONS: Question[] = [
     question: "退会するにはどうすればいいですか？",
     answer: (
       <>
-        アプリの「アカウント設定」から、退会（アカウントの削除）できます。くわしくは
-        <a href={appUrl("/help/delete-account")} className={styles.link}>
-          アカウントを削除する方法
+        アプリの
+        <a href={appUrl("/help/contact")} className={styles.link}>
+          お問い合わせ
         </a>
-        をご覧ください。
+        から申し出ると、退会（アカウントの削除）できます。
       </>
     ),
   },
