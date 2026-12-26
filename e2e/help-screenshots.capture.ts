@@ -631,6 +631,15 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await highlight(downloadLink);
   await capture(page, "record-exports-download");
 
+  // アカウントの削除。家がどうなるかを見せるだけで、削除はしない
+  await page.goto("/settings/account/delete");
+  const deleteAccountButton = page.getByRole("button", {
+    name: "アカウントを削除",
+  });
+  await expect(deleteAccountButton).toBeVisible();
+  await highlight(deleteAccountButton);
+  await capture(page, "delete-account");
+
   // AI との接続の同意画面。本番では Worker が付けるヘッダーを、ここでは自分で付けて開く。
   // setExtraHTTPHeaders だとフォントなどほかのサイトへのリクエストにも付き、CORS で読み込めなく
   // なるため、同意画面へのリクエストだけに付ける。通知の撮影で Service Worker を登録すると、
