@@ -44,6 +44,8 @@ export type HelpShortcutTarget =
   | "notification-settings"
   /** 見た目設定（ログイン中なら出す。ログイン前はログイン画面のリンクから開く） */
   | "appearance-settings"
+  /** アカウントの削除（ログイン中なら出す） */
+  | "delete-account"
   /** ねこごとの通知設定（メモリーへ移したねこは変えられないため除く） */
   | "cat-notification-settings";
 
@@ -109,6 +111,10 @@ export function buildHelpShortcuts(
       return [{ href: "/settings/notifications", label: "通知設定" }];
     case "appearance-settings":
       return [{ href: "/settings/appearance", label: "見た目設定" }];
+    case "delete-account":
+      return [
+        { href: "/settings/account/delete", label: "アカウントを削除する" },
+      ];
     case "cat-notification-settings":
       return activeCats(cats).map((cat) => ({
         href: `/cats/${encodeURIComponent(cat.id)}/notification-settings`,

@@ -1,4 +1,5 @@
 import {
+  AccountSettingsIcon,
   AddToHomeScreenIcon,
   AiConnectionIcon,
   ApiTokenIcon,
@@ -169,8 +170,15 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         slug: "contact",
         title: "お問い合わせの方法",
         description:
-          "困っていることや不具合、ほしい機能、退会の申し出を CANSHI に送り、返信を受け取る方法です。",
+          "困っていることや不具合、ほしい機能を CANSHI に送り、返信を受け取る方法です。",
         icon: InquiryIcon,
+      },
+      {
+        slug: "delete-account",
+        title: "アカウントを削除する方法",
+        description:
+          "退会するときの手順と、入っている家やねこの記録がどうなるかを説明します。",
+        icon: AccountSettingsIcon,
       },
     ],
   },

@@ -1,6 +1,6 @@
 import { type Browser, expect, test } from "@playwright/test";
 import { TOUR_COOKIE_NAME } from "../src/features/tour/domain/tour";
-import { executeSql, fillAndKeep, pressUntilVisible } from "./helpers";
+import { fillAndKeep, pressUntilVisible } from "./helpers";
 
 /** 共有の e2e ユーザーを消さないよう、このテスト専用の新しいユーザーでログインする */
 async function loginAs(browser: Browser, baseURL: string, email: string) {
@@ -45,8 +45,6 @@ test("自分だけの家は消し、家族のいる家は引き継いで、ア�
   const suffix = Date.now();
   const email = `e2e-delete-account-${suffix}@example.com`;
   const me = await loginAs(browser, baseURL as string, email);
-  // 公開するまでは、管理者だけが使える（#1053）。権限は管理画面（別の Worker）で変えるため、D1 で直す
-  await executeSql(`UPDATE users SET role = 'admin' WHERE email = '${email}'`);
   const family = await loginAs(
     browser,
     baseURL as string,
@@ -107,28 +105,4 @@ test("自分だけの家は消し、家族のいる家は引き継いで、ア�
   for (const { context } of [me, family, again]) {
     await context.close();
   }
-});
-
-test("公開するまでは、管理者ではないユーザーに、アカウントの削除を出さない", async ({
-  browser,
-  baseURL,
-}) => {
-  const { context, page } = await loginAs(
-    browser,
-    baseURL as string,
-    `e2e-delete-account-member-${Date.now()}@example.com`,
-  );
-  await page.goto("/settings/account");
-  await expect(
-    page.getByRole("button", { name: "ログアウト", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "アカウントを削除" }),
-  ).toHaveCount(0);
-
-  await page.goto("/settings/account/delete");
-  await expect(
-    page.getByRole("heading", { name: "ページが見つかりません" }),
-  ).toBeVisible();
-  await context.close();
 });

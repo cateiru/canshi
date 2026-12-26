@@ -52,6 +52,7 @@ export const HELP_SCREENSHOT_NAMES = [
   "contact-new",
   "inquiry-conversation",
   "inquiry-close",
+  "delete-account",
   "install-banner-ios",
   "install-banner-android",
 ] as const;
