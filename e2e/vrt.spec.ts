@@ -177,6 +177,17 @@ test.describe("ログインしていないときの利用規約", () => {
     ).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
+
+  test("利用規約の差分（ログインしていないとき）の見た目", async ({
+    page,
+  }, testInfo) => {
+    // 次の改定で中身が変わらないよう、日付を付けた URL を撮る
+    await page.goto("/terms/changes/2027-01-07");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "利用規約の差分" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
 });
 
 // お知らせのメールから開くページ。ログインしていなくても、URL のトークンのユーザーのメールを止められる
