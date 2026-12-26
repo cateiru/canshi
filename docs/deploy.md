@@ -979,6 +979,43 @@ LP だけを変えた PR でメインアプリのビルドが走らなくなる�
 Workers Builds を使わずにデプロイするときは、`main` のきれいな作業ツリーで
 `pnpm --filter @canshi/lp run deploy` を実行する。
 
+## 画像処理（canshi-image）
+
+写真のサムネイルなどは、別の Worker（`packages/image/`、Worker 名 `canshi-image`）が Go のコンテナ
+（[Cloudflare Containers](https://developers.cloudflare.com/containers/)）で作る。D1・R2 には触らず、URL も持たない。
+動き・エラー・上限は [`packages/image/README.md`](../packages/image/README.md) を参照。
+
+メインアプリが Service Binding で呼ぶ。まだない Worker を `services` に書くと `canshi` のデプロイが失敗するため、
+**`services` を足す変更をマージする前に、`canshi-image` をデプロイしておく**。Containers は Workers の Paid プランで使える。
+
+費用は、コンテナが動いている時間（`basic`：メモリ 1GiB・1/4 vCPU・ディスク 4GB）でかかる。最後の画像から 2 分ほどで止まる。
+
+### 初回の設定手順
+
+1. `main` のきれいな作業ツリーで `pnpm --filter @canshi/image run deploy` を実行し、`canshi-image` をデプロイする
+   （`run` を省くと pnpm 組み込みの `pnpm deploy` として扱われ失敗する）。イメージを手元でビルドするため、Docker と
+   buildx が要る（Arch Linux では `docker-buildx`）。
+2. スマートフォンの写真で、起動の時間と処理の時間を測る（`packages/image/README.md` の「本番で測る」）。
+3. 数分待ち、ダッシュボードの Containers でコンテナが止まったことを確かめる。
+4. 以後の変更を自動でデプロイするため、Workers & Pages → `canshi-image` → Settings → Build で GitHub の
+   `cateiru/canshi` をつなぐ。
+   - Production branch：`main`
+   - Root directory：`packages/image`
+   - Build variables：`SKIP_DEPENDENCY_INSTALL` を `true`
+   - Build command：`pnpm install --frozen-lockfile`
+   - Deploy command：`pnpm run deploy`（既定の `wrangler versions upload` は、コンテナのイメージを変えない）
+   - Non-production branch builds：無効にする（Durable Object を持つ Worker には、プレビューの URL が作られないため）
+   - Build watch paths の Include：`packages/image/*`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`
+5. 最初のビルドのログで、イメージのビルドと push が終わっていることを確かめる。公式の手順では Workers Builds で Dockerfile を
+   ビルドできるが、Docker が動いておらず失敗するという報告もある
+   （[cloudflare/developer-platform#137](https://github.com/cloudflare/developer-platform/issues/137)）。失敗するときは、
+   自動デプロイを切り、`packages/image` を変えるたびに 1. を手で実行する。
+
+### デプロイした後の動き
+
+動いているコンテナは、デプロイしただけでは入れ替わらない。次の画像を渡す前に Durable Object がイメージを比べ、違っていれば
+入れ替える。処理中の画像がある間は待つ。前の版に戻すときも、ダッシュボードで前の版をデプロイすれば、次の画像から戻る。
+
 ## ログの転送（Mackerel）
 
 Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録・メインアプリのエラー）と、
