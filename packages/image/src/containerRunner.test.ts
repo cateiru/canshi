@@ -56,7 +56,11 @@ function createContainer({
     getTcpPort: () =>
       ({
         fetch: async (input: RequestInfo, init?: RequestInit) => {
-          const request = new Request(input, init);
+          // Node.js では、ストリームの本文に duplex が要る
+          const request = new Request(input, {
+            ...init,
+            ...(init?.body ? { duplex: "half" } : {}),
+          } as RequestInit);
           return new URL(request.url).pathname === "/healthz"
             ? healthz(request)
             : process(request);
@@ -89,7 +93,7 @@ describe("ContainerRunner", () => {
   it("止まっていれば、今のイメージで起動してから渡す", async () => {
     const { container } = createContainer({
       process: async (request) =>
-        new Response(`${new URL(request.url).search} ${await request.text()}`, {
+        new Response(`${request.url} ${await request.text()}`, {
           headers: { "X-Image-Width": "512" },
         }),
     });
@@ -102,7 +106,10 @@ describe("ContainerRunner", () => {
     });
     expect(container.setInactivityTimeout).toHaveBeenCalledWith(60_000);
     expect(response.headers.get("X-Image-Width")).toBe("512");
-    await expect(response.text()).resolves.toBe("?orientation=6 元の画像");
+    // コンテナには https でつなげないため、元の URL のまま渡さない
+    await expect(response.text()).resolves.toBe(
+      "http://container/thumbnail?orientation=6 元の画像",
+    );
   });
 
   // 待ったままの monitor() があると、Durable Object が休めず、コンテナも止まらない

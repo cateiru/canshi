@@ -22,8 +22,11 @@
 - `ctx.container.start()` は、大きさを省くと `lite`（256MiB）になる。`basic` を必ず書く
 - `ctx.container.inspect()` のイメージは、起動の途中は空の文字列になる。版が違うとみなさない
 - `wrangler deploy`・`wrangler dev` は `docker build --load` を使うため、buildx がないと `unknown flag: --load` で失敗する
-- `wrangler dev` では、補助のコンテナがホストの workerd に接続する。ホストのファイアウォールが止めていると、本体のコンテナが
-  作られず `operation timed out` になる。CI（`image.yml` の `worker`）では動く
+- `getTcpPort()` の `fetch()` に、受け取った `Request` をそのまま渡さない。CI で `Container port connection closed unexpectedly`
+  になった。コンテナには http の URL でしかつなげないため、URL を作り直して本文だけを渡す
+- メンテナーの PC（Arch Linux）の `wrangler dev` では、補助のコンテナだけが動いて本体が作られず、`operation timed out` になる。
+  ufw が Docker からホストへの接続を止めているが、ufw のない使い捨ての Docker の中でも同じだったため、原因はほかにもある。
+  通しの動きは CI（`image.yml` の `worker`）で確かめる
 - `gen2brain/webp` は `-tags nodynamic` を付けないと動的リンクになり、distroless の static のイメージで起動しない
 - `gen2brain/webp` の `Decode` は、WebP の YCbCr（16〜235 の範囲）を、0〜255 が前提の `image.YCbCr` にそのまま入れて返す。
   直さないと、WebP の写真だけ白っぽくなる（`decode.go` の `expandRange`）

@@ -45,8 +45,8 @@ pnpm --filter @canshi/image dev
 IMAGE_WORKER_URL=http://localhost:8787 pnpm --filter @canshi/image test src/worker.smoke.test.ts
 ```
 
-コンテナの補助のプロセスがホストの workerd に接続するため、ホストのファイアウォール（ufw など）が Docker のネットワークからの
-接続を止めていると、起動が 503 のまま進まない。
+環境によっては、`wrangler dev` の補助のコンテナ（名前が `-proxy` で終わるもの）だけが動いて本体が作られず、503 のまま
+進まない（Arch Linux の PC で起きた。原因はわかっていない）。そのときは CI で確かめる。
 
 ### 本番で測る
 

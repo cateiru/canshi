@@ -1,6 +1,8 @@
 import { ImageError } from "./errors";
 
 const PORT = 8080;
+/** つなぐ先は getTcpPort で決まるため、ホスト名は何でもよい */
+const CONTAINER_ORIGIN = "http://container";
 const SIGTERM = 15;
 const READY_POLL_MS = 100;
 const READY_FETCH_TIMEOUT_MS = 1_000;
@@ -45,11 +47,17 @@ export class ContainerRunner {
   async process(request: Request): Promise<Response> {
     await this.#ensureReady();
 
+    const { pathname, search } = new URL(request.url);
     const signal = AbortSignal.timeout(this.timeouts.requestMs);
     try {
+      // 元のリクエストをそのまま渡さない。コンテナには http の URL でしかつなげず、呼び出し側のヘッダーも要らない
       const response = await this.container
         .getTcpPort(PORT)
-        .fetch(new Request(request, { signal }));
+        .fetch(`${CONTAINER_ORIGIN}${pathname}${search}`, {
+          method: "POST",
+          body: request.body,
+          signal,
+        });
       const body = await response.arrayBuffer();
       return new Response(body, {
         status: response.status,
@@ -108,7 +116,7 @@ export class ContainerRunner {
       try {
         const response = await this.container
           .getTcpPort(PORT)
-          .fetch("http://container/healthz", {
+          .fetch(`${CONTAINER_ORIGIN}/healthz`, {
             signal: AbortSignal.timeout(READY_FETCH_TIMEOUT_MS),
           });
         if (response.ok) {
