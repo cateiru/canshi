@@ -1,6 +1,6 @@
 {
   "name": "canshi",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -47,7 +47,6 @@
     "@bprogress/next": "3.2.12",
     "@canshi/email": "workspace:*",
     "@canshi/shared": "workspace:*",
-    "@cf-wasm/photon": "^0.4.0",
     "@cloudflare/workers-oauth-provider": "^1.2.4",
     "@hono/zod-openapi": "^1.6.3",
     "@modelcontextprotocol/server": "2.6.0",
