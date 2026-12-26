@@ -17,6 +17,8 @@ describe("isPublicPath", () => {
     "/help/feeding-modes",
     "/help/records/poop-records",
     "/terms",
+    "/terms/changes",
+    "/terms/changes/2027-01-07",
     "/privacy",
     "/privacy/changes",
     "/privacy/changes/2026-12-28",
