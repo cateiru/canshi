@@ -24,6 +24,10 @@ const (
 
 	// maxCMYKPixels は 4 色の JPEG の上限。1 画素に約 20 バイトに加えて、色を直すための写しも作るため、半分にする
 	maxCMYKPixels = maxPixels / 2
+
+	// maxEdge は一辺の長さの上限。JPEG・GIF で表せる長さと同じ。縮小の処理は、辺の長さの分だけ中間のメモリを使うため、
+	// 1px × 2,000 万px のような画像は、画素数が上限に収まっていても 1GiB を超える
+	maxEdge = 65_535
 )
 
 // format は受け付ける画像の形式。メインアプリが受け付ける形式（src/features/media/domain/mimeSniff.ts）と揃える
@@ -125,6 +129,9 @@ func decodeImage(ctx context.Context, data []byte) (image.Image, format, error) 
 func checkDimensions(config image.Config) error {
 	if config.Width <= 0 || config.Height <= 0 {
 		return errInvalidImage
+	}
+	if max(config.Width, config.Height) > maxEdge {
+		return errTooManyPixels
 	}
 	limit := maxPixels
 	if config.ColorModel == color.CMYKModel {

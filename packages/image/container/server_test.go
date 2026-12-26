@@ -267,6 +267,7 @@ func TestRejects(t *testing.T) {
 		{"寸法が極端に大きい", "/thumbnail", pngHeader(60_000, 60_000, 8, 6), 422, "too_many_pixels"},
 		{"寸法が符号の限界", "/thumbnail", pngHeader(1<<31-1, 1<<31-1, 8, 6), 422, ""},
 		{"上限を 1 行だけ超える", "/square", pngHeader(10_000, 5_001, 8, 2), 422, "too_many_pixels"},
+		{"画素数は収まるが、極端に細長い", "/thumbnail", pngHeader(1, 20_000_000, 8, 2), 422, "too_many_pixels"},
 		{"4 色の JPEG は上限が半分", "/thumbnail", flatProgressiveJPEG(5_001, 5_000, 4), 422, "too_many_pixels"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
