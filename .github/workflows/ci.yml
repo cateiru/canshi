@@ -66,6 +66,13 @@ jobs:
       - name: Test (log-forwarder)
         run: pnpm --filter @canshi/log-forwarder test
 
+      # コンテナ（Go）の検査と通しのテストは image.yml で行う
+      - name: Type check (image)
+        run: pnpm --filter @canshi/image typecheck
+
+      - name: Test (image)
+        run: pnpm --filter @canshi/image test
+
       # LP（packages/lp）。型チェックは .astro も見る astro check。テスト（src/build.test.ts）は
       # astro build を実行して、書き出した HTML（SEO のタグ・JavaScript を読み込まないこと）を確かめる
       - name: Type check (lp)
