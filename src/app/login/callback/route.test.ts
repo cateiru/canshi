@@ -4,9 +4,11 @@ import { NextRequest } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import {
+  APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
   OIDC_STATE_COOKIE_NAME,
 } from "@/features/auth/infrastructure/oidc";
+import { GET as startApp } from "../app/route";
 import { GET as start } from "../start/route";
 import { GET as callback } from "./route";
 
@@ -33,6 +35,18 @@ vi.mock("@/features/auth/application/login", () => ({
   loginWithEmail: (...args: unknown[]) => loginWithEmail(...args),
 }));
 
+const issueAppLoginCode = vi.fn();
+vi.mock("@/features/auth/application/appLogin", () => ({
+  issueAppLoginCode: (...args: unknown[]) => issueAppLoginCode(...args),
+}));
+
+const APP_REQUEST = {
+  redirect_uri: "app.canshi:/login/callback",
+  code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+  code_challenge_method: "S256",
+  state: "app-state",
+};
+
 let privateKey: CryptoKey;
 let publicJwk: Record<string, unknown>;
 /** トークンエンドポイントが返す ID トークンの中身（テストごとに変える） */
@@ -51,6 +65,8 @@ beforeEach(() => {
     token: "session-token",
     expiresAt: new Date(Date.now() + 60_000),
   });
+  issueAppLoginCode.mockReset();
+  issueAppLoginCode.mockResolvedValue("app-code");
   tokenRequests = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -98,13 +114,17 @@ async function startLogin(callbackUrl: string) {
   return { authorizationUrl, stateCookie };
 }
 
-function callbackRequest(query: Record<string, string>, cookie?: string) {
+function callbackRequest(
+  query: Record<string, string>,
+  cookie?: string,
+  cookieName = OIDC_STATE_COOKIE_NAME,
+) {
   return new NextRequest(
     `${ORIGIN}/login/callback?${new URLSearchParams(query)}`,
     {
       headers: {
         "user-agent": USER_AGENT,
-        ...(cookie ? { cookie: `${OIDC_STATE_COOKIE_NAME}=${cookie}` } : {}),
+        ...(cookie ? { cookie: `${cookieName}=${cookie}` } : {}),
       },
     },
   );
@@ -273,5 +293,102 @@ describe("/login/start → /login/callback", () => {
     );
     expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
     expect(loginWithEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("/login/app → /login/callback", () => {
+  const openLogin = (query: Record<string, string>) =>
+    startApp(
+      new NextRequest(`${ORIGIN}/login/app?${new URLSearchParams(query)}`),
+    );
+
+  async function startAppLogin() {
+    const response = await openLogin(APP_REQUEST);
+    return {
+      authorizationUrl: new URL(response.headers.get("location") ?? ""),
+      stateCookie: response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)?.value,
+    };
+  }
+
+  const appCallback = (query: Record<string, string>, cookie?: string) =>
+    callback(callbackRequest(query, cookie, APP_OIDC_STATE_COOKIE_NAME));
+
+  it("Auth0 でログインすると、ブラウザにはセッションを作らず、アプリの戻り先にコードを渡す", async () => {
+    const { authorizationUrl, stateCookie } = await startAppLogin();
+    expect(authorizationUrl.origin).toBe(TENANT);
+    expect(authorizationUrl.searchParams.get("prompt")).toBe("login");
+    // アプリの state・code_challenge は、Auth0 との間のものとは別にする
+    expect(authorizationUrl.searchParams.get("state")).not.toBe(
+      APP_REQUEST.state,
+    );
+
+    idTokenClaims = {
+      email: "owner@example.com",
+      email_verified: true,
+      nonce: authorizationUrl.searchParams.get("nonce"),
+    };
+    const response = await appCallback(
+      {
+        code: "auth-code",
+        state: authorizationUrl.searchParams.get("state") ?? "",
+      },
+      stateCookie,
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "app.canshi:/login/callback?code=app-code&state=app-state",
+    );
+    expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
+    expect(response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)?.value).toBe("");
+    expect(loginWithEmail).not.toHaveBeenCalled();
+    expect(issueAppLoginCode).toHaveBeenCalledWith(
+      "owner@example.com",
+      {
+        redirectUri: APP_REQUEST.redirect_uri,
+        codeChallenge: APP_REQUEST.code_challenge,
+        state: APP_REQUEST.state,
+      },
+      env,
+    );
+  });
+
+  it("Auth0 でログインをやめたら、アプリに access_denied を返す", async () => {
+    const { authorizationUrl, stateCookie } = await startAppLogin();
+
+    const response = await appCallback(
+      {
+        error: "access_denied",
+        state: authorizationUrl.searchParams.get("state") ?? "",
+      },
+      stateCookie,
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "app.canshi:/login/callback?error=access_denied&state=app-state",
+    );
+    expect(issueAppLoginCode).not.toHaveBeenCalled();
+  });
+
+  it("state が一致しなければ、アプリには移らず、アプリのログインの途中の値も消さない", async () => {
+    const { stateCookie } = await startAppLogin();
+
+    const response = await appCallback(
+      { error: "access_denied", state: "forged" },
+      stateCookie,
+    );
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/login?error=1`);
+    expect(response.cookies.get(APP_OIDC_STATE_COOKIE_NAME)).toBeUndefined();
+  });
+
+  it("登録していない戻り先では、Auth0 にもアプリにも移らずに断る", async () => {
+    const response = await openLogin({
+      ...APP_REQUEST,
+      redirect_uri: "evil.example:/login/callback",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("location")).toBeNull();
   });
 });

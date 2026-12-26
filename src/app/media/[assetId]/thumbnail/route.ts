@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { canAccessMediaAsset } from "@/features/media/application/access";
 import { THUMBNAIL_MIME_TYPE } from "@/features/media/domain/mimeSniff";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
@@ -12,7 +12,7 @@ type RouteContext = {
 
 /** サムネイルの配信 */
 export async function GET(request: Request, { params }: RouteContext) {
-  const user = await getCurrentUser();
+  const user = await getRequestUser(request);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }

@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
+import { issueAppLoginCode } from "@/features/auth/application/appLogin";
 import { loginWithEmail } from "@/features/auth/application/login";
 import {
   LOGIN_ERROR,
@@ -10,15 +11,18 @@ import {
   sessionCookieOptions,
 } from "@/features/auth/domain/sessionToken";
 import {
+  APP_OIDC_STATE_COOKIE_NAME,
   decodeOidcLoginState,
   exchangeAuthorizationCode,
   getOidcDiscoveryDocument,
   OIDC_CALLBACK_PATH,
   OIDC_STATE_COOKIE_NAME,
+  oidcStateCookieName,
   requireOidcConfig,
   UnverifiedEmailError,
   verifyIdToken,
 } from "@/features/auth/infrastructure/oidc";
+import { redirectToApp } from "@/features/auth/presentation/appLoginResponse";
 import { type LogDetail, logError } from "@/features/shared/logError";
 import {
   encodeTourCookie,
@@ -32,14 +36,30 @@ export const dynamic = "force-dynamic";
 /**
  * Auth0 でログインしたあとの戻り先。認可コードを ID トークンに交換して
  * メールアドレスを確かめ、そのメールアドレスのユーザー（いなければ新しく作る）の
- * セッションを作る。失敗したときは `/login` に戻し、エラーを表示する
+ * セッションを作る。失敗したときは `/login` に戻し、エラーを表示する。
+ *
+ * スマホアプリのログイン（`/login/app` から始めたもの）では、このブラウザにはセッションを作らず、
+ * アプリの戻り先に 1 回限りのコードを渡す
  */
 export async function GET(request: NextRequest) {
   const { env } = getCloudflareContext();
   const { searchParams, origin } = request.nextUrl;
-  const loginState = decodeOidcLoginState(
-    request.cookies.get(OIDC_STATE_COOKIE_NAME)?.value,
-  );
+  const readState = (cookieName: string) =>
+    decodeOidcLoginState(request.cookies.get(cookieName)?.value);
+  // アプリへ移るのは、アプリから始めたログインの戻りだと state で確かめられたときだけにする
+  const appState = readState(APP_OIDC_STATE_COOKIE_NAME);
+  const loginState =
+    appState?.app && appState.state === searchParams.get("state")
+      ? appState
+      : readState(OIDC_STATE_COOKIE_NAME);
+  const withoutStateCookie = (response: NextResponse) => {
+    // 1 回のログインにしか使わない
+    response.cookies.delete({
+      name: oidcStateCookieName({ app: loginState?.app ?? null }),
+      path: OIDC_CALLBACK_PATH,
+    });
+    return response;
+  };
 
   // `reason` は Mackerel にも送るため、決まった文言だけにする（外から受け取った値は `detail` に入れる）
   const failed = (
@@ -48,24 +68,29 @@ export async function GET(request: NextRequest) {
       error,
       detail,
       loginError = LOGIN_ERROR.failed,
+      isDenied = false,
     }: {
       error?: unknown;
       detail?: LogDetail;
       loginError?: LoginErrorCode;
+      /** サーバーの不具合ではなく、ログインを断られたか（アプリに返す失敗の種類を分ける） */
+      isDenied?: boolean;
     } = {},
   ) => {
     logError(`ログインに失敗しました: ${reason}`, error, detail);
+    if (loginState?.app) {
+      return withoutStateCookie(
+        redirectToApp(loginState.app, {
+          error: isDenied ? "access_denied" : "server_error",
+        }),
+      );
+    }
     const url = new URL("/login", origin);
     url.searchParams.set("error", loginError);
     if (loginState) {
       url.searchParams.set("callbackUrl", loginState.callbackUrl);
     }
-    const response = NextResponse.redirect(url);
-    response.cookies.delete({
-      name: OIDC_STATE_COOKIE_NAME,
-      path: OIDC_CALLBACK_PATH,
-    });
-    return response;
+    return withoutStateCookie(NextResponse.redirect(url));
   };
 
   if (!loginState) {
@@ -73,7 +98,10 @@ export async function GET(request: NextRequest) {
   }
   const auth0Error = searchParams.get("error");
   if (auth0Error) {
-    return failed("Auth0 がエラーを返しました", { detail: { auth0Error } });
+    return failed("Auth0 がエラーを返しました", {
+      detail: { auth0Error },
+      isDenied: auth0Error === "access_denied",
+    });
   }
   const code = searchParams.get("code");
   if (!code || searchParams.get("state") !== loginState.state) {
@@ -102,9 +130,17 @@ export async function GET(request: NextRequest) {
     if (error instanceof UnverifiedEmailError) {
       return failed("メールアドレスが確認されていません", {
         loginError: LOGIN_ERROR.unverifiedEmail,
+        isDenied: true,
       });
     }
     return failed("ID トークンを取得・検証できませんでした", { error });
+  }
+
+  if (loginState.app) {
+    const { app } = loginState;
+    return withoutStateCookie(
+      redirectToApp(app, { code: await issueAppLoginCode(email, app, env) }),
+    );
   }
 
   const { token, expiresAt, userId, isNewUser } = await loginWithEmail(
@@ -133,9 +169,5 @@ export async function GET(request: NextRequest) {
   } else {
     response.cookies.delete(TOUR_COOKIE_NAME);
   }
-  response.cookies.delete({
-    name: OIDC_STATE_COOKIE_NAME,
-    path: OIDC_CALLBACK_PATH,
-  });
-  return response;
+  return withoutStateCookie(response);
 }

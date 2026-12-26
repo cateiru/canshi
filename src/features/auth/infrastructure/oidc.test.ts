@@ -7,6 +7,7 @@ import {
   SignJWT,
 } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
+import { APP_LOGIN_REDIRECT_URIS } from "../domain/appLogin";
 import {
   buildAuth0LogoutUrl,
   buildAuthorizationUrl,
@@ -24,6 +25,12 @@ const CLIENT_ID = "auth0-client-id";
 const AUTH0_DOMAIN = "canshi-test.jp.auth0.com";
 const ISSUER = `https://${AUTH0_DOMAIN}/`;
 const KID = "test-key-1";
+
+const APP_LOGIN = {
+  redirectUri: APP_LOGIN_REDIRECT_URIS[0],
+  codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+  state: "app-state",
+};
 
 let privateKey: CryptoKey;
 let jwks: JWTVerifyGetKey;
@@ -210,6 +217,19 @@ describe("OIDC のログイン状態（Cookie）", () => {
     expect(decodeOidcLoginState(tampered)?.callbackUrl).toBe("/");
   });
 
+  it("スマホアプリのログインの値も復元し、書き換えられた戻り先は使わない", () => {
+    const loginState = createOidcLoginState("", APP_LOGIN);
+    expect(decodeOidcLoginState(encodeOidcLoginState(loginState))).toEqual(
+      loginState,
+    );
+
+    const tampered = encodeOidcLoginState({
+      ...loginState,
+      app: { ...APP_LOGIN, redirectUri: "evil.example:/login/callback" },
+    });
+    expect(decodeOidcLoginState(tampered)).toBeNull();
+  });
+
   it("形式が正しくない値は null にする", () => {
     expect(decodeOidcLoginState(undefined)).toBeNull();
     expect(decodeOidcLoginState("not-base64!")).toBeNull();
@@ -243,6 +263,17 @@ describe("buildAuthorizationUrl", () => {
       code_challenge_method: "S256",
       connection: "email",
     });
+  });
+
+  it("スマホアプリのログインでは、Auth0 のセッションが残っていてもログインし直してもらう", async () => {
+    const url = await buildAuthorizationUrl({
+      authorizationEndpoint: `${ISSUER}authorize`,
+      clientId: CLIENT_ID,
+      redirectUri: "https://canshi.example.com/login/callback",
+      loginState: createOidcLoginState("", APP_LOGIN),
+    });
+
+    expect(url.searchParams.get("prompt")).toBe("login");
   });
 });
 

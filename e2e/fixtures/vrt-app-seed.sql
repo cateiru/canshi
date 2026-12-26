@@ -4,6 +4,9 @@ UPDATE users SET email = 'vrt-inviter@example.com' WHERE id = 'vrt-inviter';
 INSERT OR IGNORE INTO users (id, name, role, email, created_at, updated_at)
 VALUES ('vrt-member', 'VRTメンバー', 'member', 'vrt-member@example.com', 1717372800, 1717372800);
 
+-- アカウントの削除は、公開するまで管理者だけに出す。その画面を撮るため、2 人とも管理者にする（#1053 で外す）。
+UPDATE users SET role = 'admin' WHERE id IN ('vrt-inviter', 'vrt-member');
+
 INSERT OR IGNORE INTO household_members (household_id, user_id, role, created_at)
 VALUES ('vrt-invite-household', 'vrt-member', 'member', 1717372800);
 

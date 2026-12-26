@@ -1,3 +1,4 @@
+import { defineAccountDeletionGraphql } from "@/features/account-deletion/presentation/graphql";
 import { defineAnnouncementGraphql } from "@/features/announcements/presentation/graphql";
 import { defineApiTokenGraphql } from "@/features/api/presentation/graphql";
 import { defineAuthGraphql } from "@/features/auth/presentation/graphql";
@@ -74,6 +75,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineEmailNotificationGraphql,
   definePushGraphql,
   defineAuthGraphql,
+  defineAccountDeletionGraphql,
   defineInquiryGraphql,
   defineCalendarFeedGraphql,
   defineRecordExportGraphql,

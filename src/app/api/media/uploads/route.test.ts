@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentUser } = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/features/auth/presentation/session", () => ({ getCurrentUser }));
+const { getRequestUser } = vi.hoisted(() => ({ getRequestUser: vi.fn() }));
+vi.mock("@/features/auth/presentation/session", () => ({ getRequestUser }));
 const { isRateLimited } = vi.hoisted(() => ({ isRateLimited: vi.fn() }));
 vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
   isRateLimited,
@@ -32,7 +32,7 @@ function upload(sizeBytes: number) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  getCurrentUser.mockResolvedValue({ id: "user-1" });
+  getRequestUser.mockResolvedValue({ id: "user-1" });
   isRateLimited.mockResolvedValue(false);
   storePendingMediaAsset.mockResolvedValue({
     id: "asset-1",
@@ -72,7 +72,7 @@ describe("POST /api/media/uploads", () => {
   });
 
   it("ログインしていなければ数えない", async () => {
-    getCurrentUser.mockResolvedValue(null);
+    getRequestUser.mockResolvedValue(null);
 
     const response = await POST(upload(1024));
 

@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import { recordExportFileName } from "@/features/record-exports/domain/recordExport";
 import { getRecordExport } from "@/features/record-exports/infrastructure/queries";
@@ -11,8 +11,8 @@ type RouteContext = {
 };
 
 /** 出力した zip をダウンロードする。家のメンバーなら誰でもダウンロードできる */
-export async function GET(_request: Request, { params }: RouteContext) {
-  const user = await getCurrentUser();
+export async function GET(request: Request, { params }: RouteContext) {
+  const user = await getRequestUser(request);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }

@@ -219,8 +219,8 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 
 ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
 セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/features/auth/infrastructure/sessions.ts`）。
-`src/middleware.ts` はリクエストごとに Cookie のトークンを D1 のセッションと照合し、有効なセッションが
-なければ `/login` へリダイレクトする（API・メディアは 401）。
+`src/middleware.ts` はリクエストごとに Cookie（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと
+照合し、有効なセッションがなければ `/login` へリダイレクトする（API・メディア・スマホアプリは 401）。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
@@ -286,6 +286,63 @@ wrangler secret put EMAIL_HASH_SALT
 使える状態にはならない）。`wrangler secret put` は今のコードで新しい版をデプロイするため、設定したあとは
 デプロイされた版が main のビルドのものかを確かめる（`wrangler versions view <版の ID> --json` の
 `.resources.script.etag`）。
+
+#### アカウントの削除と Auth0 のユーザー
+
+アカウントを削除すると（#941、`src/features/account-deletion/application/deleteAccount.ts`）、Auth0 のユーザーも
+Management API で消す（`src/features/auth/infrastructure/auth0Users.ts`）。メールアドレスで探し、`email` 接続のユーザーだけを
+消す。
+
+- 本番のアプリケーション `CANSHI` の Client Credentials で、`read:users`・`delete:users` だけのトークンを受け取る。権限は
+  `infra/auth0/clients.tf` で付けているため、**`infra/auth0` を apply するまで、アカウントの削除は失敗する**
+  （CANSHI のデータは何も変わらず、「時間をおいて、もう一度お試しください」と出る）。追加のシークレットは要らない
+- Auth0 を先に消し、成功してから CANSHI のデータを消す。CANSHI のほうが失敗しても、同じメールアドレスでログインすれば
+  Auth0 のユーザーが作り直され、同じ CANSHI のユーザーに戻れる
+- 失敗は `アカウントの削除で、Auth0 のユーザーを消せませんでした` のログに残る
+- 開発用のログインを使う環境（`next dev`・プレビュー）では Auth0 を呼ばない。ローカルで `CANSHI (development)` を使って
+  いるときは、権限を付けていないため削除は失敗する
+
+#### スマホアプリのログイン
+
+スマホアプリは、アプリの中の画面ではなく端末のブラウザ（iOS の `ASWebAuthenticationSession`・Android の Custom Tabs）で
+Auth0 にログインし、セッションのトークンを受け取る（#965、`src/features/auth/domain/appLogin.ts`）。アプリの側で OAuth の
+ライブラリを使えるよう、引数・応答の名前は OAuth 2.0 の認可コードフロー（RFC 6749）と PKCE（RFC 7636）に合わせている。
+
+1. アプリが `code_verifier` と `state` を作り、端末のブラウザで
+   `/login/app?redirect_uri=app.canshi%3A%2Flogin%2Fcallback&code_challenge=...&code_challenge_method=S256&state=...` を開く。
+   `redirect_uri` は `APP_LOGIN_REDIRECT_URIS` に登録したものと完全に一致するものだけを受け付け、違えば 400 で断る。
+   ライブラリが付ける `client_id`・`response_type` などは見ない
+2. Web と同じく Auth0 でログインし、`/login/callback` に戻る。Auth0 に登録する Callback URL は増えない。Auth0 のセッションが
+   残っていても `prompt=login` で毎回ログインしてもらう（同じ URL スキームを名乗る別のアプリが、操作なしにログインを
+   終えるのを防ぐため）
+3. ブラウザにはセッションの Cookie を作らず、アプリの戻り先へ `?code=...&state=...` を付けて移る。コードは 1 回だけ・2 分だけ
+   使え、`app_login_codes` にはハッシュだけを保存する。失敗したときは `?error=access_denied`（やめた・断られた）か
+   `?error=server_error` を付ける
+4. アプリが `POST /api/app/login/token`（`application/x-www-form-urlencoded`）に `grant_type=authorization_code`・`code`・
+   `code_verifier`・`redirect_uri` を送ると、`{"access_token":"...","token_type":"Bearer","expires_in":...}` を返す。
+   使えないコードは `{"error":"invalid_grant"}`（400）
+
+受け取ったトークンは Web のログインと同じ `sessions` のもので、30 日で切れる。更新用のトークンはなく、切れたらログインし直す。
+`Authorization: Bearer` で GraphQL（`/api/app/graphql`）などに付け、ログアウトは GraphQL の `logout` で行う。アプリは
+`CANSHI/1.2.3 (iPhone; iOS 26.1)` の形の User-Agent を送り、「ログイン中の端末」では「iPhone・CANSHI アプリ」と表示する。
+
+開発用のログインの環境（Worker Previews・`AUTH0_*` のない `next dev`）では、Auth0 の代わりに `/login` の開発用のログインを通り、
+そのユーザーでコードを渡す。
+
+#### スマホアプリの版
+
+公開したアプリは後から直せないため、GraphQL の互換性をどうしても保てない変更をするときに、古い版のアプリに更新を促せるように
+している（#967、`src/features/auth/domain/appVersion.ts`）。
+
+- `GET /api/app/compatibility` が、対応する最低の版を `{"minimumVersion":{"ios":"0.0.0","android":"0.0.0"}}` の形で返す。
+  ログインは要らない。アプリは起動したときに読み、自分の版のほうが古ければ更新を促す。上げるときは `MINIMUM_APP_VERSIONS` を
+  変えてデプロイする（5 分までキャッシュされる）
+- アプリが GraphQL を使うたびに User-Agent を見て、変わっていれば `sessions.user_agent` を今のものにする。使われている版は、
+  次のように数える。セッションは 30 日で切れるため、30 日より前にログインした端末は含まれない。最後に使った日時は持たない
+
+  ```sh
+  wrangler d1 execute DB --remote --command "SELECT user_agent, COUNT(*) AS sessions FROM sessions WHERE user_agent LIKE 'CANSHI/%' AND expires_at > unixepoch() GROUP BY user_agent ORDER BY sessions DESC"
+  ```
 
 #### Auth0 の設定
 
@@ -436,7 +493,7 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 で主な経路を制限している（#704）。バインディングは `wrangler.toml` の `[[ratelimits]]` に、何ごとに数えるかは
 `src/features/rate-limits/domain/rateLimitPolicy.ts` にまとめている。
 
-- 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン）は、送信元の IP アドレス
+- 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。`next dev` は
   `src/worker.ts` を通らないため、ローカルの `next dev` では数えない
 - ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、

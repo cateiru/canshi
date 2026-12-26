@@ -49,7 +49,7 @@ import { requireHousehold, type ViewerHousehold } from "./graphqlAccess";
 /** 家。ログイン中のユーザーが所属することを確かめた家だけを返す */
 export const householdRef = graphqlObjectRef<ViewerHousehold>("Household");
 
-const householdMemberRef =
+export const householdMemberRef =
   graphqlObjectRef<HouseholdMemberListItem>("HouseholdMember");
 
 const householdInvitationRef = graphqlObjectRef<PendingHouseholdInvitation>(

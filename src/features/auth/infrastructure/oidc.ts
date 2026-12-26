@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { type AppLoginRequest, toAppLoginRequest } from "../domain/appLogin";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
 
 /**
@@ -11,6 +12,12 @@ export const OIDC_SCOPE = "openid email";
 
 /** `/login/start` から `/login/callback` までの間、state・PKCE の値を保存する Cookie */
 export const OIDC_STATE_COOKIE_NAME = "canshi-oidc-state";
+
+/**
+ * スマホアプリのログイン（`/login/app`）で使う、同じ役割の Cookie。同じブラウザで Web のログインと
+ * 並べて始めても互いに上書きしないよう、名前を分ける
+ */
+export const APP_OIDC_STATE_COOKIE_NAME = "canshi-app-oidc-state";
 
 /** state の Cookie の有効期間。Auth0 でのログイン（新規登録・メールの確認を含む）に時間がかかっても間に合うようにする */
 export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
@@ -136,13 +143,15 @@ function getRemoteJwks(jwksUri: string): JWTVerifyGetKey {
   return jwks;
 }
 
-/** `/login/start` から `/login/callback` まで Cookie に保存する値 */
+/** `/login/start`・`/login/app` から `/login/callback` まで Cookie に保存する値 */
 export type OidcLoginState = {
   state: string;
   nonce: string;
   codeVerifier: string;
-  /** ログイン後に戻るアプリ内のパス（`sanitizeCallbackUrl` 済み） */
+  /** ログイン後に戻るアプリ内のパス（`sanitizeCallbackUrl` 済み）。スマホアプリのログインでは使わない */
   callbackUrl: string;
+  /** スマホアプリのログインのとき、コードを渡すアプリの値。Web のログインでは null */
+  app: AppLoginRequest | null;
 };
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -166,13 +175,22 @@ export async function createCodeChallenge(codeVerifier: string) {
 }
 
 /** ログインを始めるときに、state・nonce・PKCE の code_verifier を作る */
-export function createOidcLoginState(callbackUrl: string): OidcLoginState {
+export function createOidcLoginState(
+  callbackUrl: string,
+  app: AppLoginRequest | null = null,
+): OidcLoginState {
   return {
     state: randomBase64Url(),
     nonce: randomBase64Url(),
     codeVerifier: randomBase64Url(),
     callbackUrl: sanitizeCallbackUrl(callbackUrl),
+    app,
   };
+}
+
+/** Web とスマホアプリのどちらから始めたログインかに合わせた、Cookie の名前 */
+export function oidcStateCookieName({ app }: Pick<OidcLoginState, "app">) {
+  return app ? APP_OIDC_STATE_COOKIE_NAME : OIDC_STATE_COOKIE_NAME;
 }
 
 export function encodeOidcLoginState(loginState: OidcLoginState): string {
@@ -200,12 +218,21 @@ export function decodeOidcLoginState(
     ) {
       return null;
     }
+    // Cookie の値は改ざんされうるため、戻り先は読み出すときにも検証し直す
+    const callbackUrl = sanitizeCallbackUrl(parsed.callbackUrl);
+    let app: AppLoginRequest | null = null;
+    if ("app" in parsed && parsed.app != null) {
+      app = toAppLoginRequest(parsed.app);
+      if (!app) {
+        return null;
+      }
+    }
     return {
       state: parsed.state,
       nonce: parsed.nonce,
       codeVerifier: parsed.codeVerifier,
-      // Cookie の値は改ざんされうるため、戻り先は読み出すときにも検証し直す
-      callbackUrl: sanitizeCallbackUrl(parsed.callbackUrl),
+      callbackUrl,
+      app,
     };
   } catch {
     return null;
@@ -240,6 +267,11 @@ export async function buildAuthorizationUrl(params: {
   url.searchParams.set("code_challenge_method", "S256");
   // 接続を指定して、Auth0 の接続を選ぶ画面を出さずにメールのコードの画面を直接開く
   url.searchParams.set("connection", AUTH0_CONNECTION);
+  if (params.loginState.app) {
+    // Auth0 のセッションが残っていても、毎回メールのコードを入れてもらう。省くと、同じ URL スキームを
+    // 名乗る別のアプリが、利用者の操作なしにログインを終えられてしまう（RFC 8252 の 8.6）
+    url.searchParams.set("prompt", "login");
+  }
   return url;
 }
 

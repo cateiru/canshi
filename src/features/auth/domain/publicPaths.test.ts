@@ -30,6 +30,11 @@ describe("isPublicPath", () => {
     "/api/v1/cats/cat-1/timeline",
     // Cookie か Authorization ヘッダーのセッションを、処理の中で確かめる
     "/api/app/graphql",
+    // スマホアプリのログイン。コードを処理の中で確かめる
+    "/login/app",
+    "/api/app/login/token",
+    // スマホアプリの対応する最低の版
+    "/api/app/compatibility",
     // カレンダーの購読 URL のトークンで認証する
     "/calendar/abc.ics",
     // メールの配信停止の URL のトークンで認証する
@@ -53,6 +58,7 @@ describe("isPublicPath", () => {
     "/api/v10",
     "/api/app",
     "/api/app/graphql-other",
+    "/api/app/login-other",
     "/api",
     "/api/media",
     "/api/media/uploads",

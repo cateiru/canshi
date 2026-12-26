@@ -93,7 +93,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     写真は `media_assets.uploaded_by_user_id` がアップロードした人を持つ
   - 猫・掃除対象の削除で記録を物理削除するときは、その記録の行も同じ batch で消す（`deleteRecordChangeLogsOf`）。
     猫を削除しても残す支出記録の行は残す
-  - ユーザーの物理削除は `user_id` の外部キーで防がれる。退会を作るときは、ユーザーを論理削除して履歴を残すことを想定する
+  - ユーザーの物理削除は `user_id` の外部キーで防がれる。アカウントを削除しても、残る家の記録の履歴に名前を出すため、
+    `users` の行は残す（「ユーザーと家」節の `users.deleted_at`）
   - 接続の解除では行を消さない。接続は `oauth_kv_entries` にあるため `mcp_client_id` は外部キーにしておらず、解除後も
     どの接続の操作だったかが残る。`mcp_client_id` は URL などでクライアントに渡さない
   - API トークンの削除でも行を消さない。`api_token_id` は、トークンを削除した後も残せるよう外部キーにしていない
@@ -102,7 +103,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 生年月日（`cats.birth_date`）は年のみ・年月のみの入力も受け付ける。その場合も未入力の月・日を 1月・1日で補完した `YYYY-MM-DD` で保持し、わかっている範囲は `cats.birth_date_precision`（`year`・`month`・`day`）で別に持つ。年齢・誕生日の判定は補完した日付をそのまま使い、表示やフォームの初期値だけが精度を参照する
 - 発生日時・作成日時・更新日時など時刻を持つ列は `integer("...", { mode: "timestamp" })`（unix タイムスタンプ）で保持する
 
-## ユーザーと家（`users`・`households`・`household_members`・`sessions`）
+## ユーザーと家（`users`・`households`・`household_members`・`sessions`・`app_login_codes`）
 
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
@@ -132,6 +133,18 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     保存していた（#593 で変更）。`email` が NULL のユーザーのセッションは無効にし、次のログインで
     `email_hash` で見つけて `email` を保存する。全員の `email` がそろったら `email_hash` を削除する
     （`docs/deploy.md` の「メールアドレスの保存への移行手順」）
+- アカウントを削除したユーザーは、記録の作成・編集の履歴に名前を残すため、行を消さずに `users.deleted_at` を入れる
+  （`0084`、#941）。`email`・`email_hash` は NULL にし、同じメールアドレスでログインすると別の新しいユーザーになる
+  - 認証（セッション・API トークン・`getUserById`）、招待での参加、管理画面の一覧・権限の変更・メンバーの追加、
+    運営からのお知らせの配布、運用スクリプトは、`deleted_at` が NULL のユーザーだけを対象にする。`users` を読む処理を
+    足すときも、履歴の名前の表示を除いて同じ条件を付ける
+  - 削除の処理は `src/features/account-deletion/infrastructure/accountDeletionRepository.ts`。自分だけの家はねこ・記録ごと、
+    本人に属する行（セッション・通知・外部接続・お問い合わせなど）はすべて物理削除する。残る家の記録・写真・
+    記録の履歴・記録の出力・使われた招待は残す。残る履歴がなければ、名前も `退会したユーザー` に置き換える
+  - `users`・`households`・`cats` を参照するテーブルを足すときは、アカウントの削除で消すか残すかを決め、
+    `src/features/account-deletion/testing/fixtures.ts` に行を足す（足すまで `deleteAccount.test.ts` が落ちる）
+  - `users.deletion_id` は、削除 1 回ごとに発行する ID。同じ batch の後の文は、この ID が入っているときだけ動く
+    （`household_invitations.acceptance_id` と同じ使い方）
 - `users.role` はアプリ全体の権限（`admin`・`member`）。ユーザーが 1 件もないときに最初に
   ログインしたユーザーは `admin`
 - `users.name`・`users.icon_media_asset_id` は本人がアカウント設定の「プロフィールを編集する」（`/settings/account/profile`）で変えられる。
@@ -175,9 +188,15 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     User-Agent（`user_agent`、512 文字までに切り詰める）を保存する。生の値を保存し、表示するときに
     「iPhone・Safari」のような端末名に変換する（`src/features/auth/domain/deviceName.ts`）。`0042` より前の
     セッションは NULL で、「不明な端末」と表示する
+  - スマホアプリのセッションでは、アプリを更新して User-Agent の版が変わると、`user_agent` も今のものに変える
+    （GraphQL を使ったとき、`src/features/graphql/presentation/handler.ts`）。使われている版を知るため（#967）
   - 端末を指定してログアウトするときは、`token_hash` を画面に出さず、画面用の ID（`id`、一意）で指す。
     `id` は DB 側の既定値（`lower(hex(randomblob(16)))`）で振るため、既存の行にも値が入る。削除は
     ユーザーの一致を WHERE に含め、別のユーザーのセッションは削除できない
+  - スマホアプリのログインでも同じ `sessions` に作る（#965）。端末のブラウザからアプリへ渡す 1 回限りのコードは
+    `app_login_codes`（`0083`）に、ハッシュ・PKCE の `code_challenge`・戻り先・期限（2 分）と一緒に保存する。交換するときは
+    `DELETE ... RETURNING` で行を消してから期限などを確かめ、同時に送られても 1 回しか通らないようにする。使われないまま
+    期限を過ぎた行は、次にコードを発行したときに消す
 - `cats.household_id` は、家の導入（`0036`）より前から登録されていた猫を残すため nullable。
   NULL の猫はどのユーザーからも見えないため、`scripts/link-household.mts`（`pnpm household:link`）で
   家に紐付ける（`docs/deploy.md` 参照）

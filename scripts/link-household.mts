@@ -20,7 +20,7 @@
 // - `--remote` では実行前に確認する。`--yes` で確認を省略できる
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
-import { asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { normalizeEmail } from "../src/features/auth/domain/email.ts";
 import {
   confirm,
@@ -63,12 +63,16 @@ function findUser(db: ScriptDb) {
     .from(users)
     .limit(1);
   if (args["user-id"]) {
-    return query.where(eq(users.id, args["user-id"]));
+    return query.where(
+      and(eq(users.id, args["user-id"]), isNull(users.deletedAt)),
+    );
   }
   if (args.email) {
     return query.where(eq(users.email, normalizeEmail(args.email)));
   }
-  return query.orderBy(asc(users.createdAt), asc(users.id));
+  return query
+    .where(isNull(users.deletedAt))
+    .orderBy(asc(users.createdAt), asc(users.id));
 }
 
 await runScript(async () => {
