@@ -488,9 +488,14 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - `recordType`（例: `"poop_record"`）+ `recordId` の polymorphic な組で対象レコードに紐付ける。使える `recordType` は `src/features/media/domain/recordTypes.ts` で管理する
 - `catId` は猫に紐付かないメディア（ごはん商品画像など）を許容するため nullable
 - 書き込み実装済み（`docs/plans/18_media_upload_foundation.md`）。R2 との連携・行の作成・削除は `src/features/media/infrastructure/storage.ts` に集約し、Route Handler・各記録の削除アクションはこれを通して操作する
-  - `objectKey`・`thumbnailObjectKey`：R2 のオブジェクトキー（`{recordType}/{recordId}/{assetId}` と `...{assetId}.thumb.webp`。フォームから先にアップロードした下書きは `pending/{assetId}` で、記録に紐付けた後もキーは変えない）
+  - `objectKey`・`thumbnailObjectKey`：R2 のオブジェクトキー（`{recordType}/{recordId}/{assetId}` と `...{assetId}.thumb.webp`。サムネイルは後から作るため、作り終えるまで `thumbnailObjectKey` は NULL。フォームから先にアップロードした下書きは `pending/{assetId}` で、記録に紐付けた後もキーは変えない）
   - `mimeType`：先頭バイトで判定した形式（`Content-Type` ヘッダは信用しない）
   - `sizeBytes`・`thumbnailSizeBytes`：容量集計用。保存容量の上限判定は両者の `SUM` で行う
+  - `thumbnailAttempts`（`0085`）：サムネイルを作る待ち行列。0〜4 は作るのを待っているもので、値は失敗した回数。5 は諦めたもの
+    （元の画像を表示する）。NULL は、作り終えたものと、作らないもの（共通のごはん商品の画像・この列を足す前の行）。
+    定期実行は、NULL でない行だけの部分インデックスで探す（`src/features/media/application/thumbnails.ts`）
+  - サムネイルのキーは元のキーから決まる。作っている間に削除された画像のファイルを残さないよう、削除するときは
+    `thumbnailObjectKey` が NULL でも、決まったキーをすべて消す（`mediaObjectKeysOf`）
   - `width`・`height`：画像本体、または動画サムネイルの寸法（EXIF の回転を適用後）
   - `sortOrder`：同一レコード内の表示順
   - `(record_type, record_id)` にインデックス

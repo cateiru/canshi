@@ -27,7 +27,11 @@ export const mediaAssets = sqliteTable(
     mimeType: text("mime_type").notNull(),
     // 元データのサイズ。保存容量の上限判定は size_bytes + thumbnail_size_bytes の SUM で行う
     sizeBytes: integer("size_bytes").notNull().default(0),
+    // 動画のサムネイルを作り終えるまでは、元になる 1 場面のサイズ
     thumbnailSizeBytes: integer("thumbnail_size_bytes"),
+    // サムネイルを作ろうとした回数。NULL は作り終えたか、作らないもの（この列より前のものを含む）。
+    // `MAX_THUMBNAIL_ATTEMPTS` に届いたら諦める（`src/features/media/application/thumbnails.ts`）
+    thumbnailAttempts: integer("thumbnail_attempts"),
     // 画像本体、または動画サムネイルの寸法。一覧のレイアウト計算（アスペクト比）に使う
     width: integer("width"),
     height: integer("height"),
@@ -39,6 +43,10 @@ export const mediaAssets = sqliteTable(
   },
   (table) => [
     index("media_assets_record_idx").on(table.recordType, table.recordId),
+    // サムネイルを作り終えていないものだけを持つ、小さいインデックス
+    index("media_assets_thumbnail_attempts_idx")
+      .on(table.thumbnailAttempts, table.createdAt)
+      .where(sql`${table.thumbnailAttempts} IS NOT NULL`),
   ],
 );
 
