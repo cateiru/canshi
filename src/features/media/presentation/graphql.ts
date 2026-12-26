@@ -165,11 +165,8 @@ export function defineMediaGraphql(builder: GraphqlBuilder) {
       thumbnailUrl: t.string({
         nullable: true,
         description:
-          "小さくした画像のパス。動画では、1 場面の画像。url と同じく、読むにはログインが要る",
-        resolve: (asset) =>
-          asset.thumbnailObjectKey
-            ? toMediaAssetView(asset).thumbnailUrl
-            : null,
+          "小さくした画像のパス。動画では、1 場面の画像。アップロードの直後など、まだ小さくできていない間は、同じパスで元の画像を返す。url と同じく、読むにはログインが要る",
+        resolve: (asset) => toMediaAssetView(asset).thumbnailUrl,
       }),
     }),
   });

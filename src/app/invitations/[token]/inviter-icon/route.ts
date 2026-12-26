@@ -1,8 +1,7 @@
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdInvitationPreview } from "@/features/households/application/invitations";
-import { THUMBNAIL_MIME_TYPE } from "@/features/media/domain/mimeSniff";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
-import { serveR2Object } from "@/features/media/infrastructure/serve";
+import { serveThumbnail } from "@/features/media/infrastructure/serve";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +24,10 @@ export async function GET(request: Request, { params }: RouteContext) {
   const assetId =
     preview.status === "valid" ? preview.createdByIconMediaAssetId : null;
   const asset = assetId ? await getMediaAssetById(assetId) : null;
-  if (!asset?.thumbnailObjectKey) {
+  if (!asset) {
     return new Response("Not Found", { status: 404 });
   }
-  const response = await serveR2Object(
-    request,
-    asset.thumbnailObjectKey,
-    THUMBNAIL_MIME_TYPE,
-  );
+  const response = await serveThumbnail(request, asset);
   // 招待の URL にはトークンが含まれるため、ほかのページへ URL を送らない
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;

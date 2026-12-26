@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildObjectKey,
   buildPendingObjectKey,
-  buildPendingThumbnailObjectKey,
   buildRecordPrefix,
-  buildThumbnailObjectKey,
+  mediaObjectKeysOf,
+  thumbnailObjectKeyOf,
 } from "./objectKey";
 
 describe("objectKey", () => {
@@ -12,7 +12,7 @@ describe("objectKey", () => {
     expect(buildObjectKey("poop_record", "rec-1", "asset-1")).toBe(
       "poop_record/rec-1/asset-1",
     );
-    expect(buildThumbnailObjectKey("poop_record", "rec-1", "asset-1")).toBe(
+    expect(thumbnailObjectKeyOf("poop_record/rec-1/asset-1")).toBe(
       "poop_record/rec-1/asset-1.thumb.webp",
     );
     expect(buildRecordPrefix("poop_record", "rec-1")).toBe(
@@ -28,9 +28,20 @@ describe("objectKey", () => {
 
   it("下書きのキーを生成する", () => {
     expect(buildPendingObjectKey("asset-1")).toBe("pending/asset-1");
-    expect(buildPendingThumbnailObjectKey("asset-1")).toBe(
-      "pending/asset-1.thumb.webp",
-    );
     expect(() => buildPendingObjectKey("../x")).toThrow();
+  });
+
+  it("削除するキーには、まだ作れていないサムネイルと、動画の 1 場面も含める", () => {
+    const objectKey = "pending/asset-1";
+    const keys = [objectKey, `${objectKey}.thumb.webp`, `${objectKey}.frame`];
+    expect(mediaObjectKeysOf({ objectKey, thumbnailObjectKey: null })).toEqual(
+      keys,
+    );
+    expect(
+      mediaObjectKeysOf({
+        objectKey,
+        thumbnailObjectKey: `${objectKey}.thumb.webp`,
+      }),
+    ).toEqual(keys);
   });
 });

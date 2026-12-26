@@ -1,4 +1,7 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { after } from "next/server";
 import { getRequestUser } from "@/features/auth/presentation/session";
+import { createThumbnails } from "@/features/media/application/thumbnails";
 import { toMediaAssetView } from "@/features/media/domain/view";
 import {
   deleteStalePendingMediaAssets,
@@ -28,7 +31,9 @@ function jsonError(
  * multipart/form-data で次のフィールドを受け取る。
  *
  * - `file`：本体（必須）
- * - `thumbnail`：ブラウザ側で縮小したサムネイル候補（動画では切り出したフレーム画像。動画では必須、画像では任意）
+ * - `thumbnail`：動画から切り出した 1 場面の画像（動画では必須。画像では使わない）
+ *
+ * サムネイルは応答を返した後に作る。できるまでは、サムネイルの URL で元の画像を返す。
  *
  * 返した asset ID をフォームの送信時に渡すと、記録の保存と同時に紐付く（`syncRecordMedia`）。
  * 紐付かないまま放置された下書きは、次回以降のアップロード時に削除する
@@ -74,6 +79,8 @@ export async function POST(request: Request) {
       },
       user.id,
     );
+    const { env } = getCloudflareContext();
+    after(() => createThumbnails([asset], env));
     return Response.json({ asset: toMediaAssetView(asset) }, { status: 201 });
   } catch (error) {
     if (error instanceof MediaUploadError) {

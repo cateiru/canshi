@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { chunkForBoundParameters, D1_MAX_BOUND_PARAMETERS } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
+import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
 
 const ORDER = [asc(mediaAssets.sortOrder), asc(mediaAssets.createdAt)];
 
@@ -35,6 +36,26 @@ export async function listMediaAssetsByIds(
     }
   }
   return byId;
+}
+
+/** `createdBefore` より前に保存して、まだサムネイルを作れていないもの。試した回数の少ない順・古い順 */
+export async function listMediaAssetsWaitingForThumbnail(
+  { createdBefore, limit }: { createdBefore: Date; limit: number },
+  d1?: D1Database,
+): Promise<MediaAsset[]> {
+  return getDb(d1)
+    .select()
+    .from(mediaAssets)
+    .where(
+      and(
+        // 部分インデックス（`media_assets_thumbnail_attempts_idx`）を使うための条件
+        isNotNull(mediaAssets.thumbnailAttempts),
+        lt(mediaAssets.thumbnailAttempts, MAX_THUMBNAIL_ATTEMPTS),
+        lt(mediaAssets.createdAt, createdBefore),
+      ),
+    )
+    .orderBy(asc(mediaAssets.thumbnailAttempts), asc(mediaAssets.createdAt))
+    .limit(limit);
 }
 
 export async function listMediaAssetsByRecord(

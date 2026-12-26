@@ -36,6 +36,7 @@ import { deleteCatRows } from "@/features/cats/infrastructure/catDeletion";
 import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { deleteHouseholdRows } from "@/features/households/infrastructure/householdDeletion";
+import { mediaObjectKeysOf } from "@/features/media/domain/objectKey";
 import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
 import { USER_ICON_MEDIA_TYPE } from "@/features/users/domain/media";
 import {
@@ -183,10 +184,7 @@ export function createAccountDeletionRepository(
         return null;
       }
       return {
-        mediaObjectKeys: deletedMedia.flatMap(
-          ({ objectKey, thumbnailObjectKey }) =>
-            thumbnailObjectKey ? [objectKey, thumbnailObjectKey] : [objectKey],
-        ),
+        mediaObjectKeys: deletedMedia.flatMap(mediaObjectKeysOf),
         recordExportObjectKeys: deletedExports.flatMap(({ objectKey }) =>
           objectKey ? [objectKey] : [],
         ),

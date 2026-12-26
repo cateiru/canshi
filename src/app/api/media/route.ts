@@ -1,7 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { after } from "next/server";
 import { isDevPagesEnabled } from "@/features/auth/infrastructure/developmentLogin";
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { canAttachToMediaRecordOwner } from "@/features/media/application/access";
+import { createThumbnails } from "@/features/media/application/thumbnails";
 import {
   DEV_MEDIA_RECORD_TYPE,
   isMediaRecordType,
@@ -37,7 +39,9 @@ function jsonError(
  *
  * - `file`：本体（必須）
  * - `recordType`・`recordId`：添付先レコード（必須。レコードが実在することを確認する）
- * - `thumbnail`：ブラウザ側で縮小したサムネイル候補（動画では切り出したフレーム画像。動画では必須、画像では任意）
+ * - `thumbnail`：動画から切り出した 1 場面の画像（動画では必須。画像では使わない）
+ *
+ * サムネイルは応答を返した後に作る。できるまでは、サムネイルの URL で元の画像を返す
  */
 export async function POST(request: Request) {
   const user = await getRequestUser(request);
@@ -104,6 +108,8 @@ export async function POST(request: Request) {
       file,
       thumbnail: thumbnail instanceof Blob ? thumbnail : null,
     });
+    const { env } = getCloudflareContext();
+    after(() => createThumbnails([asset], env));
     return Response.json({ asset: toMediaAssetView(asset) }, { status: 201 });
   } catch (error) {
     if (error instanceof MediaUploadError) {
