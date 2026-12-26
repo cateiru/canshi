@@ -21,8 +21,9 @@
   `Authorization: Bearer` で使う（#966）。記録の出力の zip（`downloadUrl`）と、招待した人のアイコン（`createdByIconUrl`）も同じ
 - `Authorization` があるときは、使えないトークンでも Cookie を見ずに 401 にする。画面とアプリの両方が使う Route Handler では、
   `getCurrentUser` ではなく `getRequestUser` を使う
-- 縮小した画像（`thumbnail`）は、アプリも一緒に送る。省けるのは 400 万画素以下の画像だけで、それより大きい画像と動画は断る。
-  サーバーで作れるようにするのは #972
+- 写真は、縮小した画像（`thumbnail`）を送らなくてよい。サムネイルはサーバーで作る（#972）。動画は、アプリで切り出した 1 場面を
+  `thumbnail` として一緒に送る。ないと断る
+- 登録した直後は、`/media/<id>/thumbnail` が元の写真を返す。後からサムネイルに変わるため、アプリでは応答の `Cache-Control` に従う
 - 受け付ける画像は JPEG・PNG・WebP・GIF だけ。iPhone の写真の既定の形式（HEIC）は断るため、アプリで JPEG に変えてから送る
 
 ## 版
