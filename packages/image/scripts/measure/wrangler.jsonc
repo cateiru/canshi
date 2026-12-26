@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // 本番の canshi-image を手元から測るための Worker。デプロイしない（README.md の「本番で測る」を参照）
+  "name": "canshi-image-measure",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "services": [
+    { "binding": "IMAGE", "service": "canshi-image", "remote": true }
+  ]
+}
