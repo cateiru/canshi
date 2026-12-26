@@ -28,6 +28,35 @@ enum AccessRecordType {
   WEIGHT
 }
 
+"""
+アカウントを削除したときの家の扱い。DELETE はほかに誰もいない家で、ねこ・記録ごと削除する。TRANSFER は自分がオーナーで、ほかのメンバーがいる家で、選んだ人がオーナーを引き継ぐ。LEAVE はほかの人がオーナーの家で、メンバーから外れるだけ
+"""
+enum AccountDeletionAction {
+  DELETE
+  LEAVE
+  TRANSFER
+}
+
+"""アカウントを削除したときに、家がどうなるか"""
+type AccountDeletionHousehold {
+  action: AccountDeletionAction!
+
+  """DELETE のときは、この家のねこ（cats）も削除される"""
+  household: Household!
+
+  """次のオーナーに選べる人。家に参加した順。TRANSFER のときだけ入る"""
+  successorCandidates: [HouseholdMember!]!
+}
+
+"""アカウントを削除すると何が起きるか。削除する前に見せて、確かめてもらう"""
+type AccountDeletionPlan {
+  """入っている家。DELETE・TRANSFER・LEAVE の順"""
+  households: [AccountDeletionHousehold!]!
+
+  """確かめた内容を表す値。deleteAccount に渡す。家・メンバー・ねこが変わると変わる"""
+  version: String!
+}
+
 input AddCatalogFoodProductInput {
   """追加する家"""
   householdId: ID!
@@ -1165,6 +1194,21 @@ input CreateWeightRecordInput {
 """実際の日時（ISO 8601、UTC。例：2026-12-24T03:04:05.000Z）。応答だけに使う"""
 scalar DateTime
 
+input DeleteAccountInput {
+  """TRANSFER の家ごとに 1 人。なければ空にする"""
+  successors: [HouseholdSuccessorInput!]!
+
+  """確かめてもらった AccountDeletionPlan.version"""
+  version: String!
+}
+
+type DeleteAccountPayload {
+  """
+  Web の画面が続けて移る URL かパス。ログインに使ったサービス（Auth0）からもログアウトして、ログイン画面に戻る。スマホアプリでは使わない
+  """
+  redirectTo: String!
+}
+
 """お知らせをメールでも受け取る設定"""
 type EmailNotificationSettings {
   """メールでも受け取っているか"""
@@ -1818,6 +1862,14 @@ enum HouseholdRole {
   OWNER
 }
 
+"""家を引き継ぐ人"""
+input HouseholdSuccessorInput {
+  householdId: ID!
+
+  """successorCandidates の userId"""
+  userId: ID!
+}
+
 """CANSHI へのお問い合わせ"""
 type Inquiry {
   """終えた日時。終えていなければ null"""
@@ -2233,6 +2285,11 @@ type Mutation {
 
   """体重の記録を追加する"""
   createWeightRecord(catId: ID!, input: CreateWeightRecordInput!): SaveWeightRecordPayload!
+
+  """
+  ログイン中のユーザーのアカウントを削除する。元に戻せない。すべての端末・AI との接続・API トークンが使えなくなり、この後のリクエストは UNAUTHENTICATED になる。確かめた後に家・メンバー・ねこが変わっていたら、何も削除せずに CONFLICT を返すため、accountDeletion を読み直して、もう一度確かめてもらう
+  """
+  deleteAccount(input: DeleteAccountInput!): DeleteAccountPayload!
 
   """API トークンを、アクセスの履歴とあわせて削除し、その ID を返す。次のリクエストから使えなくなる"""
   deleteApiToken(id: ID!): ID!
@@ -3679,6 +3736,9 @@ input UpdateWeightRecordInput {
 
 """ログイン中のユーザー"""
 type Viewer {
+  """アカウントを削除すると何が起きるか"""
+  accountDeletion: AccountDeletionPlan!
+
   """AI のアプリとの接続。新しく接続した順"""
   aiConnections: [AiConnection!]!
 

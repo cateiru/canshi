@@ -25,11 +25,9 @@ type LogoutResult = { redirectTo: string | null };
 const logoutPayloadRef = graphqlObjectRef<LogoutResult>("LogoutPayload");
 
 /** この端末のセッションを削除した後に呼ぶ。応答で Cookie も消させる */
-function endCurrentSession({
-  session,
-  env,
-  origin,
-}: GraphqlContext): LogoutResult {
+export function endCurrentSession({ session, env, origin }: GraphqlContext): {
+  redirectTo: string;
+} {
   session.end();
   return { redirectTo: logoutDestination(env, origin) };
 }

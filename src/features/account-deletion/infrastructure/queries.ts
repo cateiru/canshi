@@ -52,14 +52,7 @@ export async function getAccountDeletionPlan(
       name,
       action,
       cats: deletedCats.get(id) ?? [],
-      successorCandidates:
-        action === "transfer"
-          ? others.map(({ userId, name, iconMediaAssetId }) => ({
-              userId,
-              name,
-              iconMediaAssetId,
-            }))
-          : [],
+      successorCandidates: action === "transfer" ? others : [],
     })),
   );
 }

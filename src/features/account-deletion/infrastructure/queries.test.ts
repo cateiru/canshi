@@ -69,11 +69,11 @@ describe("getAccountDeletionPlan", () => {
         action: "transfer",
         cats: [],
         successorCandidates: [
-          {
+          expect.objectContaining({
             userId: "family",
             name: "家族",
             iconMediaAssetId: "icon",
-          },
+          }),
         ],
       },
       {
