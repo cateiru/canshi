@@ -4,6 +4,7 @@ import {
   getCatForUser,
   listHouseholdsForUser,
 } from "@/features/households/infrastructure/queries";
+import type { ThumbnailEnv } from "@/features/media/application/thumbnails";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   type AccessPermissions,
@@ -45,7 +46,9 @@ export interface OperationCaller {
  * バインディングは `getCloudflareContext()` ではなく `env` から明示的に渡す
  */
 export interface OperationContext {
-  env: Pick<Env, "DB" | "MEDIA_BUCKET"> & RateLimitEnv;
+  env: ThumbnailEnv & RateLimitEnv;
+  /** 応答を返した後に行う処理を渡す（`after`・`waitUntil`） */
+  defer(task: () => Promise<void>): void;
   /**
    * アプリを公開しているオリジン（`https://canshi.example.com` など）。
    * 招待 URL のように、アプリの URL を返すときに使う

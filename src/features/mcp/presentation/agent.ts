@@ -39,9 +39,13 @@ export function createCanshiMcpHandler(route: string) {
     fetch(request, env, ctx) {
       const props = ctx.props as McpProps | undefined;
       const { origin } = new URL(request.url);
-      return createMcpHandler(() => createCanshiMcpServer(env, props, origin), {
-        route,
-      }).fetch(request);
+      return createMcpHandler(
+        () =>
+          createCanshiMcpServer(env, props, origin, (task) =>
+            ctx.waitUntil(task()),
+          ),
+        { route },
+      ).fetch(request);
     },
   } satisfies { fetch: ExportedHandlerFetchHandler<Env> };
 }
@@ -163,6 +167,7 @@ export function createCanshiMcpServer(
   env: Env,
   props: McpProps | undefined,
   origin: string,
+  defer: OperationContext["defer"],
 ): McpServer {
   const server = new McpServer({
     name: "CANSHI MCP Server",
@@ -170,6 +175,7 @@ export function createCanshiMcpServer(
   });
   const ctx: OperationContext = {
     env,
+    defer,
     origin,
     caller: MCP_CALLER,
     resolveAccess: () => resolveAccess(env, props),

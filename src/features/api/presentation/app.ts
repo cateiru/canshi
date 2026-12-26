@@ -59,7 +59,7 @@ const MAX_BODY_BYTES = MAX_IMAGE_BASE64_LENGTH + 1024 * 1024;
 
 export interface ApiBindings {
   env: OperationContext["env"];
-  /** 応答を返した後に行う処理（アクセス履歴の記録）を登録する */
+  /** 応答を返した後に行う処理（アクセス履歴の記録・サムネイルの作成）を登録する */
   defer(task: () => Promise<void>): void;
 }
 
@@ -163,6 +163,7 @@ function createApiApp() {
   // 登録するときは、操作の引数の定義だけを使う。操作は、リクエストごとにトークンの範囲で作り直して呼ぶ
   const definitions = collectApiOperations({
     env: {} as OperationContext["env"],
+    defer: () => {},
     origin: "",
     caller: API_CALLER,
     resolveAccess: async () => {
@@ -277,6 +278,7 @@ async function callOperation(
   const token = c.get("token");
   const operation = collectApiOperations({
     env: c.env.env,
+    defer: c.env.defer,
     origin: new URL(c.req.url).origin,
     caller: API_CALLER,
     // 範囲は、リクエストごとにトークンと一緒に読んだものを使う

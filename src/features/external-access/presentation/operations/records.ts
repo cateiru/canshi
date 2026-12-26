@@ -53,8 +53,8 @@ import {
   getCatForUser,
   listCatsForUser,
 } from "@/features/households/infrastructure/queries";
+import { createThumbnails } from "@/features/media/application/thumbnails";
 import type { MediaRecordType } from "@/features/media/domain/recordTypes";
-import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
 import {
   MediaUploadError,
   storeMediaAsset,
@@ -1074,8 +1074,7 @@ const MAX_RECORD_IMAGES_BASE64_LENGTH = MAX_IMAGE_BASE64_LENGTH;
 
 const RECORD_IMAGES_DESCRIPTION =
   `記録に添付する画像（JPEG・PNG・WebP・GIF）を base64 で ${MAX_RECORD_IMAGES} 枚まで指定する` +
-  "（data URL の形式も可）。サムネイルをサーバーで作るため、画素数は " +
-  `${MAX_DECODE_PIXELS / 1_000_000} 百万画素以下にする（長辺 2000px 程度に縮小してから送る）。` +
+  "（data URL の形式も可）。" +
   `base64 の長さは合計 ${MAX_RECORD_IMAGES_BASE64_LENGTH} 文字まで。` +
   "編集で指定すると、今の画像の後ろに追加する（今の画像は消えない）。" +
   "呼ぶたびに追加するため、同じ画像を指定して呼び直さない。" +
@@ -1126,7 +1125,7 @@ async function attachRecordImages(
   for (const [index, image] of input.images.entries()) {
     try {
       await assertImageUploadAllowed(ctx, input.userId, image);
-      await storeMediaAsset(
+      const asset = await storeMediaAsset(
         {
           file: new Blob([image]),
           recordType: input.recordType,
@@ -1135,6 +1134,7 @@ async function attachRecordImages(
         },
         ctx.env,
       );
+      ctx.defer(() => createThumbnails([asset], ctx.env));
     } catch (error) {
       if (!(error instanceof MediaUploadError)) {
         logError("記録の画像の保存に失敗しました", error);
