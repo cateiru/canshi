@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdInvitationPreview } from "@/features/households/application/invitations";
 import { THUMBNAIL_MIME_TYPE } from "@/features/media/domain/mimeSniff";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
@@ -16,7 +16,7 @@ type RouteContext = {
  * まだ家に参加していないため、まだ使える招待の URL を持っていることを確かめて見せる
  */
 export async function GET(request: Request, { params }: RouteContext) {
-  const user = await getCurrentUser();
+  const user = await getRequestUser(request);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }

@@ -158,12 +158,14 @@ export function defineMediaGraphql(builder: GraphqlBuilder) {
       }),
       height: t.exposeInt("height", { nullable: true }),
       url: t.string({
-        description: "元のファイルのパス（/media/…）。読むにはログインが要る",
+        description:
+          "元のファイルのパス（/media/…）。読むにはログインが要る。スマホアプリは Authorization ヘッダーを付けて読む",
         resolve: (asset) => toMediaAssetView(asset).url,
       }),
       thumbnailUrl: t.string({
         nullable: true,
-        description: "小さくした画像のパス。動画では、1 場面の画像",
+        description:
+          "小さくした画像のパス。動画では、1 場面の画像。url と同じく、読むにはログインが要る",
         resolve: (asset) =>
           asset.thumbnailObjectKey
             ? toMediaAssetView(asset).thumbnailUrl

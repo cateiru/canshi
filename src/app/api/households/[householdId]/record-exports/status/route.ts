@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import { hasRunningRecordExport } from "@/features/record-exports/infrastructure/queries";
 
@@ -12,8 +12,8 @@ type RouteContext = {
  * 家に処理中の記録の出力があるか（`{ running: boolean }`）。出力のページが、処理中の間だけ
  * 1 秒ごとに呼ぶ（`RecordExportPolling`）
  */
-export async function GET(_request: Request, { params }: RouteContext) {
-  const user = await getCurrentUser();
+export async function GET(request: Request, { params }: RouteContext) {
+  const user = await getRequestUser(request);
   if (!user) {
     return Response.json({ error: "ログインしてください" }, { status: 401 });
   }
