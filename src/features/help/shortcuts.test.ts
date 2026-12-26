@@ -26,7 +26,6 @@ const ALL_TARGETS: HelpShortcutTarget[] = [
   "record-exports",
   "notification-settings",
   "appearance-settings",
-  "delete-account",
   "cat-notification-settings",
 ];
 
@@ -38,7 +37,7 @@ describe("buildHelpShortcuts", () => {
     },
   );
 
-  it("家やねこがなくても、家の作成・通知設定・見た目設定・アカウントの削除の導線は出す", () => {
+  it("家やねこがなくても、家の作成・通知設定・見た目設定の導線は出す", () => {
     const empty: HelpShortcutContext = { households: [], cats: [] };
     expect(buildHelpShortcuts("household-new", empty)).toEqual([
       { href: "/settings/households/new", label: "家を作成する" },
@@ -49,15 +48,11 @@ describe("buildHelpShortcuts", () => {
     expect(buildHelpShortcuts("appearance-settings", empty)).toEqual([
       { href: "/settings/appearance", label: "見た目設定" },
     ]);
-    expect(buildHelpShortcuts("delete-account", empty)).toEqual([
-      { href: "/settings/account/delete", label: "アカウントを削除する" },
-    ]);
     for (const target of ALL_TARGETS.filter(
       (target) =>
         target !== "household-new" &&
         target !== "notification-settings" &&
-        target !== "appearance-settings" &&
-        target !== "delete-account",
+        target !== "appearance-settings",
     )) {
       expect(buildHelpShortcuts(target, empty)).toEqual([]);
     }
