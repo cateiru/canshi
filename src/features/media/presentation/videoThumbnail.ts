@@ -1,10 +1,10 @@
-import { drawToThumbnailCanvas } from "./imageThumbnail";
+import { fitWithinEdge, VIDEO_FRAME_MAX_EDGE } from "../domain/thumbnailSize";
 
 /**
  * ブラウザ側で動画の先頭フレームを切り出し、サムネイル用の画像 Blob を作る。
- * Workers 上では動画をデコードしないため、動画のアップロード時は元データと一緒にこの画像を送る。
- * 最終的な WebP 化はサーバー側で行うが、Workers のメモリ上限に収まるよう長辺は
- * `CLIENT_THUMBNAIL_MAX_EDGE` まで縮小して JPEG に描画する
+ * サーバーでは動画を読めないため、動画のアップロード時は元データと一緒にこの画像を送る。
+ * サムネイル（WebP）はサーバーでこの画像から作るため、長辺を `VIDEO_FRAME_MAX_EDGE` まで縮小した
+ * JPEG で足りる
  */
 
 export type VideoThumbnail = {
@@ -17,6 +17,26 @@ export type VideoThumbnail = {
 // 先頭フレームが真っ黒な動画が多いため、少しだけ進めた位置を使う
 const CAPTURE_TIME_SECONDS = 0.1;
 const JPEG_QUALITY = 0.9;
+
+/** 動画の今の場面を、縮小して canvas に描画する。canvas が使えない環境では null */
+function drawFrame(video: HTMLVideoElement): HTMLCanvasElement | null {
+  const { width, height } = fitWithinEdge(
+    video.videoWidth,
+    video.videoHeight,
+    VIDEO_FRAME_MAX_EDGE,
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    return null;
+  }
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(video, 0, 0, width, height);
+  return canvas;
+}
 
 export function createVideoThumbnail(file: Blob): Promise<VideoThumbnail> {
   return new Promise((resolve, reject) => {
@@ -54,7 +74,7 @@ export function createVideoThumbnail(file: Blob): Promise<VideoThumbnail> {
         fail("動画の解像度を取得できませんでした");
         return;
       }
-      const canvas = drawToThumbnailCanvas(video, width, height);
+      const canvas = drawFrame(video);
       if (!canvas) {
         fail("サムネイルの描画に失敗しました");
         return;
