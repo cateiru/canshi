@@ -67,7 +67,8 @@ pnpm --filter @canshi/image measure --times 5 ~/photo.jpg
 
 ## コンテナ（`container/`）
 
-Go の HTTP サーバー。`GET /healthz` は準備ができていれば 204 を返す。
+Go の HTTP サーバー。`GET /healthz` は準備ができていれば 200 を返す（本文を空にしない。
+理由は `docs/context/image-processing.md` の「ハマりどころ」）。
 
 | 操作 | 返すもの |
 | --- | --- |

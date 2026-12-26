@@ -119,6 +119,8 @@ export class ContainerRunner {
           .fetch(`${CONTAINER_ORIGIN}/healthz`, {
             signal: AbortSignal.timeout(READY_FETCH_TIMEOUT_MS),
           });
+        // 読み残すと、使い回す接続で次のリクエストが切れる
+        await response.arrayBuffer();
         if (response.ok) {
           return;
         }

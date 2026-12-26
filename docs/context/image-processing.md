@@ -22,8 +22,13 @@
 - `ctx.container.start()` は、大きさを省くと `lite`（256MiB）になる。`basic` を必ず書く
 - `ctx.container.inspect()` のイメージは、起動の途中は空の文字列になる。版が違うとみなさない
 - `wrangler deploy`・`wrangler dev` は `docker build --load` を使うため、buildx がないと `unknown flag: --load` で失敗する
-- `getTcpPort()` の `fetch()` に、受け取った `Request` をそのまま渡さない。CI で `Container port connection closed unexpectedly`
-  になった。コンテナには http の URL でしかつなげないため、URL を作り直して本文だけを渡す
+- コンテナのサーバーから、本文のない応答（204 など）を返さない。workerd は `getTcpPort()` の接続を使い回し、本文のない応答の次の
+  リクエストを `Container port connection closed unexpectedly` で切る
+  （[cloudflare/workerd#7597](https://github.com/cloudflare/workerd/issues/7597)）。起動の確認の `/healthz` が 204 を返していたため、
+  その次の画像が必ず失敗していた。この不具合は `wrangler dev` で起きるもので、本番では、応答が Durable Object の次のイベントまで
+  返ってこないことがあるという報告が同じ issue にある。本番で測るときに、時間切れ（504）が起きていないかも見る
+- `getTcpPort()` の `fetch()` に、受け取った `Request` をそのまま渡さない。コンテナには http の URL でしかつなげないため、URL を
+  作り直して本文だけを渡す
 - メンテナーの PC（Arch Linux）の `wrangler dev` では、補助のコンテナだけが動いて本体が作られず、`operation timed out` になる。
   ufw が Docker からホストへの接続を止めているが、ufw のない使い捨ての Docker の中でも同じだったため、原因はほかにもある。
   通しの動きは CI（`image.yml` の `worker`）で確かめる

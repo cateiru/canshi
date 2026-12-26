@@ -20,7 +20,7 @@ function createContainer({
   /** 起動しても、すぐに止まるか */
   crashesOnStart = false,
   process = (async () => new Response("画像")) as Handler,
-  healthz = (async () => new Response(null, { status: 204 })) as Handler,
+  healthz = (async () => new Response("ok")) as Handler,
 } = {}) {
   const events: string[] = [];
   let image = runningImage;
@@ -110,6 +110,20 @@ describe("ContainerRunner", () => {
     await expect(response.text()).resolves.toBe(
       "http://container/thumbnail?orientation=6 元の画像",
     );
+  });
+
+  it("起動の確認の応答を、画像を渡す前に読み切る", async () => {
+    const health = new Response("ok");
+    let consumed = false;
+    const { container } = createContainer({
+      healthz: async () => health,
+      process: async () => {
+        consumed = health.bodyUsed;
+        return new Response("画像");
+      },
+    });
+    await run(container);
+    expect(consumed).toBe(true);
   });
 
   // 待ったままの monitor() があると、Durable Object が休めず、コンテナも止まらない

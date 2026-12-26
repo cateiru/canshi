@@ -58,7 +58,9 @@ func newHandler(logger *slog.Logger) http.Handler {
 	s := &server{logger: logger, slots: make(chan struct{}, maxConcurrent)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
+		// 本文のない応答（204 など）を返さない。workerd が使い回す接続では、次のリクエストが切れる
+		// （https://github.com/cloudflare/workerd/issues/7597）
+		_, _ = io.WriteString(w, "ok\n")
 	})
 	mux.HandleFunc("POST /thumbnail", s.handle("thumbnail", makeThumbnail))
 	mux.HandleFunc("POST /square", s.handle("square", makeSquare))
