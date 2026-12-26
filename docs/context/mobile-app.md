@@ -14,3 +14,13 @@
 - 自分の URL スキームは、ほかのアプリも名乗れる。コードを横取りされても使えないよう PKCE を必須にし、横取りする側のアプリが自分で
   ログインを始めても操作なしには終わらないよう、Auth0 に `prompt=login` を付けている（RFC 8252 の 8.6）。どちらも外さない
 - セッションは Web と同じ 30 日で切れ、更新用のトークンは持たない（**要確認**、#965）
+
+## 写真・ファイル
+
+- 写真・動画の本体は GraphQL で送らず、Web と同じ `POST /api/media/uploads` と `/media/<id>`・`/media/<id>/thumbnail` を
+  `Authorization: Bearer` で使う（#966）。記録の出力の zip（`downloadUrl`）と、招待した人のアイコン（`createdByIconUrl`）も同じ
+- `Authorization` があるときは、使えないトークンでも Cookie を見ずに 401 にする。画面とアプリの両方が使う Route Handler では、
+  `getCurrentUser` ではなく `getRequestUser` を使う
+- 縮小した画像（`thumbnail`）は、アプリも一緒に送る。省けるのは 400 万画素以下の画像だけで、それより大きい画像と動画は断る。
+  サーバーで作れるようにするのは #972
+- 受け付ける画像は JPEG・PNG・WebP・GIF だけ。iPhone の写真の既定の形式（HEIC）は断るため、アプリで JPEG に変えてから送る

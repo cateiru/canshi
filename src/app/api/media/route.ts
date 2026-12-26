@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isDevPagesEnabled } from "@/features/auth/infrastructure/developmentLogin";
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { canAttachToMediaRecordOwner } from "@/features/media/application/access";
 import {
   DEV_MEDIA_RECORD_TYPE,
@@ -40,7 +40,7 @@ function jsonError(
  * - `thumbnail`：ブラウザ側で縮小したサムネイル候補（動画では切り出したフレーム画像。動画では必須、画像では任意）
  */
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
+  const user = await getRequestUser(request);
   if (!user) {
     return jsonError("ログインしてください", 401);
   }

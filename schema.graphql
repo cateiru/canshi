@@ -1941,10 +1941,10 @@ type MediaAsset {
   mimeType: String!
   sizeBytes: Int!
 
-  """小さくした画像のパス。動画では、1 場面の画像"""
+  """小さくした画像のパス。動画では、1 場面の画像。url と同じく、読むにはログインが要る"""
   thumbnailUrl: String
 
-  """元のファイルのパス（/media/…）。読むにはログインが要る"""
+  """元のファイルのパス（/media/…）。読むにはログインが要る。スマホアプリは Authorization ヘッダーを付けて読む"""
   url: String!
 
   """幅（px）。動画では、表示のときの縦横比を決めるための値"""
@@ -2832,7 +2832,7 @@ enum RecordContributorKind {
 """家の記録を CSV に書き出し、zip にまとめたもの。家のメンバーなら誰でもダウンロード・削除できる"""
 type RecordExport {
   """
-  zip をダウンロードするパス。status が COMPLETED のときだけ入る。家のメンバーだけが読める。今は Cookie でログインしているときだけ使え、Authorization ヘッダーでは読めない
+  zip をダウンロードするパス。status が COMPLETED のときだけ入る。家のメンバーだけが読める。スマホアプリは Authorization ヘッダーを付けて読む
   """
   downloadUrl: String
 

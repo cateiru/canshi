@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { getRequestUser } from "@/features/auth/presentation/session";
 import { canAccessMediaAsset } from "@/features/media/application/access";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
 import { serveR2Object } from "@/features/media/infrastructure/serve";
@@ -11,7 +11,7 @@ type RouteContext = {
 
 /** 元データの配信 */
 export async function GET(request: Request, { params }: RouteContext) {
-  const user = await getCurrentUser();
+  const user = await getRequestUser(request);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }

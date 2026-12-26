@@ -4,6 +4,7 @@ import {
   sessionCookieOptions,
 } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
+import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { logError } from "@/features/shared/logError";
@@ -14,7 +15,6 @@ import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";
 import { createGraphqlSchema } from "./schema";
 import { createGraphqlServer, isGraphiqlEnabled } from "./server";
-import { readSessionToken } from "./sessionToken";
 
 const server = createGraphqlServer(createGraphqlSchema());
 
