@@ -39,11 +39,13 @@ const PUBLIC_PAGE_PATHS = [
  * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で、お知らせのメールの
  * 配信停止（`/unsubscribe`）の認証は `src/features/email-notifications/presentation/unsubscribe.ts` で行う。
  * GraphQL（`/api/app/graphql`）は、Cookie を持たないスマホアプリが `Authorization` ヘッダーでセッションの
- * トークンを送るため、`src/features/graphql/presentation/handler.ts` で確かめる
+ * トークンを送るため、`src/features/graphql/presentation/handler.ts` で確かめる。スマホアプリのログイン
+ * （`/api/app/login`）は、ログインの途中で使うため、`src/app/api/app/login/token/route.ts` でコードを確かめる
  */
 const SELF_AUTH_PATHS = [
   "/api/v1",
   "/api/app/graphql",
+  "/api/app/login",
   "/calendar",
   "/unsubscribe",
 ];

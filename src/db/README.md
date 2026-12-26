@@ -102,7 +102,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 生年月日（`cats.birth_date`）は年のみ・年月のみの入力も受け付ける。その場合も未入力の月・日を 1月・1日で補完した `YYYY-MM-DD` で保持し、わかっている範囲は `cats.birth_date_precision`（`year`・`month`・`day`）で別に持つ。年齢・誕生日の判定は補完した日付をそのまま使い、表示やフォームの初期値だけが精度を参照する
 - 発生日時・作成日時・更新日時など時刻を持つ列は `integer("...", { mode: "timestamp" })`（unix タイムスタンプ）で保持する
 
-## ユーザーと家（`users`・`households`・`household_members`・`sessions`）
+## ユーザーと家（`users`・`households`・`household_members`・`sessions`・`app_login_codes`）
 
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
@@ -178,6 +178,10 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 端末を指定してログアウトするときは、`token_hash` を画面に出さず、画面用の ID（`id`、一意）で指す。
     `id` は DB 側の既定値（`lower(hex(randomblob(16)))`）で振るため、既存の行にも値が入る。削除は
     ユーザーの一致を WHERE に含め、別のユーザーのセッションは削除できない
+  - スマホアプリのログインでも同じ `sessions` に作る（#965）。端末のブラウザからアプリへ渡す 1 回限りのコードは
+    `app_login_codes`（`0083`）に、ハッシュ・PKCE の `code_challenge`・戻り先・期限（2 分）と一緒に保存する。交換するときは
+    `DELETE ... RETURNING` で行を消してから期限などを確かめ、同時に送られても 1 回しか通らないようにする。使われないまま
+    期限を過ぎた行は、次にコードを発行したときに消す
 - `cats.household_id` は、家の導入（`0036`）より前から登録されていた猫を残すため nullable。
   NULL の猫はどのユーザーからも見えないため、`scripts/link-household.mts`（`pnpm household:link`）で
   家に紐付ける（`docs/deploy.md` 参照）

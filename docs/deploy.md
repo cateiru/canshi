@@ -287,6 +287,33 @@ wrangler secret put EMAIL_HASH_SALT
 デプロイされた版が main のビルドのものかを確かめる（`wrangler versions view <版の ID> --json` の
 `.resources.script.etag`）。
 
+#### スマホアプリのログイン
+
+スマホアプリは、アプリの中の画面ではなく端末のブラウザ（iOS の `ASWebAuthenticationSession`・Android の Custom Tabs）で
+Auth0 にログインし、セッションのトークンを受け取る（#965、`src/features/auth/domain/appLogin.ts`）。アプリの側で OAuth の
+ライブラリを使えるよう、引数・応答の名前は OAuth 2.0 の認可コードフロー（RFC 6749）と PKCE（RFC 7636）に合わせている。
+
+1. アプリが `code_verifier` と `state` を作り、端末のブラウザで
+   `/login/app?redirect_uri=app.canshi%3A%2Flogin%2Fcallback&code_challenge=...&code_challenge_method=S256&state=...` を開く。
+   `redirect_uri` は `APP_LOGIN_REDIRECT_URIS` に登録したものと完全に一致するものだけを受け付け、違えば 400 で断る。
+   ライブラリが付ける `client_id`・`response_type` などは見ない
+2. Web と同じく Auth0 でログインし、`/login/callback` に戻る。Auth0 に登録する Callback URL は増えない。Auth0 のセッションが
+   残っていても `prompt=login` で毎回ログインしてもらう（同じ URL スキームを名乗る別のアプリが、操作なしにログインを
+   終えるのを防ぐため）
+3. ブラウザにはセッションの Cookie を作らず、アプリの戻り先へ `?code=...&state=...` を付けて移る。コードは 1 回だけ・2 分だけ
+   使え、`app_login_codes` にはハッシュだけを保存する。失敗したときは `?error=access_denied`（やめた・断られた）か
+   `?error=server_error` を付ける
+4. アプリが `POST /api/app/login/token`（`application/x-www-form-urlencoded`）に `grant_type=authorization_code`・`code`・
+   `code_verifier`・`redirect_uri` を送ると、`{"access_token":"...","token_type":"Bearer","expires_in":...}` を返す。
+   使えないコードは `{"error":"invalid_grant"}`（400）
+
+受け取ったトークンは Web のログインと同じ `sessions` のもので、30 日で切れる。更新用のトークンはなく、切れたらログインし直す。
+`Authorization: Bearer` で GraphQL（`/api/app/graphql`）などに付け、ログアウトは GraphQL の `logout` で行う。アプリは
+`CANSHI/1.2.3 (iPhone; iOS 26.1)` の形の User-Agent を送り、「ログイン中の端末」では「iPhone・CANSHI アプリ」と表示する。
+
+開発用のログインの環境（Worker Previews・`AUTH0_*` のない `next dev`）では、Auth0 の代わりに `/login` の開発用のログインを通り、
+そのユーザーでコードを渡す。
+
 #### Auth0 の設定
 
 テナントは `cateiru`（`cateiru.jp.auth0.com`、日本のリージョン、無料プラン）。Auth0 CLI（`auth0`）で作り（2026-12）、
@@ -436,7 +463,7 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 で主な経路を制限している（#704）。バインディングは `wrangler.toml` の `[[ratelimits]]` に、何ごとに数えるかは
 `src/features/rate-limits/domain/rateLimitPolicy.ts` にまとめている。
 
-- 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン）は、送信元の IP アドレス
+- 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。`next dev` は
   `src/worker.ts` を通らないため、ローカルの `next dev` では数えない
 - ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、

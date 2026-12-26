@@ -28,8 +28,10 @@ export const RATE_LIMIT_BINDINGS = {
   "oauth-token": "AUTH_RATE_LIMITER",
   /** OAuth の同意画面（`/oauth/authorize`）。IP アドレスごと */
   "oauth-authorize": "AUTH_RATE_LIMITER",
-  /** ログイン（`/login/start`・`/login/callback`）。IP アドレスごと */
+  /** ログイン（`/login/start`・`/login/app`・`/login/callback`）。IP アドレスごと */
   login: "AUTH_RATE_LIMITER",
+  /** スマホアプリのログインのコードの交換（`/api/app/login/token`）。IP アドレスごと */
+  "app-login-token": "AUTH_RATE_LIMITER",
   /** 写真・動画のアップロード（画面・AI との接続・API）。ユーザーごと。大きさで重みを付ける */
   "media-upload": "MEDIA_UPLOAD_RATE_LIMITER",
   /** AI との接続（`/mcp`）。ユーザーごと */

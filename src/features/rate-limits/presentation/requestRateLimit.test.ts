@@ -110,6 +110,22 @@ describe("limitRequestByIp", () => {
     expect(await login?.text()).toContain("1 分ほど待ってから");
   });
 
+  it("スマホアプリのログインは、入り口をログインと同じ数に、コードの交換を別の数に入れる", async () => {
+    const env = envWithLimit();
+
+    expect(await limitRequestByIp(request("/login/app"), env)).toBe(null);
+    const exchange = request("/api/app/login/token", "POST");
+    expect(await limitRequestByIp(exchange, env)).toBe(null);
+    expect(env.AUTH_RATE_LIMITER.calls.map(({ key }) => key)).toEqual([
+      "login:ip:192.0.2.1",
+      "app-login-token:ip:192.0.2.1",
+    ]);
+
+    const limited = await limitRequestByIp(exchange, env);
+    expect(limited?.status).toBe(429);
+    expect(await limited?.json()).toMatchObject({ error: "rate_limited" });
+  });
+
   it("ほかのパスは数えない", async () => {
     const env = {
       OAUTH_REGISTER_RATE_LIMITER: createFakeRateLimiter(0),
