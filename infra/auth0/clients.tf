@@ -12,8 +12,10 @@ resource "auth0_client" "app" {
   is_first_party  = true
   oidc_conformant = true
 
-  # 認可コードフローだけを使う（src/features/auth/infrastructure/oidc.ts）。本番のアプリケーションには localhost を登録しない
-  grant_types         = ["authorization_code"]
+  # ログインは認可コードフローだけを使う（src/features/auth/infrastructure/oidc.ts）。client_credentials は、アカウントの
+  # 削除で Auth0 のユーザーを消すときに、Management API のトークンを受け取るため（下の auth0_client_grant）。
+  # 本番のアプリケーションには localhost を登録しない
+  grant_types         = ["authorization_code", "client_credentials"]
   callbacks           = [for origin in local.app_origins : "${origin}/login/callback"]
   allowed_logout_urls = [for origin in local.app_origins : "${origin}/login"]
   initiate_login_uri  = "${local.app_origin}/login"
@@ -40,6 +42,14 @@ resource "auth0_client_credentials" "app" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+# アカウントの削除（src/features/auth/infrastructure/auth0Users.ts）で、本人の Auth0 のユーザーを探して消すための権限。
+# ほかの権限（ユーザーの作成・変更、アプリケーションの設定など）は与えない。本番のアプリケーションにだけ付ける
+resource "auth0_client_grant" "app_management_api" {
+  client_id = auth0_client.app.id
+  audience  = "https://${var.auth0_domain}/api/v2/"
+  scopes    = ["read:users", "delete:users"]
 }
 
 # ローカル開発（next dev）でログインを確かめるためのもの（docs/deploy.md の「ログイン（Auth0）」）
