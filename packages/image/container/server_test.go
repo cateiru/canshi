@@ -112,10 +112,12 @@ func TestThumbnailSize(t *testing.T) {
 	}
 }
 
-// 期待する並びは、photon で作っていたとき（src/features/media/infrastructure/thumbnail.ts）と同じ
+// 期待する並びは、photon で作っていたときと同じ
 func TestOrientation(t *testing.T) {
 	h := newTestHandler()
 	body := encodePNG(t, quadrants(80, 40, red, green, blue, yellow))
+	// JPEG は 16px ごとに色をまとめるため、境目がまとまりの途中に来ない大きさにする
+	larger := encodePNG(t, quadrants(320, 160, red, green, blue, yellow))
 	for orientation, want := range map[int][4]color.RGBA{
 		1: {red, green, blue, yellow},
 		2: {green, red, yellow, blue},
@@ -134,8 +136,8 @@ func TestOrientation(t *testing.T) {
 			w := post(h, "/thumbnail?orientation="+strconv.Itoa(orientation), body)
 			assertQuadrants(t, assertImage(t, w, "image/webp", width, height), want)
 			// 正方形の切り抜きでも、同じ向きになる
-			w = post(h, "/square?orientation="+strconv.Itoa(orientation), body)
-			assertImage(t, w, "image/jpeg", 40, 40)
+			w = post(h, "/square?orientation="+strconv.Itoa(orientation), larger)
+			assertQuadrants(t, assertImage(t, w, "image/jpeg", 160, 160), want)
 		})
 	}
 }
