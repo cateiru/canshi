@@ -534,6 +534,21 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/image:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+
   packages/log-forwarder:
     devDependencies:
       '@types/node':
