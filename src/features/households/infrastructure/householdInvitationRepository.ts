@@ -123,6 +123,11 @@ export function createHouseholdInvitationRepository(
                 WHERE m.household_id = ${householdInvitations.householdId}
                   AND m.user_id = ${userId}
               )`,
+              // アカウントの削除と同時に参加しても、削除したユーザーを家に入れない
+              sql`EXISTS (
+                SELECT 1 FROM ${users} AS u
+                WHERE u.id = ${userId} AND u.deleted_at IS NULL
+              )`,
             ),
           )
           .returning({ householdId: householdInvitations.householdId }),

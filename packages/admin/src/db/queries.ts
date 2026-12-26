@@ -91,9 +91,12 @@ function listMemberships(db: AdminDb, where?: SQL) {
     .orderBy(...MEMBERSHIP_ORDER);
 }
 
+/** アカウントを削除していないユーザー。行は、記録の履歴に名前を残すために残っている */
+const isActiveUser = isNull(users.deletedAt);
+
 export async function getOverview(db: AdminDb): Promise<Overview> {
   const [[user], [household], [cat], [unassignedCat]] = await Promise.all([
-    db.select({ count: count() }).from(users),
+    db.select({ count: count() }).from(users).where(isActiveUser),
     db.select({ count: count() }).from(households),
     db.select({ count: count() }).from(cats),
     db.select({ count: count() }).from(cats).where(isNull(cats.householdId)),
@@ -129,6 +132,7 @@ export async function listUsers(
         sessions,
         and(eq(sessions.userId, users.id), gt(sessions.expiresAt, now)),
       )
+      .where(isActiveUser)
       .groupBy(users.id)
       .orderBy(asc(users.createdAt), asc(users.id)),
     listMemberships(db),
@@ -186,6 +190,7 @@ export async function listUserOptions(db: AdminDb): Promise<UserOption[]> {
   return db
     .select({ id: users.id, name: users.name })
     .from(users)
+    .where(isActiveUser)
     .orderBy(asc(users.createdAt), asc(users.id));
 }
 
@@ -209,7 +214,7 @@ export async function getUserDetail(
           updatedAt: users.updatedAt,
         })
         .from(users)
-        .where(eq(users.id, userId)),
+        .where(and(eq(users.id, userId), isActiveUser)),
       listMemberships(db, eq(householdMembers.userId, userId)),
       db
         .select({
@@ -379,7 +384,7 @@ export async function updateUserRole(
   const updated = await db
     .update(users)
     .set({ role, updatedAt: sql`(unixepoch())` })
-    .where(eq(users.id, userId))
+    .where(and(eq(users.id, userId), isActiveUser))
     .returning({ id: users.id });
   if (updated.length === 0) {
     return { ok: false, error: "権限を変えるユーザーが見つかりませんでした" };
@@ -412,7 +417,10 @@ export async function addHouseholdMember(
           .where(eq(households.id, householdId)),
       ),
       exists(
-        db.select({ id: users.id }).from(users).where(eq(users.id, userId)),
+        db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.id, userId), isActiveUser)),
       ),
       notExists(
         db
