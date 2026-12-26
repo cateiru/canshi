@@ -31,6 +31,8 @@ describe("isPublicPath", () => {
     // スマホアプリのログイン。コードを処理の中で確かめる
     "/login/app",
     "/api/app/login/token",
+    // スマホアプリの対応する最低の版
+    "/api/app/compatibility",
     // カレンダーの購読 URL のトークンで認証する
     "/calendar/abc.ics",
     // メールの配信停止の URL のトークンで認証する

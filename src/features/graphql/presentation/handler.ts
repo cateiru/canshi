@@ -1,9 +1,14 @@
 import { serialize } from "hono/utils/cookie";
+import { isAppUserAgent } from "@/features/auth/domain/appVersion";
+import { normalizeUserAgent } from "@/features/auth/domain/deviceName";
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
 } from "@/features/auth/domain/sessionToken";
-import { getSessionUser } from "@/features/auth/infrastructure/sessions";
+import {
+  getSession,
+  updateSessionUserAgent,
+} from "@/features/auth/infrastructure/sessions";
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
@@ -55,15 +60,18 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
   }
 
   const token = readSessionToken(request.headers);
-  const user = token ? await getSessionUser(token, env.DB) : null;
-  if (!token || !user) {
+  const session = token ? await getSession(token, env.DB) : null;
+  if (!token || !session) {
     return graphqlErrorResponse("UNAUTHENTICATED", {
       "WWW-Authenticate": "Bearer",
     });
   }
+  const { user } = session;
   if (await isRateLimited("app-graphql", { userId: user.id }, { env })) {
     return graphqlErrorResponse("RATE_LIMITED", rateLimitedHeaders());
   }
+
+  await recordAppVersion(request, token, session.userAgent, env);
 
   let isSessionEnded = false;
   const response = await server.fetch(request, {
@@ -86,6 +94,27 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
     }
   }
   return response;
+}
+
+/**
+ * スマホアプリが更新されて User-Agent が変わっていたら、セッションに残す。使われている版を知るためだけの
+ * ものなので、失敗してもリクエストは続ける
+ */
+async function recordAppVersion(
+  request: Request,
+  token: string,
+  savedUserAgent: string | null,
+  env: GraphqlEnv,
+): Promise<void> {
+  const userAgent = normalizeUserAgent(request.headers.get("User-Agent"));
+  if (!isAppUserAgent(userAgent) || userAgent === savedUserAgent) {
+    return;
+  }
+  try {
+    await updateSessionUserAgent(token, userAgent, env.DB);
+  } catch (error) {
+    logError("スマホアプリの版を残せませんでした", error);
+  }
 }
 
 /** Cookie を消す `Set-Cookie` の値。期限を過去にする */

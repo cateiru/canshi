@@ -23,7 +23,8 @@ export const sessions = sqliteTable(
       .notNull()
       .references(() => users.id),
     // ログインしたときのブラウザの User-Agent（長さを切り詰めて保存する）。端末一覧で
-    // 端末名に変換して表示する。この列を追加する前のセッションは NULL
+    // 端末名に変換して表示する。スマホアプリのセッションでは、アプリを更新すると今の版のものに変える
+    // （使われている版を知るため）。この列を追加する前のセッションは NULL
     userAgent: text("user_agent"),
     // この日時を過ぎたセッションは無効。ログインから延長しない
     expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
