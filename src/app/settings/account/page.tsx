@@ -12,7 +12,6 @@ import {
   TableActionCell,
   TableActionHeader,
 } from "@/components/ui";
-import { canDeleteAccount } from "@/features/account-deletion/domain/availability";
 import { formatDeviceName } from "@/features/auth/domain/deviceName";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { listUserSessions } from "@/features/auth/infrastructure/sessions";
@@ -54,7 +53,7 @@ export default async function AccountSettingsPage() {
           アカウント設定
         </RecordPageHeading>
         <p className={styles.description}>
-          あなたのプロフィールの確認と編集、ログインしている端末の確認とログアウトができます。
+          あなたのプロフィールの確認と編集、ログインしている端末の確認とログアウト、アカウントの削除ができます。
         </p>
       </header>
 
@@ -159,25 +158,22 @@ export default async function AccountSettingsPage() {
         </div>
       </Surface>
 
-      {/* 公開するまでは、管理者だけに出す（#1053） */}
-      {canDeleteAccount(user) ? (
-        <Surface
-          title="アカウントの削除"
-          titleId="delete-account"
-          titleSize="lg"
-          icon={<ScaledIcon icon={TbTrash} aria-hidden="true" size={20} />}
-          gap="md"
-        >
-          <p className={styles.sectionDescription}>
-            入っている家やねこの記録がどうなるかを確かめてから、アカウントを削除できます。
-          </p>
-          <div>
-            <ButtonLink href="/settings/account/delete" variant="danger">
-              アカウントを削除
-            </ButtonLink>
-          </div>
-        </Surface>
-      ) : null}
+      <Surface
+        title="アカウントの削除"
+        titleId="delete-account"
+        titleSize="lg"
+        icon={<ScaledIcon icon={TbTrash} aria-hidden="true" size={20} />}
+        gap="md"
+      >
+        <p className={styles.sectionDescription}>
+          入っている家やねこの記録がどうなるかを確かめてから、アカウントを削除できます。
+        </p>
+        <div>
+          <ButtonLink href="/settings/account/delete" variant="danger">
+            アカウントを削除
+          </ButtonLink>
+        </div>
+      </Surface>
     </main>
   );
 }

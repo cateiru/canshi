@@ -38,5 +38,3 @@
   Web の画面と同じ `Viewer.accountDeletion` を見せて確かめてもらい、その `version` を付けて `deleteAccount` を呼ぶ。決まりは
   [accounts-and-inquiries.md](accounts-and-inquiries.md) の「アカウントの削除」にある
 - `CONFLICT` が返ったら、`accountDeletion` を読み直して、もう一度確かめてもらう。削除した後は、持っているトークンを捨てる
-- 利用規約の改定の適用を始めるまでは、管理者だけが使える（#1053）。ほかのユーザーでは、`accountDeletion` も `deleteAccount` も
-  `NOT_FOUND` になる。アプリを審査に出す前に、すべてのユーザーに公開する
