@@ -236,7 +236,7 @@ catalogs:
       version: 5.1.2
     wrangler:
       specifier: ^4.135.0
-      version: 4.176.1
+      version: 4.177.0
 
 importers:
 
@@ -374,7 +374,7 @@ importers:
         version: 2.6.0
       '@opennextjs/cloudflare':
         specifier: 1.20.20
-        version: 1.20.20(diff@9.0.0)(next@16.5.1(@babel/core@8.1.8)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))))
+        version: 1.20.20(diff@9.0.0)(next@16.5.1(@babel/core@8.1.8)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))))
       '@playwright/test':
         specifier: ^1.63.0
         version: 1.66.1
@@ -431,7 +431,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
-        version: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
 
   packages/admin:
     dependencies:
@@ -501,7 +501,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
-        version: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
 
   packages/email:
     dependencies:
@@ -547,7 +547,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
-        version: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
 
   packages/lp:
     dependencies:
@@ -587,7 +587,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
-        version: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
 
   packages/shared:
     dependencies:
@@ -4815,9 +4815,6 @@ packages:
   cloudflare@4.5.0:
     resolution: {integrity: sha512-fPcbPKx4zF45jBvQ0z7PCdgejVAPBBCZxwqk1k7krQNfpM07Cfj97/Q6wBzvYqlWXx/zt1S9+m8vnfCe06umbQ==}
 
-  cloudflare@5.2.0:
-    resolution: {integrity: sha512-dVzqDpPFYR9ApEC9e+JJshFJZXcw4HzM8W+3DHzO5oy9+8rLC53G7x6fEf9A7/gSuSCxuvndzui5qJKftfIM9A==}
-
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
@@ -6202,8 +6199,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  miniflare@5.20261217.0:
-    resolution: {integrity: sha512-wpIQvRCFL5wXPAOHD9ncCY37why2rKXOAfE2Dw1CFy0wGopnzp/NoIzyUGYDOPB+vaedLBl4p8TMIo1ZohEbmg==}
+  miniflare@5.20261217.1:
+    resolution: {integrity: sha512-xNIKST4w1j9IE/NVn+WCTErvaoPL7MhU+SWT/yEg04roRe7DhbwrS7dktBoX7RAMH5Sl4kdO/uX1edZnnQNAQQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       kerberos: ^2.0.0
@@ -7775,8 +7772,8 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
-  wrangler@4.176.1:
-    resolution: {integrity: sha512-17/fz09aJKNA2PEiitcJMbwgDmUaiX6kFqvBKBsK5w6oCZBcb+rtVD1vvlcqFaZ91HiXCOhK6GnW24LTigo6uw==}
+  wrangler@4.177.0:
+    resolution: {integrity: sha512-VsIQ3DouDuQjOP2QoZJXFp4oSKqC0qT35qURLRTXcxlWQFx15ct70J+KyUCDxh1+oP8HeyKteG1qTH6o1fCpGA==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -10605,7 +10602,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opennextjs/cloudflare@1.20.20(diff@9.0.0)(next@16.5.1(@babel/core@8.1.8)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))))':
+  '@opennextjs/cloudflare@1.20.20(diff@9.0.0)(next@16.5.1(@babel/core@8.1.8)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))))':
     dependencies:
       '@ast-grep/napi': 0.45.3
       '@dotenvx/dotenvx': 2.38.2
@@ -10619,7 +10616,7 @@ snapshots:
       next: 16.5.1(@babel/core@8.1.8)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       resolve.exports: 2.0.4
       ts-tqdm: 0.8.6
-      wrangler: 4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+      wrangler: 4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
       yargs: 18.2.1
     transitivePeerDependencies:
       - diff
@@ -12108,18 +12105,6 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  cloudflare@5.2.0:
-    dependencies:
-      '@types/node': 18.19.130
-      '@types/node-fetch': 2.6.13
-      abort-controller: 3.0.0
-      agentkeepalive: 4.6.0
-      form-data-encoder: 1.7.2
-      formdata-node: 4.4.1
-      node-fetch: 2.7.0
-    transitivePeerDependencies:
-      - encoding
-
   clsx@2.1.1: {}
 
   color-convert@2.0.1:
@@ -13445,7 +13430,7 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  miniflare@5.20261217.0(@types/node@26.6.12):
+  miniflare@5.20261217.1(@types/node@26.6.12):
     dependencies:
       '@cloudflare/workers-types': 5.20261217.1
       '@cspotcode/source-map-support': 0.8.1
@@ -15089,7 +15074,7 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261217.1
       '@cloudflare/workerd-windows-64': 1.20261217.1
 
-  wrangler@4.176.1(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))):
+  wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261217.1)
@@ -15097,10 +15082,9 @@ snapshots:
       '@cloudflare/workers-utils': 0.67.1(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
-      cloudflare: 5.2.0
       devtools-protocol: 0.0.1182435
       esbuild: 0.28.2
-      miniflare: 5.20261217.0(@types/node@26.6.12)
+      miniflare: 5.20261217.1(@types/node@26.6.12)
       path-to-regexp: 6.3.0
       undici: 8.13.1
       unenv: 2.0.0-rc.24
@@ -15110,7 +15094,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
-      - encoding
       - kerberos
       - utf-8-validate
       - vitest
