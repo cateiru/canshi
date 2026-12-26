@@ -1,0 +1,85 @@
+name: Image
+
+# 画像処理のコンテナ（packages/image/container、Go）の lint と test。packages/image を変えたときだけ動かす。
+# コンテナを呼ぶ Worker（TypeScript）の型チェックとテストは、ほかのパッケージと同じく ci.yml で行う
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/image/**"
+      - ".github/workflows/image.yml"
+  pull_request:
+    paths:
+      - "packages/image/**"
+      - ".github/workflows/image.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/image/container
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+          check-latest: true
+          cache-dependency-path: packages/image/container/go.sum
+
+      - name: Format
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            echo "gofmt で整えていないファイルがあります:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet -tags nodynamic ./...
+
+      - name: Lint
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -tags nodynamic ./...
+
+      - name: Test
+        run: go test -tags nodynamic -race ./...
+
+  # 本番と同じイメージを、本番と同じメモリ（basic の 1GiB）で動かし、上限いっぱいの画像と壊れた画像を送っても
+  # 落ちないことを確かめる
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+          check-latest: true
+          cache-dependency-path: packages/image/container/go.sum
+
+      - name: Build the image
+        run: docker build -t canshi-image .
+
+      - name: Run the container
+        run: docker run -d --name canshi-image --memory=1g --memory-swap=1g -p 127.0.0.1:8080:8080 canshi-image
+
+      - name: Send large and broken images
+        env:
+          IMAGE_SERVER_URL: http://127.0.0.1:8080
+        run: go test -tags nodynamic -count=1 -run TestContainer -v .
+
+      - name: Show the logs
+        if: ${{ failure() }}
+        run: |
+          docker inspect -f 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' canshi-image
+          docker logs canshi-image
