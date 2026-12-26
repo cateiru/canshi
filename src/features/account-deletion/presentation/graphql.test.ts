@@ -37,7 +37,8 @@ const end = vi.fn();
 
 beforeEach(async () => {
   ({ db, queries } = await createTestDb());
-  ({ user } = await insertHouseholds(db));
+  // 公開するまでは、管理者だけが使える（`canDeleteAccount`）
+  user = { ...(await insertHouseholds(db)).user, role: "admin" };
   // 自分だけの家と、ほかの人の家にも入れる
   await db.insert(households).values({ id: "solo", name: "自分だけの家" });
   await db.insert(householdMembers).values([
@@ -199,5 +200,21 @@ describe("アカウントの削除", () => {
     expect(end).not.toHaveBeenCalled();
     expect(await countHouseholds()).toBe(3);
     log.mockRestore();
+  });
+});
+
+describe("管理者ではないユーザー", () => {
+  it("公開するまでは、見せる内容も読めず、削除もできない", async () => {
+    const { version } = await readPlan();
+    user = { ...user, role: "member" };
+
+    expect(errorCodeOf(await execute(PLAN))).toBe("NOT_FOUND");
+    const result = await execute(DELETE_ACCOUNT, {
+      input: { version, successors: SUCCESSORS },
+    });
+    expect(errorCodeOf(result)).toBe("NOT_FOUND");
+    expect(auth0.deleteAuth0Users).not.toHaveBeenCalled();
+    expect(end).not.toHaveBeenCalled();
+    expect(await countHouseholds()).toBe(3);
   });
 });

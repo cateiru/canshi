@@ -1,3 +1,4 @@
+import type { User } from "@/db/schema";
 import { endCurrentSession } from "@/features/auth/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -20,6 +21,7 @@ import {
   type AccountDeletionHousehold,
   type AccountDeletionPlan,
 } from "../domain/accountDeletion";
+import { canDeleteAccount } from "../domain/availability";
 import { getAccountDeletionPlan } from "../infrastructure/queries";
 
 const planRef = graphqlObjectRef<AccountDeletionPlan>("AccountDeletionPlan");
@@ -52,6 +54,19 @@ function toGraphqlError(
         "INTERNAL_SERVER_ERROR",
         "アカウントを削除できませんでした。時間をおいて、もう一度お試しください",
       );
+  }
+}
+
+/**
+ * アカウントの削除をまだ使えないユーザーには、ないものとして返す（Web の画面は 404 のページになる）。
+ * 公開するときに外す（#1053）
+ */
+function requireAvailable(user: User) {
+  if (!canDeleteAccount(user)) {
+    throw new AppGraphqlError(
+      "NOT_FOUND",
+      "アカウントの削除は、まだ使えません",
+    );
   }
 }
 
@@ -99,7 +114,10 @@ export function defineAccountDeletionGraphql(builder: GraphqlBuilder) {
     t.field({
       type: planRef(builder),
       description: "アカウントを削除すると何が起きるか",
-      resolve: ({ id }, _args, { env }) => getAccountDeletionPlan(id, env.DB),
+      resolve: (viewer, _args, { env }) => {
+        requireAvailable(viewer);
+        return getAccountDeletionPlan(viewer.id, env.DB);
+      },
     }),
   );
 
@@ -143,6 +161,7 @@ export function defineAccountDeletionGraphql(builder: GraphqlBuilder) {
         "ログイン中のユーザーのアカウントを削除する。元に戻せない。すべての端末・AI との接続・API トークンが使えなくなり、この後のリクエストは UNAUTHENTICATED になる。確かめた後に家・メンバー・ねこが変わっていたら、何も削除せずに CONFLICT を返すため、accountDeletion を読み直して、もう一度確かめてもらう",
       args: { input: t.arg({ type: DeleteAccountInput, required: true }) },
       resolve: async (_root, { input }, ctx) => {
+        requireAvailable(ctx.user);
         const result = await deleteAccount(ctx.user, input, ctx.env);
         if (!result.ok) {
           throw toGraphqlError(result.reason);
