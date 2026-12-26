@@ -35,6 +35,12 @@ export const users = sqliteTable("users", {
   iconMediaAssetId: text("icon_media_asset_id").references(
     (): AnySQLiteColumn => mediaAssets.id,
   ),
+  // アカウントを削除した日時（#941）。記録の作成・編集の履歴に名前を残すため、行は消さずに残す。
+  // 削除したユーザーは `email`・`email_hash` も NULL で、同じメールアドレスでログインすると別のユーザーになる
+  deletedAt: integer("deleted_at", { mode: "timestamp" }),
+  // アカウントの削除 1 回ごとの ID。同じ batch の後の文が、この削除が通ったときだけ動くようにするためのもの
+  // （`household_invitations.acceptance_id` と同じ使い方）
+  deletionId: text("deletion_id"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

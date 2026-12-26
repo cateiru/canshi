@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { apiAccessLogs, apiTokens, users } from "@/db/schema";
 import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
@@ -91,7 +91,12 @@ export async function findApiTokenAccess(
     .select({ token: apiTokens })
     .from(apiTokens)
     .innerJoin(users, eq(apiTokens.userId, users.id))
-    .where(eq(apiTokens.tokenHash, await hashApiToken(token)))
+    .where(
+      and(
+        eq(apiTokens.tokenHash, await hashApiToken(token)),
+        isNull(users.deletedAt),
+      ),
+    )
     .limit(1);
   if (!row) {
     return null;
