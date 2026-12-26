@@ -635,6 +635,41 @@ test.describe("アカウント設定", () => {
   });
 });
 
+test.describe("アカウントの削除（オーナー）", () => {
+  test.use({ storageState: VRT_OWNER_AUTH });
+
+  test("自分だけの家と、引き継ぐ家があるときの見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/account/delete");
+    await expect(
+      page.getByRole("region", { name: "一緒に削除される家" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("アカウントを削除する確認の見た目", async ({ page }, testInfo) => {
+    await page.goto("/settings/account/delete");
+    await pressUntilVisible(
+      page.getByRole("button", { name: "アカウントを削除" }),
+      page.getByRole("dialog", { name: "アカウントを削除しますか？" }),
+    );
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+});
+
+test.describe("アカウントの削除（メンバー）", () => {
+  test.use({ storageState: VRT_MEMBER_AUTH });
+
+  test("自動で抜ける家だけがあるときの見た目", async ({ page }, testInfo) => {
+    await page.goto("/settings/account/delete");
+    await expect(
+      page.getByRole("region", { name: "自動で抜ける家" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+});
+
 test.describe("ログイン中の端末の確認ダイアログ", () => {
   // この端末のログイン日時だけを固定し、別の端末はフィクスチャの日時を表示する。
   test.use({ storageState: VRT_OWNER_AUTH });
