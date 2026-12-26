@@ -68,7 +68,7 @@
     "dataloader": "2.2.3",
     "drizzle-orm": "catalog:",
     "graphql": "17.1.0",
-    "graphql-yoga": "6.2.0",
+    "graphql-yoga": "6.2.1",
     "hono": "catalog:",
     "jose": "catalog:",
     "next": "16.5.1",
