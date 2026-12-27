@@ -1056,7 +1056,7 @@ test("AIとの接続の読み取る範囲ページ（ねこの行にカーソル
 test("MCP の同意画面の見た目", async ({ page }, testInfo) => {
   // 許可するボタンが画面より下にあると出る案内（下のテストで撮る）が、撮影で画面を伸ばすあいだに出たり消えたり
   // するため、はじめから全体が入る高さにする
-  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.setViewportSize({ width: 1280, height: 1100 });
   // はじめて接続するアプリとして、何も許可していない状態と案内を撮る
   await openMcpConsentPage(page, {
     householdName: "VRTの家",
