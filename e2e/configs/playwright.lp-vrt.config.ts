@@ -10,7 +10,6 @@ const PORT = 4322;
 
 export default defineConfig({
   testDir: "../lp",
-  testMatch: /vrt\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

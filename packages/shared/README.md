@@ -103,13 +103,13 @@ VRT のワークフロー（`.github/workflows/vrt.yml` の `shared-storybook`�
 ## VRT
 
 Storybook のストーリーを Playwright で 1 つずつ撮り、reg-suit で前のコミットと比べる
-（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e/shared/vrt.spec.ts`、設定は
+（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e/shared/`、設定は
 `e2e/configs/playwright.shared-vrt.config.ts` と `regconfig.shared.json` にある。
 
 - ビルドした Storybook の `storybook-static/index.json` からストーリーを読むため、ストーリーを足すと
   自動で撮影の対象になる。実行するたびに見た目が変わるストーリーは、`tags: ["no-vrt"]` を付けて除く。
 - すべてのストーリーをライト・ダークテーマで撮る。コントラスト・アクセントカラー・文字サイズは、
-  それぞれの設定が効く部品のストーリーで代表して撮る（`e2e/shared/vrt.spec.ts` の `ACCENT_STORIES` など）。
+  それぞれの設定が効く部品のストーリーで代表して撮る（`e2e/shared/accents.spec.ts` の `ACCENT_STORIES` など）。
   見た目設定は、ツールバーと同じ globals を URL で渡して切り替える。
 - Select の候補・DropdownMenu のメニュー・HelpTooltip の吹き出しを開いた見た目も撮る。
 - JavaScript のアニメーション（紙吹雪など）は、端末で動きを減らす設定（`prefers-reduced-motion`）にして止める。
