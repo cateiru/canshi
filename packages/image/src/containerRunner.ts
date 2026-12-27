@@ -1,4 +1,5 @@
 import { ImageError } from "./errors";
+import { logError } from "./logError";
 
 const PORT = 8080;
 /** つなぐ先は getTcpPort で決まるため、ホスト名は何でもよい */
@@ -159,7 +160,7 @@ export class ContainerRunner {
     try {
       await this.container.destroy();
     } catch (error) {
-      console.error("コンテナを止められませんでした", error);
+      logError("コンテナを止められませんでした", { cause: error });
     }
   }
 }

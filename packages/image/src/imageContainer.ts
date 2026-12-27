@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { ContainerRunner } from "./containerRunner";
 import { ImageError } from "./errors";
+import { logError, logWarning } from "./logError";
 import { SerialQueue } from "./serialQueue";
 
 /** wrangler.jsonc の `images` の名前 */
@@ -36,17 +37,28 @@ export class ImageContainer extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     try {
-      return await this.#queue.run(() => this.#runner.process(request));
+      const response = await this.#queue.run(() =>
+        this.#runner.process(request),
+      );
+      // 理由は、コンテナのログ（Workers Logs）に残っている
+      if (response.status >= 500) {
+        logError("コンテナが画像の処理に失敗しました", {
+          status: response.status,
+        });
+      }
+      return response;
     } catch (error) {
       if (!(error instanceof ImageError)) {
         throw error;
       }
-      if (error.code === "busy") {
-        console.warn("画像の処理が混んでいるため断りました");
+      const { status, code, cause } = error;
+      if (code === "busy") {
+        logWarning("画像の処理が混んでいるため断りました", { status, code });
       } else {
-        console.error("コンテナで画像を処理できませんでした", {
-          code: error.code,
-          cause: String(error.cause),
+        logError("コンテナで画像を処理できませんでした", {
+          status,
+          code,
+          cause,
         });
       }
       return error.toResponse();

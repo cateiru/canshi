@@ -34,5 +34,9 @@
 
   "observability": {
     "logs": { "enabled": true, "invocation_logs": true }
-  }
+  },
+
+  // 構造化イベント（src/logError.ts）と失敗した実行の要約を、Mackerel に送る（packages/log-forwarder）。
+  // `canshi-log-forwarder` がないと、このデプロイが失敗する
+  "tail_consumers": [{ "service": "canshi-log-forwarder" }]
 }

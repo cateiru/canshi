@@ -22,7 +22,8 @@ Durable Object がコンテナを 1 つだけ動かす。
 | 使わない | 最後の画像から 2 分ほどで止まる。止まっている間は費用がかからない |
 
 エラーの本文と、ステータスの意味は、下の「エラー」と同じ。ほかに、操作がないときは 404（`not_found`）を返す。
-失敗の理由は Workers Logs（`canshi-image`）に残る。
+失敗の理由は Workers Logs（`canshi-image`）に残り、種類とステータスだけを Mackerel にも送る（`src/logError.ts`。
+[`docs/deploy.md`](../../docs/deploy.md) の「画像処理のエラーのログ」）。
 
 **処理が終わった後に `monitor()` を待ったままにしない。** Durable Object が最長 15 分休めず、その間コンテナも止まらないため、
 使っていない時間の費用がかかる。`monitor()` は、入れ替えで古いコンテナが終わるのを待つときだけ使う。

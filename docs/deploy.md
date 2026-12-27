@@ -1044,14 +1044,15 @@ Cloudflare CLI（`cf builds workers create`）でつないだ。プレビュー�
 
 ## ログの転送（Mackerel）
 
-Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録・メインアプリのエラー）と、
+Worker の構造化イベント（`event` を付けて console に出したもの。管理画面の操作の記録・メインアプリと画像処理のエラー）と、
 失敗した実行の要約を、Tail Worker（`packages/log-forwarder/`、Worker 名 `canshi-log-forwarder`）で
 [Mackerel](https://mackerel.io/) のログに送る。D1 に書かずに操作の記録などを残すために使う。console の出力を
 丸ごとは送らない（利用者のデータが混ざりうるため）。送るもの・送り方・送れないことがある場合は
 [`packages/log-forwarder/README.md`](../packages/log-forwarder/README.md) を参照。
 
 送る元の Worker の wrangler の設定に `tail_consumers` で `canshi-log-forwarder` を指定した Worker だけが送る。今は
-メインアプリ（`canshi`、`wrangler.toml`）と管理画面（`canshi-admin`、`packages/admin/wrangler.jsonc`）。
+メインアプリ（`canshi`、`wrangler.toml`）・管理画面（`canshi-admin`、`packages/admin/wrangler.jsonc`）・画像処理
+（`canshi-image`、`packages/image/wrangler.jsonc`）。
 まだない Worker を `tail_consumers` に書くと送る元のデプロイが失敗するため、**`tail_consumers` を足す変更を
 マージする前に、`canshi-log-forwarder` をデプロイしておく**。Tail Workers は Workers の Paid プランで使える。
 
@@ -1101,6 +1102,22 @@ Mackerel に保存する個人情報は管理画面の操作の記録だけと�
    エラーの画面の ID があれば、`digest` で絞り込む。
 2. ログの属性の `cloudflare.ray_id` で、`canshi` の Workers Logs から同じリクエストのログを探し、例外のメッセージなどを見る。
    定期実行・Workflow のログには Ray ID がないため、時刻と文言で探す。
+
+### 画像処理のエラーのログ
+
+画像処理（`canshi-image`）から送るのは、次の 2 つ。Mackerel のサービスは `canshi` / `canshi-image`。
+
+| ログ | 内容 | 出す場所 |
+| --- | --- | --- |
+| `event` が `image.error` | 決まった文言（`message`）と、応答のステータス（`status`）・エラーの種類（`code`）。混んでいて断ったときは WARN、ほかは ERROR | `packages/image/src/logError.ts` |
+| 本文が「Worker の実行が失敗しました」 | 5xx の応答・捕まえられなかった例外などの要約 | `canshi-log-forwarder` |
+
+- 1 回の失敗で、要約は 2 件届く。受け付ける Worker と Durable Object が、別々の実行として記録されるため。呼んだ側の
+  `canshi` からも `app.error` が届く
+- 混んでいて断ったとき（503 の `busy`）も、要約は ERROR で届く。メインアプリが後で作り直すため、続かなければ対応は要らない
+- 壊れている・大きすぎるなど、画像のせいで処理できないもの（4xx）は送らない。サムネイルの分は、`canshi` の `app.error`
+  （WARN の「サムネイルを作れない画像でした」）でわかる
+- コンテナの Go のサーバーのログと、例外のメッセージは送らない。Workers Logs（`canshi-image`）で、時刻から探す
 
 ## 監視・運用（TODO）
 
