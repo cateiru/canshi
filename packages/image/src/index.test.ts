@@ -20,14 +20,17 @@ function setup() {
 }
 
 describe("canshi-image", () => {
-  it.each(["/thumbnail", "/square"])("%s をコンテナに渡す", async (path) => {
-    const { send, getByName } = setup();
-    const response = await send(path, { method: "POST", body: "画像" });
-    expect(response.status).toBe(200);
-    expect(getByName).toHaveBeenCalledWith("processor", {
-      locationHint: "apac",
-    });
-  });
+  it.each(["/thumbnail", "/square", "/jpeg"])(
+    "%s をコンテナに渡す",
+    async (path) => {
+      const { send, getByName } = setup();
+      const response = await send(path, { method: "POST", body: "画像" });
+      expect(response.status).toBe(200);
+      expect(getByName).toHaveBeenCalledWith("processor", {
+        locationHint: "apac",
+      });
+    },
+  );
 
   it.each([
     ["/healthz", "GET"],

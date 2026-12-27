@@ -5,7 +5,7 @@ export { ImageContainer } from "./imageContainer";
 /** 受け取るファイルの大きさの上限。Go のサーバー（`container/server.go` の maxBodyBytes）と揃える */
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
 
-const OPERATIONS = new Set(["/thumbnail", "/square"]);
+const OPERATIONS = new Set(["/thumbnail", "/square", "/jpeg"]);
 
 export default {
   async fetch(request, env) {
