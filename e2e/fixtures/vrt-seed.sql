@@ -26,12 +26,12 @@
 -- 日時はすべて実行日時に依存しない固定値 (2024-06) にする。VRT の対象ページは
 -- 「今日」からの相対計算をしないもの（占める割合の大半）に限定しているため、
 -- 固定値であればスナップショットは実行日に関わらず安定する
--- (e2e/vrt.spec.ts のコメントで対象外にしているページを参照)。
+-- (e2e/app/vrt.spec.ts のコメントで対象外にしているページを参照)。
 -- vrt-cat-approximate のきょう・きのうの記録だけは、シードを流した日（日本時間）から求める。
 -- 見出しに日付が出ず、時刻も固定のため、流した日のうちに撮れば同じ見た目になる。
 
 -- 猫はすべて VRT 用の家に所属させる。`/login` の開発用ログインで VRT ユーザーとして
--- ログインできるよう、e2e/auth.setup.ts がログインに使うメールアドレス（e2e@example.com）を
+-- ログインできるよう、e2e/app/auth.setup.ts がログインに使うメールアドレス（e2e@example.com）を
 -- email にする
 INSERT INTO users (id, name, role, email, created_at, updated_at)
 VALUES ('vrt-user', 'VRTユーザー', 'admin', 'e2e@example.com',
@@ -45,7 +45,7 @@ INSERT INTO household_members (household_id, user_id, role, created_at)
 VALUES ('vrt-household', 'vrt-user', 'owner', strftime('%s', '2024-06-01 00:00:00'));
 
 -- 家への招待（招待ページ・家の詳細設定の招待一覧用）。トークンはハッシュだけを保存するため、
--- 招待ページは固定のトークン（e2e/vrt.spec.ts の VRT_INVITATION_TOKENS）を SHA-256 にした
+-- 招待ページは固定のトークン（e2e/app/vrt.spec.ts の VRT_INVITATION_TOKENS）を SHA-256 にした
 -- 値で引けるようにする。有効期限は実行日に関わらず期限内になるよう遠い未来にする
 -- - vrt-invitation-member : VRTの家への招待。VRT ユーザーはすでにメンバーのため
 --   「すでにメンバーです」の表示になる。家の詳細設定の「まだ使われていない招待」にも並ぶ
@@ -62,7 +62,7 @@ VALUES ('vrt-invite-household', 'VRT招待元の家',
 INSERT INTO household_members (household_id, user_id, role, created_at)
 VALUES ('vrt-invite-household', 'vrt-inviter', 'owner', strftime('%s', '2024-06-02 00:00:00'));
 
--- VRT招待者のログインセッション（管理画面の VRT（e2e-admin/vrt.spec.ts）で、ユーザー一覧に
+-- VRT招待者のログインセッション（管理画面の VRT（e2e/admin/users.spec.ts）で、ユーザー一覧に
 -- 有効なセッションの数を、ユーザーの詳細にログイン中の端末と「すべての端末からログアウト」の
 -- ボタンを表示する用）。メインアプリの VRT でも、別の端末のログアウト確認の撮影に使う。
 -- 期限は実行日に関わらず期限内になるよう遠い未来にする

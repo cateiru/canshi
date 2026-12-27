@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   agentRules: false,
   // next dev の DevTools インジケーター（画面左下の丸いバッジ）を無効化する。
-  // VRT (e2e/vrt.spec.ts) は `next dev` に対して実行しており、このバッジは
+  // VRT (e2e/app/vrt.spec.ts) は `next dev` に対して実行しており、このバッジは
   // クリック状態などにより表示が揺れるため、e2e/vrt-snapshot.ts の
   // ALWAYS_MASKED_SELECTORS でマスクしようとしていたが、DevTools インジケーターの
   // ホスト要素は `display: contents` でレイアウト上のサイズを持たず、Playwright の

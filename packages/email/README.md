@@ -40,8 +40,8 @@ Vitest・Playwright）がそれぞれバンドルする。
 ## VRT
 
 テンプレートから作った HTML を Playwright でページに読み込んで撮り、reg-suit で前のコミットと比べる
-（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e-email/vrt.spec.ts`、設定は
-`playwright.email-vrt.config.ts` と `regconfig.email.json` にある。
+（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e/email/vrt.spec.ts`、設定は
+`e2e/configs/playwright.email-vrt.config.ts` と `regconfig.email.json` にある。
 
 - お知らせが 1 件・複数件のメールと、テストメールを、PC（800px）とスマートフォン（390px）の幅で撮る。
   テンプレートや見た目の出し分けを足したら、ここにも足す

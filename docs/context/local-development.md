@@ -28,7 +28,7 @@
 
 - dev サーバーは `.wrangler/state` の D1 を使う。ほかのディレクトリから `wrangler d1` を使うときは、`--persist-to` で同じ場所を指す
 - dev サーバーが動いているあいだに `wrangler d1 execute` を実行すると、まれに `SQLITE_BUSY` で失敗する。少し待ってやり直す
-  （`e2e/helpers.ts` の `executeSql` は自動でやり直す）
+  （`e2e/app/helpers.ts` の `executeSql` は自動でやり直す）
 - R2 の中身もコンテナの root の持ち物になる。ホストで起動した管理画面から書き込めないときは、確認用の画像をコンテナの中の
   `wrangler r2 object put … --local` で置く
 - E2E を途中で止めると、作った猫が残る。猫が 100 匹を超えると `/cats`・`/notifications` の表示に数秒かかり、既定の 5 秒待ちの

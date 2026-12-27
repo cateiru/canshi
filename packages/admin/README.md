@@ -125,7 +125,7 @@ Workers Builds の設定（ビルドコマンド・デプロイコマンド）�
 ### ビジュアルリグレッションテスト（VRT）
 
 管理画面の見た目は、メインアプリの VRT とは別に reg-suit で比較する。spec は
-リポジトリルートの `e2e-admin/vrt.spec.ts`、設定は `playwright.admin-vrt.config.ts` と
+リポジトリルートの `e2e/admin/`、設定は `e2e/configs/playwright.admin-vrt.config.ts` と
 `regconfig.admin.json` にある。データはメインアプリの VRT と同じ固定フィクスチャ
 （`e2e/fixtures/vrt-seed.sql`）を使う。
 
@@ -134,7 +134,7 @@ Workers Builds の設定（ビルドコマンド・デプロイコマンド）�
 （理由は `e2e/vrt-snapshot.ts` の冒頭のコメントを参照）。
 
 VRT のワークフロー（`.github/workflows/vrt.yml`）の `vrt-admin` ジョブは、main への push では毎回、PR では管理画面に関わるファイル
-（このパッケージ・`e2e-admin/`・VRT の設定とフィクスチャ・マイグレーション・
+（このパッケージ・`e2e/admin/`・VRT の設定とフィクスチャ・マイグレーション・
 依存関係（`pnpm-workspace.yaml` の catalog を含む）・ワークフロー）を変えたときだけ実行する（判定は同じワークフローの `changes` ジョブ）。結果は PR に「管理画面の VRT (reg-suit) 結果」として
 コメントされる。
 

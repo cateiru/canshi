@@ -40,7 +40,7 @@ function IconGrid({ monochrome = false }: { monochrome?: boolean }) {
 
 /**
  * イラストアイコン（RecordIcons）をすべて、猫の毛色ごとと単色表示で並べる開発用ページ。
- * 毛色の塗り・黒系の目・口・輪郭の色を、VRT（e2e/vrt.spec.ts）でライト・ダークテーマとも確かめる。
+ * 毛色の塗り・黒系の目・口・輪郭の色を、VRT（e2e/app/vrt.spec.ts）でライト・ダークテーマとも確かめる。
  * 本番では表示しない（`src/app/dev/layout.tsx`）
  */
 export default function RecordIconsDevPage() {

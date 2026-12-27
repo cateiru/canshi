@@ -26,7 +26,7 @@ import {
 // 該当要素を塗りつぶしてから撮影することで、実行日時などに依存する領域を
 // 見た目の差分として検出されないようにしている。
 
-// 既定の書き出し先。管理画面の VRT（playwright.admin-vrt.config.ts）は別の reg-suit の設定で
+// 既定の書き出し先。管理画面の VRT（e2e/configs/playwright.admin-vrt.config.ts）は別の reg-suit の設定で
 // 比較するため、プロジェクトの `metadata.vrtActualDir` で書き出し先を変える
 const DEFAULT_ACTUAL_DIR = path.join("vrt-screenshots", "actual");
 
@@ -71,7 +71,7 @@ const ignoreSelectorsByPage = new WeakMap<Page, string[]>();
 export const test = base.extend<VrtFixtures>({
   ignoreSelectors: [[], { option: true }],
   page: async ({ page, ignoreSelectors }, use, testInfo) => {
-    // 共通のパッケージの VRT（playwright.shared-vrt.config.ts）は、アプリのフッターではなく
+    // 共通のパッケージの VRT（e2e/configs/playwright.shared-vrt.config.ts）は、アプリのフッターではなく
     // Footer の部品そのものを撮るため、プロジェクトの `metadata.vrtMaskFooter: false` で
     // 常にマスクする要素を外す
     const alwaysMasked =
@@ -87,7 +87,7 @@ export const test = base.extend<VrtFixtures>({
 export { expect };
 
 function toFileName(testInfo: TestInfo): string {
-  // titlePath の先頭はプロジェクト名 (例: "chromium") なので除く
+  // spec を移動・分割しても同じ画像と比較できるよう、titlePath の先頭にあるファイル名は除く
   return `${testInfo.titlePath
     .slice(1)
     .filter((title) => title.length > 0)
