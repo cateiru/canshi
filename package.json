@@ -1,6 +1,6 @@
 {
   "name": "canshi",
-  "version": "1.9.14",
+  "version": "1.9.15",
   "private": true,
   "scripts": {
     "dev": "react-router dev",
