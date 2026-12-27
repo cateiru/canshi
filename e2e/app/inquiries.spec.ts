@@ -211,7 +211,9 @@ test("お問い合わせを解決済みにすると、続きを送れなくな�
 });
 
 // 本人のお問い合わせでなければ、見つからないものと同じく 404 にする（持ち主の確認は単体テストで確かめる）
-test("見つからないお問い合わせの会話は 404 のページにする", async ({ page }) => {
+test("見つからないお問い合わせの会話は 404 のページにする", async ({
+  page,
+}) => {
   await page.goto("/contact/e2e-inquiry-not-found");
   await expect(
     page.getByRole("heading", { name: "ページが見つかりません" }),
