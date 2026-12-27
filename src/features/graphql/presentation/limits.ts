@@ -13,8 +13,11 @@ export const PARSE_OPTIONS: ParseOptions = { maxLexicalTokens: 3_000 };
 
 /** 入れ子の深さ */
 export const MAX_QUERY_DEPTH = 10;
-/** 選んだ項目の数。同じ項目に別名を付けて並べたものも数える */
-export const MAX_QUERY_BREADTH = 300;
+/**
+ * 選んだ項目の数。同じ項目に別名を付けて並べたものも数える。いちばん多いのはタイムラインの画面で、1 件はどれか
+ * 1 種類の記録だが、すべての種類の項目を足して数えるため 400 近くになる
+ */
+export const MAX_QUERY_BREADTH = 500;
 /** 応答に含まれる項目のおおよその数。一覧は、件数を掛けて数える */
 export const MAX_QUERY_COMPLEXITY = 50_000;
 
