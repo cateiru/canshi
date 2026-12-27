@@ -98,7 +98,7 @@ export type CatPageScopeQueryVariables = Exact<{
 }>;
 
 
-export type CatPageScopeQuery = { cat: { id: string, coatColor: CatCoatColor | null } | null };
+export type CatPageScopeQuery = { cat: { id: string, name: string, coatColor: CatCoatColor | null, memorialDate: string | null } | null };
 
 export type CreateCatMutationVariables = Exact<{
   input: CreateCatInput;
@@ -253,7 +253,9 @@ export const CatPageScopeDocument = new TypedDocumentString(`
     query CatPageScope($id: ID!) {
   cat(id: $id) {
     id
+    name
     coatColor
+    memorialDate
   }
 }
     `) as unknown as TypedDocumentString<CatPageScopeQuery, CatPageScopeQueryVariables>;

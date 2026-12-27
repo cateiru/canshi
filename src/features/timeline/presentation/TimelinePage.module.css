@@ -1,0 +1,11 @@
+.main {
+  composes: page from "../../shared/PageLayout.module.css";
+}
+
+.dateFilterLabel {
+  font-weight: var(--font-weight-bold);
+}
+
+.list {
+  list-style: none;
+}

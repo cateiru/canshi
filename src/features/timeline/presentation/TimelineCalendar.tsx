@@ -12,11 +12,9 @@ import { CalendarSwipeArea } from "./CalendarSwipeArea";
 import { CALENDAR_TRANSITION_TYPE } from "./calendarTransition";
 import { buildTimelineHref } from "./href";
 import styles from "./TimelineCalendar.module.css";
-import { useLatestResolved } from "./useLatestResolved";
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 const MAX_VISIBLE_ICONS = 4;
-const EMPTY_DATES_BY_DAY: ReadonlyMap<string, TimelineRecordType[]> = new Map();
 /** 「前の月」「次の月」で移動したときも、ドラッグしたときと同じ向きにカレンダーをスライドさせる */
 const MONTH_NAV_TRANSITION_TYPES = {
   prev: [CALENDAR_TRANSITION_TYPE.prev],
@@ -34,14 +32,10 @@ type TimelineCalendarProps = {
   year: number;
   month: number; // 1-12
   ym: string;
-  /**
-   * 記録がある日付ごとの記録種別一覧。Promise を渡すと、解決を待たずに月の枠だけを先に描き、
-   * 解決したらアイコンを表示する。解決するまでは、直前に解決した一覧（前後の月を含む）を
-   * 使い続けるため、月を送った直後や日付を選んだ直後もアイコンが消えない
-   */
-  datesByDay:
-    | ReadonlyMap<string, TimelineRecordType[]>
-    | Promise<ReadonlyMap<string, TimelineRecordType[]>>;
+  /** 記録がある日付ごとの記録種別一覧。スワイプしているあいだに見せる、前後の月の日付も含める */
+  datesByDay: ReadonlyMap<string, TimelineRecordType[]>;
+  /** `datesByDay` を読んでいるあいだ（まだ空か、前に表示した月の前後のもののとき）に true にする */
+  busy: boolean;
   /** 今日にあたる日付キー（YYYY-MM-DD）。表示中の月に含まれない場合はどのセルにも一致しない */
   todayKey: string;
   /** 選択中の日付キー（YYYY-MM-DD）。未選択なら null */
@@ -88,17 +82,14 @@ export function TimelineCalendar({
   year,
   month,
   ym,
-  datesByDay: datesByDaySource,
+  datesByDay,
+  busy,
   todayKey,
   selectedDate,
   prevHref,
   nextHref,
   showMemorialLegend = false,
 }: TimelineCalendarProps) {
-  const { value: datesByDay, pending } = useLatestResolved(
-    datesByDaySource,
-    EMPTY_DATES_BY_DAY,
-  );
   const prevMonth = shiftYm({ year, month }, -1);
   const nextMonth = shiftYm({ year, month }, 1);
 
@@ -146,7 +137,7 @@ export function TimelineCalendar({
           datesByDay={datesByDay}
           todayKey={todayKey}
           selectedDate={selectedDate}
-          busy={pending}
+          busy={busy}
         />
       </CalendarSwipeArea>
 
@@ -294,7 +285,6 @@ function DayCell({
           // 同じ日をもう一度クリックすると絞り込みが解除されるトグル動作にするため、
           // 選択中の日と同じ場合は date を付けずに月全体のリンクを作る
           href={buildTimelineHref(catId, {
-            page: 1,
             ym,
             date: isSelected ? undefined : cell.dateKey,
           })}

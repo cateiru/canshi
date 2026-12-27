@@ -13,6 +13,8 @@ type GraphqlPaginationProps = {
   page: CursorPage;
   /** 読んだページの件数 */
   count: number;
+  /** 1 ページの件数。クエリで `first`・`last` を指定しない一覧では省略する */
+  pageSize?: number;
   pageInfo: {
     hasNextPage: boolean;
     hasPreviousPage: boolean;
@@ -33,15 +35,14 @@ export function GraphqlPagination({
   basePath,
   page,
   count,
+  pageSize = RECORD_PAGE_SIZE,
   pageInfo,
   isPrevious,
 }: GraphqlPaginationProps) {
   const router = useRouter();
   const isGone = count === 0 && Boolean(page.after ?? page.before);
   const isShortFirstPage =
-    Boolean(page.before) &&
-    !pageInfo.hasPreviousPage &&
-    count < RECORD_PAGE_SIZE;
+    Boolean(page.before) && !pageInfo.hasPreviousPage && count < pageSize;
   const goesToFirst = !isPrevious && (isGone || isShortFirstPage);
   useEffect(() => {
     if (goesToFirst) {
