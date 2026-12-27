@@ -36,6 +36,9 @@ const (
 	// （packages/admin/src/catalog/image.ts）と揃える
 	squareMaxEdge = 800
 	squareQuality = 85
+
+	// jpegQuality は、元の画像の代わりに保存する JPEG の品質。元の画像は残らないため、ほかより高くする
+	jpegQuality = 90
 )
 
 // result は処理した画像
@@ -64,6 +67,7 @@ func newHandler(logger *slog.Logger) http.Handler {
 	})
 	mux.HandleFunc("POST /thumbnail", s.handle("thumbnail", makeThumbnail))
 	mux.HandleFunc("POST /square", s.handle("square", makeSquare))
+	mux.HandleFunc("POST /jpeg", s.handle("jpeg", makeJPEG))
 	return mux
 }
 
@@ -209,6 +213,24 @@ func makeSquare(ctx context.Context, pic *picture, orientation int, t *timings) 
 	}
 	return encode(img, "image/jpeg", t, func(w io.Writer) error {
 		return jpeg.Encode(w, img, &jpeg.Options{Quality: squareQuality})
+	})
+}
+
+// makeJPEG は、HEIC を、大きさを変えずに JPEG にする。ブラウザで表示できない HEIC の写真を、保存する前に変換するために使う。
+// 撮影した場所などの情報は、画素だけを書き出すため残らない。色の決まり（iPhone の写真では Display P3）は引き継ぐ。
+// 向きは読むときに直してあるため、orientation は使わない。
+//
+// ほかの形式は変換しなくても表示できる。元の大きさのまま扱うとメモリも余計に使うため、受け付けない
+func makeJPEG(_ context.Context, pic *picture, _ int, t *timings) (*result, error) {
+	if !pic.heic {
+		return nil, errUnsupportedFormat
+	}
+	img, ok := pic.img.(*image.RGBA)
+	if !ok {
+		img = flattenOnWhite(pic.img)
+	}
+	return encode(img, "image/jpeg", t, func(w io.Writer) error {
+		return jpeg.Encode(&iccWriter{w: w, icc: pic.icc}, img, &jpeg.Options{Quality: jpegQuality})
 	})
 }
 

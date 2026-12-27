@@ -258,6 +258,7 @@ func TestRejects(t *testing.T) {
 		{"空", "/thumbnail", nil, 415, "unsupported_format"},
 		{"画像でない", "/thumbnail", []byte("<svg></svg>"), 415, "unsupported_format"},
 		{"AVIF", "/thumbnail", []byte("\x00\x00\x00\x18ftypavif\x00\x00\x00\x00mif1avif"), 415, "unsupported_format"},
+		{"HEIC でないものの変換", "/jpeg", photo, 415, "unsupported_format"},
 		{"大きすぎるファイル", "/thumbnail", make([]byte, maxBodyBytes+1), 413, "too_large"},
 		{"向きの値がおかしい", "/thumbnail?orientation=9", photo, 400, "bad_request"},
 		{"途中で切れた JPEG", "/thumbnail", photo[:len(photo)/2], 422, "invalid_image"},
