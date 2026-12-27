@@ -70,6 +70,8 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
   自動でデプロイされる（「管理画面の自動デプロイとプレビュー」節）
 - LP（`packages/lp`）も同じく Workers Builds で、LP に関わるファイルが変わったときだけ自動でデプロイされる
   （「LP」節）
+- 画像処理（`packages/image`）も同じく Workers Builds で、`packages/image` と pnpm の lockfile・ワークスペースの設定が
+  `main` で変わったときだけ自動でデプロイされる。プレビューは作らない（「画像処理（canshi-image）」節）
 - 本番 D1 のマイグレーションは自動では適用されない（Workers Builds のブランチのプレビューも適用しない）。
   `pnpm db:migrate:remote`（`wrangler d1 migrations apply DB --remote`）を手動で実行したときだけ適用される
   - マージと同時に新しいコードがデプロイされるため、新しい列・テーブルを使うコードを含む PR では、
@@ -1005,10 +1007,14 @@ Workers Builds を使わずにデプロイするときは、`main` のきれい�
    - Deploy command：`pnpm run deploy`（既定の `wrangler versions upload` は、コンテナのイメージを変えない）
    - Non-production branch builds：無効にする（Durable Object を持つ Worker には、プレビューの URL が作られないため）
    - Build watch paths の Include：`packages/image/*`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`
-5. 最初のビルドのログで、イメージのビルドと push が終わっていることを確かめる。公式の手順では Workers Builds で Dockerfile を
-   ビルドできるが、Docker が動いておらず失敗するという報告もある
-   （[cloudflare/developer-platform#137](https://github.com/cloudflare/developer-platform/issues/137)）。失敗するときは、
-   自動デプロイを切り、`packages/image` を変えるたびに 1. を手で実行する。
+5. 最初のビルドのログで、イメージのビルドと push が終わっていることを確かめる。
+
+2026-12-27 に 1.〜5. を終えた（2. は写真に似せて作った画像で測り、スマートフォンの写真ではまだ測っていない）。4. は
+Cloudflare CLI（`cf builds workers create`）でつないだ。プレビューを無効にしても
+プレビュー用の設定が必須のため、Deploy command を何もしないものにしてある。Workers Builds でも Dockerfile をビルドでき、
+デプロイまで 1 分半ほどで終わる。Docker が動いておらず失敗するという報告
+（[cloudflare/developer-platform#137](https://github.com/cloudflare/developer-platform/issues/137)）があるため、ビルドが
+失敗するようになったら、まずログでこれを確かめる。その間は `packages/image` を変えるたびに 1. を手で実行する。
 
 ### デプロイした後の動き
 
