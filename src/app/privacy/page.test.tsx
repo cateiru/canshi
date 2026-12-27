@@ -1,16 +1,20 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { CONTACT_EMAIL } from "@/features/legal/constants";
 import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
-import PrivacyPage, { metadata } from "./page";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderMeta } from "@/features/shared/testing/renderMeta";
+import PrivacyPage, { meta } from "./page";
 
 vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 
-async function renderPage(callbackUrl?: string) {
-  render(await PrivacyPage({ searchParams: Promise.resolve({ callbackUrl }) }));
+function renderPage(callbackUrl?: string) {
+  renderWithRouter(<PrivacyPage />, {
+    url: `/privacy?${new URLSearchParams(callbackUrl ? { callbackUrl } : {})}`,
+  });
 }
 
 function breadcrumbLinks() {
@@ -19,9 +23,13 @@ function breadcrumbLinks() {
   ).getAllByRole("link");
 }
 
-describe("PrivacyPage の metadata", () => {
+describe("PrivacyPage の meta", () => {
   it("`?callbackUrl=` 付きの URL でも、クエリを除いた URL を canonical にする", () => {
-    expect(metadata.alternates).toEqual({ canonical: "./" });
+    expect(renderMeta(meta, "/privacy?callbackUrl=%2Fcats")).toContainEqual({
+      tagName: "link",
+      rel: "canonical",
+      href: "https://canshi.app/privacy",
+    });
   });
 });
 
@@ -30,8 +38,8 @@ describe("PrivacyPage", () => {
     vi.mocked(useViewer).mockReturnValue({ viewer: null, isLoading: false });
   });
 
-  it("節を並び順に「N. 見出し」で表示する", async () => {
-    await renderPage();
+  it("節を並び順に「N. 見出し」で表示する", () => {
+    renderPage();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "プライバシーポリシー" }),
@@ -48,8 +56,8 @@ describe("PrivacyPage", () => {
     ]);
   });
 
-  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", async () => {
-    await renderPage();
+  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", () => {
+    renderPage();
 
     const amendment = screen.getByRole("region", { name: /の改定$/ });
     expect(
@@ -68,8 +76,8 @@ describe("PrivacyPage", () => {
     );
   });
 
-  it("本文には、改定後の文だけを表示する", async () => {
-    await renderPage();
+  it("本文には、改定後の文だけを表示する", () => {
+    renderPage();
 
     const analytics = screen.getByRole("region", { name: /アクセス解析$/ });
     expect(analytics).toHaveTextContent(
@@ -78,8 +86,8 @@ describe("PrivacyPage", () => {
     expect(analytics).not.toHaveTextContent("本サービスは、今は");
   });
 
-  it("開示などの請求は、お問い合わせとメールで受け付けると書く", async () => {
-    await renderPage();
+  it("開示などの請求は、お問い合わせとメールで受け付けると書く", () => {
+    renderPage();
 
     const requests = screen.getByRole("region", {
       name: /開示・訂正・利用停止などの請求/,
@@ -92,20 +100,20 @@ describe("PrivacyPage", () => {
     ).toHaveAttribute("href", `mailto:${CONTACT_EMAIL}`);
   });
 
-  it("未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れる", async () => {
-    await renderPage("/cats");
+  it("未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れる", () => {
+    renderPage("/cats");
 
     const links = breadcrumbLinks();
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/login?callbackUrl=%2Fcats");
   });
 
-  it("ログイン中は、トップ・設定へ戻れる", async () => {
+  it("ログイン中は、トップ・設定へ戻れる", () => {
     vi.mocked(useViewer).mockReturnValue({
       viewer: { id: "user-1", unreadNotificationCount: 0 },
       isLoading: false,
     });
-    await renderPage();
+    renderPage();
 
     expect(breadcrumbLinks().map((link) => link.getAttribute("href"))).toEqual([
       "/cats",

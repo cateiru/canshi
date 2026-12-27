@@ -13,7 +13,7 @@ describe("DropdownMenu", () => {
     router.push.mockClear();
   });
 
-  it("選んだ項目のページへ Next.js のルーターで移動する", () => {
+  it("選んだ項目のページへ ルーターで移動する", () => {
     render(
       <DropdownMenu
         label="追加する"

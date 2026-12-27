@@ -1,7 +1,8 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { AppHeader } from "@/features/navigation/AppHeader";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { ViewerProvider } from "./ViewerProvider";
 
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
@@ -59,7 +60,7 @@ function replyGuest() {
 }
 
 function renderHeader() {
-  render(
+  renderWithRouter(
     <GraphqlProvider>
       <ViewerProvider>
         <AppHeader />

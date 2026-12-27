@@ -1,11 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { readSubmittedCatChoices } from "../domain/submittedChoices";
 import { CatForm } from "./CatForm";
 import type { CatView } from "./catView";
@@ -36,7 +31,7 @@ function renderForm(
   ) => Promise<CatFormState> = rejectWithSubmittedChoices,
   cat?: Partial<CatView>,
 ) {
-  const { container } = render(
+  const { container } = renderWithRouter(
     <CatForm
       action={action}
       cat={cat as CatView | undefined}

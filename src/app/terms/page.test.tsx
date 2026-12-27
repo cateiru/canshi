@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import {
@@ -6,14 +6,18 @@ import {
   SERVICE_TERMINATION_NOTICE_DAYS,
 } from "@/features/legal/constants";
 import { TERMS_ARTICLES } from "@/features/legal/terms";
-import TermsPage, { metadata } from "./page";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderMeta } from "@/features/shared/testing/renderMeta";
+import TermsPage, { meta } from "./page";
 
 vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 
-async function renderPage(callbackUrl?: string) {
-  render(await TermsPage({ searchParams: Promise.resolve({ callbackUrl }) }));
+function renderPage(callbackUrl?: string) {
+  renderWithRouter(<TermsPage />, {
+    url: `/terms?${new URLSearchParams(callbackUrl ? { callbackUrl } : {})}`,
+  });
 }
 
 function breadcrumbLinks() {
@@ -22,9 +26,13 @@ function breadcrumbLinks() {
   ).getAllByRole("link");
 }
 
-describe("TermsPage の metadata", () => {
+describe("TermsPage の meta", () => {
   it("`?callbackUrl=` 付きの URL でも、クエリを除いた URL を canonical にする", () => {
-    expect(metadata.alternates).toEqual({ canonical: "./" });
+    expect(renderMeta(meta, "/terms?callbackUrl=%2Fcats")).toContainEqual({
+      tagName: "link",
+      rel: "canonical",
+      href: "https://canshi.app/terms",
+    });
   });
 });
 
@@ -33,8 +41,8 @@ describe("TermsPage", () => {
     vi.mocked(useViewer).mockReturnValue({ viewer: null, isLoading: false });
   });
 
-  it("条を並び順に番号を付けて表示する", async () => {
-    await renderPage();
+  it("条を並び順に番号を付けて表示する", () => {
+    renderPage();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "利用規約" }),
@@ -50,8 +58,8 @@ describe("TermsPage", () => {
     ]);
   });
 
-  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", async () => {
-    await renderPage();
+  it("最後の改定の適用を始める日を表示し、差分のページへ移動できる", () => {
+    renderPage();
 
     const amendment = screen.getByRole("region", { name: /の改定$/ });
     expect(
@@ -67,8 +75,8 @@ describe("TermsPage", () => {
     );
   });
 
-  it("本サービスを終了するときの予告の日数を書く", async () => {
-    await renderPage();
+  it("本サービスを終了するときの予告の日数を書く", () => {
+    renderPage();
 
     const termination = screen.getByRole("region", {
       name: /本サービスの終了/,
@@ -80,8 +88,8 @@ describe("TermsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("退会はアカウント設定からできると書き、改定前の文は表示しない", async () => {
-    await renderPage();
+  it("退会はアカウント設定からできると書き、改定前の文は表示しない", () => {
+    renderPage();
 
     const account = screen.getByRole("region", { name: /（アカウント）/ });
     expect(account).toHaveTextContent(
@@ -90,8 +98,8 @@ describe("TermsPage", () => {
     expect(account).not.toHaveTextContent("退会を申し出る前に");
   });
 
-  it("ログインできないときのメールでのお問い合わせ先を書く", async () => {
-    await renderPage();
+  it("ログインできないときのメールでのお問い合わせ先を書く", () => {
+    renderPage();
 
     const contact = screen.getByRole("region", { name: /（お問い合わせ）/ });
     expect(
@@ -99,8 +107,8 @@ describe("TermsPage", () => {
     ).toHaveAttribute("href", `mailto:${CONTACT_EMAIL}`);
   });
 
-  it("本サービスを引き継ぐときは、相手と日を前もって知らせると書く", async () => {
-    await renderPage();
+  it("本サービスを引き継ぐときは、相手と日を前もって知らせると書く", () => {
+    renderPage();
 
     const transfer = screen.getByRole("region", {
       name: /本サービスの引き継ぎ/,
@@ -110,16 +118,16 @@ describe("TermsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("制定日を表示する", async () => {
-    await renderPage();
+  it("制定日を表示する", () => {
+    renderPage();
 
     expect(screen.getByText(/制定日/)).toHaveTextContent(
       /制定日：\d{4}年\d{1,2}月\d{1,2}日/,
     );
   });
 
-  it("未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れる", async () => {
-    await renderPage("/cats");
+  it("未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れる", () => {
+    renderPage("/cats");
 
     const links = breadcrumbLinks();
     expect(links).toHaveLength(1);
@@ -127,18 +135,18 @@ describe("TermsPage", () => {
     expect(links[0]).toHaveAttribute("href", "/login?callbackUrl=%2Fcats");
   });
 
-  it("未ログインで外部の遷移先を渡されても、ログイン画面へは既定の遷移先で戻る", async () => {
-    await renderPage("https://example.com");
+  it("未ログインで外部の遷移先を渡されても、ログイン画面へは既定の遷移先で戻る", () => {
+    renderPage("https://example.com");
 
     expect(breadcrumbLinks()[0]).toHaveAttribute("href", "/login");
   });
 
-  it("ログイン中は、トップ・設定へ戻れる", async () => {
+  it("ログイン中は、トップ・設定へ戻れる", () => {
     vi.mocked(useViewer).mockReturnValue({
       viewer: { id: "user-1", unreadNotificationCount: 0 },
       isLoading: false,
     });
-    await renderPage();
+    renderPage();
 
     expect(
       breadcrumbLinks().map((link) => [

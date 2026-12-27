@@ -1,11 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { LuFileText } from "react-icons/lu";
 import { expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { revised } from "./document";
 import { LegalDocumentView } from "./LegalDocumentView";
 
 it("改定でまるごと消した項・号は、本文に空の行を残さない", () => {
-  render(
+  renderWithRouter(
     <LegalDocumentView
       title="規約"
       icon={LuFileText}

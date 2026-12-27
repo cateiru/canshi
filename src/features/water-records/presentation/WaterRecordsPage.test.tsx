@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { WaterRecordsPage } from "./WaterRecordsPage";
 
 const router = { replace: vi.fn(), push: vi.fn() };
@@ -73,7 +74,7 @@ const list = (...times: string[]) =>
 
 async function deleteFirstRecord(response: Response) {
   fetchMock.mockResolvedValueOnce(list("09:00", "08:00"));
-  render(
+  renderWithRouter(
     <GraphqlProvider>
       <WaterRecordsPage catId="cat-1" page={{}} />
     </GraphqlProvider>,

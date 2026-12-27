@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ViewerProvider } from "@/features/auth/presentation/ViewerProvider";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { HelpShortcuts } from "./HelpShortcuts";
 
 const goToLogin = vi.hoisted(() => vi.fn());
@@ -29,7 +30,7 @@ function renderShortcuts(shortcuts: object) {
           },
     ),
   );
-  return render(
+  return renderWithRouter(
     <GraphqlProvider>
       <ViewerProvider>
         <HelpShortcuts target="cat-detail" />

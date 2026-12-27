@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { LuFileText } from "react-icons/lu";
 import { beforeEach, describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { type LegalAmendment, type LegalSection, revised } from "./document";
 import { LegalChangesView } from "./LegalChangesView";
 
@@ -31,7 +32,7 @@ const AMENDMENTS: LegalAmendment[] = [
 ];
 
 function renderView(amendments: LegalAmendment[], index: number) {
-  render(
+  renderWithRouter(
     <LegalChangesView
       documentTitle="規約"
       documentHref="/document"

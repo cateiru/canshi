@@ -29,13 +29,11 @@ const pages = listPages(APP_DIR).filter((page) => !page.startsWith("dev/"));
 describe("ページの title", () => {
   it.each(pages)("%s", (page) => {
     const source = readFileSync(join(APP_DIR, page), "utf8");
-    // 「 | CANSHI」はルートレイアウトのテンプレートが付けるため、ページには書かない
+    // 「 | CANSHI」は `pageMeta` が付けるため、ページには書かない
     expect(source).not.toContain("| CANSHI");
     if (PAGES_WITHOUT_TITLE.has(page)) {
       return;
     }
-    expect(source).toMatch(
-      /export (const metadata\b|const generateMetadata\b|async function generateMetadata\b)/,
-    );
+    expect(source).toMatch(/export const meta\b/);
   });
 });

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FeedingPresetView } from "@/features/feeding-presets/presentation/feedingPresetView";
 import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { FeedingRecordForm } from "./FeedingRecordForm";
 
 // useSubmitActionState が使う App Router のフックをテスト用に差し替える
@@ -45,7 +46,7 @@ function submittedValues(container: HTMLElement) {
 
 describe("FeedingRecordForm", () => {
   it("選択中の商品の内容量を単位つきで表示する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -58,7 +59,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("記録がもともと使っている保管庫の商品は、保管庫とわかる名前で選んだままにし、足した行には選ばない", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[
@@ -105,7 +106,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("単位のない商品は商品全体の内容量を表示する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[
@@ -124,7 +125,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("既定は厳格モードで、記録方法を折りたたみ、グラム単位の入力欄を表示する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -148,7 +149,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("記録方法の「?」から、記録方法のヘルプを開ける", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -172,7 +173,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("プリセットを記録方法より前に並べる", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -188,7 +189,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("ml の商品は、内容量と与えた量・残した量を ml で表示する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[
@@ -210,7 +211,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("あいまいモードに切り替えると、段階での入力欄に置き換わる", () => {
-    const { container } = render(
+    const { container } = renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -252,7 +253,7 @@ describe("FeedingRecordForm", () => {
         },
       ],
     };
-    const { container } = render(
+    const { container } = renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -283,7 +284,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("あいまいモードでは、記録方法の中で基準量と増減率を入力でき、推定した量が変わる", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -316,7 +317,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("商品が複数あれば、商品ごとの単位で基準量を入力する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[
@@ -342,7 +343,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("閉じた記録方法の中の基準量が空のまま送ろうとすると、開いて見せる", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -382,7 +383,7 @@ describe("FeedingRecordForm", () => {
     };
 
     function renderWithPreset() {
-      render(
+      renderWithRouter(
         <FeedingRecordForm
           action={action}
           foodProducts={[
@@ -433,7 +434,7 @@ describe("FeedingRecordForm", () => {
       presets: [],
       submitLabel: "記録する",
     };
-    const { container, unmount } = render(
+    const { container, unmount } = renderWithRouter(
       <FeedingRecordForm
         {...props}
         action={errors({
@@ -456,7 +457,7 @@ describe("FeedingRecordForm", () => {
     );
     unmount();
 
-    const second = render(
+    const second = renderWithRouter(
       <FeedingRecordForm
         {...props}
         action={errors({
@@ -478,7 +479,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("「商品を追加する」で足した商品だけを、広げながら出す", () => {
-    const { container } = render(
+    const { container } = renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -506,7 +507,7 @@ describe("FeedingRecordForm", () => {
       leftoverRate: null,
       items: [],
     };
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -527,7 +528,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("プリセットがなくても家の ID を渡すと、プリセットの欄に登録を勧める案内を表示する", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
@@ -555,7 +556,7 @@ describe("FeedingRecordForm", () => {
   });
 
   it("家の ID を渡さずプリセットもないときは、プリセットの欄を表示しない", () => {
-    render(
+    renderWithRouter(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}

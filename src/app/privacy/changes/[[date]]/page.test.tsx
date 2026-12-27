@@ -1,25 +1,25 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
-import PrivacyChangesPage, { metadata } from "./page";
+import { NotFoundError } from "@/features/navigation/NotFoundError";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderMeta } from "@/features/shared/testing/renderMeta";
+import PrivacyChangesPage, { meta } from "./page";
 
 vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 
-async function renderPage({
+function renderPage({
   date,
   callbackUrl,
 }: {
-  date?: string[];
+  date?: string;
   callbackUrl?: string;
 } = {}) {
-  render(
-    await PrivacyChangesPage({
-      params: Promise.resolve({ date }),
-      searchParams: Promise.resolve({ callbackUrl }),
-    }),
-  );
+  renderWithRouter(<PrivacyChangesPage params={{ date }} />, {
+    url: `/privacy/changes?${new URLSearchParams(callbackUrl ? { callbackUrl } : {})}`,
+  });
 }
 
 function breadcrumbHrefs() {
@@ -34,11 +34,14 @@ describe("PrivacyChangesPage", () => {
   });
 
   it("改定前の文が検索結果に出ないよう、検索の対象にしない", () => {
-    expect(metadata.robots).toEqual({ index: false });
+    expect(renderMeta(meta, "/privacy/changes")).toContainEqual({
+      name: "robots",
+      content: "noindex",
+    });
   });
 
   it("改定前と改定後の文を表示する", async () => {
-    await renderPage();
+    renderPage();
 
     expect(
       screen.getByRole("heading", {
@@ -58,7 +61,7 @@ describe("PrivacyChangesPage", () => {
   });
 
   it("未ログインでは、ログイン後の遷移先を引き継いで、ログイン画面とプライバシーポリシーへ戻れる", async () => {
-    await renderPage({ callbackUrl: "/cats" });
+    renderPage({ callbackUrl: "/cats" });
 
     expect(breadcrumbHrefs()).toEqual([
       "/login?callbackUrl=%2Fcats",
@@ -71,23 +74,22 @@ describe("PrivacyChangesPage", () => {
       viewer: { id: "user-1", unreadNotificationCount: 0 },
       isLoading: false,
     });
-    await renderPage();
+    renderPage();
 
     expect(breadcrumbHrefs()).toEqual(["/cats", "/settings", "/privacy"]);
   });
 
   it("日付を付けた URL では、その日から適用する改定を表示する", async () => {
-    await renderPage({ date: ["2026-12-28"] });
+    renderPage({ date: "2026-12-28" });
 
     expect(
       screen.getByRole("navigation", { name: "表示する改定" }),
     ).toHaveTextContent("2026年12月28日");
   });
 
-  it.each([[["2026-12-10"]], [["2026-12-28", "other"]]])(
-    "改定のない URL（%j）は 404 にする",
-    async (date) => {
-      await expect(renderPage({ date })).rejects.toThrow("NEXT_HTTP_ERROR");
-    },
-  );
+  it("改定のない日付の URL は 404 にする", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(() => renderPage({ date: "2026-12-10" })).toThrow(NotFoundError);
+  });
 });

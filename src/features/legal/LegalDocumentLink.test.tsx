@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSearchParams } from "@/features/navigation/router";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 
 vi.mock("@/features/navigation/router", () => ({
@@ -20,7 +21,7 @@ describe("LegalDocumentLink", () => {
 
   it("開いているページのログイン後の遷移先を、リンク先に引き継ぐ", () => {
     mockSearchParams("callbackUrl=%2Fnotifications");
-    render(
+    renderWithRouter(
       <LegalDocumentLink href="/privacy">
         プライバシーポリシー
       </LegalDocumentLink>,
@@ -32,7 +33,9 @@ describe("LegalDocumentLink", () => {
   });
 
   it("遷移先がなければ、そのままのリンクにする", () => {
-    render(<LegalDocumentLink href="/terms">利用規約</LegalDocumentLink>);
+    renderWithRouter(
+      <LegalDocumentLink href="/terms">利用規約</LegalDocumentLink>,
+    );
 
     expect(screen.getByRole("link", { name: "利用規約" })).toHaveAttribute(
       "href",
@@ -42,7 +45,9 @@ describe("LegalDocumentLink", () => {
 
   it("ほかのサイトへの遷移先は引き継がない", () => {
     mockSearchParams("callbackUrl=https%3A%2F%2Fexample.com");
-    render(<LegalDocumentLink href="/terms">利用規約</LegalDocumentLink>);
+    renderWithRouter(
+      <LegalDocumentLink href="/terms">利用規約</LegalDocumentLink>,
+    );
 
     expect(screen.getByRole("link", { name: "利用規約" })).toHaveAttribute(
       "href",

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  PAGE_CROSSFADE_CLASS,
-  pageTransitionName,
-  pageTransitionUpdate,
-} from "./pageCrossfade";
+import { pageTransitionName } from "./pageCrossfade";
 
 describe("pageTransitionName", () => {
   it("英数字と - はそのまま使い、ほかの文字は _ と文字コードで表す", () => {
@@ -27,17 +23,5 @@ describe("pageTransitionName", () => {
     const pathnames = ["/cats", "/cats/", "/cats_2f_", "/cats/new", "/cat/s"];
     const names = new Set(pathnames.map(pageTransitionName));
     expect(names.size).toBe(pathnames.length);
-  });
-});
-
-describe("pageTransitionUpdate", () => {
-  it("別のページへ移るときはクロスフェードする", () => {
-    expect(pageTransitionUpdate("/cats", "/cats/tama")).toBe(
-      PAGE_CROSSFADE_CLASS,
-    );
-  });
-
-  it("同じページの中の変化では動かさない", () => {
-    expect(pageTransitionUpdate("/cats/tama", "/cats/tama")).toBe("none");
   });
 });

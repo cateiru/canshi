@@ -1,17 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { useSearchParams } from "@/features/navigation/router";
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import packageJson from "../../../package.json";
 import { Breadcrumb, ButtonLink, Footer } from ".";
 
-vi.mock("@/features/navigation/router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/features/navigation/router")>()),
-  useSearchParams: vi.fn(() => null),
-}));
-
-describe("Next.js のリンクを差し込んだコンポーネント", () => {
+describe("アプリのリンクを差し込んだコンポーネント", () => {
   it("ButtonLink はアプリのリンクで描く", () => {
-    render(<ButtonLink href="/cats">ねこ</ButtonLink>);
+    renderWithRouter(<ButtonLink href="/cats">ねこ</ButtonLink>);
 
     expect(screen.getByRole("link", { name: "ねこ" })).toHaveAttribute(
       "href",
@@ -20,7 +15,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
   });
 
   it("Breadcrumb の replace を属性として出さない（`Link` が扱う）", () => {
-    render(
+    renderWithRouter(
       <Breadcrumb
         items={[
           { label: "戻る", href: "/cats", replace: true },
@@ -35,7 +30,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
   });
 
   it("Footer はこのアプリのバージョンを更新情報ページへのリンクで表示する", () => {
-    render(<Footer />);
+    renderWithRouter(<Footer />);
 
     expect(
       screen.getByRole("link", { name: `v${packageJson.version}` }),
@@ -43,7 +38,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
   });
 
   it("Footer に利用規約・プライバシーポリシー・ヘルプへのリンクを並べる", () => {
-    render(<Footer />);
+    renderWithRouter(<Footer />);
 
     const nav = screen.getByRole("navigation", { name: "フッター" });
     expect(
@@ -58,12 +53,9 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
   });
 
   it("Footer の利用規約・プライバシーポリシーへのリンクは、ログイン後の遷移先を引き継ぐ", () => {
-    vi.mocked(useSearchParams).mockReturnValue(
-      new URLSearchParams(
-        "callbackUrl=%2Fnotifications",
-      ) as unknown as ReturnType<typeof useSearchParams>,
-    );
-    render(<Footer />);
+    renderWithRouter(<Footer />, {
+      url: "/login?callbackUrl=%2Fnotifications",
+    });
 
     const nav = screen.getByRole("navigation", { name: "フッター" });
     expect(within(nav).getByRole("link", { name: "利用規約" })).toHaveAttribute(
