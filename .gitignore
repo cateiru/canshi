@@ -3,12 +3,14 @@
 packages/*/node_modules
 /.pnpm-store/
 
-# next.js
+# react router
+/build/
+/.react-router/
+# 以前の Next.js・OpenNext の出力（手元に残っている場合のため）
 /.next/
-/out/
-
-# opennext / cloudflare
 /.open-next/
+
+# cloudflare
 /.wrangler/
 packages/**/.wrangler/
 
