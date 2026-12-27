@@ -4,7 +4,7 @@ import type { BrushingRecordFormInput } from "../domain/schema";
 import { createBrushingRecordRepository } from "../infrastructure/brushingRecordRepository";
 
 /*
- * 記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の両方から使う。
+ * 記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の両方から使う。
  * 猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
  * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
  */
