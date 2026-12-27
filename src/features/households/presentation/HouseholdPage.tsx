@@ -214,9 +214,9 @@ export function HouseholdPage({ householdId }: { householdId: string }) {
                         variant="danger"
                         successMessage={`「${household.name}」から抜けました`}
                         action={async () => {
-                          const result = await exitWith(leaveHousehold);
+                          const { redirectTo } = await exitWith(leaveHousehold);
                           // できなかった理由は知らせ済み
-                          return result.redirectTo ? result : false;
+                          return redirectTo ? { redirectTo } : false;
                         }}
                       />
                     ) : null}
