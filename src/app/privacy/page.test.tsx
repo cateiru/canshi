@@ -1,15 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { CONTACT_EMAIL } from "@/features/legal/constants";
 import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
 import PrivacyPage, { metadata } from "./page";
 
-vi.mock("@/features/auth/presentation/session", () => ({
-  getCurrentUser: vi.fn(),
+vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
+  useViewer: vi.fn(),
 }));
-
-type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
 
 async function renderPage(callbackUrl?: string) {
   render(await PrivacyPage({ searchParams: Promise.resolve({ callbackUrl }) }));
@@ -29,7 +27,7 @@ describe("PrivacyPage の metadata", () => {
 
 describe("PrivacyPage", () => {
   beforeEach(() => {
-    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    vi.mocked(useViewer).mockReturnValue({ viewer: null, isLoading: false });
   });
 
   it("節を並び順に「N. 見出し」で表示する", async () => {
@@ -103,9 +101,10 @@ describe("PrivacyPage", () => {
   });
 
   it("ログイン中は、トップ・設定へ戻れる", async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      id: "user-1",
-    } as NonNullable<CurrentUser>);
+    vi.mocked(useViewer).mockReturnValue({
+      viewer: { id: "user-1", unreadNotificationCount: 0 },
+      isLoading: false,
+    });
     await renderPage();
 
     expect(breadcrumbLinks().map((link) => link.getAttribute("href"))).toEqual([

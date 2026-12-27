@@ -6,7 +6,6 @@ import {
   withCallbackUrl,
 } from "@/features/auth/domain/callbackUrl";
 import { PRIVACY_CHANGES_PATH, PRIVACY_PATH } from "@/features/legal/constants";
-import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
 
@@ -52,7 +51,7 @@ export default async function PrivacyChangesPage({
       getHref={({ effectiveOn }) =>
         withCallbackUrl(`${PRIVACY_CHANGES_PATH}/${effectiveOn}`, callbackUrl)
       }
-      loginHref={await guestLoginHref(callbackUrl)}
+      callbackUrl={callbackUrl}
     />
   );
 }

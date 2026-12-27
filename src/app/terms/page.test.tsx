@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import {
   CONTACT_EMAIL,
   SERVICE_TERMINATION_NOTICE_DAYS,
@@ -8,11 +8,9 @@ import {
 import { TERMS_ARTICLES } from "@/features/legal/terms";
 import TermsPage, { metadata } from "./page";
 
-vi.mock("@/features/auth/presentation/session", () => ({
-  getCurrentUser: vi.fn(),
+vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
+  useViewer: vi.fn(),
 }));
-
-type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
 
 async function renderPage(callbackUrl?: string) {
   render(await TermsPage({ searchParams: Promise.resolve({ callbackUrl }) }));
@@ -32,7 +30,7 @@ describe("TermsPage の metadata", () => {
 
 describe("TermsPage", () => {
   beforeEach(() => {
-    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    vi.mocked(useViewer).mockReturnValue({ viewer: null, isLoading: false });
   });
 
   it("条を並び順に番号を付けて表示する", async () => {
@@ -136,9 +134,10 @@ describe("TermsPage", () => {
   });
 
   it("ログイン中は、トップ・設定へ戻れる", async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({
-      id: "user-1",
-    } as NonNullable<CurrentUser>);
+    vi.mocked(useViewer).mockReturnValue({
+      viewer: { id: "user-1", unreadNotificationCount: 0 },
+      isLoading: false,
+    });
     await renderPage();
 
     expect(

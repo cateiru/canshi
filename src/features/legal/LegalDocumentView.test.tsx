@@ -12,6 +12,7 @@ it("改定でまるごと消した項・号は、本文に空の行を残さな�
       preamble="前文"
       numbering="article"
       enactedOn="2026-01-01"
+      callbackUrl="/"
       sections={[
         {
           id: "section",
