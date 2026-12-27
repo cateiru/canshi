@@ -1323,7 +1323,7 @@ test.describe("家の詳細設定", () => {
     await page.goto("/settings/households/vrt-household");
     const dialog = page.getByRole("dialog", { name: "招待 URL" });
     // ハイドレーションの前に押すと発行されないため、ダイアログが開くまで押し直す。押し直すと招待が
-    // 2 つ発行されるため、発行（Server Action）を待てるよう長めに待つ
+    // 2 つ発行されるため、発行を待てるよう長めに待つ
     await pressUntilVisible(
       page.getByRole("button", { name: "招待 URL を発行する" }),
       dialog,
@@ -1331,9 +1331,27 @@ test.describe("家の詳細設定", () => {
     );
     const urlField = dialog.getByRole("textbox", { name: "招待 URL" });
     await expect(urlField).toHaveValue(/\/invitations\//);
+    // ダイアログの後ろにあり、読み上げの対象から外れているため、ロールでは探せない
+    const issuedBehind = page
+      .locator('table[aria-label="まだ使われていない招待"] tbody tr')
+      .filter({ hasNotText: "2024-06-01" });
 
     try {
-      // URL のトークンと有効期限は発行のたびに変わるため、固定の値に置き換えて撮る
+      // 発行した招待は、後ろの一覧にも加わる。加わった後に、発行のたびに変わる URL のトークンと日時を固定の値に
+      // 置き換えて撮る（先に置き換えると、一覧の表示を更新するときに元の値へ戻る）
+      await expect(issuedBehind).toHaveCount(1);
+      await issuedBehind
+        .getByText(/^\d{4}-\d{2}-\d{2}$/)
+        .evaluateAll((dates) => {
+          for (const date of dates) {
+            date.textContent = "2024-06-08";
+          }
+        });
+      await issuedBehind.getByText(/^\d{2}:\d{2}$/).evaluateAll((times) => {
+        for (const time of times) {
+          time.textContent = "09:00";
+        }
+      });
       await urlField.evaluate((element: HTMLInputElement) => {
         element.value = `${location.origin}/invitations/vrt-invitation-token`;
       });
@@ -1343,8 +1361,7 @@ test.describe("家の詳細設定", () => {
       await takeSnapshot(page, testInfo, { fullPage: false });
     } finally {
       await dialog.getByRole("button", { name: "閉じる" }).click();
-      // 閉じると一覧を取り直す。取り直す前の一覧で押さないよう、フィクスチャ
-      // （2024-06-01 に発行）以外の招待が並ぶのを待ってから、それを無効化する
+      // フィクスチャ（2024-06-01 に発行）以外の、発行した招待を無効化する
       const issued = page
         .getByRole("table", { name: "まだ使われていない招待" })
         .locator("tbody")
