@@ -1,28 +1,13 @@
+import type { HelpShortcutsQuery } from "./helpShortcuts.generated";
+
 /**
  * ヘルプの手順に添える、ログイン中のユーザーの家・ねこの画面への導線。
  * ヘルプはログインしていなくても見られるため、ログインしていないときや、
  * 開く先の家・ねこがないときは導線を出さない
  */
 
-/** 導線を作るのに使う、ログイン中のユーザーの家 */
-export type HelpShortcutHousehold = {
-  id: string;
-  name: string;
-  role: "owner" | "member";
-};
-
-/** 導線を作るのに使う、ログイン中のユーザーのねこ */
-export type HelpShortcutCat = {
-  id: string;
-  name: string;
-  memorialDate: string | null;
-};
-
 /** ログイン中のユーザーの家・ねこ。ログインしていなければ null */
-export type HelpShortcutContext = {
-  households: HelpShortcutHousehold[];
-  cats: HelpShortcutCat[];
-} | null;
+export type HelpShortcutContext = HelpShortcutsQuery | null;
 
 /** 導線の種類（どの手順に添えるか） */
 export type HelpShortcutTarget =
@@ -56,7 +41,7 @@ function householdQuery(householdId: string): string {
   return `?householdId=${encodeURIComponent(householdId)}`;
 }
 
-function activeCats(cats: HelpShortcutCat[]): HelpShortcutCat[] {
+function activeCats(cats: HelpShortcutsQuery["cats"]) {
   return cats.filter((cat) => cat.memorialDate == null);
 }
 
@@ -75,7 +60,7 @@ export function buildHelpShortcuts(
       return [{ href: "/settings/households/new", label: "家を作成する" }];
     case "household-invitation":
       return households
-        .filter((household) => household.role === "owner")
+        .filter((household) => household.viewerRole === "OWNER")
         .map((household) => ({
           href: `/settings/households/${encodeURIComponent(household.id)}`,
           label: `${household.name}の設定`,
