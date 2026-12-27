@@ -11,6 +11,10 @@ import { readSubmittedCatChoices } from "../domain/submittedChoices";
 import type { CatFormState } from "./actions";
 import { CatForm } from "./CatForm";
 
+const discardPendingMedia = vi.hoisted(() => vi.fn());
+vi.mock("@/features/media/presentation/useDiscardPendingMedia", () => ({
+  useDiscardPendingMedia: () => discardPendingMedia,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), back: vi.fn(), push: vi.fn() }),
 }));
