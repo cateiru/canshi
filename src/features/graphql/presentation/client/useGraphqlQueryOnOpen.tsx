@@ -15,17 +15,24 @@ export function useGraphqlQueryOnOpen<Data, Variables>(
 ): {
   data: Data | undefined;
   onOpen: () => void;
-  /** 読んでいるあいだと、読めなかったときに、中身の代わりに出すもの */
+  /** 開くまでと、読んでいるあいだ・読めなかったときに、中身の代わりに出すもの */
   fallback: ReactNode;
 } {
   const [enabled, setEnabled] = useState(false);
   const query = useGraphqlQuery(document, variables, { enabled });
   const onOpen = useCallback(() => setEnabled(true), []);
-  return query.status === "success"
-    ? { data: query.data, onOpen, fallback: null }
-    : {
-        data: undefined,
-        onOpen,
-        fallback: <GraphqlQueryFallback query={query} />,
-      };
+  if (query.status === "success") {
+    return { data: query.data, onOpen, fallback: null };
+  }
+  return {
+    data: undefined,
+    onOpen,
+    // 閉じている中身も DOM にあるため、開くまでは「読み込み中」（`aria-busy`）と伝えない。
+    // null にすると、使う側がデータのないグラフを描き始めてしまう
+    fallback: enabled ? (
+      <GraphqlQueryFallback query={query} />
+    ) : (
+      <span hidden />
+    ),
+  };
 }
