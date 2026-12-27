@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  filterCalendarDataToRange,
-  getLastYearRange,
-  toHospitalVisitCalendarData,
-} from "./chart";
+import { getLastYearRange, toHospitalVisitCalendarData } from "./chart";
 
 function visit(visitedAtIso: string) {
   return { visitedAt: new Date(visitedAtIso) };
@@ -54,26 +50,5 @@ describe("getLastYearRange", () => {
       from: "2023-03-02",
       to: "2024-03-01",
     });
-  });
-});
-
-describe("filterCalendarDataToRange", () => {
-  it("指定した範囲内のデータだけを返す", () => {
-    const data = [
-      { day: "2025-09-16", value: 1 },
-      { day: "2025-09-17", value: 2 },
-      { day: "2026-09-16", value: 3 },
-      { day: "2026-09-17", value: 1 },
-    ];
-
-    expect(
-      filterCalendarDataToRange(data, {
-        from: "2025-09-17",
-        to: "2026-09-16",
-      }),
-    ).toEqual([
-      { day: "2025-09-17", value: 2 },
-      { day: "2026-09-16", value: 3 },
-    ]);
   });
 });

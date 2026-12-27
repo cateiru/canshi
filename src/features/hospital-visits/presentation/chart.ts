@@ -34,17 +34,3 @@ export function getLastYearRange(now: Date): CalendarDateRange {
   from.setUTCDate(from.getUTCDate() + 1);
   return { from: splitDateTimeUtc(from).date, to };
 }
-
-/**
- * 指定した日付範囲のデータだけに絞り込む。Nivo の Calendar は色の濃淡の基準（最大値）を
- * from/to の範囲ではなく渡した data 全体から計算するため、表示範囲外の件数に
- * 色の濃淡が引っ張られないよう、範囲内のデータだけを渡す
- */
-export function filterCalendarDataToRange(
-  data: HospitalVisitCalendarDatum[],
-  range: CalendarDateRange,
-): HospitalVisitCalendarDatum[] {
-  return data.filter(
-    (datum) => datum.day >= range.from && datum.day <= range.to,
-  );
-}

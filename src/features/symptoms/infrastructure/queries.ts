@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
@@ -8,15 +8,6 @@ import {
   selectRecordPages,
 } from "@/db/recordPages";
 import { type Symptom, symptoms } from "@/db/schema";
-
-export async function listSymptoms(catId: string) {
-  const db = getDb();
-  return db
-    .select()
-    .from(symptoms)
-    .where(and(eq(symptoms.catId, catId), isNull(symptoms.deletedAt)))
-    .orderBy(desc(symptoms.onsetAt));
-}
 
 /** 猫の症状の記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
 export async function getSymptomForCat(

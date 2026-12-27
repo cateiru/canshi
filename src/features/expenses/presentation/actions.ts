@@ -24,11 +24,7 @@ import {
   type ExpenseFormFieldErrors,
   expenseFormSchema,
 } from "../domain/schema";
-import {
-  getExpenseById,
-  type HospitalExpenseCandidate,
-  listHospitalExpensesOnDate,
-} from "../infrastructure/queries";
+import { getExpenseById } from "../infrastructure/queries";
 
 /**
  * 保存に成功すると `savedRecordId` を返す。写真はフォームで選んだ時点で下書きとして
@@ -172,22 +168,4 @@ export async function listLinkableHospitalVisitsAction(
     return [];
   }
   return listHospitalVisitsOnDate(householdId, parsed.data, expenseRecordId);
-}
-
-/**
- * 通院記録のフォームで、受診日と同じ日の、通院する猫の家のカテゴリ「病院」の支出記録
- * （紐付けの候補）を取得する。通院記録の作成時にクライアントから呼ぶ読み取り専用の Action
- */
-export async function listSameDayHospitalExpensesAction(
-  catId: string,
-  date: string,
-): Promise<HospitalExpenseCandidate[]> {
-  const { householdId } = await requireExpenseHousehold(catId, {
-    writable: false,
-  });
-  const parsed = dateSchema.safeParse(date);
-  if (!parsed.success) {
-    return [];
-  }
-  return listHospitalExpensesOnDate(householdId, parsed.data);
 }
