@@ -16,3 +16,13 @@ export function unsubscribePagePath(token: string): string {
 export function oneClickUnsubscribePath(token: string): string {
   return `${unsubscribePagePath(token)}/one-click`;
 }
+
+/** 確かめるページが、メールを受け取っているかを読むパス。応答は `UnsubscribeStatus`。使えないトークンなら 404 */
+export function unsubscribeStatusPath(token: string): string {
+  return `/api/unsubscribe/${encodeURIComponent(token)}`;
+}
+
+export type UnsubscribeStatus = {
+  /** お知らせをメールでも受け取っているか */
+  isSubscribed: boolean;
+};

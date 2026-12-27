@@ -1,12 +1,16 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TEST_D1 } from "@/db/testing/testDb";
+import { emailSubscriptions } from "@/db/schema";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
+import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createTestServer } from "@/server/testing/testServer";
 import { signUnsubscribeToken } from "../infrastructure/unsubscribeToken";
 import { defineEmailNotificationRoutes } from "./routes";
 
 const SECRET = "test-email-unsubscribe-secret-0123456789";
+
+vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 const mocks = vi.hoisted(() => ({
   setEmailNotificationEnabled: vi.fn(),
@@ -86,5 +90,35 @@ describe("GET /unsubscribe/:token/one-click", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("Location")).toBe(`/unsubscribe/${token}`);
     expect(mocks.setEmailNotificationEnabled).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/unsubscribe/:token", () => {
+  const read = async (token: string) => {
+    const response = await request(`/api/unsubscribe/${token}`);
+    return { status: response.status, json: await response.json() };
+  };
+
+  it("トークンのユーザーが、メールを受け取っているかを返す", async () => {
+    const { db } = await createTestDb();
+    await insertHouseholds(db);
+    const token = await signUnsubscribeToken("user-1", SECRET);
+    expect(await read(token)).toEqual({
+      status: 200,
+      json: { isSubscribed: false },
+    });
+
+    await db.insert(emailSubscriptions).values({ userId: "user-1" });
+    expect(await read(token)).toMatchObject({ json: { isSubscribed: true } });
+    // 開いただけでは止めない
+    expect(mocks.setEmailNotificationEnabled).not.toHaveBeenCalled();
+  });
+
+  it("使えないトークンでは 404 を返す", async () => {
+    const token = await signUnsubscribeToken("user-1", `${SECRET}-other`);
+    expect(await read(token)).toEqual({
+      status: 404,
+      json: { error: "Not Found" },
+    });
   });
 });

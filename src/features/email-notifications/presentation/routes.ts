@@ -1,6 +1,10 @@
 import type { ServerApp } from "@/server/types";
-import { unsubscribePagePath } from "../domain/unsubscribe";
-import { unsubscribeByToken } from "./unsubscribe";
+import {
+  type UnsubscribeStatus,
+  unsubscribePagePath,
+} from "../domain/unsubscribe";
+import { isSubscribedToEmail } from "../infrastructure/queries";
+import { readUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 
 export function defineEmailNotificationRoutes(app: ServerApp) {
   // メールの `List-Unsubscribe` の URL。メールアプリの「配信停止」を押すと、メールのサービスがここに POST するので、
@@ -15,6 +19,17 @@ export function defineEmailNotificationRoutes(app: ServerApp) {
     return isStopped
       ? c.text("メールでの通知を止めました")
       : c.text("このリンクではメールを止められません", 400);
+  });
+
+  // 確かめるページが読む。ログインしていなくても、トークンのユーザーのものだけを読める
+  app.get("/api/unsubscribe/:token", async (c) => {
+    c.header("X-Robots-Tag", "noindex");
+    const userId = await readUnsubscribeToken(c.req.param("token"), c.env);
+    return userId === null
+      ? c.json({ error: "Not Found" }, 404)
+      : c.json({
+          isSubscribed: await isSubscribedToEmail(userId, c.env.DB),
+        } satisfies UnsubscribeStatus);
   });
 
   // One-Click に対応していないメールアプリは、同じ URL をブラウザで開くため、確かめるページに送る
