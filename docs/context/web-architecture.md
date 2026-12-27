@@ -23,7 +23,7 @@
 
 - **決定** 画面を GraphQL に切り替えた後、React Router の SPA にして Next.js をやめる。Astro は LP だけで使う。TanStack Start・TanStack Router とも
   比べたうえで決めたため、蒸し返さない。TanStack Start では React の `<ViewTransition>` が動かなかった
-- 見た目の設定の Cookie の付け直し（#1035）は、ほかを待たずに始められる。早く始めるほど、切り替えのときに古い Cookie が残りにくい
+- 見た目の設定の Cookie は、静的な HTML でも読めるよう付け直している（#1035）。しくみは [ui.md](ui.md) の「見た目の設定」にある
 - 切り替えは段階 5 の最後に一度で行う。段階 6（#992〜#997）は保留で、#1037 が終わってから行うかを決める
 - それまでに作る画面では、新しく使う Next.js の機能を `Link`・`useRouter`・`notFound` などにとどめる
 - ログインしているかは `Query.viewer` で読む。JavaScript から読める Cookie は足さない
