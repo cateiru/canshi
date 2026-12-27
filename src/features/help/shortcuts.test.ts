@@ -7,8 +7,8 @@ import {
 
 const context: HelpShortcutContext = {
   households: [
-    { id: "household-1", name: "わが家", role: "owner" },
-    { id: "household-2", name: "実家", role: "member" },
+    { id: "household-1", name: "わが家", viewerRole: "OWNER" },
+    { id: "household-2", name: "実家", viewerRole: "MEMBER" },
   ],
   cats: [
     { id: "cat-1", name: "たま", memorialDate: null },
