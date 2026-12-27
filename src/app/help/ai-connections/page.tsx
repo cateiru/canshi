@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { requestOrigin } from "@/app/requestOrigin";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
 import { Surface } from "@/features/shared/Surface";
+import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
 
 const SLUG = "ai-connections";
 
@@ -19,9 +19,7 @@ export const metadata: Metadata = {
  */
 const MCP_API_ROUTE = "/mcp";
 
-export default async function AiConnectionsHelpPage() {
-  const url = `${await requestOrigin()}${MCP_API_ROUTE}`;
-
+export default function AiConnectionsHelpPage() {
   return (
     <HelpArticle
       slug={SLUG}
@@ -46,7 +44,7 @@ export default async function AiConnectionsHelpPage() {
                     サーバーやカスタムコネクタを追加する画面を開き、URL
                     に次の値を入力します。
                   </p>
-                  <HelpCodeBlock code={url} />
+                  <HelpCodeBlock code={`${SITE_ORIGIN}${MCP_API_ROUTE}`} />
                   <p>
                     追加する画面の場所や名前は、AI
                     のアプリによって異なります。くわしくは、お使いの AI
