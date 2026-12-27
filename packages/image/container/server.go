@@ -46,7 +46,7 @@ type result struct {
 }
 
 // operation は、デコードした画像から返す画像を作る
-type operation func(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error)
+type operation func(ctx context.Context, src *picture, orientation int, t *timings) (*result, error)
 
 type server struct {
 	logger *slog.Logger
@@ -157,7 +157,7 @@ func (s *server) process(
 		return nil, err
 	}
 	t.add("decode", decoding)
-	info.width, info.height = src.Bounds().Dx(), src.Bounds().Dy()
+	info.width, info.height = src.img.Bounds().Dx(), src.img.Bounds().Dy()
 
 	res, err = op(ctx, src, orientation, t)
 	if err != nil {
@@ -182,11 +182,11 @@ func parseOrientation(value string) (int, error) {
 }
 
 // makeThumbnail は、長辺 thumbnailMaxEdge px 以下の WebP を作る
-func makeThumbnail(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error) {
-	bounds := src.Bounds()
+func makeThumbnail(ctx context.Context, pic *picture, orientation int, t *timings) (*result, error) {
+	bounds := pic.img.Bounds()
 	width, height := fitWithin(bounds.Dx(), bounds.Dy(), thumbnailMaxEdge)
 	resizing := time.Now()
-	src = shrinkFirst(src, thumbnailMaxEdge)
+	src := shrinkFirst(pic.img, thumbnailMaxEdge)
 	img := orient(resize(src, src.Bounds(), width, height), orientation)
 	t.add("resize", resizing)
 	if ctx.Err() != nil {
@@ -198,10 +198,10 @@ func makeThumbnail(ctx context.Context, src image.Image, orientation int, t *tim
 }
 
 // makeSquare は、中央を正方形に切り抜いた、一辺 squareMaxEdge px 以下の JPEG を作る
-func makeSquare(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error) {
-	size := min(src.Bounds().Dx(), src.Bounds().Dy(), squareMaxEdge)
+func makeSquare(ctx context.Context, pic *picture, orientation int, t *timings) (*result, error) {
+	size := min(pic.img.Bounds().Dx(), pic.img.Bounds().Dy(), squareMaxEdge)
 	resizing := time.Now()
-	src = shrinkFirst(src, squareMaxEdge)
+	src := shrinkFirst(pic.img, squareMaxEdge)
 	img := flattenOnWhite(orient(resize(src, centerSquare(src.Bounds()), size, size), orientation))
 	t.add("resize", resizing)
 	if ctx.Err() != nil {

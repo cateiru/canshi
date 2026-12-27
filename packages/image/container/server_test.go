@@ -257,7 +257,7 @@ func TestRejects(t *testing.T) {
 	}{
 		{"空", "/thumbnail", nil, 415, "unsupported_format"},
 		{"画像でない", "/thumbnail", []byte("<svg></svg>"), 415, "unsupported_format"},
-		{"HEIC", "/thumbnail", []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00"), 415, "unsupported_format"},
+		{"AVIF", "/thumbnail", []byte("\x00\x00\x00\x18ftypavif\x00\x00\x00\x00mif1avif"), 415, "unsupported_format"},
 		{"大きすぎるファイル", "/thumbnail", make([]byte, maxBodyBytes+1), 413, "too_large"},
 		{"向きの値がおかしい", "/thumbnail?orientation=9", photo, 400, "bad_request"},
 		{"途中で切れた JPEG", "/thumbnail", photo[:len(photo)/2], 422, "invalid_image"},
@@ -319,7 +319,7 @@ func TestBusy(t *testing.T) {
 func TestPanicReleasesSlot(t *testing.T) {
 	s := newTestServer()
 	body := encodePNG(t, quadrants(8, 8, red, red, red, red))
-	w := post(s.handle("panic", func(context.Context, image.Image, int, *timings) (*result, error) {
+	w := post(s.handle("panic", func(context.Context, *picture, int, *timings) (*result, error) {
 		panic("壊れた画像")
 	}), "/thumbnail", body)
 	if w.Code != http.StatusUnprocessableEntity {
