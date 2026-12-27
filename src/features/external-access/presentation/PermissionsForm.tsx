@@ -3,19 +3,22 @@
 import { type FormEvent, startTransition, useActionState } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Alert, addToast, Button } from "@/components/ui";
+import { toGraphqlFormErrors } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import type { PermissionTree } from "../domain/permissionRules";
 import styles from "./PermissionsForm.module.css";
 import { PermissionTreeField } from "./PermissionTreeField";
+import {
+  type AccessPermissionsInput,
+  readPermissionsInput,
+} from "./permissionTree";
 
-export type PermissionsFormState = {
+type PermissionsFormState = {
   formError?: string;
 };
 
 type PermissionsFormProps = {
-  action: (
-    state: PermissionsFormState,
-    formData: FormData,
-  ) => Promise<PermissionsFormState>;
+  /** 選んだ範囲を GraphQL で保存する */
+  save: (permissions: AccessPermissionsInput) => Promise<unknown>;
   tree: PermissionTree;
   /** 「このアプリ」のような、範囲を許可する相手の呼び方 */
   subject: string;
@@ -27,21 +30,16 @@ const initialState: PermissionsFormState = {};
  * 設定の「AIとの接続」「APIトークン」で、外部接続から読み取れる範囲と書き込める範囲を選んで
  * 保存するフォーム
  */
-export function PermissionsForm({
-  action,
-  tree,
-  subject,
-}: PermissionsFormProps) {
+export function PermissionsForm({ save, tree, subject }: PermissionsFormProps) {
   const [state, formAction, isPending] = useActionState(
-    async (prevState: PermissionsFormState, formData: FormData) => {
-      const result = await action(prevState, formData);
-      if (!result.formError) {
-        addToast({
-          title: "許可する範囲を保存しました",
-          color: "success",
-        });
+    async (_prevState: PermissionsFormState, formData: FormData) => {
+      try {
+        await save(readPermissionsInput(formData, tree));
+      } catch (error) {
+        return toGraphqlFormErrors(error, { hiddenFields: ["permissions"] });
       }
-      return result;
+      addToast({ title: "許可する範囲を保存しました", color: "success" });
+      return {};
     },
     initialState,
   );

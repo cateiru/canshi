@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { deleteApiTokenAction } from "./actions";
+import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { DeleteApiTokenDocument } from "./apiTokens.generated";
 import styles from "./DeleteApiTokenButton.module.css";
 
 type DeleteApiTokenButtonProps = {
@@ -11,28 +12,33 @@ type DeleteApiTokenButtonProps = {
   tokenName: string;
   /** 確認ダイアログに表示する発行日時。同じ名前のトークンが並んだときに見分けるため */
   createdAt: string;
+  /** トークンの一覧を読み直す */
+  reload: () => Promise<void>;
 };
 
 /**
- * API トークンの一覧で、指定したトークンを削除するボタン。確認ダイアログを挟んでから実行する。
- * 一覧はアクションの `revalidatePath` で取り直される
+ * API トークンの一覧で、指定したトークンを削除するボタン。確認ダイアログを挟んでから実行する
  */
 export function DeleteApiTokenButton({
   tokenId,
   tokenName,
   createdAt,
+  reload,
 }: DeleteApiTokenButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const deleteToken = useGraphqlAction(DeleteApiTokenDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await deleteApiTokenAction(tokenId);
+      const isDeleted = await deleteToken({ id: tokenId });
       setOpen(false);
-      addToast({
-        title: `「${tokenName}」を削除しました`,
-        color: "success",
-      });
+      if (isDeleted) {
+        addToast({
+          title: `「${tokenName}」を削除しました`,
+          color: "success",
+        });
+      }
     });
   };
 

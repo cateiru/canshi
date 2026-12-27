@@ -141,6 +141,8 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
 test("削除したトークンや、存在しないトークンのページは表示しない", async ({
   page,
 }) => {
-  const response = await page.goto("/settings/api-tokens/missing-token");
-  expect(response?.status()).toBe(404);
+  await page.goto("/settings/api-tokens/missing-token");
+  await expect(
+    page.getByRole("heading", { name: "ページが見つかりません" }),
+  ).toBeVisible();
 });
