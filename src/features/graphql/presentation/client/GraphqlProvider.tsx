@@ -5,6 +5,7 @@ import { retryExchange } from "@urql/exchange-retry";
 import { type ReactNode, useState } from "react";
 import { Client, fetchExchange, Provider } from "urql";
 import { cacheOptions } from "./cache";
+import { dedupExchange } from "./dedupExchange";
 import { toGraphqlRequestError } from "./request";
 
 /** GraphQL のパス。サーバー側（`../server.ts`）の定義は、サーバーのライブラリごと読み込むため使わない */
@@ -32,6 +33,7 @@ function createClient(): Client {
           operation.kind === "query" &&
           RETRYABLE_CODES.has(toGraphqlRequestError(error).code),
       }),
+      dedupExchange,
       fetchExchange,
     ],
   });
