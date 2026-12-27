@@ -1,13 +1,15 @@
 // @vitest-environment node
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { TEST_D1 } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
   OIDC_STATE_COOKIE_NAME,
 } from "@/features/auth/infrastructure/oidc";
+import { createSession } from "@/features/auth/infrastructure/sessions";
+import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import {
   createTestServer,
   TEST_ORIGIN as ORIGIN,
@@ -32,6 +34,8 @@ const env = {
   AUTH0_CLIENT_ID: CLIENT_ID,
   AUTH0_CLIENT_SECRET: "client-secret",
 };
+
+vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 const loginWithEmail = vi.fn();
 vi.mock("@/features/auth/application/login", () => ({
@@ -462,5 +466,99 @@ describe("GET /api/app/compatibility", () => {
     for (const version of Object.values(MINIMUM_APP_VERSIONS)) {
       expect(version).toMatch(/^\d+\.\d+\.\d+$/);
     }
+  });
+});
+
+describe("開発用のログイン", () => {
+  const ORIGIN_HEADERS = { Origin: ORIGIN, "User-Agent": USER_AGENT };
+  const preview = createTestServer(defineAuthRoutes, {
+    DB: TEST_D1,
+    DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN: "true",
+  });
+  const production = createTestServer(defineAuthRoutes, env);
+  const login = (
+    fields: Record<string, string>,
+    headers: Record<string, string> = ORIGIN_HEADERS,
+    server = preview,
+  ) =>
+    server.request("/login/development", {
+      method: "POST",
+      headers,
+      body: new URLSearchParams(fields),
+    });
+
+  it("メールアドレスだけでログインし、遷移先へ GET で移る", async () => {
+    const response = await login({
+      email: "taro@example.com",
+      callbackUrl: "/cats?x=1",
+    });
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/cats?x=1");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(setCookieOf(response, SESSION_COOKIE_NAME)?.value).toBe(
+      "session-token",
+    );
+    expect(loginWithEmail).toHaveBeenCalledWith(
+      "taro@example.com",
+      expect.anything(),
+      USER_AGENT,
+    );
+  });
+
+  it("アプリの外へは移らない", async () => {
+    const response = await login({
+      email: "taro@example.com",
+      callbackUrl: "https://evil.example",
+    });
+
+    expect(response.headers.get("Location")).toBe("/");
+  });
+
+  it("本番・別のサイトから・メールアドレスでない値では、ログインさせない", async () => {
+    const email = "taro@example.com";
+    for (const [response, status] of [
+      [await login({ email }, ORIGIN_HEADERS, production), 404],
+      [await login({ email }, { Origin: "https://evil.example" }), 403],
+      [await login({ email }, {}), 403],
+      [await login({ email: "taro" }), 400],
+    ] as const) {
+      expect(response.status).toBe(status);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    }
+    expect(loginWithEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/login/options", () => {
+  const read = async (env: object, headers?: Record<string, string>) => {
+    const response = await createTestServer(defineAuthRoutes, {
+      DB: TEST_D1,
+      ...env,
+    }).request("/api/login/options", { headers });
+    return response.json();
+  };
+
+  it("開発用のログインを使う環境かどうかを返す", async () => {
+    expect(await read({})).toEqual({
+      developmentLogin: false,
+      isLoggedIn: false,
+    });
+    expect(
+      await read({ DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN: "true" }),
+    ).toEqual({ developmentLogin: true, isLoggedIn: false });
+  });
+
+  it("ログインしているかを、セッションで確かめて返す", async () => {
+    await insertHouseholds((await createTestDb()).db);
+    const { token } = await createSession("user-1", undefined, TEST_D1);
+    const cookie = (value: string) => ({
+      Cookie: `${SESSION_COOKIE_NAME}=${value}`,
+    });
+
+    expect(await read({}, cookie(token))).toMatchObject({ isLoggedIn: true });
+    expect(await read({}, cookie("unknown"))).toMatchObject({
+      isLoggedIn: false,
+    });
   });
 });

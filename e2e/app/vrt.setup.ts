@@ -18,7 +18,7 @@ test("VRT専用データを用意してオーナーと一般メンバーでロ�
       const page = await context.newPage();
       await page.goto("/login");
       await fillAndKeep(page.getByLabel("メールアドレス（開発用）"), email);
-      await page.getByRole("button", { name: "ログイン" }).click();
+      await page.getByRole("button", { name: "ログイン", exact: true }).click();
       await expect(page).not.toHaveURL(/\/login/);
       await context.storageState({ path: storageState });
     } finally {

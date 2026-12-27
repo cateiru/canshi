@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { normalizeEmail } from "../../src/features/auth/domain/email";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/infrastructure/developmentLogin";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/domain/loginOptions";
 import { executeSql } from "./helpers";
 
 const CLIENT_ID = "e2e-client";

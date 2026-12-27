@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/infrastructure/developmentLogin";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/domain/loginOptions";
 import { executeSql, pressUntilVisible } from "./helpers";
 
 /**
