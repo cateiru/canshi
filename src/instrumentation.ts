@@ -5,7 +5,7 @@ import { errorNameOf } from "@/features/shared/logError";
 const REQUEST_ERROR_EVENT = "app.request_error";
 
 /**
- * Next.js が捕まえた例外（ページの表示・Server Action）を、構造化イベントとして残す。
+ * Next.js が捕まえた例外（ページの表示）を、構造化イベントとして残す。
  * Tail Worker（`packages/log-forwarder`）が Mackerel に送る。ページを途中まで返した後の例外は応答が 200 になり、
  * Tail Worker の失敗の要約（5xx の応答）では拾えないため、ここで出す。
  *

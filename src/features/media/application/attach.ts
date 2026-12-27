@@ -37,7 +37,7 @@ export async function syncRecordMedia(
     return {};
   }
   const owner = await resolveMediaRecordOwner(recordType, recordId, env.DB);
-  // 呼び出し元の Server Action で認可済みでも、記録の保存の後に家から外された場合に添付を
+  // 呼び出し元で認可済みでも、記録の保存の後に家から外された場合に添付を
   // 削除・付け替えできないよう、添付を書き換える直前にもう一度確かめる。
   // ただし、この確認から下の R2・D1 の書き込みまでの間に家から外された場合は防げない
   // （R2 の削除は D1 の文やトランザクションに含められないため）。完全に防ぐには、`media_assets` の

@@ -199,8 +199,6 @@
 - `application`・`infrastructure` の関数は、D1・R2 などのバインディングを必須の引数で受け取る。前は D1 を省略でき、省略すると
   `getCloudflareContext()` から取っていたため、Next.js の外から呼んだときの渡し忘れが、動かすまでわからなかった
 - 必須にしたことで、渡し忘れは型で止まる。テストで D1 の渡し忘れを見つけるための仕組み（`requireD1Argument`）は消した
-- `getCloudflareContext()` は `src/app/**`・`src/middleware.ts` と、ログイン・配信停止の presentation にだけ残っている。
-  Next.js の外へ移すとき（#1036）になくす
 - 省略できる引数の後ろに D1 を置く関数では、間の引数を省略できない（`undefined` を渡す）
 
 ### API とログインを Next.js の外で動かす（#1036）
@@ -217,6 +215,13 @@
   気づけないので、`src/worker.test.ts` で、読み込んだら落ちるようにした。束ね方に関わる変更は、`pnpm cf:build` の後に `wrangler dev` で画面を
   開いて確かめる
 - 例外のログには、URL を残さない。招待・カレンダー・配信停止の URL には、トークンが入っているため
+- ログイン画面は、本番で使う Auth0 のボタンを何も待たずに出し、開発用のログインを使う環境ともうログインしているときだけ、
+  `GET /api/login/options` を読んでから切り替える。開発用の環境では一瞬 Auth0 のボタンが出るため、E2E ではボタンの名前を
+  `exact: true` で探す（「ログイン・新規登録」を押してしまわないように）
+- 開発用のログインと配信停止は、Server Action をやめて、フォームの送信（`POST /login/development`）と、メールアプリの
+  「配信停止」と同じ URL（One-Click）にした。これで Server Action はなくなった
+- 見た目設定の画面は、`<head>` のスクリプトが入れた `<html>` の `data-*` を読む。設定がわかるまで（HTML を作るとき）は、既定の値を
+  選んでいるように見せず、場所だけ取っておく
 - `next dev` は `src/worker.ts` を通らない。`next.config.ts` の `rewrites` で、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送り、
   同じ `src/server/app.ts` を動かす。本番のビルドには入らず、Next.js をやめるとき（#1037）に消す
 

@@ -106,7 +106,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
 機能ごとのコードは `src/features/<機能>/` にまとめ、その中を DDD のレイヤードアーキテクチャにならって
 4 つのディレクトリに分ける。依存してよいのは外側から内側への向きだけ。
 
-- `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、Server Action（`actions.ts`・`*Actions.ts`）、
+- `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
   外部接続（MCP のツール・API）の操作（`src/features/external-access/presentation/operations/**`）。ログイン・猫や家を参照できるかの確認、
   フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/server/**`・`src/components/**` もこの層として扱う。
   application・infrastructure・domain を使ってよい。
