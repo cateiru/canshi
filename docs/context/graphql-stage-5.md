@@ -235,10 +235,16 @@
     見つからなかった JavaScript の 404 を、ブラウザが 1 年覚えてしまうため
 - 開発サーバーの API は、自分で書いた Vite のプラグイン（`scripts/viteServerApp.mts`）で動かす。`@cloudflare/vite-plugin` は、
   React Router の SPA モードに対応していないため
+- CSS は 1 つのファイルにまとめる（gzip 後 27KB）。分けると、React Router は画面の CSS を部品の CSS より先に読み込み、画面からの上書き
+  （部品に渡す `className`）が負けることがある。ごはんのプリセットの商品の画像の大きさが、本番のビルドでだけ変わって気づいた
+- 共通の HTML は「/」として描いたものなので、ほかの URL で属性（`aria-busy` など）が違っても、React は直さず、本番では警告も出さない。
+  開発サーバーは URL ごとに描くため、同じにならない
 - ページのエラーは、ルートではなく、すべてのページの親（`src/app/PageBoundary.tsx`）で受ける。ルートで受けると `<html>` から作り直され、
   `<head>` のスクリプトが入れた見た目設定が外れる
 - ページの切り替わりの動きは、`useAppNavigate` が付ける種類（`PAGE_NAVIGATION_TYPE`）のあるときだけ動かす。React Router では戻る・進むも
   非同期の更新になり、種類を見ないと iOS の端からのスワイプで動きが二重になるため
+- 開いた URL の代わりのページへ移すとき（トップ → ねこ一覧など）は、動きを付けない（`isAnimated: false`）。動いているあいだはページの中身が
+  手前に出るため、はじめてのログインのウェルカムモーダルが隠れて見えた
 - 以前の URL（`/home` など）からの移動は、`_redirects` ではなく画面の `clientLoader` で行う。開発サーバーでも同じに動かすため
 - デプロイすると前の版の JavaScript は消える。前の版を開いたままの画面が読めなかったときは、ページごと読み直す
   （`src/features/navigation/staleAssets.ts`）
