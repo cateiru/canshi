@@ -21,6 +21,17 @@ describe("validateFileForUpload", () => {
     ).toBeNull();
   });
 
+  it("HEIC は、ブラウザが種類を判定できなくても許可する", () => {
+    for (const type of ["image/heic", ""]) {
+      expect(
+        validateFileForUpload(fileOf("IMG_0001.HEIC", type, 1000), {
+          allowVideo: false,
+          limits,
+        }),
+      ).toBeNull();
+    }
+  });
+
   it("上限を超える画像・動画はエラーにする", () => {
     expect(
       validateFileForUpload(fileOf("a.jpg", "image/jpeg", 1001), {

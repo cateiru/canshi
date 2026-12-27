@@ -1,5 +1,6 @@
 import { formatBytes, type MediaLimits } from "../domain/limits";
 import type { MediaAssetView } from "../domain/view";
+import { isImageFile } from "./imageFile";
 import { createVideoThumbnail } from "./videoThumbnail";
 
 /**
@@ -125,7 +126,6 @@ export type FileValidationInput = {
   limits: MediaLimits;
 };
 
-const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|webm|mov)$/i;
 
 /**
@@ -138,8 +138,6 @@ export function validateFileForUpload(
   { allowVideo, limits }: FileValidationInput,
 ): string | null {
   const isVideo = isVideoFile(file) || VIDEO_EXTENSIONS.test(file.name);
-  const isImage =
-    file.type.startsWith("image/") || IMAGE_EXTENSIONS.test(file.name);
   if (isVideo) {
     if (!allowVideo) {
       return "動画は添付できません";
@@ -149,8 +147,8 @@ export function validateFileForUpload(
     }
     return null;
   }
-  if (!isImage) {
-    return "対応していない形式です（画像は JPEG／PNG／WebP／GIF）";
+  if (!isImageFile(file)) {
+    return "対応していない形式です（画像は JPEG／PNG／WebP／GIF／HEIC）";
   }
   if (file.size > limits.maxImageBytes) {
     return `画像は ${formatBytes(limits.maxImageBytes)} 以下にしてください`;
