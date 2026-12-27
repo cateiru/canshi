@@ -2,8 +2,8 @@
 
 ほかの Worker のログを [Mackerel](https://mackerel.io/) のログに送る
 [Tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/)
-（Worker 名 `canshi-log-forwarder`）。管理画面の操作の記録（監査ログ）と、メインアプリのエラーのログを、D1 に書かずに
-残すために使う。
+（Worker 名 `canshi-log-forwarder`）。管理画面の操作の記録（監査ログ）と、メインアプリ・画像処理（`canshi-image`）の
+エラーのログを、D1 に書かずに残すために使う。
 
 送る元の Worker の wrangler の設定に `tail_consumers` でこの Worker を指定すると、その Worker が実行される
 たびに実行の記録（`TraceItem`）を受け取り、送るものだけを OpenTelemetry のログ（OTLP/HTTP の JSON）にして
@@ -18,10 +18,11 @@ console の出力を丸ごとは送らない。Hono が捕まえた例外の `co
   `console.info({ event: "admin.audit", ... })` のように書く（JSON の文字列を 1 つ渡してもよい）。本文はその
   オブジェクトの JSON。重要度は `console.debug` が DEBUG、`console.log`・`console.info` が INFO、
   `console.warn` が WARN、`console.error` が ERROR。送る元が、外に出してよい項目だけで作ったオブジェクトに
-  `event` を付けて送るものを決める。今あるのは次の 3 つ
+  `event` を付けて送るものを決める。今あるのは次の 4 つ
   - `admin.audit`：管理画面の書き込みの操作（`packages/admin/src/audit/auditLog.ts`）
   - `app.error`：メインアプリで捕まえたエラー（`src/features/shared/logError.ts`）
   - `app.request_error`：メインアプリで Next.js が捕まえた例外（`src/instrumentation.ts`）
+  - `image.error`：画像処理のエラー（`packages/image/src/logError.ts`）
 - **失敗の要約**：捕まえられなかった例外・異常な結果（CPU 時間の超過など。ブラウザが接続を切っただけのものは
   除く）・5xx の応答のどれかで終わった実行を、本文「Worker の実行が失敗しました」の ERROR のログ 1 件にしたもの。
   例外は名前（`exception.type`）だけを送り、メッセージ・スタックは送らない。詳細は Workers Logs で、
