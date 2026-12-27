@@ -14,6 +14,7 @@ interface __BaseEnv_Env {
 	ASSETS: Fetcher;
 	APP_ORIGIN: "https://canshi.app";
 	NOTIFICATION_EMAIL_FROM: "noreply@canshi.app";
+	IMAGE_PROCESSOR: Fetcher /* canshi-image */;
 	NOTIFICATION_WORKFLOW: Workflow<Parameters<import("./src/worker").NotificationWorkflow['run']>[0]['payload']>;
 	RECORD_EXPORT_WORKFLOW: Workflow<Parameters<import("./src/worker").RecordExportWorkflow['run']>[0]['payload']>;
 }

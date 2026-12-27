@@ -122,6 +122,12 @@ invocation_logs = true
 [[tail_consumers]]
 service = "canshi-log-forwarder"
 
+# 写真のサムネイルなどを作る Worker（`packages/image`、#933）。先にデプロイしておく。`canshi-image` がないと、
+# このデプロイが失敗する。D1・R2 には触らないため、プレビューからも本番と同じものを呼ぶ（下の `[[previews.services]]`）
+[[services]]
+binding = "IMAGE_PROCESSOR"
+service = "canshi-image"
+
 # 以前は MCP サーバー本体（`CanshiMcp`, `agents` パッケージの `McpAgent`）がセッション状態を
 # Durable Object に保持していた。MCP の 2026-07-28 版の仕様に合わせてセッションを持たない
 # 作り（`src/features/mcp/presentation/agent.ts`）にしたため、v2 で Durable Object ごと削除する。
@@ -161,6 +167,10 @@ migrations_dir = "drizzle"
 [[previews.r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media-preview"
+
+[[previews.services]]
+binding = "IMAGE_PROCESSOR"
+service = "canshi-image"
 
 # レート制限。本番と数を共有しないよう、トップレベルの `[[ratelimits]]` とは別の `namespace_id` にする
 # （`limit`・`period` はトップレベルと揃える）

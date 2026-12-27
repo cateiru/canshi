@@ -57,6 +57,12 @@ vi.mock("@/db/client", () => ({
     return db;
   },
 }));
+const { createThumbnails } = vi.hoisted(() => ({
+  createThumbnails: vi.fn(async () => {}),
+}));
+vi.mock("@/features/media/application/thumbnails", () => ({
+  createThumbnails,
+}));
 const { storeMediaAsset, deleteMediaAssetRows } = vi.hoisted(() => ({
   storeMediaAsset: vi.fn(async () => ({ id: "asset-1" })),
   deleteMediaAssetRows: vi.fn(async () => {}),
@@ -216,6 +222,9 @@ beforeEach(async () => {
   };
   const ctx: OperationContext = {
     env: env as unknown as Env,
+    defer: (task) => {
+      void task();
+    },
     origin: "https://canshi.example.com",
     caller: {
       name: "この接続",
@@ -1168,6 +1177,11 @@ describe("ごはん商品", () => {
       }),
       expect.anything(),
     );
+    // 応答を返した後に、サムネイルを作る
+    expect(createThumbnails).toHaveBeenCalledWith(
+      [{ id: "asset-1" }],
+      expect.anything(),
+    );
   });
 
   it("画像でないデータは、商品を追加する前に断る", async () => {
@@ -1771,6 +1785,11 @@ describe("記録の画像", () => {
         recordId: record.id,
         catId: "cat-1",
       }),
+      expect.anything(),
+    );
+    expect(createThumbnails).toHaveBeenCalledTimes(2);
+    expect(createThumbnails).toHaveBeenCalledWith(
+      [{ id: "asset-1" }],
       expect.anything(),
     );
   });

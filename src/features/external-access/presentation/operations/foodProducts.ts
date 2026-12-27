@@ -3,6 +3,7 @@ import {
   FOOD_AMOUNT_UNITS,
   FOOD_PRODUCT_LIFE_STAGES,
   type FoodProduct,
+  type MediaAsset,
 } from "@/db/schema";
 import {
   createFoodProduct,
@@ -16,7 +17,7 @@ import {
   listFoodProductsByHouseholdIds,
 } from "@/features/food-products/infrastructure/queries";
 import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
-import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
+import { createThumbnails } from "@/features/media/application/thumbnails";
 import {
   listMediaAssetsByRecord,
   listRecordIdsWithMedia,
@@ -61,8 +62,7 @@ const PRODUCT_DESCRIPTION =
 
 const IMAGE_DESCRIPTION =
   "商品の画像（JPEG・PNG・WebP・GIF）を base64 で指定する（data URL の形式も可）。" +
-  `サムネイルをサーバーで作るため、画素数は ${MAX_DECODE_PIXELS / 1_000_000} 百万画素以下にする` +
-  "（長辺 2000px 程度に縮小してから送る）。指定すると今の画像を置き換える。";
+  "指定すると今の画像を置き換える。";
 
 const productFields = {
   name: z.string().optional().describe("商品名（100文字以内）"),
@@ -143,7 +143,7 @@ async function replaceFoodProductImage(
   productId: string,
   image: Uint8Array<ArrayBuffer>,
 ): Promise<string | null> {
-  let asset: { id: string };
+  let asset: MediaAsset;
   try {
     await assertImageUploadAllowed(ctx, userId, image);
     asset = await storeMediaAsset(
@@ -161,6 +161,7 @@ async function replaceFoodProductImage(
     }
     throw error;
   }
+  ctx.defer(() => createThumbnails([asset], ctx.env));
   const previous = (
     await listMediaAssetsByRecord(
       FOOD_PRODUCT_MEDIA_TYPE,

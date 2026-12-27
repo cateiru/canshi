@@ -31,15 +31,33 @@ const { bucket, objects } = vi.hoisted(() => {
       get: async (key: string) => {
         const bytes = objects.get(key);
         return bytes
-          ? { body: bytes, size: bytes.length, httpEtag: '"etag"' }
+          ? {
+              body: bytes,
+              blob: async () => new Blob([bytes]),
+              size: bytes.length,
+              httpEtag: '"etag"',
+            }
           : null;
       },
       delete: async () => {},
     },
   };
 });
+/** 画像処理の Worker（`canshi-image`）の代わり */
+const IMAGE_PROCESSOR = {
+  fetch: async () => new Response("サムネイル"),
+};
 vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env: { MEDIA_BUCKET: bucket } }),
+  getCloudflareContext: () => ({
+    env: { MEDIA_BUCKET: bucket, IMAGE_PROCESSOR },
+  }),
+}));
+/** 応答を返した後に行う処理 */
+const { deferred } = vi.hoisted(() => ({
+  deferred: [] as (() => Promise<void>)[],
+}));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => deferred.push(task),
 }));
 
 let token: string;
@@ -47,6 +65,7 @@ let otherToken: string;
 
 beforeEach(async () => {
   objects.clear();
+  deferred.length = 0;
   await insertHouseholds((await createTestDb()).db);
   ({ token } = await createSession("user-1"));
   ({ token: otherToken } = await createSession("user-2"));
@@ -56,15 +75,11 @@ const bearer = (value: string) => ({ Authorization: `Bearer ${value}` });
 
 function uploadPhoto(
   headers: Record<string, string>,
-  { width = 8, height = 8, withThumbnail = false } = {},
+  { width = 8, height = 8 } = {},
 ) {
   const body = new FormData();
-  const image = (w: number, h: number) =>
-    new Blob([new Uint8Array(solidPng(w, h, [255, 0, 0, 255]))]);
-  body.set("file", image(width, height), "photo.png");
-  if (withThumbnail) {
-    body.set("thumbnail", image(64, 64), "thumbnail.png");
-  }
+  const image = new Uint8Array(solidPng(width, height, [255, 0, 0, 255]));
+  body.set("file", new Blob([image]), "photo.png");
   return upload(
     new Request("https://canshi.test/api/media/uploads", {
       method: "POST",
@@ -98,9 +113,18 @@ describe("スマホアプリからの写真のアップロードと配信", () =
     expect(original.status).toBe(200);
     expect(original.headers.get("Content-Type")).toBe("image/png");
 
+    // サムネイルができるまでは、同じ URL で元の写真を返す。できたら切り替わるよう、長くはキャッシュさせない
+    const waiting = await read(getThumbnail, id, bearer(token));
+    expect(waiting.status).toBe(200);
+    expect(waiting.headers.get("Content-Type")).toBe("image/png");
+    expect(waiting.headers.get("Cache-Control")).toBe("private, no-cache");
+
+    await deferred[0]();
     const thumbnail = await read(getThumbnail, id, bearer(token));
     expect(thumbnail.status).toBe(200);
     expect(thumbnail.headers.get("Content-Type")).toBe("image/webp");
+    expect(thumbnail.headers.get("Cache-Control")).toContain("immutable");
+    expect(await thumbnail.text()).toBe("サムネイル");
   });
 
   it("別の人の写真は 404 にする", async () => {
@@ -131,19 +155,11 @@ describe("スマホアプリからの写真のアップロードと配信", () =
     expect(response.status).toBe(200);
   });
 
-  it("400 万画素を超える写真は、縮小した候補がなければ断り、あれば受け付ける", async () => {
-    const large = { width: 2001, height: 2000 };
-
-    const rejected = await uploadPhoto(bearer(token), large);
-    expect(rejected.status).toBe(400);
-    expect(await rejected.json()).toEqual({
-      error: expect.stringContaining("大きすぎるため"),
+  it("1,200 万画素の写真も、縮小した候補なしで受け付ける", async () => {
+    const response = await uploadPhoto(bearer(token), {
+      width: 4000,
+      height: 3000,
     });
-
-    const accepted = await uploadPhoto(bearer(token), {
-      ...large,
-      withThumbnail: true,
-    });
-    expect(accepted.status).toBe(201);
+    expect(response.status).toBe(201);
   });
 });

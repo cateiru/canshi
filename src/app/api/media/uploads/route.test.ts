@@ -19,6 +19,16 @@ vi.mock("@/features/media/infrastructure/storage", () => ({
   MediaUploadError: class extends Error {},
 }));
 
+const { createThumbnails } = vi.hoisted(() => ({ createThumbnails: vi.fn() }));
+vi.mock("@/features/media/application/thumbnails", () => ({
+  createThumbnails,
+}));
+const { after } = vi.hoisted(() => ({ after: vi.fn() }));
+vi.mock("next/server", () => ({ after }));
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: () => ({ env: {} }),
+}));
+
 const { POST } = await import("./route");
 
 function upload(sizeBytes: number) {
@@ -55,6 +65,18 @@ describe("POST /api/media/uploads", () => {
       "media-upload",
       { userId: "user-1" },
       { cost: 3 },
+    );
+  });
+
+  it("応答を待たせないよう、サムネイルは応答を返した後に作る", async () => {
+    const response = await POST(upload(1024));
+
+    expect(response.status).toBe(201);
+    expect(createThumbnails).not.toHaveBeenCalled();
+    after.mock.calls[0][0]();
+    expect(createThumbnails).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "asset-1" })],
+      {},
     );
   });
 

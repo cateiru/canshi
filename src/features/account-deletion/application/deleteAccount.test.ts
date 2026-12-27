@@ -159,14 +159,27 @@ describe("deleteAccount", () => {
     await insertSolo();
     await insertAccountRows(db, "me");
     await run();
+    const mediaTypes = [
+      "cat_profile",
+      "expense",
+      "food_product",
+      "poop_record",
+    ];
+    // 作っている途中のサムネイルと、動画の 1 場面も残さない
+    const withDerived = (key: string) => [
+      key,
+      `${key}.thumb.webp`,
+      `${key}.frame`,
+    ];
     expect(deletedKeys.sort()).toEqual(
       [
-        "me-pending",
-        "me-user_icon",
+        ...withDerived("me-pending"),
+        ...withDerived("me-user_icon"),
         "solo-export.zip",
-        ...["cat_profile", "expense", "food_product", "poop_record"].flatMap(
-          (type) => [`solo-media-${type}`, `solo-thumbnail-${type}`],
-        ),
+        ...mediaTypes.flatMap((type) => [
+          ...withDerived(`solo-media-${type}`),
+          `solo-thumbnail-${type}`,
+        ]),
       ].sort(),
     );
   });

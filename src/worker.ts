@@ -14,6 +14,7 @@ import {
   withMcpAuthorize,
 } from "@/features/mcp/presentation/authorize";
 import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
+import { createWaitingThumbnails } from "@/features/media/application/thumbnails";
 import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
 import { logError } from "@/features/shared/logError";
 
@@ -112,6 +113,12 @@ export default {
             error,
           );
         }),
+    );
+    // アップロードの直後に作れなかったサムネイルを作り直す
+    ctx.waitUntil(
+      createWaitingThumbnails(env).catch((error) => {
+        logError("サムネイルの作り直しに失敗しました", error);
+      }),
     );
     // 同じ scheduledTime での重複実行（cron の at-least-once 配信）は
     // 同じ id での2回目の create() が失敗することで自然に防がれる

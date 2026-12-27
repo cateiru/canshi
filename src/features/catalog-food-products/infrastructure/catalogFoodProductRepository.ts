@@ -92,6 +92,8 @@ export function createCatalogFoodProductRepository(
                   mimeType: sql`'image/jpeg'`.as("mime_type"),
                   sizeBytes: sql`${image.bytes.byteLength}`.as("size_bytes"),
                   thumbnailSizeBytes: sql`NULL`.as("thumbnail_size_bytes"),
+                  // 共通のごはん商品の画像は小さいため、サムネイルを作らない
+                  thumbnailAttempts: sql`NULL`.as("thumbnail_attempts"),
                   width: sql`${image.size}`.as("width"),
                   height: sql`${image.size}`.as("height"),
                   sortOrder: sql`0`.as("sort_order"),

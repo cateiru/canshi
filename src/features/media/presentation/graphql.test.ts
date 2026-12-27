@@ -222,7 +222,10 @@ describe("記録に添付した写真・動画", () => {
       url: "/media/poop-1-a",
       thumbnailUrl: "/media/poop-1-a/thumbnail",
     });
-    expect(second.media).toMatchObject([{ kind: "VIDEO", thumbnailUrl: null }]);
+    // サムネイルをまだ作れていなくても、同じ URL で元の場面を返せる
+    expect(second.media).toMatchObject([
+      { kind: "VIDEO", thumbnailUrl: "/media/poop-2-a/thumbnail" },
+    ]);
     expect(none.media).toEqual([]);
   });
 });

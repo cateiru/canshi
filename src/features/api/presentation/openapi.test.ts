@@ -12,6 +12,7 @@ vi.mock("@/db/client", () => ({
 
 const operations = collectApiOperations({
   env: {} as Env,
+  defer: () => {},
   origin: "https://canshi.test",
   caller: API_CALLER,
   resolveAccess: async () => {
