@@ -1,3 +1,5 @@
+"use client";
+
 import { TbDownload } from "react-icons/tb";
 import {
   AnchorLink,
@@ -6,21 +8,25 @@ import {
   ButtonLink,
   RecordCard,
 } from "@/components/ui";
+import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import {
+  fromGraphqlEnum,
+  fromGraphqlNameEnum,
+} from "@/features/graphql/presentation/enumValues";
 import { HouseholdMemberActionButton } from "@/features/households/presentation/HouseholdMemberActionButton";
 import { formatBytes } from "@/features/media/domain/limits";
 import { formatTimestampJst } from "@/features/shared/datetime";
 import {
-  normalizeRecordExportTypes,
   RECORD_EXPORT_STATUS_LABEL,
   RECORD_EXPORT_TYPE_LABEL,
   type RecordExportDisplayStatus,
-  recordExportDisplayStatus,
   recordExportFailureMessage,
 } from "../domain/recordExport";
-import type { RecordExportListItem } from "../infrastructure/queries";
-import { deleteRecordExportAction } from "./actions";
-import { recordExportDownloadPath } from "./paths";
 import styles from "./RecordExportList.module.css";
+import {
+  DeleteRecordExportDocument,
+  type RecordExportFieldsFragment,
+} from "./recordExports.generated";
 
 const STATUS_BADGE_COLOR: Record<RecordExportDisplayStatus, BadgeColor> = {
   running: "info",
@@ -30,24 +36,31 @@ const STATUS_BADGE_COLOR: Record<RecordExportDisplayStatus, BadgeColor> = {
 
 type RecordExportListProps = {
   householdId: string;
-  recordExports: RecordExportListItem[];
-  now: Date;
+  recordExports: RecordExportFieldsFragment[];
+  /** 一覧を読み直す */
+  reload: () => Promise<void>;
 };
 
 /** 家の記録の出力の一覧。完了した出力はダウンロードでき、処理中でない出力は削除できる */
 export function RecordExportList({
   householdId,
   recordExports,
-  now,
+  reload,
 }: RecordExportListProps) {
+  const deleteRecordExport = useGraphqlAction(
+    DeleteRecordExportDocument,
+    reload,
+  );
   return (
     <ul className={styles.list}>
       {recordExports.map((recordExport) => {
-        const status = recordExportDisplayStatus(recordExport, now);
-        const requestedAt = formatTimestampJst(recordExport.createdAt);
-        const typeLabels = normalizeRecordExportTypes(
-          recordExport.recordTypes,
-        ).map((type) => RECORD_EXPORT_TYPE_LABEL[type]);
+        const status = fromGraphqlEnum(recordExport.status);
+        const requestedAt = formatTimestampJst(
+          new Date(recordExport.requestedAt),
+        );
+        const typeLabels = recordExport.recordTypes.map(
+          (type) => RECORD_EXPORT_TYPE_LABEL[fromGraphqlNameEnum(type)],
+        );
         return (
           <li key={recordExport.id}>
             <RecordCard
@@ -56,9 +69,7 @@ export function RecordExportList({
             >
               <div className={styles.header}>
                 <h3 className={styles.title}>
-                  <time dateTime={recordExport.createdAt.toISOString()}>
-                    {requestedAt}
-                  </time>
+                  <time dateTime={recordExport.requestedAt}>{requestedAt}</time>
                 </h3>
                 <Badge color={STATUS_BADGE_COLOR[status]}>
                   {RECORD_EXPORT_STATUS_LABEL[status]}
@@ -71,7 +82,7 @@ export function RecordExportList({
                 <dd>{recordExport.includeMedia ? "含める" : "含めない"}</dd>
                 <dt>依頼した人</dt>
                 <dd>{recordExport.requestedByName}</dd>
-                {status === "completed" && recordExport.sizeBytes != null ? (
+                {recordExport.sizeBytes != null ? (
                   <>
                     <dt>大きさ</dt>
                     <dd>{formatBytes(recordExport.sizeBytes)}</dd>
@@ -85,17 +96,17 @@ export function RecordExportList({
               ) : null}
               {status === "failed" ? (
                 <p className={styles.error}>
-                  {recordExportFailureMessage(recordExport.failureReason)}
+                  {recordExportFailureMessage(
+                    recordExport.failureReason &&
+                      fromGraphqlEnum(recordExport.failureReason),
+                  )}
                 </p>
               ) : null}
               {status === "running" ? null : (
                 <div className={styles.actions}>
-                  {status === "completed" ? (
+                  {recordExport.downloadUrl ? (
                     <ButtonLink
-                      href={recordExportDownloadPath(
-                        householdId,
-                        recordExport.id,
-                      )}
+                      href={recordExport.downloadUrl}
                       // ページの移動ではなくファイルのダウンロードのため、next/link ではなく素の <a> にする
                       linkComponent={AnchorLink}
                       download
@@ -113,11 +124,9 @@ export function RecordExportList({
                     description={`${requestedAt}に依頼した出力を削除しますか？家のメンバーの誰もダウンロードできなくなります。記録そのものは削除されません。`}
                     variant="danger"
                     successMessage="出力を削除しました"
-                    action={deleteRecordExportAction.bind(
-                      null,
-                      householdId,
-                      recordExport.id,
-                    )}
+                    action={() =>
+                      deleteRecordExport({ householdId, id: recordExport.id })
+                    }
                   />
                 </div>
               )}

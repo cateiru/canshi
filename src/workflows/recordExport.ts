@@ -13,7 +13,7 @@ export type RecordExportWorkflowParams = { recordExportId: string };
 
 /**
  * 記録の出力（#286）のバッチ。家のメンバーが出力を依頼すると、Server Action
- * （`src/features/record-exports/presentation/actions.ts`）が出力の ID でインスタンスを作る。
+ * （`src/features/record-exports/presentation/startRecordExport.ts`）が出力の ID でインスタンスを作る。
  * zip を作って R2 に置き、出力を完了にする。何度やり直しても失敗したら、出力を失敗にする。
  *
  * Workflow のステップはリクエストの外で実行されるため `getCloudflareContext()` が使えない。
