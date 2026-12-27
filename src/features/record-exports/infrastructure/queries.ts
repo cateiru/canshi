@@ -1,12 +1,7 @@
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
-import {
-  RUNNING_RECORD_EXPORT_STATUSES,
-  recordExports,
-  users,
-} from "@/db/schema";
-import { recordExportStaleBefore } from "../domain/recordExport";
+import { recordExports, users } from "@/db/schema";
 
 /** 出力の一覧に出す件数の上限。古いものは表示しない（削除はしない） */
 export const RECORD_EXPORT_LIST_LIMIT = 50;
@@ -68,15 +63,6 @@ export async function listRecordExportsByHouseholds(
   return Map.groupBy(rows, ({ householdId }) => householdId);
 }
 
-/** 家の記録の出力を新しい順に返す */
-export async function listRecordExports(
-  householdId: string,
-  d1?: D1Database,
-): Promise<RecordExportListItem[]> {
-  const byHousehold = await listRecordExportsByHouseholds([householdId], d1);
-  return byHousehold.get(householdId) ?? [];
-}
-
 /** 家の出力を 1 件、一覧と同じ形で返す。別の家の出力なら null */
 export async function getRecordExportListItem(
   householdId: string,
@@ -112,28 +98,4 @@ export async function getRecordExport(
     )
     .limit(1);
   return row ?? null;
-}
-
-/**
- * 家に処理中の出力があるか。処理中のまま止まった出力（`RECORD_EXPORT_STALE_AFTER_MS` を過ぎたもの）は
- * 数えない（画面では失敗として表示する）
- */
-export async function hasRunningRecordExport(
-  householdId: string,
-  now: Date,
-  d1?: D1Database,
-): Promise<boolean> {
-  const db = getDb(d1);
-  const [row] = await db
-    .select({ id: recordExports.id })
-    .from(recordExports)
-    .where(
-      and(
-        eq(recordExports.householdId, householdId),
-        inArray(recordExports.status, [...RUNNING_RECORD_EXPORT_STATUSES]),
-        gte(recordExports.createdAt, recordExportStaleBefore(now)),
-      ),
-    )
-    .limit(1);
-  return row != null;
 }

@@ -8,14 +8,11 @@ import {
   RECORD_EXPORT_TYPES,
   type RecordExportType,
 } from "../domain/recordExport";
-import type { RecordExportFormState } from "./actions";
 import styles from "./RecordExportForm.module.css";
+import type { RecordExportFormState } from "./submitRecordExport";
 
 type RecordExportFormProps = {
-  action: (
-    state: RecordExportFormState,
-    formData: FormData,
-  ) => Promise<RecordExportFormState>;
+  action: (formData: FormData) => Promise<RecordExportFormState>;
   /** 家に処理中の出力があるか。処理中は新しく出力できない */
   isRunning: boolean;
 };
@@ -28,8 +25,8 @@ const initialState: RecordExportFormState = {};
  */
 export function RecordExportForm({ action, isRunning }: RecordExportFormProps) {
   const [state, formAction, isPending] = useActionState(
-    async (prevState: RecordExportFormState, formData: FormData) => {
-      const result = await action(prevState, formData);
+    async (_state: RecordExportFormState, formData: FormData) => {
+      const result = await action(formData);
       if (result.message) {
         addToast({ title: result.message, color: "success" });
       }
