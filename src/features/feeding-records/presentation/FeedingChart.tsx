@@ -7,7 +7,7 @@ import {
 } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import dynamic from "next/dynamic";
-import { type ComponentType, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, useMemo, useState } from "react";
 import type { IconBaseProps } from "react-icons";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
@@ -38,9 +38,19 @@ const METRIC_ICON: Record<FeedingChartMetric, ComponentType<IconBaseProps>> = {
 type FeedingChartProps = {
   points: FeedingChartPoint[];
   now: string;
+  /** グラフを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 記録を読んでいるあいだと、読めなかったときに、グラフの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function FeedingChart({ points, now }: FeedingChartProps) {
+/** ごはんの推移のグラフの見た目。猫の記録を読むのは `CatFeedingChart` */
+export function FeedingChart({
+  points,
+  now,
+  onOpen,
+  fallback,
+}: FeedingChartProps) {
   const [period, setPeriod] = useState<FeedingChartPeriod>("3m");
   // 食べた量とカロリーはほぼ同じ形のグラフになるため、並べずに切り替えて 1 つだけ表示する。
   // 飲んだ量（ml の商品）は、ml の商品を記録したときだけ選べる
@@ -65,6 +75,7 @@ export function FeedingChart({ points, now }: FeedingChartProps) {
       defaultExpanded={false}
       storageKey="canshi:feeding-chart-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <div className={styles.header}>
         <SegmentedControl
@@ -85,7 +96,9 @@ export function FeedingChart({ points, now }: FeedingChartProps) {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {fallback ? (
+        <div className={styles.placeholder}>{fallback}</div>
+      ) : filtered.length === 0 ? (
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <>

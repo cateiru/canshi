@@ -11,7 +11,6 @@ import {
 } from "@/db/recordPages";
 import {
   cats,
-  type FeedingMode,
   type FeedingRecord,
   type FeedingRecordItem,
   type FoodAmountUnit,
@@ -44,18 +43,6 @@ export type FeedingRecordItemWithProduct = {
   baseAmount: number | null;
 };
 
-export type FeedingRecordWithItems = {
-  id: string;
-  catId: string;
-  occurredAt: Date;
-  mode: FeedingMode;
-  /** あいまいモードの増減率（%）。厳格モード・増減率を持つ前の記録では null */
-  givenAmountRate: number | null;
-  leftoverRate: number | null;
-  memo: string | null;
-  items: FeedingRecordItemWithProduct[];
-};
-
 /** 記録の ID → 明細（商品名を含む）。並び順のとおり。明細のない記録は含まない */
 export async function listFeedingRecordItemsByRecordIds(
   recordIds: readonly string[],
@@ -63,7 +50,7 @@ export async function listFeedingRecordItemsByRecordIds(
 ): Promise<Map<string, FeedingRecordItemWithProduct[]>> {
   const db = getDb(d1);
   const itemsByRecordId = new Map<string, FeedingRecordItemWithProduct[]>();
-  // 一覧では猫の記録をすべて渡すため、記録の ID を D1 のバインドパラメーターの上限内に分割して引く。
+  // 一覧・AI との接続では多くの記録をまとめて渡すため、記録の ID を D1 のバインドパラメーターの上限内に分割して引く。
   // 1 つの記録の明細は同じチャンクに収まるので、記録ごとの sortOrder の並びは保たれる
   for (const ids of chunkForBoundParameters(recordIds)) {
     const rows = await db
@@ -97,41 +84,6 @@ export async function listFeedingRecordItemsByRecordIds(
     }
   }
   return itemsByRecordId;
-}
-
-async function attachItems(
-  headers: Omit<FeedingRecordWithItems, "items">[],
-): Promise<FeedingRecordWithItems[]> {
-  const itemsByRecordId = await listFeedingRecordItemsByRecordIds(
-    headers.map((header) => header.id),
-  );
-  return headers.map((header) => ({
-    ...header,
-    items: itemsByRecordId.get(header.id) ?? [],
-  }));
-}
-
-export async function listFeedingRecords(
-  catId: string,
-): Promise<FeedingRecordWithItems[]> {
-  const db = getDb();
-  const headers = await db
-    .select({
-      id: feedingRecords.id,
-      catId: feedingRecords.catId,
-      occurredAt: feedingRecords.occurredAt,
-      mode: feedingRecords.mode,
-      givenAmountRate: feedingRecords.givenAmountRate,
-      leftoverRate: feedingRecords.leftoverRate,
-      memo: feedingRecords.memo,
-    })
-    .from(feedingRecords)
-    .where(
-      and(eq(feedingRecords.catId, catId), isNull(feedingRecords.deletedAt)),
-    )
-    .orderBy(desc(feedingRecords.occurredAt));
-
-  return attachItems(headers);
 }
 
 /** 記録フォームの初期選択に使う商品の数 */

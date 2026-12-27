@@ -1,4 +1,68 @@
-# ごはんの記録の画面（登録・編集・家の通知から開く画面）が使うクエリ
+# ごはんの記録の画面（一覧・登録・編集・家の通知から開く画面）が使うクエリ
+
+query FeedingRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    feedingRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          mode
+          memo
+          totals {
+            intakeG
+            intakeMl
+            kcal
+          }
+          items {
+            id
+            foodProductName
+            amountUnit
+            givenAmountG
+            leftoverAmountG
+            givenAmountLevel
+            leftoverLevel
+            foodProduct {
+              id
+              image {
+                id
+                thumbnailUrl
+              }
+            }
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 一覧とは別に、グラフを開いたときに読む
+query FeedingChart($catId: ID!) {
+  cat(id: $catId) {
+    id
+    feedingChart {
+      date
+      totals {
+        intakeG
+        intakeMl
+        kcal
+      }
+    }
+  }
+}
 
 query NewFeedingRecordPage($catId: ID!) {
   cat(id: $catId) {
@@ -45,6 +109,10 @@ mutation CreateFeedingRecord($catId: ID!, $input: CreateFeedingRecordInput!) {
       id
     }
   }
+}
+
+mutation DeleteFeedingRecord($catId: ID!, $id: ID!) {
+  deleteFeedingRecord(catId: $catId, id: $id)
 }
 
 mutation UpdateFeedingRecord(
