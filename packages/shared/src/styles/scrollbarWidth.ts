@@ -12,9 +12,7 @@
  * 重なる環境（スマートフォン・macOS の既定）では 0px になる。ズームでスクロールバーの幅（CSS の px）
  * が変わるため、画面の大きさが変わるたびに測り直す。
  *
- * `scrollbar-gutter` が効いた状態で測るため、CSS を読み込んだあとに呼ぶ。メインアプリでは、最初の
- * 描画の前に測るため、{@link watchScrollbarWidthScript} を `<head>` の CSS のあとの `<script>` に
- * 書く。そのため、この関数は外側の変数・import を使わず、これだけで動くように書く
+ * 管理画面では `scrollbar-gutter` が効いた状態で測るため、CSS を読み込んだあとに呼ぶ。
  */
 export function watchScrollbarWidth(): void {
   const root = document.documentElement;
@@ -33,5 +31,20 @@ export function watchScrollbarWidth(): void {
   window.addEventListener("resize", measure);
 }
 
-/** {@link watchScrollbarWidth} を実行する `<script>` の中身 */
-export const watchScrollbarWidthScript = `(${watchScrollbarWidth.toString()})();`;
+/**
+ * メインアプリで最初の描画の前に測るため、`<head>` の CSS のあとの `<script>` に書く。
+ * 関数を文字列化するとビルド時に追加された補助関数を参照するため、単独で動く JavaScript を
+ * 文字列で持つ。計測の処理を変えるときは {@link watchScrollbarWidth} とそろえる。
+ */
+export const watchScrollbarWidthScript = `(() => {
+  const root = document.documentElement;
+  const measure = () => {
+    const gutter = Math.max(0, window.innerWidth - root.getBoundingClientRect().width);
+    const width = gutter + "px";
+    if (root.style.getPropertyValue("--scrollbar-width") !== width) {
+      root.style.setProperty("--scrollbar-width", width);
+    }
+  };
+  measure();
+  window.addEventListener("resize", measure);
+})();`;
