@@ -1,9 +1,12 @@
-import type { HospitalVisit } from "@/db/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
-
-export function hospitalVisitOptionLabel(hospitalVisit: HospitalVisit): string {
-  const { date } = splitDateTimeUtc(hospitalVisit.visitedAt);
-  return `${date} ${hospitalVisit.reason}`;
+/** ほかの記録から通院の記録を選ぶとき・関連する通院の記録を表示するときの名前 */
+export function hospitalVisitOptionLabel({
+  visitedDate,
+  reason,
+}: {
+  visitedDate: string;
+  reason: string;
+}): string {
+  return `${visitedDate} ${reason}`;
 }
 
 // 通院日カレンダーの色の濃淡（通院回数が多いほど濃い）。
