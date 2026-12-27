@@ -8,6 +8,7 @@ import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
 import type { GraphqlDocument } from "./request";
 import { submitGraphqlForm, useGraphqlMutation } from "./useGraphqlMutation";
 import { useGraphqlQuery } from "./useGraphqlQuery";
+import { useGraphqlQueryOnOpen } from "./useGraphqlQueryOnOpen";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -86,6 +87,19 @@ function Pages() {
       ) : (
         <GraphqlQueryFallback query={query} />
       )}
+    </>
+  );
+}
+
+/** 開いてから読む */
+function NameOnOpen() {
+  const { data, onOpen, fallback } = useGraphqlQueryOnOpen(QUERY, { id: "1" });
+  return (
+    <>
+      <button type="button" onClick={onOpen}>
+        開く
+      </button>
+      {fallback ? fallback : <p>名前：{data?.name}</p>}
     </>
   );
 }
@@ -275,6 +289,34 @@ describe("useGraphqlQuery", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     resolve(Response.json({ data: { name: "新しい" } }));
     expect(await screen.findByText("名前：新しい")).toBeVisible();
+  });
+});
+
+describe("useGraphqlQueryOnOpen", () => {
+  it("開くまでは読まず、読み込み中とも伝えない。開いたら読む", async () => {
+    let send = () => {};
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          send = () => resolve(Response.json({ data: { name: "たま" } }));
+        }),
+    );
+    render(
+      <GraphqlProvider userId="user-1">
+        <NameOnOpen />
+      </GraphqlProvider>,
+    );
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText(/名前/)).not.toBeInTheDocument();
+
+    await press("開く");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+
+    send();
+    expect(await screen.findByText("名前：たま")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
