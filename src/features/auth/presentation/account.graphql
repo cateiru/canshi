@@ -1,0 +1,35 @@
+# アカウント設定の画面が使うクエリ
+
+query AccountSettingsPage {
+  viewer {
+    id
+    name
+    iconImage {
+      id
+    }
+    loginSessions {
+      id
+      deviceName
+      isCurrent
+      loggedInAt
+    }
+  }
+}
+
+mutation Logout {
+  logout {
+    redirectTo
+  }
+}
+
+mutation LogoutAllDevices {
+  logoutAllDevices {
+    redirectTo
+  }
+}
+
+mutation LogoutSession($id: ID!) {
+  logoutSession(id: $id) {
+    isCurrent
+  }
+}

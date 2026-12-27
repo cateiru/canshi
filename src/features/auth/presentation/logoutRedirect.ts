@@ -1,5 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { requestOrigin } from "@/features/shared/requestOrigin";
 import {
   type DevelopmentLoginEnv,
   isDevelopmentLoginEnabled,
@@ -24,9 +22,4 @@ export function logoutDestination(
     clientId: config.clientId,
     returnTo: `${origin}/login`,
   }).href;
-}
-
-/** Server Action から使う `logoutDestination` */
-export async function pathAfterLogout(): Promise<string> {
-  return logoutDestination(getCloudflareContext().env, await requestOrigin());
 }

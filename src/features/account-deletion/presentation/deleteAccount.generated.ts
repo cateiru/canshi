@@ -28,6 +28,11 @@ export type DeleteAccountPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type DeleteAccountPageQuery = { viewer: { id: string, accountDeletion: { version: string, households: Array<{ action: AccountDeletionAction, household: { id: string, name: string, cats: Array<{ id: string }> }, successorCandidates: Array<{ userId: string, name: string }> }> } } };
 
+export type AccountDeletionAvailabilityQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AccountDeletionAvailabilityQuery = { viewer: { id: string, accountDeletion: { version: string } } };
+
 export type DeleteAccountMutationVariables = Exact<{
   input: DeleteAccountInput;
 }>;
@@ -78,6 +83,16 @@ export const DeleteAccountPageDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<DeleteAccountPageQuery, DeleteAccountPageQueryVariables>;
+export const AccountDeletionAvailabilityDocument = new TypedDocumentString(`
+    query AccountDeletionAvailability {
+  viewer {
+    id
+    accountDeletion {
+      version
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AccountDeletionAvailabilityQuery, AccountDeletionAvailabilityQueryVariables>;
 export const DeleteAccountDocument = new TypedDocumentString(`
     mutation DeleteAccount($input: DeleteAccountInput!) {
   deleteAccount(input: $input) {
