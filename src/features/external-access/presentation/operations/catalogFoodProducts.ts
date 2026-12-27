@@ -21,6 +21,7 @@ import {
 import { parseCatalogSearchParams } from "@/features/catalog-food-products/domain/search";
 import {
   CATALOG_IMAGE_MAX_EDGE,
+  CATALOG_IMAGE_MAX_PIXELS,
   type CatalogImage,
   toCatalogImage,
 } from "@/features/catalog-food-products/infrastructure/image";
@@ -29,7 +30,7 @@ import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";
-import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
+import type { ImageProcessorEnv } from "@/features/media/infrastructure/imageProcessor";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
 import { MediaUploadError } from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
@@ -89,7 +90,7 @@ const IMAGE_DESCRIPTION =
   "大きさ・縦横比は問わない。サーバーで画像の中央を正方形に切り抜き、" +
   `一辺 ${CATALOG_IMAGE_MAX_EDGE}px 以下の JPEG にして保存する（透明な部分は白にする）。` +
   "商品が中央に写った画像を選ぶ。" +
-  `画素数は ${MAX_DECODE_PIXELS / 1_000_000} 百万画素以下にする（長辺 2000px 程度に縮小してから送る）。` +
+  `画素数は ${CATALOG_IMAGE_MAX_PIXELS / 1_000_000} 百万画素以下にする。` +
   "指定すると今の画像を置き換える。";
 
 const productFields = {
@@ -188,11 +189,12 @@ function formArgs(args: Record<string, unknown>) {
 
 /**
  * 引数の画像を読み、共通のごはん商品の画像の形（正方形の JPEG）にする。商品を保存する前に
- * 呼び、画像でない・読み込めないときは商品を保存せずに断る。失敗したら 結果として返すメッセージ
+ * 呼び、画像でない・読み込めない・画像の処理が使えないときは商品を保存せずに断る。失敗したら 結果として返すメッセージ
  */
-function prepareImage(
+async function prepareImage(
   value: string | undefined,
-): { image: CatalogImage | null } | { error: string } {
+  env: ImageProcessorEnv,
+): Promise<{ image: CatalogImage | null } | { error: string }> {
   if (value === undefined) {
     return { image: null };
   }
@@ -201,10 +203,13 @@ function prepareImage(
     return { error: INVALID_IMAGE_ERROR };
   }
   try {
-    return { image: toCatalogImage(bytes) };
+    return { image: await toCatalogImage(bytes, env) };
   } catch (error) {
     if (error instanceof MediaUploadError) {
-      return { error: `画像を保存できませんでした。${error.message}` };
+      // 商品はまだ保存していない。画像を省けば、商品だけを先に保存できる
+      return {
+        error: `画像を加工できなかったため、商品を保存していません。${error.message}`,
+      };
     }
     throw error;
   }
@@ -348,7 +353,7 @@ export function registerCatalogFoodProductOperations(
       if ("error" in parsed) {
         return errorResult(parsed.error);
       }
-      const prepared = prepareImage(args.image);
+      const prepared = await prepareImage(args.image, ctx.env);
       if ("error" in prepared) {
         return errorResult(prepared.error);
       }
@@ -404,7 +409,7 @@ export function registerCatalogFoodProductOperations(
       if ("error" in parsed) {
         return errorResult(parsed.error);
       }
-      const prepared = prepareImage(args.image);
+      const prepared = await prepareImage(args.image, ctx.env);
       if ("error" in prepared) {
         return errorResult(prepared.error);
       }

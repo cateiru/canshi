@@ -1,9 +1,3 @@
-import {
-  crop,
-  PhotonImage,
-  resize,
-  SamplingFilter,
-} from "@cf-wasm/photon/others";
 import { sanitizeImage } from "@/features/media/domain/exif";
 import { parseImageDimensions } from "@/features/media/domain/imageDimensions";
 import {
@@ -14,53 +8,48 @@ import {
   SNIFF_HEAD_BYTES,
   sniffMediaType,
 } from "@/features/media/domain/mimeSniff";
-import { MAX_DECODE_PIXELS } from "@/features/media/domain/thumbnailSize";
-import { MediaUploadError } from "@/features/media/infrastructure/storage";
 import {
-  applyOrientation,
-  ensurePhoton,
-} from "@/features/media/infrastructure/thumbnail";
+  type ImageProcessorEnv,
+  processImage,
+} from "@/features/media/infrastructure/imageProcessor";
+import { MediaUploadError } from "@/features/media/infrastructure/storage";
+import { logError } from "@/features/shared/logError";
 import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
 
 /**
- * AI との接続（MCP）から登録する、共通のごはん商品の画像の加工。管理画面はブラウザで正方形に
- * 切り抜いてから送るが、AI からは大きさ・縦横比の決まっていない画像が届くため、サーバーで
- * 管理画面と同じ形（一辺 `CATALOG_IMAGE_MAX_EDGE` px 以下の正方形で、メタデータを持たない JPEG）にする。
+ * AI との接続（MCP）・API から登録する、共通のごはん商品の画像の加工。管理画面はブラウザで正方形に
+ * 切り抜いてから送るが、ここには大きさ・縦横比の決まっていない画像が届くため、画像処理の Worker（`packages/image` の
+ * `/square`）で、管理画面と同じ形（一辺 `CATALOG_IMAGE_MAX_EDGE` px 以下の正方形で、メタデータを持たない JPEG）にする。
  * 切り抜く位置は、管理画面の切り抜きの初期位置と同じく画像の中央にする
  */
 
-/** 一辺の上限（px）。管理画面の `IMAGE_MAX_EDGE`（`packages/admin/src/catalog/image.ts`）と同じ値 */
+/**
+ * 一辺の上限（px）。管理画面の `IMAGE_MAX_EDGE`（`packages/admin/src/catalog/image.ts`）・画像処理の Worker の
+ * `squareMaxEdge`（`packages/image/container/server.go`）と同じ値
+ */
 export const CATALOG_IMAGE_MAX_EDGE = 800;
 
-/** JPEG の品質。管理画面の切り抜き（`canvas.toBlob` の 0.85）と揃える */
-const JPEG_QUALITY = 85;
+/** 受け付ける画素数の上限。画像処理の Worker の `maxPixels`（`packages/image/container/decode.go`）と同じ値 */
+export const CATALOG_IMAGE_MAX_PIXELS = 50_000_000;
+
+/**
+ * 処理を待つ時間。コンテナの起動から始まっても、ふつうの写真は終わる長さにする。呼び出し側（AI など）が先に諦めて、
+ * 結果を受け取れなくなるのを避けるため、画像処理の Worker の期限の合計より短くする
+ */
+const PROCESS_TIMEOUT_MS = 45_000;
 
 /** 切り抜いた画像（`CatalogFoodProductImageFile`） */
 export type CatalogImage = CatalogFoodProductImageFile;
 
-/** 透明な部分を白で塗る（JPEG は透明を持てず、そのままでは黒くなる）。管理画面の切り抜きと同じ */
-function flattenOnWhite(pixels: Uint8Array) {
-  for (let offset = 0; offset < pixels.length; offset += 4) {
-    const alpha = pixels[offset + 3];
-    if (alpha === 255) {
-      continue;
-    }
-    for (let channel = 0; channel < 3; channel++) {
-      pixels[offset + channel] = Math.round(
-        (pixels[offset + channel] * alpha + 255 * (255 - alpha)) / 255,
-      );
-    }
-    pixels[offset + 3] = 255;
-  }
-}
-
 /**
  * 画像の中央を正方形に切り抜き、一辺 `CATALOG_IMAGE_MAX_EDGE` px 以下の JPEG にする（小さい画像は
- * 拡大しない）。EXIF の Orientation は画素に適用する。
- * photon は画像全体を RGBA に展開するため、`MAX_DECODE_PIXELS` を超える画像はデコードせずに断る。
- * 画像でない・読み込めない・大きすぎるときは `MediaUploadError` を投げる
+ * 拡大しない）。EXIF の Orientation は画素に適用し、透明な部分は白で塗る。
+ * 画像でない・読み込めない・大きすぎるときと、画像処理の Worker が使えないときは `MediaUploadError` を投げる
  */
-export function toCatalogImage(input: Uint8Array): CatalogImage {
+export async function toCatalogImage(
+  input: Uint8Array,
+  env: ImageProcessorEnv,
+): Promise<CatalogImage> {
   const sniffed = sniffMediaType(input.subarray(0, SNIFF_HEAD_BYTES));
   if (sniffed?.kind !== "image") {
     throw new MediaUploadError(
@@ -80,46 +69,33 @@ export function toCatalogImage(input: Uint8Array): CatalogImage {
   if (!dimensions) {
     throw new MediaUploadError("画像を読み込めませんでした");
   }
-  if (dimensions.width * dimensions.height > MAX_DECODE_PIXELS) {
+  if (dimensions.width * dimensions.height > CATALOG_IMAGE_MAX_PIXELS) {
     throw new MediaUploadError(
-      `画像が大きすぎます。画素数を ${MAX_DECODE_PIXELS / 1_000_000} 百万画素以下にしてください`,
+      `画像が大きすぎます。画素数を ${CATALOG_IMAGE_MAX_PIXELS / 1_000_000} 百万画素以下にしてください`,
     );
   }
 
-  ensurePhoton();
-  let source: PhotonImage;
-  try {
-    source = PhotonImage.new_from_byteslice(bytes);
-  } catch {
-    throw new MediaUploadError("画像を読み込めませんでした");
+  const result = await processImage(
+    "square",
+    { bytes: new Uint8Array(bytes), orientation },
+    env,
+    AbortSignal.timeout(PROCESS_TIMEOUT_MS),
+  );
+  if (!result.ok) {
+    if (result.reason === "rejected") {
+      throw new MediaUploadError("画像を読み込めませんでした");
+    }
+    logError("共通のごはん商品の画像を加工できませんでした", undefined, {
+      cause: String(result.cause),
+    });
+    throw new MediaUploadError(
+      "画像の処理が混み合っているか、一時的に使えません。時間をおいてもう一度お試しください",
+      503,
+    );
   }
-  // 中央の正方形は向きを変えても中央の正方形のままなので、縮小してから向きを直す
-  // （大きい画像のまま回転すると、画素のコピーが増えてメモリを使う）
-  const width = source.get_width();
-  const height = source.get_height();
-  const side = Math.min(width, height);
-  const left = Math.floor((width - side) / 2);
-  const top = Math.floor((height - side) / 2);
-  const cropped = crop(source, left, top, left + side, top + side);
-  source.free();
-
-  const size = Math.min(side, CATALOG_IMAGE_MAX_EDGE);
-  const resized =
-    size === side
-      ? cropped
-      : resize(cropped, size, size, SamplingFilter.CatmullRom);
-  if (resized !== cropped) {
-    cropped.free();
+  const size = parseImageDimensions(result.bytes, "image/jpeg")?.width;
+  if (!size) {
+    throw new Error("画像処理の Worker が JPEG でないものを返しました");
   }
-  const oriented = applyOrientation(resized, orientation);
-  const pixels = oriented.get_raw_pixels();
-  oriented.free();
-
-  flattenOnWhite(pixels);
-  const output = new PhotonImage(pixels, size, size);
-  try {
-    return { bytes: output.get_bytes_jpeg(JPEG_QUALITY), size };
-  } finally {
-    output.free();
-  }
+  return { bytes: result.bytes, size };
 }
