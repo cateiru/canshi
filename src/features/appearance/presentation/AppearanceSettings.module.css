@@ -1,3 +1,13 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.settings[data-loading] {
+  visibility: hidden;
+}
+
 .control {
   display: flex;
   flex-direction: column;
