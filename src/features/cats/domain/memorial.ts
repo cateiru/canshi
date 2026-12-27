@@ -41,12 +41,18 @@ function todayJst(now: Date): string {
   return splitDateTimeUtc(getNaiveUtcNow(now)).date;
 }
 
+/** メモリーへ移した日より後にはならない、猫の日付 */
+export type AnniversaryDates = {
+  birthDate: string | null;
+  adoptedAt: string | null;
+};
+
 /**
  * メモリーへ移すフォームの入力。メモリーへ移した日は、今日（日本時間）以前で、
  * 生年月日・お迎え日より前にはできない
  */
 export function memorialFormSchema(
-  cat: { birthDate: string | null; adoptedAt: string | null },
+  cat: AnniversaryDates,
   now: Date = new Date(),
 ) {
   const today = todayJst(now);
