@@ -61,14 +61,16 @@ export function AddCatalogFoodProductButton({
     );
   }
   return (
-    <Button
-      variant="primary"
-      leftIcon={TbPlus}
-      isDisabled={isBusy}
-      aria-label={`${productName}を追加する`}
-      onPress={() => add(0)}
-    >
-      {isBusy ? "追加中..." : "追加する"}
-    </Button>
+    <form action={() => add(0)}>
+      <Button
+        type="submit"
+        variant="primary"
+        leftIcon={TbPlus}
+        isDisabled={isBusy}
+        aria-label={`${productName}を追加する`}
+      >
+        {isBusy ? "追加中..." : "追加する"}
+      </Button>
+    </form>
   );
 }
