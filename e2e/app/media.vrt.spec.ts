@@ -3,6 +3,8 @@ import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import { fillAndKeep, pressUntilVisible } from "./helpers";
 import { VRT_OWNER_AUTH } from "./vrt-users";
 
+const CAT = "vrt-cat-populated";
+
 test.describe("メモのメディアギャラリー", () => {
   test.use({
     storageState: VRT_OWNER_AUTH,
@@ -68,6 +70,46 @@ test.describe("メモのメディアギャラリー", () => {
         ),
       )
       .toBe(true);
+    await takeSnapshot(page, testInfo, { fullPage: false });
+  });
+});
+
+test.describe("HEIC の写真", () => {
+  // 記録日時の初期値は実行日時になる
+  test.use({
+    ignoreSelectors: ['input[type="date"]', 'input[type="time"]'],
+  });
+
+  // Chromium は HEIC を表示できない。サーバーで変換している間の見た目を撮るため、応答を返さないままにする
+  const heic = {
+    name: "IMG_0001.HEIC",
+    mimeType: "image/heic",
+    buffer: Buffer.from("\0\0\0\x18ftypheic\0\0\0\0mif1heic"),
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/media/uploads", () => {});
+  });
+
+  test("アップロードしている間の見た目", async ({ page }, testInfo) => {
+    await page.goto(`/cats/${CAT}/poop-records/new`);
+    await page.getByLabel("写真").setInputFiles(heic);
+    const tile = page.getByRole("img", { name: heic.name });
+    // 表示できないとわかると、写真の代わりの絵になる
+    await expect(tile.locator("svg")).toBeVisible();
+    await tile.scrollIntoViewIfNeeded();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("切り抜く写真を変換している間の見た目", async ({ page }, testInfo) => {
+    await page.goto(`/cats/${CAT}/edit`);
+    await page.getByLabel("プロフィール画像のファイル").setInputFiles(heic);
+    const dialog = page.getByRole("dialog", {
+      name: "プロフィール画像の範囲を選ぶ",
+    });
+    await expect(dialog.getByRole("status")).toContainText(
+      "写真を読み込んでいます",
+    );
     await takeSnapshot(page, testInfo, { fullPage: false });
   });
 });
