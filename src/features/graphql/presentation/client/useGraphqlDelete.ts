@@ -13,7 +13,7 @@ import { useGraphqlMutation } from "./useGraphqlMutation";
 
 /**
  * 一覧の `DeleteRecordButton` から、GraphQL で削除する関数を返す。`reload` には、表示中の一覧の
- * `useGraphqlQuery` が返すものを渡す。失敗したらトーストで知らせる。
+ * `useGraphqlQuery` が返すものを渡す。一覧を読み直すまでを、削除の途中として扱う。失敗したらトーストで知らせる。
  * ほかの人がすでに削除していたときは、削除できたのと同じに扱う
  */
 export function useGraphqlDelete<Data, Variables>(
@@ -26,19 +26,17 @@ export function useGraphqlDelete<Data, Variables>(
     async (variables) => {
       try {
         await mutate(variables);
-        // 一覧からはもう消えている（`cache.ts`）ため、件数などの読み直しは待たない
-        void reload();
       } catch (error) {
         if (!(error instanceof GraphqlRequestError)) {
           throw error;
         }
         if (error.code !== "NOT_FOUND") {
           addToast({ title: toToastMessage(error), color: "error" });
-          return;
         }
-        // 読み直して一覧から消えるまで、削除中として扱う
-        await reload();
       }
+      // 猫の記録は、読み直すのを待たずに一覧から消える（`cache.ts`）。ほかのものは、読み直すと消える。
+      // 失敗したときも、使われているため削除できなくなったなど、今の内容を出す
+      await reload();
       // 猫のページ・タイムラインなど、サーバーで作る画面に古い内容を残さない
       router.refresh();
     },
