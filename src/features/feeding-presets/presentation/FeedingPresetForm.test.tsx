@@ -13,6 +13,9 @@ const foodProduct: FoodProductOption = {
   id: "food-1",
   name: "カリカリ",
   amountUnit: "g",
+  packageAmountG: 500,
+  packageUnit: null,
+  isArchived: false,
   thumbnailUrl: undefined,
 };
 

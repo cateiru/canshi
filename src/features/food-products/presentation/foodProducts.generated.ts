@@ -137,7 +137,7 @@ export type RestoreFoodProductMutationVariables = Exact<{
 
 export type RestoreFoodProductMutation = { restoreFoodProduct: { foodProduct: { id: string, archivedAt: string | null } } };
 
-export type FoodProductOptionFieldsFragment = { id: string, name: string, amountUnit: FoodAmountUnit, image: { id: string, thumbnailUrl: string | null } | null };
+export type FoodProductOptionFieldsFragment = { id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, image: { id: string, thumbnailUrl: string | null } | null };
 
 export type FoodProductFieldsFragment = { id: string, name: string, manufacturer: string | null, amountUnit: FoodAmountUnit, kcalPer100g: number, packageAmountG: number, packageUnit: string | null, nutritionType: FoodNutritionType, textureType: FoodTextureType, lifeStages: Array<FoodLifeStage>, targetBreed: string | null, image: { id: string, kind: MediaKind, mimeType: string, url: string, thumbnailUrl: string | null, width: number | null, height: number | null } | null };
 
@@ -164,6 +164,9 @@ export const FoodProductOptionFieldsFragmentDoc = new TypedDocumentString(`
   id
   name
   amountUnit
+  packageAmountG
+  packageUnit
+  archivedAt
   image {
     id
     thumbnailUrl

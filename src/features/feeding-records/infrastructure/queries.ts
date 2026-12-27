@@ -134,32 +134,6 @@ export async function listFeedingRecords(
   return attachItems(headers);
 }
 
-export async function getFeedingRecordById(
-  id: string,
-): Promise<FeedingRecordWithItems | null> {
-  const db = getDb();
-  const [header] = await db
-    .select({
-      id: feedingRecords.id,
-      catId: feedingRecords.catId,
-      occurredAt: feedingRecords.occurredAt,
-      mode: feedingRecords.mode,
-      givenAmountRate: feedingRecords.givenAmountRate,
-      leftoverRate: feedingRecords.leftoverRate,
-      memo: feedingRecords.memo,
-    })
-    .from(feedingRecords)
-    .where(and(eq(feedingRecords.id, id), isNull(feedingRecords.deletedAt)))
-    .limit(1);
-
-  if (!header) {
-    return null;
-  }
-
-  const [withItems] = await attachItems([header]);
-  return withItems;
-}
-
 /** 記録フォームの初期選択に使う商品の数 */
 const RECENT_FOOD_PRODUCTS = 5;
 

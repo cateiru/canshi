@@ -15,7 +15,6 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import type { FoodProduct } from "@/db/schema";
 import {
   type FeedingMode,
   GIVEN_AMOUNT_LEVELS,
@@ -27,27 +26,24 @@ import {
   feedingPresetHelpHref,
   newFeedingPresetHref,
 } from "@/features/feeding-presets/domain/labels";
-import type {
-  FeedingPresetItemWithProduct,
-  FeedingPresetWithItems,
-} from "@/features/feeding-presets/infrastructure/queries";
-import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
+import type { FeedingPresetView } from "@/features/feeding-presets/presentation/feedingPresetView";
 import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
+import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
+import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import {
   GIVEN_AMOUNT_LEVEL_LABEL,
   LEFTOVER_LEVEL_LABEL,
 } from "../domain/labels";
-import type { FeedingRecordWithItems } from "../infrastructure/queries";
 import { ApproximateEstimate } from "./ApproximateEstimate";
 import { ApproximateSettings } from "./ApproximateSettings";
-import type { FeedingRecordFormState } from "./actions";
 import { hasApproximateSettingsError, toRateValues } from "./approximateValues";
 import { FeedingItemList, FeedingItemSlot } from "./FeedingItemList";
 import { FeedingModeField } from "./FeedingModeField";
 import styles from "./FeedingRecordForm.module.css";
+import type { FeedingRecordFormInitialValues } from "./feedingRecordFormView";
 
 // モードを切り替えても入力済みの値を失わないよう、両モードの値を行ごとに持つ
 type ItemRow = {
@@ -66,29 +62,27 @@ type ItemRow = {
 
 type FeedingRecordFormProps = {
   action: (
-    state: FeedingRecordFormState,
+    state: GraphqlFormState,
     formData: FormData,
-  ) => Promise<FeedingRecordFormState>;
+  ) => Promise<GraphqlFormState>;
   /**
    * 選べる商品。編集では、記録がもともと使っている保管庫の商品も含む（それ以外の保管庫の商品は含まない）
    */
-  foodProducts: FoodProduct[];
-  /** 商品 ID → 商品画像の URL（画像のない商品は含まない） */
-  foodProductImageUrls: Record<string, string>;
-  /** 直近使用した商品の ID（新しい順）。先頭の商品を新規記録の初期選択にする */
-  recentlyUsedFoodProductIds: string[];
-  presets: FeedingPresetWithItems[];
+  foodProducts: FoodProductOption[];
+  /** 最後に与えた商品の ID。新しい記録の初期選択にする */
+  recentFoodProductId?: string;
+  presets: FeedingPresetView[];
   /**
    * プリセットのヘルプ・登録への導線を出すときの家の ID。指定するとプリセットの見出しに
    * ヘルプページ（そこからこの家のプリセットの登録・一覧へ進める）を開く「?」を出し、
    * プリセットがないときは、見出しと登録を勧める案内を出す
    */
   presetHouseholdId?: string;
-  feedingRecord?: FeedingRecordWithItems;
+  feedingRecord?: FeedingRecordFormInitialValues;
   submitLabel: string;
 };
 
-const initialState: FeedingRecordFormState = {};
+const initialState: GraphqlFormState = {};
 
 function createEmptyRow(foodProductId: string): ItemRow {
   return {
@@ -103,7 +97,7 @@ function createEmptyRow(foodProductId: string): ItemRow {
 }
 
 // 残した量は毎回の実測値のため、常に0・完食で初期化する
-function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
+function createPresetRow(item: FeedingPresetView["items"][number]): ItemRow {
   return {
     key: crypto.randomUUID(),
     foodProductId: item.foodProductId,
@@ -119,8 +113,7 @@ function createPresetRow(item: FeedingPresetItemWithProduct): ItemRow {
 export function FeedingRecordForm({
   action,
   foodProducts,
-  foodProductImageUrls,
-  recentlyUsedFoodProductIds,
+  recentFoodProductId,
   presets,
   presetHouseholdId,
   feedingRecord,
@@ -133,10 +126,7 @@ export function FeedingRecordForm({
 
   // 追加する行の初期選択。保管庫の商品は、もともと使っている行にだけ残し、新しい行では選んでおかない
   const firstFoodProductId =
-    foodProducts.find((foodProduct) => !isArchivedFoodProduct(foodProduct))
-      ?.id ?? "";
-  const defaultFoodProductId =
-    recentlyUsedFoodProductIds[0] ?? firstFoodProductId;
+    foodProducts.find(({ isArchived }) => !isArchived)?.id ?? "";
 
   const [mode, setMode] = useState<FeedingMode>(
     feedingRecord?.mode ?? "strict",
@@ -153,7 +143,7 @@ export function FeedingRecordForm({
           leftoverLevel: item.leftoverLevel ?? "none",
           baseAmount: item.baseAmount?.toString() ?? "",
         }))
-      : [createEmptyRow(defaultFoodProductId)],
+      : [createEmptyRow(recentFoodProductId ?? firstFoodProductId)],
   );
 
   // 最後に選んだプリセット。入力したことを読み上げで伝えるために持つ。
@@ -165,13 +155,13 @@ export function FeedingRecordForm({
   // new Date() を毎レンダリングで評価すると defaultValue が再レンダリング
   // のたびに変わってしまうため、マウント時に一度だけ計算する
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = feedingRecord?.occurredAt
-    ? splitDateTimeUtc(feedingRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = feedingRecord
+    ? { date: feedingRecord.occurredDate, time: feedingRecord.occurredTime }
     : getLocalNowParts(now);
 
   const foodProductOptions = foodProducts.map((foodProduct) => ({
     value: foodProduct.id,
-    label: isArchivedFoodProduct(foodProduct)
+    label: foodProduct.isArchived
       ? `${foodProduct.name}（保管庫）`
       : foodProduct.name,
   }));
@@ -198,7 +188,7 @@ export function FeedingRecordForm({
 
   // プリセットを選ぶと、記録方法と現在の商品行をプリセットの内容で置き換えて
   // フォームを自動でフィルインする。行の key も変わるため、選び直すたびにカードが光る
-  const applyPreset = (preset: FeedingPresetWithItems) => {
+  const applyPreset = (preset: FeedingPresetView) => {
     setMode(preset.mode);
     setRates(toRateValues(preset));
     setItems(preset.items.map(createPresetRow));
@@ -301,7 +291,7 @@ export function FeedingRecordForm({
                   amountUnit: foodProduct?.amountUnit ?? "g",
                   baseAmount: item.baseAmount,
                   errorMessage:
-                    state.fieldErrors?.itemErrors?.[index]?.baseAmount?.[0],
+                    state.fieldErrors?.[`items.${index}.baseAmount`]?.[0],
                 };
               })}
               onChangeBaseAmount={(index, baseAmount) =>
@@ -322,7 +312,10 @@ export function FeedingRecordForm({
 
       <FeedingItemList>
         {items.map((item, index) => {
-          const itemErrors = state.fieldErrors?.itemErrors?.[index];
+          const errorOf = (name: string) =>
+            state.fieldErrors?.[`items.${index}.${name}`]?.[0];
+          const givenAmountLevelError = errorOf("givenAmountLevel");
+          const leftoverLevelError = errorOf("leftoverLevel");
           const selectedFoodProduct = findFoodProduct(item.foodProductId);
           // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
           const amountUnit = selectedFoodProduct?.amountUnit ?? "g";
@@ -337,7 +330,7 @@ export function FeedingRecordForm({
                   <span className={styles.productImage}>
                     <FoodProductImage
                       name={selectedFoodProduct?.name ?? "商品"}
-                      thumbnailUrl={foodProductImageUrls[item.foodProductId]}
+                      thumbnailUrl={selectedFoodProduct?.thumbnailUrl}
                     />
                   </span>
                   <div className={styles.productSelect}>
@@ -350,7 +343,7 @@ export function FeedingRecordForm({
                       onSelectionChange={(key) =>
                         updateItem(index, { foodProductId: String(key) })
                       }
-                      errorMessage={itemErrors?.foodProductId?.[0]}
+                      errorMessage={errorOf("foodProductId")}
                     />
                   </div>
                   {items.length > 1 ? (
@@ -385,7 +378,7 @@ export function FeedingRecordForm({
                       onChange={(value) =>
                         updateItem(index, { givenAmountG: value })
                       }
-                      errorMessage={itemErrors?.givenAmountG?.[0]}
+                      errorMessage={errorOf("givenAmountG")}
                       isRequired
                     />
                     <FormField
@@ -397,7 +390,7 @@ export function FeedingRecordForm({
                       onChange={(value) =>
                         updateItem(index, { leftoverAmountG: value })
                       }
-                      errorMessage={itemErrors?.leftoverAmountG?.[0]}
+                      errorMessage={errorOf("leftoverAmountG")}
                       isRequired
                     />
                   </FormRow>
@@ -414,7 +407,7 @@ export function FeedingRecordForm({
                               givenAmountLevel: value as GivenAmountLevel,
                             })
                           }
-                          isInvalid={itemErrors?.givenAmountLevel != null}
+                          isInvalid={givenAmountLevelError != null}
                         >
                           {GIVEN_AMOUNT_LEVELS.map((level) => (
                             <Radio key={level} value={level}>
@@ -422,9 +415,9 @@ export function FeedingRecordForm({
                             </Radio>
                           ))}
                         </RadioGroup>
-                        {itemErrors?.givenAmountLevel?.[0] ? (
+                        {givenAmountLevelError ? (
                           <p className={styles.errorMessage}>
-                            {itemErrors.givenAmountLevel[0]}
+                            {givenAmountLevelError}
                           </p>
                         ) : null}
                       </div>
@@ -438,7 +431,7 @@ export function FeedingRecordForm({
                               leftoverLevel: value as LeftoverLevel,
                             })
                           }
-                          isInvalid={itemErrors?.leftoverLevel != null}
+                          isInvalid={leftoverLevelError != null}
                         >
                           {LEFTOVER_LEVELS.map((level) => (
                             <Radio key={level} value={level}>
@@ -446,9 +439,9 @@ export function FeedingRecordForm({
                             </Radio>
                           ))}
                         </RadioGroup>
-                        {itemErrors?.leftoverLevel?.[0] ? (
+                        {leftoverLevelError ? (
                           <p className={styles.errorMessage}>
-                            {itemErrors.leftoverLevel[0]}
+                            {leftoverLevelError}
                           </p>
                         ) : null}
                       </div>

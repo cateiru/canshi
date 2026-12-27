@@ -101,26 +101,3 @@ export type ApproximateFeedingRecordItemFormInput = z.infer<
 >;
 
 export type FeedingRecordFormInput = z.infer<typeof feedingRecordFormSchema>;
-
-export type FeedingRecordItemFieldName =
-  | keyof StrictFeedingRecordItemFormInput
-  | keyof ApproximateFeedingRecordItemFormInput;
-
-export type FeedingRecordItemFieldErrors = Partial<
-  Record<FeedingRecordItemFieldName, string[]>
->;
-
-export type FeedingRecordFormFieldErrors = Partial<
-  Record<
-    | "occurredDate"
-    | "occurredTime"
-    | "mode"
-    | "givenAmountRate"
-    | "leftoverRate"
-    | "memo"
-    | "items",
-    string[]
-  >
-> & {
-  itemErrors?: FeedingRecordItemFieldErrors[];
-};

@@ -45,17 +45,13 @@ export function parseBaseAmount(value: string): number | null {
 
 /** 「記録方法」の中の入力欄（基準量・増減率）に、入力エラーがあるか */
 export function hasApproximateSettingsError(
-  fieldErrors:
-    | (Partial<Record<keyof ApproximateRates, string[]>> & {
-        itemErrors?: { baseAmount?: string[] }[];
-      })
-    | undefined,
+  fieldErrors: Record<string, string[] | undefined> | undefined,
 ): boolean {
-  return (
-    fieldErrors?.givenAmountRate != null ||
-    fieldErrors?.leftoverRate != null ||
-    // エラーのない商品は歯抜け（undefined）になる
-    (fieldErrors?.itemErrors?.some((errors) => errors?.baseAmount != null) ??
-      false)
+  return Object.entries(fieldErrors ?? {}).some(
+    ([name, errors]) =>
+      errors != null &&
+      (name === "givenAmountRate" ||
+        name === "leftoverRate" ||
+        /^items\.\d+\.baseAmount$/.test(name)),
   );
 }

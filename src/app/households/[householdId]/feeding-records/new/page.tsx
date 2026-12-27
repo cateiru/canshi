@@ -1,27 +1,13 @@
-import { redirect } from "next/navigation";
-import { requireUser } from "@/features/auth/presentation/session";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import { resolveHouseholdFeedingRecordPath } from "@/features/feeding-schedules/domain/feedingRecordPath";
-import { listCatsForUser } from "@/features/households/infrastructure/queries";
+import type { Metadata } from "next";
+import { HouseholdFeedingRecordPage } from "@/features/feeding-records/presentation/HouseholdFeedingRecordPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "ごはんを記録する" };
 
-type HouseholdFeedingRecordPageProps = {
+type PageProps = {
   params: Promise<{ householdId: string }>;
 };
 
-/**
- * 家についてのごはんの通知から開く画面。家の今の猫（メモリーへ移した猫を除く）が 1 匹ならその猫のごはん記録の追加画面へ、
- * それ以外（複数いる・いない・家のメンバーでない）なら猫一覧へ移動する
- */
-export default async function HouseholdFeedingRecordPage({
-  params,
-}: HouseholdFeedingRecordPageProps) {
+export default async function Page({ params }: PageProps) {
   const { householdId } = await params;
-  const user = await requireUser();
-  // メモリーへ移した猫には記録できないため、記録できる猫だけで数える
-  const catIds = (await listCatsForUser(user.id))
-    .filter((cat) => cat.householdId === householdId && !isMemorialCat(cat))
-    .map((cat) => cat.id);
-  redirect(resolveHouseholdFeedingRecordPath(catIds));
+  return <HouseholdFeedingRecordPage householdId={householdId} />;
 }

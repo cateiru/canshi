@@ -122,22 +122,6 @@ async function attachItems(
   }));
 }
 
-/**
- * 家のごはんプリセットの一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）
- */
-export async function listFeedingPresets(
-  householdId: string,
-): Promise<FeedingPresetWithItems[]> {
-  const db = getDb();
-  const presets = await db
-    .select(presetColumns)
-    .from(feedingPresets)
-    .where(eq(feedingPresets.householdId, householdId))
-    .orderBy(desc(feedingPresets.createdAt));
-
-  return attachItems(withHousehold(presets));
-}
-
 /** ユーザーが所属する家のごはんプリセットの一覧。新しく登録した順 */
 export async function listFeedingPresetsForUser(
   userId: string,

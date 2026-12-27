@@ -11,44 +11,8 @@ import {
 } from "@/db/schema";
 import { mediaThumbnailUrl } from "@/features/media/domain/view";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
-import { isArchivedFoodProduct } from "../domain/foodProduct";
 import type { FoodProductUsage } from "../domain/labels";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
-
-/**
- * 家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
- * 保管庫の商品は含まない
- */
-export async function listFoodProducts(householdId: string, d1?: D1Database) {
-  const db = getDb(d1);
-  return db
-    .select()
-    .from(foodProducts)
-    .where(
-      and(
-        eq(foodProducts.householdId, householdId),
-        isNull(foodProducts.archivedAt),
-      ),
-    )
-    .orderBy(desc(foodProducts.createdAt));
-}
-
-/**
- * ごはん記録の編集で選べる商品。家の商品（保管庫の商品を除く）に、記録がもともと使っている
- * 保管庫の商品（`recordFoodProductIds`）を足す。商品を保管庫に移した後も、過去の記録の量や日時を
- * 直して保存できるようにするため
- */
-export async function listFoodProductsForRecordEdit(
-  householdId: string,
-  recordFoodProductIds: string[],
-  d1?: D1Database,
-) {
-  const [active, used] = await Promise.all([
-    listFoodProducts(householdId, d1),
-    listFoodProductsByIds(householdId, [...new Set(recordFoodProductIds)], d1),
-  ]);
-  return [...active, ...used.filter(isArchivedFoodProduct)];
-}
 
 /**
  * 複数の家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
