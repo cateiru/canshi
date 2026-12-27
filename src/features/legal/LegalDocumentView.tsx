@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { IconType } from "react-icons";
-import { Breadcrumb } from "@/components/ui";
+import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {
@@ -18,7 +18,6 @@ import {
 import { LegalDate } from "./LegalDate";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 import styles from "./LegalDocumentView.module.css";
-import { legalBreadcrumbParents } from "./legalBreadcrumb";
 
 /** 本文の文。最後の改定で変わった文も、改定後の文だけを出す */
 function CurrentText({ text }: { text: LegalText }) {
@@ -104,11 +103,8 @@ type LegalDocumentViewProps = {
   enactedOn: string;
   /** 改定したことがあるときの、最後の改定と、差分のページの URL */
   latestAmendment?: { amendment: LegalAmendment; changesPath: string };
-  /**
-   * 未ログインで開いたときに、パンくずで戻るログイン画面の URL（ログイン後の遷移先を引き継いだもの）。
-   * ログイン中は省略し、トップ・設定へ戻れるようにする
-   */
-  loginHref?: string;
+  /** ログイン画面から開いたときに引き継いだ、ログイン後の遷移先（`sanitizeCallbackUrl` で確かめたもの） */
+  callbackUrl: string;
 };
 
 /**
@@ -123,12 +119,13 @@ export function LegalDocumentView({
   numbering,
   enactedOn,
   latestAmendment,
-  loginHref,
+  callbackUrl,
 }: LegalDocumentViewProps) {
   return (
     <main className={styles.main}>
-      <Breadcrumb
-        items={[...legalBreadcrumbParents(loginHref), { label: title }]}
+      <PublicPageBreadcrumb
+        callbackUrl={callbackUrl}
+        items={[{ label: title }]}
       />
 
       <RecordPageHeading icon={icon}>{title}</RecordPageHeading>

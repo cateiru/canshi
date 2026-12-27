@@ -1,13 +1,9 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
-import { Breadcrumb } from "@/components/ui";
 import { getAppearance } from "@/features/appearance/infrastructure/queries";
 import { AppearanceSettings } from "@/features/appearance/presentation/AppearanceSettings";
-import {
-  sanitizeCallbackUrl,
-  withCallbackUrl,
-} from "@/features/auth/domain/callbackUrl";
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
+import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "./page.module.css";
 
@@ -26,35 +22,16 @@ type AppearanceSettingsPageProps = {
 export default async function AppearanceSettingsPage({
   searchParams,
 }: AppearanceSettingsPageProps) {
-  const [appearance, user, { callbackUrl }] = await Promise.all([
+  const [appearance, { callbackUrl }] = await Promise.all([
     getAppearance(),
-    getCurrentUser(),
     searchParams,
   ]);
 
   return (
     <main className={styles.main}>
-      <Breadcrumb
-        items={
-          user
-            ? [
-                { label: "トップ", href: "/cats" },
-                { label: "設定", href: "/settings" },
-                { label: "見た目設定" },
-              ]
-            : // 未ログインではトップ・設定を開けないため、ログイン画面へ戻れるようにする。
-              // ログイン画面から引き継いだログイン後の遷移先も戻す
-              [
-                {
-                  label: "ログイン",
-                  href: withCallbackUrl(
-                    "/login",
-                    sanitizeCallbackUrl(callbackUrl),
-                  ),
-                },
-                { label: "見た目設定" },
-              ]
-        }
+      <PublicPageBreadcrumb
+        callbackUrl={sanitizeCallbackUrl(callbackUrl)}
+        items={[{ label: "見た目設定" }]}
       />
 
       <header className={styles.header}>
