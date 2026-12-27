@@ -213,7 +213,11 @@ export function HouseholdPage({ householdId }: { householdId: string }) {
                         description={`「${household.name}」から抜けますか？この家のねこを見られなくなり、通知も届かなくなります。`}
                         variant="danger"
                         successMessage={`「${household.name}」から抜けました`}
-                        action={() => exitWith(leaveHousehold)}
+                        action={async () => {
+                          const result = await exitWith(leaveHousehold);
+                          // できなかった理由は知らせ済み
+                          return result.redirectTo ? result : false;
+                        }}
                       />
                     ) : null}
                   </TableActionCell>
