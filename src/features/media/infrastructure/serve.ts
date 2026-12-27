@@ -2,7 +2,10 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { MediaAsset } from "@/db/schema";
 import { logError } from "@/features/shared/logError";
 import { mediaKindOf, THUMBNAIL_MIME_TYPE } from "../domain/mimeSniff";
-import { videoFrameObjectKeyOf } from "../domain/objectKey";
+import {
+  thumbnailObjectKeyOf,
+  videoFrameObjectKeyOf,
+} from "../domain/objectKey";
 
 /** 同じ URL の中身が変わらないもの */
 const IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";
@@ -86,7 +89,7 @@ export async function serveR2Object(
  * サムネイルを配信する。まだ作れていない（または作れなかった）ときは、元の画像・動画の 1 場面をそのまま返す。
  * サムネイルができたら同じ URL で切り替わるよう、それまでは長くキャッシュさせない
  */
-export function serveThumbnail(
+export async function serveThumbnail(
   request: Request,
   asset: Pick<MediaAsset, "objectKey" | "thumbnailObjectKey" | "mimeType">,
 ): Promise<Response> {
@@ -97,19 +100,28 @@ export function serveThumbnail(
       THUMBNAIL_MIME_TYPE,
     );
   }
-  return mediaKindOf(asset.mimeType) === "video"
+  if (mediaKindOf(asset.mimeType) !== "video") {
+    return serveR2Object(
+      request,
+      asset.objectKey,
+      asset.mimeType,
+      REVALIDATE_CACHE_CONTROL,
+    );
+  }
+  const frame = await serveR2Object(
+    request,
+    videoFrameObjectKeyOf(asset.objectKey),
+    null,
+    REVALIDATE_CACHE_CONTROL,
+  );
+  // 行を読んだ後にサムネイルができると、1 場面は消えている。サムネイルは、1 場面を消す前に必ず置かれる
+  return frame.status === 404
     ? serveR2Object(
         request,
-        videoFrameObjectKeyOf(asset.objectKey),
-        null,
-        REVALIDATE_CACHE_CONTROL,
+        thumbnailObjectKeyOf(asset.objectKey),
+        THUMBNAIL_MIME_TYPE,
       )
-    : serveR2Object(
-        request,
-        asset.objectKey,
-        asset.mimeType,
-        REVALIDATE_CACHE_CONTROL,
-      );
+    : frame;
 }
 
 /**
