@@ -103,35 +103,6 @@ export async function listHouseholdsForUser(userId: string, d1?: D1Database) {
     .orderBy(asc(householdMembers.createdAt), asc(households.id));
 }
 
-/**
- * ユーザーが所属する家を、メンバーと猫の人数・頭数とあわせて所属した順に返す
- * （設定の「家の設定」の一覧に使う）
- */
-export async function listHouseholdSummariesForUser(
-  userId: string,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  return db
-    .select({
-      id: households.id,
-      name: households.name,
-      role: householdMembers.role,
-      memberCount: sql<number>`(
-        SELECT COUNT(*) FROM ${householdMembers} AS m
-        WHERE m.household_id = ${households.id}
-      )`,
-      catCount: sql<number>`(
-        SELECT COUNT(*) FROM ${cats} AS c
-        WHERE c.household_id = ${households.id}
-      )`,
-    })
-    .from(householdMembers)
-    .innerJoin(households, eq(householdMembers.householdId, households.id))
-    .where(eq(householdMembers.userId, userId))
-    .orderBy(asc(householdMembers.createdAt), asc(households.id));
-}
-
 /** ユーザーが所属する家であれば、家とその家での権限を返す。所属していなければ null */
 export async function getHouseholdForUser(
   userId: string,

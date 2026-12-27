@@ -10,7 +10,6 @@ import {
   getHouseholdForUser,
   listCatsForUser,
   listHouseholdMembers,
-  listHouseholdSummariesForUser,
   sharesHousehold,
 } from "./queries";
 
@@ -87,21 +86,6 @@ describe("getCatForUser", () => {
     expect(await getCatForUser("owner", "kuro")).toBeNull();
     expect(await getCatForUser("owner", "orphan")).toBeNull();
     expect(await getCatForUser("owner", "missing")).toBeNull();
-  });
-});
-
-describe("listHouseholdSummariesForUser", () => {
-  it("所属する家を、権限・メンバーの人数・猫の頭数とあわせて返す", async () => {
-    expect(await listHouseholdSummariesForUser("member")).toEqual([
-      {
-        id: "home",
-        name: "わが家",
-        role: "member",
-        memberCount: 2,
-        catCount: 2,
-      },
-    ]);
-    expect(await listHouseholdSummariesForUser("homeless")).toEqual([]);
   });
 });
 
