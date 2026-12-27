@@ -9,13 +9,13 @@ import {
   type MemoLabelFormInput,
 } from "../domain/labelSchema";
 import type { MemoLabelView } from "../domain/memoLabel";
-import type { SaveMemoLabelActionResult } from "./labelActions";
 import styles from "./MemoLabelFormModal.module.css";
+import type { MemoLabelFormResult } from "./saveMemoLabel";
 
 type MemoLabelFormProps = {
   /** 編集するラベル。省略すると、追加のフォームにする */
   label?: MemoLabelView;
-  action: (input: MemoLabelFormInput) => Promise<SaveMemoLabelActionResult>;
+  action: (input: MemoLabelFormInput) => Promise<MemoLabelFormResult>;
   /** 保存に成功したとき。モーダルを閉じるのは呼び出し側で行う */
   onSaved: (label: MemoLabelView) => void;
   onClose: () => void;
@@ -62,8 +62,8 @@ function MemoLabelForm({
         onSaved(result.label);
         return;
       }
-      setFieldErrors("fieldErrors" in result ? result.fieldErrors : {});
-      setFormError("formError" in result ? result.formError : undefined);
+      setFieldErrors(result.fieldErrors ?? {});
+      setFormError(result.formError);
     });
   };
 
