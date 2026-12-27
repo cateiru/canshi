@@ -1,12 +1,10 @@
 import { formatBytes, type MediaLimits } from "../domain/limits";
 import type { MediaAssetView } from "../domain/view";
-import { createImageThumbnail } from "./imageThumbnail";
 import { createVideoThumbnail } from "./videoThumbnail";
 
 /**
  * ブラウザからアップロード API（POST /api/media・POST /api/media/uploads）を呼ぶクライアント側ヘルパー。
- * サムネイル候補（縮小した画像）をブラウザ側で生成して同時に送る。
- * Workers 側は元画像をデコードせずこの候補から最終サムネイルを作る（メモリ上限対策）
+ * 画像はそのまま送り、サムネイルはサーバーで作る。動画はサーバーで読めないため、切り出した 1 場面を一緒に送る
  */
 
 export const MEDIA_UPLOAD_ENDPOINT = "/api/media";
@@ -36,19 +34,13 @@ export function isVideoFile(file: File) {
   return file.type.startsWith("video/");
 }
 
-/** 本体と、ブラウザ側で作ったサムネイル候補をフォームに詰める */
+/** 本体と、動画なら切り出した 1 場面をフォームに詰める */
 async function appendMediaFile(formData: FormData, file: File) {
   formData.set("file", file);
   if (isVideoFile(file)) {
-    // 動画は Workers 側でデコードできないため必須。失敗したらアップロード自体を諦める
+    // 動画では必須。切り出せなければアップロード自体を諦める
     const thumbnail = await createVideoThumbnail(file);
     formData.set("thumbnail", thumbnail.blob, "thumbnail.jpg");
-  } else {
-    // 画像はブラウザで縮小できなかった場合も送信し、小さい画像なら Workers 側で生成する
-    const thumbnail = await createImageThumbnail(file).catch(() => null);
-    if (thumbnail) {
-      formData.set("thumbnail", thumbnail, "thumbnail");
-    }
   }
 }
 
@@ -83,7 +75,7 @@ export async function uploadMedia({
 }
 
 export type UploadPendingMediaOptions = {
-  /** 送信の進捗（0〜1）。サムネイルの作成中は呼ばない */
+  /** 送信の進捗（0〜1）。動画の場面を切り出している間は呼ばない */
   onProgress?: (progress: number) => void;
   signal?: AbortSignal;
 };

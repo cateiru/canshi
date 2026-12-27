@@ -15,13 +15,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/home", destination: "/cats", permanent: false }];
   },
-  turbopack: {
-    resolveAlias: {
-      // `?module` 付きの import では package.json の exports が解決されないため、実ファイルに向ける
-      "@cf-wasm/photon/photon.wasm":
-        "./node_modules/@cf-wasm/photon/dist/lib/photon_rs_bg.wasm",
-    },
-  },
 };
 
 export default nextConfig;
