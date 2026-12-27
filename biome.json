@@ -50,8 +50,32 @@
   },
   "overrides": [
     {
+      "includes": ["src/app/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/db/client": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "@/db/batch": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "drizzle-orm": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）"
+                },
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm/**"],
+                    "message": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
-        "src/app/**",
         "src/components/**",
         "src/server/**",
         "src/features/*/presentation/**",
@@ -70,16 +94,51 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "@/db/client": "画面（page・コンポーネント・Server Action）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
-                  "@/db/batch": "画面（page・コンポーネント・Server Action）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
-                  "drizzle-orm": "画面（page・コンポーネント・Server Action）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）"
+                  "@/db/client": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "@/db/batch": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "drizzle-orm": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "@opennextjs/cloudflare": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/cache": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/headers": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/server": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）"
                 },
                 "patterns": [
                   {
                     "group": ["drizzle-orm/**"],
-                    "message": "画面（page・コンポーネント・Server Action）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）"
+                    "message": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）"
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/db/**",
+        "src/workflows/**",
+        "src/features/shared/**/*.ts",
+        "src/features/navigation/**/*.ts",
+        "src/features/pwa/**/*.ts",
+        "src/features/help/**/*.ts",
+        "src/features/legal/**/*.ts",
+        "src/features/release-notes/**/*.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@opennextjs/cloudflare": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/cache": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/headers": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
+                  "next/server": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）"
+                }
               }
             }
           }
