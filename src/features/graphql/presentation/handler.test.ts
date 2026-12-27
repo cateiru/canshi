@@ -18,7 +18,7 @@ import {
   deleteSession,
 } from "@/features/auth/infrastructure/sessions";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
-import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tour";
+import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
 import type { GraphqlEnv } from "./context";
 import { handleGraphqlRequest } from "./handler";
 import { GRAPHQL_PATH } from "./server";

@@ -14,7 +14,7 @@ import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { logError } from "@/features/shared/logError";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
-import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tour";
+import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
 import type { GraphqlEnv } from "./context";
 import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";

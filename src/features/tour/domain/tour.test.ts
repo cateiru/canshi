@@ -3,15 +3,12 @@ import {
   canLeaveTourStep,
   EMPTY_TOUR_PROGRESS,
   effectiveTourPosition,
-  encodeTourCookie,
   isTourComplete,
   isTourHiddenPath,
   isTourStepDone,
   isTourStepPage,
-  isTourWelcome,
   isWelcomeHiddenPath,
   nextTourPosition,
-  parseTourCookie,
   parseTourPosition,
   resumeTourPosition,
   type TourProgress,
@@ -34,32 +31,6 @@ describe("parseTourPosition", () => {
     expect(parseTourPosition("done")).toBe("done");
     expect(parseTourPosition("unknown")).toBeNull();
     expect(parseTourPosition(undefined)).toBeNull();
-  });
-});
-
-describe("parseTourCookie", () => {
-  it("ログイン中のユーザーの Cookie だけを読む", () => {
-    const value = encodeTourCookie("user-1", "food");
-    expect(parseTourCookie(value, "user-1")).toBe("food");
-    expect(parseTourCookie(value, "user-2")).toBeNull();
-  });
-
-  it("ウェルカムモーダルの状態を読む", () => {
-    const value = encodeTourCookie("user-1", "welcome");
-    expect(parseTourCookie(value, "user-1")).toBe("welcome");
-    expect(parseTourCookie(value, "user-2")).toBeNull();
-  });
-
-  it("招待 URL から登録したときのウェルカムモーダルの状態を読む", () => {
-    const value = encodeTourCookie("user-1", "welcome-invited");
-    expect(parseTourCookie(value, "user-1")).toBe("welcome-invited");
-    expect(parseTourCookie(value, "user-2")).toBeNull();
-  });
-
-  it("ユーザーの ID がない古い形式・知らない値は読まない", () => {
-    expect(parseTourCookie("food", "user-1")).toBeNull();
-    expect(parseTourCookie("user-1:unknown", "user-1")).toBeNull();
-    expect(parseTourCookie(undefined, "user-1")).toBeNull();
   });
 });
 
@@ -183,15 +154,6 @@ describe("isTourHiddenPath", () => {
     expect(isTourHiddenPath("/oauth/authorize")).toBe(true);
     expect(isTourHiddenPath("/invitations/token")).toBe(true);
     expect(isTourHiddenPath("/cats")).toBe(false);
-  });
-});
-
-describe("isTourWelcome", () => {
-  it("ウェルカムモーダルの状態だけを、ガイドの位置と区別する", () => {
-    expect(isTourWelcome("welcome")).toBe(true);
-    expect(isTourWelcome("welcome-invited")).toBe(true);
-    expect(isTourWelcome("household")).toBe(false);
-    expect(isTourWelcome("done")).toBe(false);
   });
 });
 

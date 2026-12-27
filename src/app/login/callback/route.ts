@@ -24,12 +24,12 @@ import {
 } from "@/features/auth/infrastructure/oidc";
 import { redirectToApp } from "@/features/auth/presentation/appLoginResponse";
 import { type LogDetail, logError } from "@/features/shared/logError";
+import { welcomeOnLogin } from "@/features/tour/domain/tour";
 import {
   encodeTourCookie,
   TOUR_COOKIE_NAME,
-  welcomeOnLogin,
-} from "@/features/tour/domain/tour";
-import { tourCookieOptions } from "@/features/tour/presentation/tourState";
+  TOUR_COOKIE_OPTIONS,
+} from "@/features/tour/domain/tourCookie";
 
 export const dynamic = "force-dynamic";
 
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set(
       TOUR_COOKIE_NAME,
       encodeTourCookie(userId, welcome),
-      tourCookieOptions(),
+      TOUR_COOKIE_OPTIONS,
     );
   } else {
     response.cookies.delete(TOUR_COOKIE_NAME);

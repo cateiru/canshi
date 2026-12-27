@@ -14,11 +14,11 @@ import {
   MCP_CONSENT_HEADER,
 } from "../../src/features/mcp/presentation/consent";
 import { createPng } from "../../src/features/media/testing/createPng";
+import type { TourPosition } from "../../src/features/tour/domain/tour";
 import {
   encodeTourCookie,
   TOUR_COOKIE_NAME,
-  type TourPosition,
-} from "../../src/features/tour/domain/tour";
+} from "../../src/features/tour/domain/tourCookie";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
   fillAndKeep,

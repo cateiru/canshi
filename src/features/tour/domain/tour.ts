@@ -6,17 +6,11 @@
  * 招待 URL を開いてからはじめてログインしたときは、お礼だけのウェルカムモーダル（`welcome-invited`）を
  * 招待のページに出し、ガイドははじめない。
  *
- * どこまで進んだかはこの端末の Cookie にだけ持ち、DB には保存しない。各ステップの登録が済んでいるかは、
- * 表示のたびに家のデータから求める（`TourProgress`）。
+ * どこまで進んだかはこの端末の Cookie（`tourCookie.ts`）にだけ持ち、DB には保存しない。各ステップの登録が
+ * 済んでいるかは、家のデータから求める（`TourProgress`）。
  * 同じブラウザで別のユーザーに切り替えても前のユーザーのガイドが出ないよう、Cookie にはガイドを
  * はじめたユーザーの ID も持ち、ログイン中のユーザーと違えば読まない（`parseTourCookie`）
  */
-
-/** ガイドの位置を保存する Cookie の名前。Cookie がなければガイドは表示しない */
-export const TOUR_COOKIE_NAME = "canshi-tour";
-
-/** ガイドの Cookie の有効期間。途中のまま放置されたガイドは、30 日で表示をやめる */
-export const TOUR_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 /** ガイドのステップ。この順に案内する */
 export const TOUR_STEPS = ["household", "cat", "food", "feeding"] as const;
@@ -45,11 +39,6 @@ export const INVALID_INVITATION_URL_MESSAGE =
 /** ガイドの Cookie に保存する状態。ウェルカムモーダルか、ガイドの位置 */
 export type TourCookieState = TourPosition | TourWelcome;
 
-/** Cookie の状態が、ウェルカムモーダルを出している状態か（ガイドはまだはじめていない） */
-export function isTourWelcome(state: TourCookieState): state is TourWelcome {
-  return state === TOUR_WELCOME || state === TOUR_WELCOME_INVITED;
-}
-
 /** 各ステップで登録するものが、すでにあるか */
 export type TourProgress = {
   household: boolean;
@@ -74,32 +63,6 @@ export const EMPTY_TOUR_PROGRESS: TourProgress = {
   schedule: false,
   preset: false,
 };
-
-/** Cookie の値。ガイドをはじめたユーザーの ID と、ガイドの位置（またはウェルカムモーダル）をつなげる */
-export function encodeTourCookie(userId: string, state: TourCookieState) {
-  return `${userId}:${state}`;
-}
-
-/**
- * Cookie の値から、ログイン中のユーザーのガイドの状態を読む。別のユーザーの Cookie・知らない値は
- * null（ガイドもウェルカムモーダルも表示しない）
- */
-export function parseTourCookie(
-  value: unknown,
-  userId: string,
-): TourCookieState | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const separator = value.lastIndexOf(":");
-  if (separator === -1 || value.slice(0, separator) !== userId) {
-    return null;
-  }
-  const state = value.slice(separator + 1);
-  return state === TOUR_WELCOME || state === TOUR_WELCOME_INVITED
-    ? state
-    : parseTourPosition(state);
-}
 
 /** ガイドの位置の文字列を読む。知らない値は null */
 export function parseTourPosition(value: unknown): TourPosition | null {
