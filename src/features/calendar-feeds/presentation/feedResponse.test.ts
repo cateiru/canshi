@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { hashCalendarFeedToken } from "../domain/calendarFeed";
 import { respondCalendarFeed } from "./feedResponse";
 
@@ -22,6 +24,7 @@ vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
 }));
 
 const TOKEN = "a".repeat(43);
+const ENV = { DB: TEST_D1 };
 
 function request(path: string) {
   return new Request(`https://canshi.app${path}`);
@@ -51,6 +54,7 @@ describe("respondCalendarFeed", () => {
     const response = await respondCalendarFeed(
       request("/calendar/short.ics"),
       "short.ics",
+      ENV,
       vi.fn(),
     );
     expect(response.status).toBe(404);
@@ -62,11 +66,13 @@ describe("respondCalendarFeed", () => {
     const response = await respondCalendarFeed(
       request(`/calendar/${TOKEN}.ics`),
       `${TOKEN}.ics`,
+      ENV,
       vi.fn(),
     );
     expect(response.status).toBe(404);
     expect(mocks.findCalendarFeedByTokenHash).toHaveBeenCalledWith(
       await hashCalendarFeedToken(TOKEN),
+      ENV.DB,
     );
   });
 
@@ -79,13 +85,16 @@ describe("respondCalendarFeed", () => {
     const response = await respondCalendarFeed(
       request(`/calendar/${TOKEN}.ics`),
       `${TOKEN}.ics`,
+      ENV,
       vi.fn(),
     );
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("60");
-    expect(mocks.isRateLimited).toHaveBeenCalledWith("calendar-feed", {
-      userId: "user-1",
-    });
+    expect(mocks.isRateLimited).toHaveBeenCalledWith(
+      "calendar-feed",
+      { userId: "user-1" },
+      { env: ENV },
+    );
     expect(mocks.listCalendarFeedSources).not.toHaveBeenCalled();
   });
 
@@ -98,6 +107,7 @@ describe("respondCalendarFeed", () => {
     const response = await respondCalendarFeed(
       request(`/calendar/${TOKEN}.ics`),
       `${TOKEN}.ics`,
+      ENV,
       defer,
     );
 
@@ -106,7 +116,10 @@ describe("respondCalendarFeed", () => {
       "text/calendar; charset=utf-8",
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(mocks.listCalendarFeedSources).toHaveBeenCalledWith("user-1");
+    expect(mocks.listCalendarFeedSources).toHaveBeenCalledWith(
+      "user-1",
+      ENV.DB,
+    );
     const body = await response.text();
     expect(body.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(body).toContain("SUMMARY:たまの誕生日\r\n");
@@ -118,6 +131,7 @@ describe("respondCalendarFeed", () => {
     expect(mocks.recordCalendarFeedAccess).toHaveBeenCalledWith(
       await hashCalendarFeedToken(TOKEN),
       expect.any(Date),
+      ENV.DB,
     );
   });
 
@@ -129,6 +143,7 @@ describe("respondCalendarFeed", () => {
     const response = await respondCalendarFeed(
       request(`/calendar/${TOKEN}`),
       TOKEN,
+      ENV,
       vi.fn(),
     );
     expect(response.status).toBe(200);
