@@ -1,0 +1,101 @@
+# ブラッシングの記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query BrushingRecordsPage(
+  $catId: ID!
+  $after: String
+  $before: String
+  $readsLatest: Boolean!
+) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    brushingRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          performedDate
+          performedTime
+          durationMinutes
+          shedAmount
+          hasMats
+          hasSkinIssue
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+    # 経過日数を出すための最新の記録。先頭のページでは、読んだ一覧の先頭を使う
+    latest: brushingRecords(first: 1) @include(if: $readsLatest) {
+      edges {
+        node {
+          id
+          performedDate
+          performedTime
+        }
+      }
+    }
+  }
+}
+
+query NewBrushingRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditBrushingRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  brushingRecord(catId: $catId, id: $id) {
+    ...BrushingRecordFormValues
+  }
+}
+
+fragment BrushingRecordFormValues on BrushingRecord {
+  id
+  performedDate
+  performedTime
+  durationMinutes
+  shedAmount
+  hasMats
+  hasSkinIssue
+  memo
+}
+
+mutation CreateBrushingRecord($catId: ID!, $input: CreateBrushingRecordInput!) {
+  createBrushingRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateBrushingRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateBrushingRecordInput!
+) {
+  updateBrushingRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation DeleteBrushingRecord($catId: ID!, $id: ID!) {
+  deleteBrushingRecord(catId: $catId, id: $id)
+}
