@@ -46,6 +46,8 @@ const refreshAll: UpdateResolver = (_result, _args, cache) => {
   for (const field of cache.inspectFields("Query")) {
     cache.invalidate("Query", field.fieldName, field.arguments ?? undefined);
   }
+  // `cat(id)` は、読んだことのある猫から直接読むため（`resolvers`）、猫も読み直させる
+  cache.invalidate("Cat");
 };
 
 /** 書き込みの引数の `householdId` の家を読み直させる。メンバー・権限・招待が変わるときに使う */
@@ -379,6 +381,12 @@ export const cacheOptions = {
     TimelineCalendarDay: embedded,
     TimelineMemorial: embedded,
     WeightChartPoint: embedded,
+  },
+  resolvers: {
+    Query: {
+      // 一覧などで読んだことのある猫は、詳細を初めて開いたときも、読み直すのを待たずに出す
+      cat: (_parent, { id }) => ({ __typename: "Cat", id: id as string }),
+    },
   },
   updates: {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
