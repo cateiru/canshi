@@ -543,10 +543,20 @@ describe("GET /api/login/options", () => {
     expect(await read({})).toEqual({
       developmentLogin: false,
       isLoggedIn: false,
+      devPages: true,
     });
     expect(
       await read({ DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN: "true" }),
-    ).toEqual({ developmentLogin: true, isLoggedIn: false });
+    ).toEqual({ developmentLogin: true, isLoggedIn: false, devPages: true });
+  });
+
+  it("本番のビルドでは、開発用ページを出さない。プレビューでは出す", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await read({})).toMatchObject({ devPages: false });
+    expect(
+      await read({ DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN: "true" }),
+    ).toMatchObject({ devPages: true });
+    vi.unstubAllEnvs();
   });
 
   it("ログインしているかを、セッションで確かめて返す", async () => {
