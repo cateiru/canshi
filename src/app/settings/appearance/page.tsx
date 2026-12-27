@@ -1,7 +1,7 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
-import { getAppearance } from "@/features/appearance/infrastructure/queries";
 import { AppearanceSettings } from "@/features/appearance/presentation/AppearanceSettings";
+import { getAppearance } from "@/features/appearance/presentation/getAppearance";
 import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";

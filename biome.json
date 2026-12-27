@@ -100,9 +100,14 @@
                 "paths": {
                   "@/db/client": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）",
                   "@/db/batch": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）",
-                  "drizzle-orm": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）"
+                  "drizzle-orm": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）",
+                  "@opennextjs/cloudflare": "application は Next.js の外からも呼ぶため、Next.js・OpenNext に依存しないでください。D1・R2 などは引数で受け取ります（AGENTS.md の「レイヤー構成」参照）"
                 },
                 "patterns": [
+                  {
+                    "group": ["next", "next/**"],
+                    "message": "application は Next.js の外からも呼ぶため、Next.js・OpenNext に依存しないでください。D1・R2 などは引数で受け取ります（AGENTS.md の「レイヤー構成」参照）"
+                  },
                   {
                     "group": ["drizzle-orm/**"],
                     "message": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）"
@@ -133,8 +138,14 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "paths": {},
+                "paths": {
+                  "@opennextjs/cloudflare": "infrastructure は Next.js の外からも呼ぶため、Next.js・OpenNext に依存しないでください。D1・R2 などは引数で受け取ります（AGENTS.md の「レイヤー構成」参照）"
+                },
                 "patterns": [
+                  {
+                    "group": ["next", "next/**"],
+                    "message": "infrastructure は Next.js の外からも呼ぶため、Next.js・OpenNext に依存しないでください。D1・R2 などは引数で受け取ります（AGENTS.md の「レイヤー構成」参照）"
+                  },
                   {
                     "group": [
                       "@/features/*/application/**",
