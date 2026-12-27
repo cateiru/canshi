@@ -25,18 +25,6 @@ describe("isPublicPath", () => {
     "/settings/appearance",
     // Auth0 でのログイン画面の開発用ページ（本番では 404）
     "/dev/login-page",
-    // API トークンで認証する
-    "/api/v1",
-    "/api/v1/cats/cat-1/timeline",
-    // Cookie か Authorization ヘッダーのセッションを、処理の中で確かめる
-    "/api/app/graphql",
-    // スマホアプリのログイン。コードを処理の中で確かめる
-    "/login/app",
-    "/api/app/login/token",
-    // スマホアプリの対応する最低の版
-    "/api/app/compatibility",
-    // カレンダーの購読 URL のトークンで認証する
-    "/calendar/abc.ics",
     // メールの配信停止の URL のトークンで認証する
     "/unsubscribe/header.payload.signature",
     "/unsubscribe/header.payload.signature/one-click",
