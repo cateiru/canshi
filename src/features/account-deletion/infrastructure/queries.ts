@@ -12,7 +12,7 @@ import {
 /** ユーザーがアカウントを削除すると、入っている家がどうなるか */
 export async function getAccountDeletionPlan(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AccountDeletionPlan> {
   const memberships = await getDb(d1)
     .select({
@@ -60,7 +60,7 @@ export async function getAccountDeletionPlan(
 /** 家の ID → ねこ（メモリーへ移したねこを含む。登録した順） */
 async function listCatsOfHouseholds(
   householdIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, { id: string; name: string }[]>> {
   const byHousehold = new Map<string, { id: string; name: string }[]>();
   for (const ids of chunkForBoundParameters(householdIds)) {

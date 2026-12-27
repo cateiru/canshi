@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { exchangeAppLoginCode } from "@/features/auth/application/appLogin";
 import { parseAppLoginTokenRequest } from "@/features/auth/domain/appLogin";
 
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
   const session = await exchangeAppLoginCode(
     parsed.request,
     request.headers.get("User-Agent"),
+    getCloudflareContext().env.DB,
   );
   if (!session) {
     return errorResponse("invalid_grant");

@@ -23,7 +23,7 @@ export type CreateInquiryResult =
 export async function createInquiry(
   userId: string,
   body: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CreateInquiryResult> {
   const inquiryId = await createInquiryRepository(d1).createWithinLimit(
     userId,
@@ -45,7 +45,7 @@ export async function addInquiryMessage(
   inquiryId: string,
   userId: string,
   body: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AddInquiryMessageResult> {
   return createInquiryRepository(d1).addUserMessage(inquiryId, userId, body);
 }
@@ -61,7 +61,7 @@ export async function closeInquiry(
   inquiryId: string,
   userId: string,
   status: InquiryClosedStatus,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CloseInquiryResult> {
   return createInquiryRepository(d1).closeByUser(inquiryId, userId, status);
 }

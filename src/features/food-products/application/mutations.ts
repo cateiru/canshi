@@ -19,8 +19,7 @@ import {
 
 /*
  * ごはん商品の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。家のメンバーであることはリポジトリの文の中で確かめる。MCP は Next.js（OpenNext）の
- * 外で動き `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。家のメンバーであることはリポジトリの文の中で確かめる
  */
 
 /**
@@ -33,7 +32,7 @@ export async function createFoodProduct(
   userId: string,
   householdId: string,
   values: FoodProductFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createFoodProductRepository(d1).addForMember(
     userId,
@@ -46,7 +45,7 @@ export async function createFoodProduct(
 async function changeFailureReason(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ChangeFoodProductResult> {
   const product = await getFoodProductForUser(userId, id, d1);
   return product && isArchivedFoodProduct(product) ? "archived" : "notFound";
@@ -60,7 +59,7 @@ export async function updateFoodProduct(
   userId: string,
   id: string,
   values: FoodProductFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ChangeFoodProductResult> {
   const updated = await createFoodProductRepository(d1).updateForMember(
     userId,
@@ -78,7 +77,7 @@ export async function updateFoodProduct(
 export async function deleteFoodProductForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ChangeFoodProductResult> {
   const removed = await createFoodProductRepository(d1).removeForMember(
     userId,
@@ -131,7 +130,7 @@ export async function deleteFoodProduct(
 export async function archiveFoodProduct(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ArchiveFoodProductResult> {
   if (await createFoodProductRepository(d1).archiveForMember(userId, id)) {
     return "ok";
@@ -151,7 +150,7 @@ export async function archiveFoodProduct(
 export async function restoreFoodProduct(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (await createFoodProductRepository(d1).restoreForMember(userId, id)) {
     return true;

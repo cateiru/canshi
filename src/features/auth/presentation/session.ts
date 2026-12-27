@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -16,16 +17,16 @@ export const getCurrentUser = cache(async () => {
   if (!token) {
     return null;
   }
-  return getSessionUser(token);
+  return getSessionUser(token, getCloudflareContext().env.DB);
 });
 
 /**
  * リクエストのセッショントークンからログイン中のユーザーを返す。ログインしていなければ null。
  * 写真の配信のような、画面とスマホアプリの両方が使う Route Handler は、`getCurrentUser` ではなくこれを使う
  */
-export async function getRequestUser(request: Request) {
+export async function getRequestUser(request: Request, d1: D1Database) {
   const token = readSessionToken(request.headers);
-  return token ? getSessionUser(token) : null;
+  return token ? getSessionUser(token, d1) : null;
 }
 
 /**

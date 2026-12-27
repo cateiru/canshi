@@ -36,7 +36,7 @@ export async function requestRecordExport(
   userId: string,
   input: RecordExportFormInput,
   now: Date = new Date(),
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RequestRecordExportResult> {
   const recordExportId = await createRecordExportRepository(d1).addForMember(
     householdId,

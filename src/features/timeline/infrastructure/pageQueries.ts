@@ -60,11 +60,11 @@ function source<Table extends RecordTable>(
     listPages: (
       catIds: readonly string[],
       page: RecordPageRequest,
-      d1?: D1Database,
+      d1: D1Database,
     ) => selectRecordPages(getDb(d1), table, catIds, page, columns),
-    count: (catIds: readonly string[], range: DateRange, d1?: D1Database) =>
+    count: (catIds: readonly string[], range: DateRange, d1: D1Database) =>
       countRecords(getDb(d1), table, catIds, columns, range),
-    listDates: (catIds: readonly string[], range: DateRange, d1?: D1Database) =>
+    listDates: (catIds: readonly string[], range: DateRange, d1: D1Database) =>
       getDb(d1)
         .selectDistinct({
           catId: sql<string>`cat_ids.value`,
@@ -177,7 +177,7 @@ export async function listTimelineRecordPages(
   type: TimelineSourceType,
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordPage<TimelineRecord>>> {
   // 種別と行の型の組み合わせは `SOURCES` で決まるが、`type` が決まるまで型では表せない
   const { listPages, occurredAt } = SOURCES[type] as Sources["poop"];
@@ -206,7 +206,7 @@ export function countTimelineRecords(
   type: TimelineSourceType,
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return SOURCES[type].count(catIds, range, d1);
 }
@@ -216,7 +216,7 @@ export async function listTimelineRecordDates(
   type: TimelineSourceType,
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, string[]>> {
   const datesByCatId = new Map<string, string[]>();
   for (const { catId, date } of await SOURCES[type].listDates(

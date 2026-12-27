@@ -48,7 +48,7 @@ export interface McpConnection {
  */
 export async function listUserMcpConnections(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<McpConnection[]> {
   const store = new D1KvStore(d1);
   const grants: StoredGrant[] = [];
@@ -92,7 +92,7 @@ export async function listUserMcpConnections(
 export async function getUserMcpConnection(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<McpConnection | null> {
   const connections = await listUserMcpConnections(userId, d1);
   return connections.find((connection) => connection.id === grantId) ?? null;
@@ -105,7 +105,7 @@ export async function getUserMcpConnection(
 export async function getGrantClientId(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   // キーの区切り（`:`）を含む ID でほかの grant のキーを指せないよう、
   // ライブラリが発行する形式（英数字と `-`・`_`）以外は受け付けない
@@ -128,7 +128,7 @@ export async function getGrantClientId(
 export async function revokeUserMcpConnection(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   // キーの区切り（`:`）を含む ID でほかの grant のキーを指せないよう、
   // ライブラリが発行する形式（英数字と `-`・`_`）以外は受け付けない
@@ -209,7 +209,7 @@ export function mcpClientSummaryKey({ userId, clientId }: McpClientRef) {
  */
 export async function getMcpClientSummaries(
   refs: readonly McpClientRef[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, McpClientSummary>> {
   if (refs.length === 0) {
     return new Map();

@@ -1,5 +1,6 @@
 "use server";
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { logError } from "@/features/shared/logError";
 import { unsubscribeByToken } from "./unsubscribe";
 
@@ -14,7 +15,10 @@ export async function unsubscribeFromEmailAction(
 ): Promise<EmailNotificationActionResult> {
   try {
     // Server Action の引数は、型どおりとは限らない
-    if (typeof token !== "string" || !(await unsubscribeByToken(token))) {
+    if (
+      typeof token !== "string" ||
+      !(await unsubscribeByToken(token, getCloudflareContext().env))
+    ) {
       return { error: "このリンクではメールを止められません" };
     }
     return {};

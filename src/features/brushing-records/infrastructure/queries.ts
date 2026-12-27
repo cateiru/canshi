@@ -12,7 +12,7 @@ import { type BrushingRecord, brushingRecords } from "@/db/schema";
 export async function getBrushingRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<BrushingRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -40,7 +40,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof brushingRecords> = {
 export function listBrushingRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -54,7 +54,7 @@ export function listBrushingRecordPages(
 /** 複数の猫のブラッシングの記録の件数 */
 export function countBrushingRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), brushingRecords, catIds, PAGE_COLUMNS);
 }

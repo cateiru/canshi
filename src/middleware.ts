@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
 import { reissuedAppearanceCookies } from "@/features/appearance/domain/cookies";
 import { isPublicPath } from "@/features/auth/domain/publicPaths";
@@ -37,7 +38,7 @@ async function checkSession(request: NextRequest): Promise<NextResponse> {
   }
 
   const token = readSessionToken(request.headers);
-  if (token && (await getSessionUser(token))) {
+  if (token && (await getSessionUser(token, getCloudflareContext().env.DB))) {
     return NextResponse.next();
   }
 

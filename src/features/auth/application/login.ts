@@ -8,10 +8,10 @@ import {
   linkUserEmail,
 } from "../infrastructure/users";
 
-/** ログインに使う環境変数（以前のユーザーを探すときの SALT と、その開発用の値を使ってよいか） */
+/** ログインに使う D1 と環境変数（以前のユーザーを探すときの SALT と、その開発用の値を使ってよいか） */
 export type LoginEnv = Pick<
   CloudflareEnv,
-  "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
+  "DB" | "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
 >;
 
 /**
@@ -27,7 +27,7 @@ export async function loginWithEmail(
   userAgent: string | null,
 ) {
   const { user, isNewUser } = await findOrCreateLoginUser(email, env);
-  const session = await createSession(user.id, { userAgent });
+  const session = await createSession(user.id, { userAgent }, env.DB);
   return { ...session, userId: user.id, isNewUser };
 }
 
@@ -43,17 +43,21 @@ export async function findOrCreateLoginUser(
   env: LoginEnv,
 ) {
   const email = normalizeEmail(verifiedEmail);
-  const user = await findUserByEmail(email);
+  const user = await findUserByEmail(email, env.DB);
   if (user) {
     return { user, isNewUser: false };
   }
   const unlinked = await findUnlinkedUserByEmailHash(
     hashEmailWithEnv(email, env),
+    env.DB,
   );
   if (unlinked) {
-    return { user: await linkUserEmail(unlinked.id, email), isNewUser: false };
+    return {
+      user: await linkUserEmail(unlinked.id, email, env.DB),
+      isNewUser: false,
+    };
   }
   // 同時に同じメールアドレスでログインした場合は、もう一方が作ったユーザーが返る
-  const created = await findOrCreateUserByEmail(email);
+  const created = await findOrCreateUserByEmail(email, env.DB);
   return { user: created, isNewUser: true };
 }

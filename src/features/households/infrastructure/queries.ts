@@ -89,7 +89,7 @@ export function householdCatIdsQuery(
  * ユーザーが所属する家と、その家での権限（`role`）を所属した順に返す。今は
  * 1 ユーザー 1 家の運用だが、複数の家に所属することもスキーマ上は許容している
  */
-export async function listHouseholdsForUser(userId: string, d1?: D1Database) {
+export async function listHouseholdsForUser(userId: string, d1: D1Database) {
   const db = getDb(d1);
   return db
     .select({
@@ -107,7 +107,7 @@ export async function listHouseholdsForUser(userId: string, d1?: D1Database) {
 export async function getHouseholdForUser(
   userId: string,
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db
@@ -135,7 +135,7 @@ export async function getHouseholdForUser(
 export async function sharesHousehold(
   userId: string,
   otherUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   if (userId === otherUserId) {
     return true;
@@ -160,7 +160,7 @@ export async function sharesHousehold(
 export async function listUserIdsSharingHousehold(
   userId: string,
   otherUserIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Set<string>> {
   const result = new Set<string>();
   const others = [...new Set(otherUserIds)].filter((id) => {
@@ -199,7 +199,7 @@ export type HouseholdMemberListItem = {
 /** 家のメンバーを、オーナーを先頭に所属した順で返す */
 export async function listHouseholdMembers(
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdMemberListItem[]> {
   const byHousehold = await listHouseholdMembersByHouseholds([householdId], d1);
   return byHousehold.get(householdId) ?? [];
@@ -208,7 +208,7 @@ export async function listHouseholdMembers(
 /** 家の ID → メンバー（`listHouseholdMembers` を複数の家についてまとめて行うもの） */
 export async function listHouseholdMembersByHouseholds(
   householdIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, HouseholdMemberListItem[]>> {
   const db = getDb(d1);
   const byHousehold = new Map<string, HouseholdMemberListItem[]>();
@@ -242,7 +242,7 @@ export async function listHouseholdMembersByHouseholds(
 }
 
 /** 家の猫の頭数。家を削除できるか（猫がいないか）の判定に使う */
-export async function countHouseholdCats(householdId: string, d1?: D1Database) {
+export async function countHouseholdCats(householdId: string, d1: D1Database) {
   const db = getDb(d1);
   const [row] = await db
     .select({ count: sql<number>`COUNT(*)` })
@@ -252,7 +252,7 @@ export async function countHouseholdCats(householdId: string, d1?: D1Database) {
 }
 
 /** ユーザーが参照できる猫（所属する家の猫）の一覧。新しく登録した順 */
-export async function listCatsForUser(userId: string, d1?: D1Database) {
+export async function listCatsForUser(userId: string, d1: D1Database) {
   const db = getDb(d1);
   const rows = await db
     .select({ cat: cats })
@@ -270,7 +270,7 @@ export async function listCatsForUser(userId: string, d1?: D1Database) {
 export async function getCatForUser(
   userId: string,
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db
@@ -296,7 +296,7 @@ export type PendingHouseholdInvitation = {
 /** 家の招待のうち、まだ使われておらず期限内のものを新しい順に返す（家の設定の一覧に使う） */
 export async function listPendingHouseholdInvitations(
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PendingHouseholdInvitation[]> {
   const byHousehold = await listPendingInvitationsByHouseholds(
     [householdId],
@@ -308,7 +308,7 @@ export async function listPendingHouseholdInvitations(
 /** 家の ID → 招待（`listPendingHouseholdInvitations` を複数の家についてまとめて行うもの） */
 export async function listPendingInvitationsByHouseholds(
   householdIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, PendingHouseholdInvitation[]>> {
   const db = getDb(d1);
   const now = new Date();

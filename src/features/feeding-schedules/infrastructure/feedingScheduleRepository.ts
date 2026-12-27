@@ -82,7 +82,7 @@ export function dismissFeedingNotificationsOfCatlessHouseholds(
 
 /** D1 に保存する `FeedingScheduleRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createFeedingScheduleRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): FeedingScheduleRepository {
   const db = getDb(d1);
   const ofMember = (householdId: string, userId: string, id: string) =>

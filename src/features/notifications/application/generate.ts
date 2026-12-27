@@ -24,7 +24,7 @@ import { getResolvedSettingsForCat } from "../infrastructure/queries";
  */
 export async function generateNotifications(
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   const repository = createNotificationGenerationRepository(d1);
   // メモリーへ移した猫には通知を出さない（家のごはんの時間の通知でも、記録できる猫として数えない）

@@ -49,7 +49,7 @@ export function listExpensePages(
   owner: ExpenseOwner,
   ownerIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -64,8 +64,8 @@ export function listExpensePages(
 export function countExpenses(
   owner: ExpenseOwner,
   ownerIds: readonly string[],
-  range?: DateRange,
-  d1?: D1Database,
+  range: DateRange | undefined,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(
     getDb(d1),
@@ -88,7 +88,7 @@ export async function listMonthlyExpenseTotals(
   owner: ExpenseOwner,
   ownerIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MonthlyExpenseTotal[]>> {
   const ownerId = sql<string>`cat_ids.value`;
   // spentAt は入力した日付をそのまま UTC として保存した値なので、UTC の年月が入力した年月になる

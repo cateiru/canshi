@@ -9,7 +9,7 @@ import { cats } from "@/db/schema";
  */
 export async function detachProfileImages(
   assetIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   if (assetIds.length === 0) {
     return;

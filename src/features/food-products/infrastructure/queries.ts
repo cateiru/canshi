@@ -9,10 +9,7 @@ import {
   foodProducts,
   householdMembers,
 } from "@/db/schema";
-import { mediaThumbnailUrl } from "@/features/media/domain/view";
-import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
 import type { FoodProductUsage } from "../domain/labels";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 
 /**
  * 複数の家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。
@@ -20,7 +17,7 @@ import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
  */
 export async function listFoodProductsByHouseholdIds(
   householdIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FoodProduct[]> {
   const db = getDb(d1);
   const products: FoodProduct[] = [];
@@ -45,7 +42,7 @@ export async function listFoodProductsByHouseholdIds(
  * ユーザーが所属する家のごはん商品の一覧。新しく登録した順。保管庫の商品は含まない。
  * 商品一覧・プリセットの登録画面で、家ごとにまとめて表示するために使う
  */
-export async function listFoodProductsForUser(userId: string, d1?: D1Database) {
+export async function listFoodProductsForUser(userId: string, d1: D1Database) {
   const db = getDb(d1);
   const rows = await db
     .select({ foodProduct: foodProducts })
@@ -64,7 +61,7 @@ export async function listFoodProductsForUser(userId: string, d1?: D1Database) {
 /** ユーザーが所属する家の、保管庫にあるごはん商品の一覧。保管庫に移した新しい順 */
 export async function listArchivedFoodProductsForUser(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const rows = await db
@@ -91,7 +88,7 @@ export async function listArchivedFoodProductsForUser(
 export async function getFoodProductForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db
@@ -112,7 +109,7 @@ export async function getFoodProductForUser(
 export async function listFoodProductsByIdsForUser(
   userId: string,
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FoodProduct[]> {
   const db = getDb(d1);
   const products: FoodProduct[] = [];
@@ -143,7 +140,7 @@ export async function listFoodProductsByIdsForUser(
 export async function listFoodProductsAddedFromCatalog(
   userId: string,
   catalogFoodProductIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, FoodProduct[]>> {
   const db = getDb(d1);
   const byCatalogId = new Map<string, FoodProduct[]>();
@@ -186,7 +183,7 @@ export async function listFoodProductsAddedFromCatalog(
 export async function listFoodProductsByIds(
   householdId: string,
   ids: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const rows: FoodProduct[] = [];
@@ -214,7 +211,7 @@ export async function listFoodProductsByIds(
  */
 export async function listFoodProductUsedIn(
   productIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, FoodProductUsage[]>> {
   const db = getDb(d1);
   const usedIn = new Map<string, FoodProductUsage[]>();
@@ -252,7 +249,7 @@ export async function listFoodProductUsedIn(
 /** 指定した商品のうち、プリセットに使われている商品の ID */
 async function listFoodProductIdsInPresets(
   productIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Set<string>> {
   const db = getDb(d1);
   const ids = new Set<string>();
@@ -266,25 +263,4 @@ async function listFoodProductIdsInPresets(
     }
   }
   return ids;
-}
-
-/**
- * 商品 ID → 商品画像（サムネイル）の URL。画像のない商品は含まない。
- * ごはん記録フォーム・プリセットなど、商品を画像で識別したい画面に渡す
- */
-export async function listFoodProductImageUrls(
-  productIds: string[],
-): Promise<Record<string, string>> {
-  const assetsByProduct = await listMediaAssetsByRecords(
-    FOOD_PRODUCT_MEDIA_TYPE,
-    productIds,
-  );
-  const urls: Record<string, string> = {};
-  for (const [productId, assets] of assetsByProduct) {
-    const image = assets[0];
-    if (image) {
-      urls[productId] = mediaThumbnailUrl(image.id);
-    }
-  }
-  return urls;
 }

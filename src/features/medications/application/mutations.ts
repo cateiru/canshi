@@ -24,7 +24,7 @@ export type SaveMedicationResult =
 async function findInvalidReference(
   refs: { [Field in MedicationReference]?: string },
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MedicationReference | null> {
   if (
     refs.symptomId != null &&
@@ -52,7 +52,7 @@ export async function createMedication(
   catId: string,
   data: MedicationFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMedicationResult> {
   const invalid = await findInvalidReference(data, catId, d1);
   if (invalid) {
@@ -83,7 +83,7 @@ export async function updateMedication(
   id: string,
   data: MedicationFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMedicationResult | null> {
   const invalid = await findInvalidReference(data, catId, d1);
   if (invalid) {
@@ -106,7 +106,7 @@ export async function deleteMedication(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createMedicationRepository(d1);
   if (!(await repository.existsForCat(catId, id))) return false;
@@ -121,7 +121,7 @@ export async function setMedicationArchived(
   id: string,
   archived: boolean,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   // 発生日時と同じく、JST の見た目の数字を UTC として保存する（src/features/shared/datetime.ts）
   await createMedicationRepository(d1).setArchivedAt(

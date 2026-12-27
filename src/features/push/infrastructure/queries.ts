@@ -23,7 +23,7 @@ import { sendableOnChannel } from "@/features/announcements/infrastructure/chann
 import type { UserCatAccess, UserHouseholdAccess } from "../domain/targets";
 
 /** 通知を送りうる購読（ユーザーに紐付いたもの）の一覧 */
-export async function listPushSubscriptions(d1?: D1Database) {
+export async function listPushSubscriptions(d1: D1Database) {
   const db = getDb(d1);
   return db
     .select()
@@ -36,7 +36,7 @@ export async function listPushSubscriptions(d1?: D1Database) {
  * 通知ごとの送り先を `selectPushTargets`（`./targets`）で絞り込むために使う
  */
 export async function listCatAccessesOfSubscribers(
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<UserCatAccess[]> {
   const db = getDb(d1);
   return db
@@ -59,7 +59,7 @@ export async function listCatAccessesOfSubscribers(
  * `selectPushTargets`（`./targets`）で絞り込むために使う
  */
 export async function listHouseholdAccessesOfSubscribers(
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<UserHouseholdAccess[]> {
   const db = getDb(d1);
   return db
@@ -87,7 +87,7 @@ export async function listHouseholdAccessesOfSubscribers(
  */
 export async function listPushDeliveries(
   notificationIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const chunks: Pick<PushDelivery, "notificationId" | "subscriptionId">[][] =
@@ -110,7 +110,7 @@ export async function listPushDeliveries(
 export async function markNotificationsPushed(
   notificationIds: string[],
   pushedAt: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   const db = getDb(d1);
   // `set` の送信日時の分（1 個）を予約する
@@ -128,7 +128,7 @@ export async function markNotificationsPushed(
  * 未対応判定に、送信済みかどうかの条件を加えたもの。Push で送らないと選んだ運営からのお知らせは含めない。
  * お知らせはユーザーの数だけ同時にできるため、ごはんの時間などの通知が遅れないよう最後に並べる
  */
-export async function listUnpushedNotifications(now: Date, d1?: D1Database) {
+export async function listUnpushedNotifications(now: Date, d1: D1Database) {
   const db = getDb(d1);
   return db
     .select()

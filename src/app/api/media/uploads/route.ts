@@ -40,7 +40,7 @@ function jsonError(
  */
 export async function POST(request: Request) {
   const { env } = getCloudflareContext();
-  const user = await getRequestUser(request);
+  const user = await getRequestUser(request, env.DB);
   if (!user) {
     return jsonError("ログインしてください", 401);
   }

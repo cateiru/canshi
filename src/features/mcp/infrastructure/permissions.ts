@@ -22,7 +22,7 @@ import {
 export async function getMcpPermissions(
   userId: string,
   clientId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AccessPermissions> {
   const db = getDb(d1);
   const [row] = await db
@@ -36,7 +36,7 @@ export async function getMcpPermissions(
 /** クライアントの ID → 許可した範囲。保存していない接続は含まない */
 export async function listMcpPermissions(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, AccessPermissions>> {
   const rows = await getDb(d1)
     .select()
@@ -54,7 +54,7 @@ export async function listMcpPermissions(
 export async function getMcpPermissionTree(
   userId: string,
   clientId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PermissionTree> {
   return getPermissionTree(
     userId,
@@ -73,7 +73,7 @@ export async function saveMcpPermissionsFromForm(
   userId: string,
   clientId: string,
   formData: FormData,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const permissions = await parsePermissionsFromForm(userId, formData, d1);
   if (!permissions) {
@@ -88,7 +88,7 @@ export async function saveMcpPermissions(
   userId: string,
   clientId: string,
   permissions: AccessPermissions,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   const db = getDb(d1);
   const values = { ...permissions, updatedAt: new Date() };
@@ -116,7 +116,7 @@ export async function saveMcpPermissions(
 export async function deleteMcpPermissions(
   userId: string,
   clientId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await getDb(d1)
     .delete(mcpPermissions)

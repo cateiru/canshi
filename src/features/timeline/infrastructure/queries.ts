@@ -67,7 +67,7 @@ type DateRange = { start: Date; end: Date };
 async function fetchFeedingEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const headers = await db
@@ -165,7 +165,7 @@ async function fetchFeedingEntries(
 async function fetchPoopEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -193,7 +193,7 @@ async function fetchPoopEntries(
 async function fetchWeightEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -221,7 +221,7 @@ async function fetchWeightEntries(
 async function fetchVomitEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -249,7 +249,7 @@ async function fetchVomitEntries(
 async function fetchWaterEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -277,7 +277,7 @@ async function fetchWaterEntries(
 async function fetchShampooEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -305,7 +305,7 @@ async function fetchShampooEntries(
 async function fetchBrushingEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -333,7 +333,7 @@ async function fetchBrushingEntries(
 async function fetchMemoEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   // 日付を残さないメモ（recorded_at が NULL）は範囲の条件に一致しないため、タイムラインに載らない
@@ -378,7 +378,7 @@ async function fetchMemoEntries(
 async function fetchCleaningEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -420,7 +420,7 @@ async function fetchCleaningEntries(
 async function fetchSymptomEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -448,7 +448,7 @@ async function fetchSymptomEntries(
 async function fetchMedicationDoseEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -489,7 +489,7 @@ async function fetchMedicationDoseEntries(
 async function fetchHospitalVisitEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -522,7 +522,7 @@ async function fetchHospitalVisitEntries(
 async function fetchExpenseEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -567,7 +567,7 @@ type TimelineCat = {
 
 async function fetchTimelineCat(
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineCat | null> {
   const db = getDb(d1);
   const [cat] = await db
@@ -629,7 +629,7 @@ function buildAnniversaryEntries(
 
 const FETCHERS: Record<
   TimelineSourceType,
-  (catId: string, range: DateRange, d1?: D1Database) => Promise<TimelineEntry[]>
+  (catId: string, range: DateRange, d1: D1Database) => Promise<TimelineEntry[]>
 > = {
   feeding: fetchFeedingEntries,
   poop: fetchPoopEntries,
@@ -693,7 +693,7 @@ export async function listTimelineForMonth(
   year: number,
   month: number, // 1-12
   options: ListTimelineForMonthOptions = {},
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ListTimelineForMonthResult> {
   const pageSize = normalizePositiveInt(options.pageSize ?? 20, MAX_PAGE_SIZE);
 
@@ -773,7 +773,7 @@ function compareTimelineEntries(a: TimelineEntry, b: TimelineEntry): number {
  */
 async function attachMedia(
   entries: TimelineEntry[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const refs = entries.flatMap((entry) => {
     const recordType = TIMELINE_MEDIA_RECORD_TYPES[entry.type];

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import type { DateRange } from "@/db/dateRange";
@@ -19,17 +19,6 @@ import {
 import { accessibleCatIdsQuery } from "@/features/households/infrastructure/queries";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
 
-export async function listHospitalVisits(catId: string) {
-  const db = getDb();
-  return db
-    .select()
-    .from(hospitalVisits)
-    .where(
-      and(eq(hospitalVisits.catId, catId), isNull(hospitalVisits.deletedAt)),
-    )
-    .orderBy(desc(hospitalVisits.visitedAt));
-}
-
 /**
  * 通院記録 ID の一覧から、まとめて通院記録を取得する。
  * 他の記録一覧で関連する通院記録を表示するときに N+1 クエリにならないようにするためのもの。
@@ -38,7 +27,7 @@ export async function listHospitalVisits(catId: string) {
 export async function listHospitalVisitsByIds(
   userId: string,
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, HospitalVisit>> {
   const byId = new Map<string, HospitalVisit>();
   if (ids.length === 0) {
@@ -83,8 +72,8 @@ export type LinkableHospitalVisit = Pick<
 export async function listHospitalVisitsOnDate(
   householdId: string,
   date: string,
-  expenseRecordId?: string | null,
-  d1?: D1Database,
+  expenseRecordId: string | null | undefined,
+  d1: D1Database,
 ): Promise<LinkableHospitalVisit[]> {
   const db = getDb(d1);
   const start = combineDateTimeUtc(date, "00:00");
@@ -133,7 +122,7 @@ export async function listHospitalVisitsOnDate(
 export async function getHospitalVisitWithExpenseAmountForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ visit: HospitalVisit; expenseAmountYen: number | null } | null> {
   const [row] = await getDb(d1)
     .select({
@@ -175,7 +164,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof hospitalVisits> = {
 export function listHospitalVisitPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -189,7 +178,7 @@ export function listHospitalVisitPages(
 /** 複数の猫の通院記録の件数 */
 export function countHospitalVisits(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), hospitalVisits, catIds, PAGE_COLUMNS);
 }
@@ -198,7 +187,7 @@ export function countHospitalVisits(
 export function listHospitalVisitTimes(
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Pick<HospitalVisit, "visitedAt">[]>> {
   return selectRecordsInRange(
     getDb(d1),
@@ -214,7 +203,7 @@ export function listHospitalVisitTimes(
 export async function getHospitalVisitForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HospitalVisit | null> {
   return (
     (await getHospitalVisitWithExpenseAmountForCat(catId, id, d1))?.visit ??

@@ -58,7 +58,7 @@ export type PushTestTarget = {
 
 /** 予約されたテスト通知の一覧（`src/workflows/notification.ts` から呼ぶ） */
 export async function listPushTestTargets(
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PushTestTarget[]> {
   const db = getDb(d1);
   return db

@@ -12,7 +12,7 @@ import { type ShampooRecord, shampooRecords } from "@/db/schema";
 export async function getShampooRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ShampooRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -40,7 +40,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof shampooRecords> = {
 export function listShampooRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -54,7 +54,7 @@ export function listShampooRecordPages(
 /** 複数の猫のシャンプーの記録の件数 */
 export function countShampooRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), shampooRecords, catIds, PAGE_COLUMNS);
 }

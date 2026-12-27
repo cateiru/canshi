@@ -7,9 +7,9 @@ import type { RecordExportRepository } from "../domain/recordExportRepository";
 
 const RUNNING = [...RUNNING_RECORD_EXPORT_STATUSES];
 
-/** D1 で実装した記録の出力のリポジトリ。省略すると `getCloudflareContext()` の D1 を使う */
+/** D1 で実装した記録の出力のリポジトリ */
 export function createRecordExportRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): RecordExportRepository {
   const db = getDb(d1);
 

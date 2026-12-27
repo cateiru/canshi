@@ -10,7 +10,7 @@ export async function findMemorialCatErrors(
   userId: string,
   catIds: readonly string[],
   currentCatIds: readonly string[] = [],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ExpenseFormFieldErrors | null> {
   const cats = await listCatsForUser(userId, d1);
   const addsMemorialCat = cats.some(

@@ -3,7 +3,7 @@ import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { hospitalVisits, type Medication, medications } from "@/db/schema";
 
-export async function listMedications(catId: string, d1?: D1Database) {
+export async function listMedications(catId: string, d1: D1Database) {
   const db = getDb(d1);
   return db
     .select()
@@ -19,7 +19,7 @@ export async function listMedications(catId: string, d1?: D1Database) {
  */
 export async function listMedicationsByHospitalVisitIds(
   hospitalVisitIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Medication[]>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -53,7 +53,7 @@ export async function listMedicationsByHospitalVisitIds(
 export async function getMedicationForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Medication | null> {
   const [medication] = await getDb(d1)
     .select()
@@ -72,7 +72,7 @@ export async function getMedicationForCat(
 /** 服薬予定の ID → 服薬予定（猫を参照できるかは呼び出し元で確かめる） */
 export async function listMedicationsByIds(
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Medication>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -91,7 +91,7 @@ export async function listMedicationsByIds(
 /** 猫の ID → 服薬予定（服薬歴のものも含む）。服用開始日の新しい順。服薬予定のない猫は含まない */
 export async function listMedicationsByCatIds(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Medication[]>> {
   const db = getDb(d1);
   const rows = await Promise.all(
