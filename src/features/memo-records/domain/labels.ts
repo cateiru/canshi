@@ -1,5 +1,3 @@
-export const MEMO_LABEL_NOT_FOUND_ERROR = "ラベルが見つかりませんでした";
-
 export const MEMO_LABEL_DUPLICATE_NAME_ERROR = "同じ名前のラベルがあります";
 
 /** メモに付いているラベルを削除できないことの説明 */

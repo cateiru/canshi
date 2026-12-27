@@ -1,0 +1,35 @@
+# メモのラベルの画面が使うクエリ
+
+query MemoLabelsPage($householdId: ID!) {
+  household(id: $householdId) {
+    id
+    name
+    memoLabels {
+      id
+      name
+      memoCount
+    }
+  }
+}
+
+mutation CreateMemoLabel($input: CreateMemoLabelInput!) {
+  createMemoLabel(input: $input) {
+    memoLabel {
+      id
+      name
+    }
+  }
+}
+
+mutation UpdateMemoLabel($id: ID!, $input: UpdateMemoLabelInput!) {
+  updateMemoLabel(id: $id, input: $input) {
+    memoLabel {
+      id
+      name
+    }
+  }
+}
+
+mutation DeleteMemoLabel($id: ID!) {
+  deleteMemoLabel(id: $id)
+}

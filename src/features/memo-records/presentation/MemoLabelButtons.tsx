@@ -7,16 +7,11 @@ import { addToast, Button, IconButton, Modal } from "@/components/ui";
 import type { MemoLabelFormInput } from "../domain/labelSchema";
 import { memoLabelInUseMessage } from "../domain/labels";
 import type { MemoLabelView } from "../domain/memoLabel";
-import type {
-  DeleteMemoLabelActionResult,
-  SaveMemoLabelActionResult,
-} from "./labelActions";
 import styles from "./MemoLabelButtons.module.css";
 import { MemoLabelFormModal } from "./MemoLabelFormModal";
+import type { MemoLabelFormResult } from "./saveMemoLabel";
 
-type SaveAction = (
-  input: MemoLabelFormInput,
-) => Promise<SaveMemoLabelActionResult>;
+type SaveAction = (input: MemoLabelFormInput) => Promise<MemoLabelFormResult>;
 
 /** ラベルを追加するボタン。モーダルで名前を入力する */
 export function AddMemoLabelButton({ action }: { action: SaveAction }) {
@@ -97,7 +92,8 @@ export function DeleteMemoLabelButton({
   label: MemoLabelView;
   /** ラベルが付いているメモの数 */
   memoCount: number;
-  action: () => Promise<DeleteMemoLabelActionResult>;
+  /** 削除できなければ、その理由を返す */
+  action: () => Promise<{ error?: string }>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -115,7 +111,7 @@ export function DeleteMemoLabelButton({
           color: "success",
         });
       }
-      // 一覧を開いた後にメモに付けられて断られたときも、付いているメモの数を取り直す
+      // タイムラインなど、サーバーで作る画面に古い内容を残さない
       router.refresh();
     });
   };

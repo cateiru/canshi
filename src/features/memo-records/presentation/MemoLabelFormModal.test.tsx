@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { SaveMemoLabelActionResult } from "./labelActions";
 import { MemoLabelFormModal } from "./MemoLabelFormModal";
+import type { MemoLabelFormResult } from "./saveMemoLabel";
 
 function renderModal(
-  result: SaveMemoLabelActionResult,
+  result: MemoLabelFormResult,
   label?: { id: string; name: string },
 ) {
   const action = vi.fn().mockResolvedValue(result);
