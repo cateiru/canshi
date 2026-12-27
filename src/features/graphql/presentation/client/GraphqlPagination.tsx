@@ -7,7 +7,10 @@ import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
 import type { CursorPage } from "./cursorPage";
 
 type GraphqlPaginationProps = {
-  /** 一覧の URL（先頭のページ）。`?ym=2026-12` のような絞り込みを付けてもよい */
+  /**
+   * 一覧の URL（先頭のページ）。`?ym=2026-12` のような絞り込みを付けてもよい。絞り込みは、`pageInfo` を読んだときのもの
+   * （`useGraphqlQuery` の `variables`）にする
+   */
   basePath: string;
   /** URL で指定した位置 */
   page: CursorPage;

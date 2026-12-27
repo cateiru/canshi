@@ -196,7 +196,11 @@ export function ExpensesPage({
 
       {expenses ? (
         <GraphqlPagination
-          basePath={buildExpensesHref(catId, { ym, scope })}
+          // 読んである一覧の位置から作るため、別の月を読んでいるあいだは、表示中の月のページへ送る
+          basePath={buildExpensesHref(catId, {
+            ym: shown.from.slice(0, 7),
+            scope: shown.all ? "all" : "cat",
+          })}
           page={page}
           count={records.length}
           pageInfo={expenses.pageInfo}
