@@ -1,0 +1,114 @@
+# 掃除の実施記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query CleaningRecordsPage(
+  $catId: ID!
+  $targetId: ID!
+  $after: String
+  $before: String
+) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  cleaningTarget(catId: $catId, id: $targetId) {
+    id
+    name
+    isActive
+    records(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          performedDate
+          performedTime
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 実施日カレンダー。開いたときに、表示する 1 年分を読む
+query CleaningRecordChart(
+  $catId: ID!
+  $targetId: ID!
+  $from: LocalDate!
+  $to: LocalDate!
+) {
+  cleaningTarget(catId: $catId, id: $targetId) {
+    id
+    calendar(from: $from, to: $to) {
+      date
+      count
+    }
+  }
+}
+
+query NewCleaningRecordPage($catId: ID!, $targetId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  cleaningTarget(catId: $catId, id: $targetId) {
+    id
+    name
+    isActive
+  }
+}
+
+query EditCleaningRecordPage($catId: ID!, $targetId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  cleaningTarget(catId: $catId, id: $targetId) {
+    id
+    name
+  }
+  cleaningRecord(catId: $catId, id: $id) {
+    cleaningTargetId
+    ...CleaningRecordFormValues
+  }
+}
+
+fragment CleaningRecordFormValues on CleaningRecord {
+  id
+  performedDate
+  performedTime
+  memo
+}
+
+mutation CreateCleaningRecord($catId: ID!, $input: CreateCleaningRecordInput!) {
+  createCleaningRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateCleaningRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateCleaningRecordInput!
+) {
+  updateCleaningRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      ...CleaningRecordFormValues
+    }
+  }
+}
+
+mutation DeleteCleaningRecord($catId: ID!, $id: ID!) {
+  deleteCleaningRecord(catId: $catId, id: $id)
+}

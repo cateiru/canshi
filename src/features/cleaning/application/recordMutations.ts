@@ -10,7 +10,7 @@ import { createCleaningRecordRepository } from "../infrastructure/cleaningRecord
 import { createCleaningTargetRepository } from "../infrastructure/cleaningTargetRepository";
 
 /*
- * 記録の保存（ユースケース）。画面（`../presentation/recordActions.ts`）と AI との接続（MCP）の
+ * 記録の保存（ユースケース）。画面（`../presentation/recordGraphql.ts`）と AI との接続（MCP）の
  * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
  * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
  */

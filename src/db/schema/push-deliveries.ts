@@ -9,7 +9,7 @@ import { pushSubscriptions } from "./push-subscriptions";
  * 複数端末のうち一部だけが失敗したケースで、成功済み端末へ重複送信せず失敗端末だけを
  * 次のスケジュール実行で再試行できる（`src/workflows/notification.ts` 参照）。
  * `notifications`・`push_subscriptions` 側が削除された記録なので `onDelete: "cascade"` とし、
- * 通知の削除（`cleaning/targetActions.ts` 等）や購読の削除（404／410、失敗上限到達）を
+ * 通知の削除（`cleaning/infrastructure/cleaningTargetRepository.ts` 等）や購読の削除（404／410、失敗上限到達）を
  * 妨げないようにする
  */
 export const pushDeliveries = sqliteTable(

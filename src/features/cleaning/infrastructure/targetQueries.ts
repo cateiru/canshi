@@ -69,16 +69,6 @@ export async function getCleaningTargetForCat(
   return target ?? null;
 }
 
-export async function getCleaningTargetById(id: string) {
-  const db = getDb();
-  const [target] = await db
-    .select()
-    .from(cleaningTargets)
-    .where(eq(cleaningTargets.id, id))
-    .limit(1);
-  return target ?? null;
-}
-
 /**
  * 猫の掃除対象一覧に、対象ごとの前回実施日・次回予定日・期限超過を付与して返す。
  * 個人利用規模の D1 を前提に、対象一覧と記録一覧を別々に取得して JS 側で結合する

@@ -1,74 +1,20 @@
-import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { getCleaningRecordById } from "@/features/cleaning/infrastructure/recordQueries";
-import { getCleaningTargetById } from "@/features/cleaning/infrastructure/targetQueries";
-import { CleaningRecordForm } from "@/features/cleaning/presentation/CleaningRecordForm";
-import { cleaningTargetPageMetadata } from "@/features/cleaning/presentation/cleaningTargetPageMetadata";
-import { updateCleaningRecordAction } from "@/features/cleaning/presentation/recordActions";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "../../page.module.css";
+import type { Metadata } from "next";
+import { EditCleaningRecordPage } from "@/features/cleaning/presentation/EditCleaningRecordPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "掃除の記録を編集する" };
 
-export const generateMetadata = cleaningTargetPageMetadata(
-  (targetName) => `${targetName}の記録を編集する`,
-);
-
-type EditCleaningRecordPageProps = {
+type PageProps = {
   params: Promise<{ catId: string; targetId: string; recordId: string }>;
 };
 
-export default async function EditCleaningRecordPage({
-  params,
-}: EditCleaningRecordPageProps) {
+export default async function Page({ params }: PageProps) {
   const { catId, targetId, recordId } = await params;
-  const [cat, cleaningTarget, cleaningRecord] = await Promise.all([
-    getWritableCat(catId),
-    getCleaningTargetById(targetId),
-    getCleaningRecordById(recordId),
-  ]);
-
-  if (
-    !cat ||
-    !cleaningTarget ||
-    cleaningTarget.catId !== catId ||
-    !cleaningRecord ||
-    cleaningRecord.catId !== catId ||
-    cleaningRecord.cleaningTargetId !== targetId
-  ) {
-    notFound();
-  }
-
   return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "掃除記録", href: `/cats/${catId}/cleaning` },
-          {
-            label: cleaningTarget.name,
-            href: `/cats/${catId}/cleaning/targets/${targetId}/records`,
-          },
-          { label: "編集する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={BroomIcon}>
-        {cleaningTarget.name}の記録を編集する
-      </RecordPageHeading>
-      <CleaningRecordForm
-        action={updateCleaningRecordAction.bind(
-          null,
-          catId,
-          targetId,
-          cleaningRecord.id,
-        )}
-        cleaningRecord={cleaningRecord}
-        submitLabel="更新する"
-      />
-    </main>
+    <EditCleaningRecordPage
+      key={recordId}
+      catId={catId}
+      targetId={targetId}
+      recordId={recordId}
+    />
   );
 }
