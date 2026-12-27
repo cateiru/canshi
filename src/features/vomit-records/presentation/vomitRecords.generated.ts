@@ -1,0 +1,293 @@
+import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type CreateVomitRecordInput = {
+  /** 50 文字以内 */
+  amount?: string | null | undefined;
+  /** 200 文字以内 */
+  appetiteNote?: string | null | undefined;
+  /** 50 文字以内 */
+  color?: string | null | undefined;
+  /** 200 文字以内 */
+  energyNote?: string | null | undefined;
+  hasBlood?: boolean;
+  hasForeignObject?: boolean;
+  /** 添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する */
+  mediaAssetIds?: Array<string> | null | undefined;
+  /** 500 文字以内 */
+  memo?: string | null | undefined;
+  occurredDate: string;
+  occurredTime: string;
+};
+
+export type MediaKind =
+  | 'IMAGE'
+  | 'VIDEO';
+
+export type RecordChangeAction =
+  | 'CREATE'
+  | 'UPDATE';
+
+/** アイコンを見分けられる AI のアプリ */
+export type RecordContributorApp =
+  | 'CLAUDE'
+  | 'GEMINI'
+  | 'META'
+  | 'OPENAI'
+  | 'PERPLEXITY';
+
+/** USER=画面から、AI=AI との接続から、API=API から */
+export type RecordContributorKind =
+  | 'AI'
+  | 'API'
+  | 'USER';
+
+/** 省略した項目は変えない。null を指定すると空にする（空にできる項目だけ） */
+export type UpdateVomitRecordInput = {
+  /** 50 文字以内 */
+  amount?: string | null | undefined;
+  /** 200 文字以内 */
+  appetiteNote?: string | null | undefined;
+  /** 50 文字以内 */
+  color?: string | null | undefined;
+  /** 200 文字以内 */
+  energyNote?: string | null | undefined;
+  hasBlood?: boolean | null | undefined;
+  hasForeignObject?: boolean | null | undefined;
+  /** 添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する */
+  mediaAssetIds?: Array<string> | null | undefined;
+  /** 500 文字以内 */
+  memo?: string | null | undefined;
+  occurredDate?: string | null | undefined;
+  occurredTime?: string | null | undefined;
+};
+
+export type VomitRecordsPageQueryVariables = Exact<{
+  catId: string;
+  after?: string | null | undefined;
+  before?: string | null | undefined;
+}>;
+
+
+export type VomitRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, vomitRecords: { pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ node: { id: string, occurredDate: string, occurredTime: string, amount: string | null, color: string | null, hasBlood: boolean, hasForeignObject: boolean, appetiteNote: string | null, energyNote: string | null, memo: string | null, media: Array<{ id: string, kind: MediaKind, mimeType: string, url: string, thumbnailUrl: string | null, width: number | null, height: number | null }>, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } } }> } } | null };
+
+export type NewVomitRecordPageQueryVariables = Exact<{
+  catId: string;
+}>;
+
+
+export type NewVomitRecordPageQuery = { cat: { id: string, name: string, memorialDate: string | null } | null };
+
+export type EditVomitRecordPageQueryVariables = Exact<{
+  catId: string;
+  id: string;
+}>;
+
+
+export type EditVomitRecordPageQuery = { cat: { id: string, name: string, memorialDate: string | null } | null, vomitRecord: { id: string, occurredDate: string, occurredTime: string, amount: string | null, color: string | null, hasBlood: boolean, hasForeignObject: boolean, appetiteNote: string | null, energyNote: string | null, memo: string | null, media: Array<{ id: string, kind: MediaKind, mimeType: string, url: string, thumbnailUrl: string | null, width: number | null, height: number | null }> } | null };
+
+export type VomitRecordFormValuesFragment = { id: string, occurredDate: string, occurredTime: string, amount: string | null, color: string | null, hasBlood: boolean, hasForeignObject: boolean, appetiteNote: string | null, energyNote: string | null, memo: string | null, media: Array<{ id: string, kind: MediaKind, mimeType: string, url: string, thumbnailUrl: string | null, width: number | null, height: number | null }> };
+
+export type CreateVomitRecordMutationVariables = Exact<{
+  catId: string;
+  input: CreateVomitRecordInput;
+}>;
+
+
+export type CreateVomitRecordMutation = { createVomitRecord: { record: { id: string }, mediaError: { message: string } | null } };
+
+export type UpdateVomitRecordMutationVariables = Exact<{
+  catId: string;
+  id: string;
+  input: UpdateVomitRecordInput;
+}>;
+
+
+export type UpdateVomitRecordMutation = { updateVomitRecord: { record: { id: string }, mediaError: { message: string } | null } };
+
+export type DeleteVomitRecordMutationVariables = Exact<{
+  catId: string;
+  id: string;
+}>;
+
+
+export type DeleteVomitRecordMutation = { deleteVomitRecord: string };
+
+export class TypedDocumentString<TResult, TVariables>
+  extends String
+  implements DocumentTypeDecoration<TResult, TVariables>
+{
+  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
+  private value: string;
+  public __meta__?: Record<string, any> | undefined;
+
+  constructor(value: string, __meta__?: Record<string, any> | undefined) {
+    super(value);
+    this.value = value;
+    this.__meta__ = __meta__;
+  }
+
+  override toString(): string & DocumentTypeDecoration<TResult, TVariables> {
+    return this.value;
+  }
+}
+export const VomitRecordFormValuesFragmentDoc = new TypedDocumentString(`
+    fragment VomitRecordFormValues on VomitRecord {
+  id
+  occurredDate
+  occurredTime
+  amount
+  color
+  hasBlood
+  hasForeignObject
+  appetiteNote
+  energyNote
+  memo
+  media {
+    ...MediaAssetFields
+  }
+}
+    fragment MediaAssetFields on MediaAsset {
+  id
+  kind
+  mimeType
+  url
+  thumbnailUrl
+  width
+  height
+}`, {"fragmentName":"VomitRecordFormValues"}) as unknown as TypedDocumentString<VomitRecordFormValuesFragment, unknown>;
+export const VomitRecordsPageDocument = new TypedDocumentString(`
+    query VomitRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    vomitRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          amount
+          color
+          hasBlood
+          hasForeignObject
+          appetiteNote
+          energyNote
+          memo
+          media {
+            ...MediaAssetFields
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+    fragment MediaAssetFields on MediaAsset {
+  id
+  kind
+  mimeType
+  url
+  thumbnailUrl
+  width
+  height
+}
+fragment RecordContributionsFields on RecordContributions {
+  contributors {
+    kind
+    userName
+    iconMediaAssetId
+    clientName
+    app
+    tokenName
+  }
+  history {
+    action
+    contributorIndex
+    changedAt
+  }
+}`) as unknown as TypedDocumentString<VomitRecordsPageQuery, VomitRecordsPageQueryVariables>;
+export const NewVomitRecordPageDocument = new TypedDocumentString(`
+    query NewVomitRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+    `) as unknown as TypedDocumentString<NewVomitRecordPageQuery, NewVomitRecordPageQueryVariables>;
+export const EditVomitRecordPageDocument = new TypedDocumentString(`
+    query EditVomitRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  vomitRecord(catId: $catId, id: $id) {
+    ...VomitRecordFormValues
+  }
+}
+    fragment VomitRecordFormValues on VomitRecord {
+  id
+  occurredDate
+  occurredTime
+  amount
+  color
+  hasBlood
+  hasForeignObject
+  appetiteNote
+  energyNote
+  memo
+  media {
+    ...MediaAssetFields
+  }
+}
+fragment MediaAssetFields on MediaAsset {
+  id
+  kind
+  mimeType
+  url
+  thumbnailUrl
+  width
+  height
+}`) as unknown as TypedDocumentString<EditVomitRecordPageQuery, EditVomitRecordPageQueryVariables>;
+export const CreateVomitRecordDocument = new TypedDocumentString(`
+    mutation CreateVomitRecord($catId: ID!, $input: CreateVomitRecordInput!) {
+  createVomitRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CreateVomitRecordMutation, CreateVomitRecordMutationVariables>;
+export const UpdateVomitRecordDocument = new TypedDocumentString(`
+    mutation UpdateVomitRecord($catId: ID!, $id: ID!, $input: UpdateVomitRecordInput!) {
+  updateVomitRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<UpdateVomitRecordMutation, UpdateVomitRecordMutationVariables>;
+export const DeleteVomitRecordDocument = new TypedDocumentString(`
+    mutation DeleteVomitRecord($catId: ID!, $id: ID!) {
+  deleteVomitRecord(catId: $catId, id: $id)
+}
+    `) as unknown as TypedDocumentString<DeleteVomitRecordMutation, DeleteVomitRecordMutationVariables>;
