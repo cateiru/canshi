@@ -8,7 +8,7 @@ export const meta = pageMeta({
 
 /**
  * Auth0 でログインするときのログイン画面（`src/app/login/page.tsx`）の見た目を確認する開発用ページ。
- * `next dev` では Auth0 を設定しないと開発用のログインになるため、同じ中身を Auth0 のボタンで描く。
+ * 開発サーバーでは Auth0 を設定しないと開発用のログインになるため、同じ中身を Auth0 のボタンで描く。
  * `?error=` でエラーの表示も確かめられる。本番では表示しない（`src/app/dev/layout.tsx`）
  */
 export default function LoginPageDevPage() {

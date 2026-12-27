@@ -6,7 +6,7 @@ import { buildAuth0LogoutUrl, getOidcConfig } from "../infrastructure/oidc";
 
 /**
  * この端末でログアウトしたあとの移動先（URL かパス）。Auth0 でログインする環境では、Auth0 のセッションも終わらせてから
- * `/login` に戻す（`buildAuth0LogoutUrl`）。開発用のログインを使う環境（`next dev`・Worker Previews）では
+ * `/login` に戻す（`buildAuth0LogoutUrl`）。開発用のログインを使う環境（開発サーバー・Worker Previews）では
  * Auth0 を通さないため、そのまま `/login` へ移る
  */
 export function logoutDestination(

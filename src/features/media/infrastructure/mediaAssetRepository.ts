@@ -7,7 +7,7 @@ import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
 import { liveMediaRecordCondition } from "./recordOwner";
 
-/** D1 に保存する `MediaAssetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `MediaAssetRepository` */
 export function createMediaAssetRepository(
   d1: D1Database,
 ): MediaAssetRepository {

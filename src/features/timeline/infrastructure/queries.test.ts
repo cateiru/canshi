@@ -33,9 +33,6 @@ function expectWeightRecord(entry: TimelineEntry) {
   return entry.record;
 }
 
-// PR35 で `listTimelineForMonth` に `d1` 引数を追加した（Service Bindings
-// 経由の呼び出しに対応するため）。既存の Server Component からの呼び出し
-// （`d1` を渡さない）を壊していないことを、この回帰テストで確認する
 let db: ReturnType<typeof getDb>;
 let sqlite: InstanceType<Awaited<ReturnType<typeof initSqlJs>>["Database"]>;
 vi.mock("@/db/client", () => ({

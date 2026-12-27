@@ -9,7 +9,7 @@ export function isJsonRequest(headers: Headers): boolean {
  * 置かれたフォームやスクリプトから、ログイン中の人になりすまして書き込めないようにする。
  *
  * ブラウザは POST に必ず `Origin` を付け、ページのスクリプトからは変えられない。アクセス先のホストは、
- * Next.js の Server Action の確認と同じく `X-Forwarded-Host`・`Host` から求める（別のサイトから
+ * `X-Forwarded-Host`・`Host` から求める（別のサイトから
  * これらを付けるには CORS の許可が要り、GraphQL では許可していない）
  */
 export function isCrossSiteRequest(request: Request): boolean {

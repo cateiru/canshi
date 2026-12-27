@@ -27,8 +27,8 @@ const server = createGraphqlServer(createGraphqlSchema());
 /**
  * GraphQL（`/api/app/graphql`）のリクエストを処理する。Web の画面とスマホアプリの両方から使う。
  *
- * ログインの確認は、クエリの構文解析より前に行う。middleware では確認しない
- * （`src/features/auth/domain/publicPaths.ts`）ため、ここを通さずに実行してはいけない
+ * ログインの確認は、クエリの構文解析より前に行う。ほかの場所では確認しないため、
+ * ここを通さずに実行してはいけない
  */
 export async function handleGraphqlRequest(
   request: Request,

@@ -58,7 +58,7 @@ function scopeForRequest(
  * `OAuthProvider`・`src/server/app.ts` に渡す前に数える。制限したときは 429 の応答を、それ以外は null を返す。
  *
  * これらは未ログインで呼べるため、送信元の IP アドレス（Cloudflare が付ける `CF-Connecting-IP`。
- * クライアントが送った値は上書きされる）ごとに数える。`next dev` は `src/worker.ts` を通らないため数えない
+ * クライアントが送った値は上書きされる）ごとに数える。開発サーバーは `src/worker.ts` を通らないため数えない
  */
 export async function limitRequestByIp(
   request: Request,

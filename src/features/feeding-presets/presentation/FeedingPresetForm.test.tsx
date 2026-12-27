@@ -4,7 +4,7 @@ import type { FoodProductOption } from "@/features/food-products/presentation/fo
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { FeedingPresetForm } from "./FeedingPresetForm";
 
-// useSubmitActionState が使う App Router のフックをテスト用に差し替える
+// useSubmitActionState が使うルーターのフックをテスト用に差し替える
 vi.mock("@/features/navigation/router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));

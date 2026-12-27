@@ -17,7 +17,7 @@ const AUDIENCE = "email-unsubscribe";
 const MIN_SECRET_LENGTH = 32;
 
 /**
- * 開発環境（`next dev`・`wrangler dev`）で、`EMAIL_UNSUBSCRIBE_SECRET` が未設定のときに使う鍵。
+ * 開発環境（開発サーバー・`wrangler dev`）で、`EMAIL_UNSUBSCRIBE_SECRET` が未設定のときに使う鍵。
  * VRT（`e2e/app/vrt.spec.ts`）もこの鍵で署名する。本番では使わない
  */
 export const DEVELOPMENT_UNSUBSCRIBE_SECRET =

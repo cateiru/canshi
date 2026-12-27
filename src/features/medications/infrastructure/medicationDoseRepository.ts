@@ -5,7 +5,7 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { medicationDoses, medications } from "@/db/schema";
 import type { MedicationDoseRepository } from "../domain/medicationDoseRepository";
 
-/** D1 に保存する `MedicationDoseRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `MedicationDoseRepository` */
 export function createMedicationDoseRepository(
   d1: D1Database,
 ): MedicationDoseRepository {

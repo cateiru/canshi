@@ -5,7 +5,7 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { cleaningRecords, notifications } from "@/db/schema";
 import type { CleaningRecordRepository } from "../domain/cleaningRecordRepository";
 
-/** D1 に保存する `CleaningRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `CleaningRecordRepository` */
 export function createCleaningRecordRepository(
   d1: D1Database,
 ): CleaningRecordRepository {

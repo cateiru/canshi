@@ -18,7 +18,7 @@ export function isOwnerCondition(householdId: string, userId: string) {
   )`;
 }
 
-/** D1 に保存する `HouseholdRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `HouseholdRepository` */
 export function createHouseholdRepository(d1: D1Database): HouseholdRepository {
   const db = getDb(d1);
   return {

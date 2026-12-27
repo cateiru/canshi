@@ -60,7 +60,7 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 /**
  * zip の中のファイルの日時。zip の日時はタイムゾーンを持たず、client-zip は `Date` のローカル時刻の
- * 値を書くため、実行環境のタイムゾーン（Workers は UTC、next dev は端末による）によらず日本時間の
+ * 値を書くため、実行環境のタイムゾーン（Workers は UTC、開発サーバーは端末による）によらず日本時間の
  * 数字になるよう、日本時間の年月日・時刻をローカル時刻として持つ `Date` にする
  */
 function jstWallClock(date: Date): Date {

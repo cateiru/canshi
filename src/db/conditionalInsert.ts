@@ -12,8 +12,7 @@ import type * as schema from "./schema";
 import { cats } from "./schema";
 
 /**
- * `getDb()` の戻り値と同じ型。`./client`（`@opennextjs/cloudflare` に依存する）を import せずに
- * 書き、管理画面（`packages/admin`）からもこのファイルを使えるようにする
+ * `getDb()` の戻り値と同じ型。管理画面（`packages/admin`）からもこのファイルを使えるよう、`./client` を import せずに書く
  */
 type Db = DrizzleD1Database<typeof schema>;
 

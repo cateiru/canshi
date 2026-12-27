@@ -267,7 +267,7 @@ async function startSession(
 }
 
 /**
- * 開発環境（`next dev`）と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews だけで使えるログイン。
+ * 開発環境（開発サーバー・`wrangler dev`）と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews だけで使えるログイン。
  * Auth0 を通さず、入力したメールアドレスでログインする（e2e・VRT もこれを使う）。本番では
  * `isDevelopmentLoginEnabled` が false になるため、常に 404 になる
  */

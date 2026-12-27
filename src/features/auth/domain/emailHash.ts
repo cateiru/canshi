@@ -25,7 +25,7 @@ export const EMAIL_HASH_PARAMS = {
 export const MIN_EMAIL_HASH_SALT_LENGTH = 16;
 
 /**
- * 開発環境（`next dev`）とローカルのスクリプトで、`EMAIL_HASH_SALT` が未設定のときに使う SALT。
+ * 開発環境（開発サーバー・`wrangler dev`）とローカルのスクリプトで、`EMAIL_HASH_SALT` が未設定のときに使う SALT。
  * e2e・VRT（`e2e/fixtures/vrt-seed.sql`）はこの値でハッシュにしたメールアドレスを前提にする。
  * 本番では使わない（`getEmailHashSalt` は未設定ならエラーにする）
  */
@@ -58,7 +58,7 @@ export function getEmailHashSalt(
  * 同じメールアドレス・SALT からは常に同じ値になる。
  *
  * CPU を 200 ms 以上使うため、ログイン時に `email` でユーザーが見つからなかったときだけ呼び、
- * リクエストごとの認証（middleware）では呼ばない
+ * リクエストごとのログインの確認では呼ばない
  */
 export function hashEmail(email: string, salt: string): string {
   const encoder = new TextEncoder();

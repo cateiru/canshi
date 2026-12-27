@@ -11,7 +11,7 @@ import { detectMcpClientApp, type McpClientApp } from "../domain/clientApp";
 
 /**
  * アプリごとのアイコン。管理画面（`packages/admin`）の「AIとの接続」でも使うため、
- * `react-icons` と相対パスだけを import する（Next.js のパスエイリアス `@/` などを使わない）
+ * `react-icons` と相対パスだけを import する（メインアプリのパスエイリアス `@/` などを使わない）
  */
 export const MCP_CLIENT_APP_ICON: Readonly<Record<McpClientApp, IconType>> = {
   openai: RiOpenaiFill,

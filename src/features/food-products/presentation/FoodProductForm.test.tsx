@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FoodProductForm } from "./FoodProductForm";
 import type { FoodProductFormState } from "./saveFoodProduct";
 
-// useMediaFormAction が使う App Router のフックをテスト用に差し替える
+// useMediaFormAction が使うルーターのフックをテスト用に差し替える
 const router = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),

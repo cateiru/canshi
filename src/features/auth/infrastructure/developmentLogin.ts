@@ -20,7 +20,7 @@ export function isDangerousDevelopmentLoginEnabled(
  * 開発用のログイン（メールアドレスの入力だけでログインする）を使うかどうか。
  * 次のどちらかのときだけ使う。
  *
- * - `next dev` で、かつ OIDC が未設定のとき。OIDC を設定すれば、開発環境でも
+ * - 開発サーバー・`wrangler dev` で、かつ OIDC が未設定のとき。OIDC を設定すれば、開発環境でも
  *   Auth0 でのログインを確認できる
  * - `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` が `"true"` のとき（Worker Previews。
  *   プレビューは本番ビルドのため `process.env.NODE_ENV` では切り替えられない）
@@ -37,7 +37,7 @@ export function isDevelopmentLoginEnabled(env: DevelopmentLoginEnv) {
 
 /**
  * 開発用のページ（`/dev/*`。部品の一覧・VRT 用の固定表示など）を出すかどうか。
- * `next dev` と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews（本番とは別の
+ * 開発サーバー・`wrangler dev` と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews（本番とは別の
  * D1・R2 を使う）でだけ出し、本番では出さない（プレビューは本番ビルドのため、`process.env.NODE_ENV`
  * だけでは切り替えられない）
  */

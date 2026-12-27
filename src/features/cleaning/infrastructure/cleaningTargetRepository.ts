@@ -10,7 +10,7 @@ import {
 } from "@/db/schema";
 import type { CleaningTargetRepository } from "../domain/cleaningTargetRepository";
 
-/** D1 に保存する `CleaningTargetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `CleaningTargetRepository` */
 export function createCleaningTargetRepository(
   d1: D1Database,
 ): CleaningTargetRepository {

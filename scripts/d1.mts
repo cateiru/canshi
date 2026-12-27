@@ -13,7 +13,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { getPlatformProxy, unstable_readConfig } from "wrangler";
 
 // メインアプリのスキーマ（`src/db/schema`）は、拡張子を付けずに相対パスで import し合う
-// （Next.js のバンドラー向けの書き方）。Node.js はそのままでは解決できないため、見つからなかった
+// （Vite・wrangler のバンドラー向けの書き方）。Node.js はそのままでは解決できないため、見つからなかった
 // 相対パスの import だけ `.ts` を付けて解決し直す
 registerHooks({
   resolve(specifier, context, nextResolve) {

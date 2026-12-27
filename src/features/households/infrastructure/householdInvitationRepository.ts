@@ -13,7 +13,7 @@ function toUnixSeconds(date: Date) {
   return Math.floor(date.getTime() / 1000);
 }
 
-/** D1 に保存する `HouseholdInvitationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `HouseholdInvitationRepository` */
 export function createHouseholdInvitationRepository(
   d1: D1Database,
 ): HouseholdInvitationRepository {

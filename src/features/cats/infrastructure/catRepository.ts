@@ -11,7 +11,7 @@ import { dismissFeedingNotificationsOfCatlessHouseholds } from "@/features/feedi
 import type { CatRepository } from "../domain/catRepository";
 import { deleteCatRows } from "./catDeletion";
 
-/** D1 に保存する `CatRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `CatRepository` */
 export function createCatRepository(d1: D1Database): CatRepository {
   const db = getDb(d1);
   return {

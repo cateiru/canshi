@@ -10,7 +10,7 @@ import { cats, memoLabels, memoRecordLabels, memoRecords } from "@/db/schema";
 import type { MemoRecordContent } from "../domain/memoRecord";
 import type { MemoRecordRepository } from "../domain/memoRecordRepository";
 
-/** D1 に保存する `MemoRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `MemoRecordRepository` */
 export function createMemoRecordRepository(
   d1: D1Database,
 ): MemoRecordRepository {
