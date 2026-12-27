@@ -130,7 +130,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
   Server Component から Client Component へ渡せるよう、エンティティ・値オブジェクトは class にしない。
   DB の列は平らなままにし、エンティティの関数の中で値オブジェクトを作って列に戻す。
 - リポジトリの interface は `domain/<entity>Repository.ts` に、D1 の実装は `infrastructure/<entity>Repository.ts`
-  に置き、`createXxxRepository(d1?)` で作る。
+  に置き、`createXxxRepository(d1)` で作る。
 - 複数のテーブルを同時に書き換える処理（従属する行の削除・参照の解除・通知の完了など）は、D1 では batch でしか
   原子的にできないため、リポジトリのメソッドの中で 1 つの batch にする。家のメンバー・オーナーであることなど、
   書き込みの直前に変わりうる条件も、リポジトリの文の中で確かめる（`addForMember`・`renameAsOwner` など）。
@@ -144,13 +144,14 @@ PR のレビューコメント（インラインコメント・レビュー本�
 
 - 層の依存の向きは Biome の `noRestrictedImports`（`biome.json` の `overrides`）で禁止している。
   - presentation から `@/db/client`・`@/db/batch`・`drizzle-orm` を import しない。
-  - application から DB と presentation を import しない。
-  - infrastructure から application・presentation を import しない。
+  - application から DB・`next`・`@opennextjs/cloudflare` と presentation を import しない。
+  - infrastructure から `next`・`@opennextjs/cloudflare` と application・presentation を import しない。
   - domain から DB・`next`・`react`・`@opennextjs/cloudflare` と、ほかの層を import しない。
   - overrides は層ごとに対象が重ならないようにする。
-- application の関数（`mutations.ts` など）と queries の関数は、最後の引数で D1 を `d1?: D1Database` として受け取る。
-  外部接続の操作は `ctx.env.DB` を渡す。画面からは省略してよい。
-  画像（R2）の削除を伴う関数（`deleteCatForUser` など）は、今は画面からだけ使うため受け取らない。
+- application・infrastructure の関数は、D1・R2 などのバインディングを必ず引数で受け取る（D1 だけなら最後の引数の
+  `d1: D1Database`、R2 なども使うなら `env`）。Next.js の外（AI との接続・API・Workflow）からも同じ関数を呼ぶため、
+  `getCloudflareContext()` を使ってよいのは `src/app/**`・`src/middleware.ts` と、画面から呼ぶ presentation だけにする。
+  省略できる引数にすると、渡し忘れに型で気づけないため、必須にする。
 - 認可（GraphQL の `requireCat`・`requireHousehold`、外部接続の権限の確認）は、presentation で行う。application の関数には確認済みの ID を渡す。
   ただし、確認から書き込みまでの間に家から外された場合に備えて、リポジトリの文の中でも所属を確かめる場合がある
   （`createFoodProduct` など）。
@@ -186,7 +187,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
    画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
 4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
    変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる。DB は `createTestDb`（`src/db/testing/testDb.ts`）で
-   作り、人・家・猫は `insertHouseholds` で入れる。この DB では、D1 を引数で渡し忘れた読み書きが失敗する。
+   作り、人・家・猫は `insertHouseholds` で入れる。D1 の引数には `TEST_D1` を渡す。
    猫に属する記録なら、どの記録にも当てはまる決まりは `testCatRecordGraphql`（`src/features/graphql/testing/catRecord.ts`）で
    確かめ、項目ごとの値だけを書く
 
