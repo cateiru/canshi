@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,6 +14,7 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import * as storage from "@/features/media/infrastructure/storage";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 
@@ -183,7 +185,7 @@ describe("家への追加", () => {
         .addCatalogFoodProduct;
 
     store.mockRejectedValueOnce(
-      new storage.MediaUploadError("保存容量の上限を超えています", 507),
+      new MediaUploadError("保存容量の上限を超えています", 507),
     );
     expect(await add()).toMatchObject({
       foodProduct: { name: "まぐろ味" },

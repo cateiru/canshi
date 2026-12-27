@@ -222,6 +222,28 @@ describe("MediaAttachmentField", () => {
     });
   });
 
+  it("表示できない HEIC は、サーバーで変換するまで代わりの絵を表示する", async () => {
+    const calls = deferredUploads();
+    render(<Harness />);
+
+    // ブラウザによっては、HEIC の type が空になる
+    fireEvent.change(screen.getByLabelText("写真"), {
+      target: { files: [new File(["写真"], "a.heic", { type: "" })] },
+    });
+    fireEvent.error(screen.getByRole("img", { name: "a.heic" }));
+    expect(screen.getByRole("img", { name: "a.heic" }).tagName).toBe("DIV");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].options?.onProgress?.(1));
+    expect(screen.getByText("処理中")).toBeInTheDocument();
+
+    await act(async () => calls[0].resolve(draftOf("draft-a")));
+    expect(screen.getByRole("img", { name: "a.heic" })).toHaveAttribute(
+      "src",
+      draftOf("draft-a").thumbnailUrl,
+    );
+  });
+
   it("保存時の asset ID は既存（削除予定を除く）→ 新規の順になる", async () => {
     const calls = deferredUploads();
     let controller: MediaAttachmentsController | undefined;

@@ -6,7 +6,13 @@
 /** ローカルの開発環境のように、`canshi-image` がないこともある */
 export type ImageProcessorEnv = Partial<Pick<Env, "IMAGE_PROCESSOR">>;
 
-export type ImageOperation = "thumbnail" | "square";
+export type ImageOperation = "thumbnail" | "square" | "jpeg";
+
+export type ImageToProcess = {
+  bytes: Uint8Array<ArrayBuffer>;
+  /** EXIF の向き。HEIC では、画像処理の Worker が向きを直すため渡さない */
+  orientation?: number;
+};
 
 export type ProcessImageResult =
   | { ok: true; bytes: Uint8Array<ArrayBuffer> }
@@ -27,7 +33,7 @@ const REJECTED_STATUSES = [413, 415, 422];
 
 export async function processImage(
   operation: ImageOperation,
-  image: { bytes: Uint8Array<ArrayBuffer>; orientation: number },
+  image: ImageToProcess,
   env: ImageProcessorEnv,
   signal: AbortSignal,
 ): Promise<ProcessImageResult> {
@@ -40,7 +46,7 @@ export async function processImage(
   }
   try {
     const response = await env.IMAGE_PROCESSOR.fetch(
-      `https://canshi-image/${operation}?orientation=${image.orientation}`,
+      `https://canshi-image/${operation}?orientation=${image.orientation ?? 1}`,
       { method: "POST", body: image.bytes, signal },
     );
     if (response.ok) {

@@ -9,6 +9,7 @@ import {
 } from "react-aria-components";
 import {
   TbAlertTriangle,
+  TbPhoto,
   TbPhotoPlus,
   TbRefresh,
   TbReplace,
@@ -17,6 +18,7 @@ import {
 } from "react-icons/tb";
 import { Alert } from "@/components/ui";
 import type { MediaAssetView } from "../domain/view";
+import { IMAGE_FILE_TYPES, isImageFile } from "./imageFile";
 import styles from "./MediaAttachmentField.module.css";
 import { SquareImageCropModal } from "./SquareImageCropModal";
 import type {
@@ -41,8 +43,7 @@ export type MediaAttachmentFieldProps = {
   isDisabled?: boolean;
 };
 
-const IMAGE_TYPES = ["image/*"];
-const IMAGE_AND_VIDEO_TYPES = ["image/*", "video/*"];
+const IMAGE_AND_VIDEO_TYPES = [...IMAGE_FILE_TYPES, "video/*"];
 
 /**
  * 記録フォーム内のファイル選択・プレビュー・削除。
@@ -63,7 +64,9 @@ export function MediaAttachmentField({
   const { existing, pending, rejected } = controller;
   // 1 枚制限では常に「差し替え」として選べるようにする
   const canAddMore = single || controller.remainingCount > 0;
-  const acceptedFileTypes = allowVideo ? IMAGE_AND_VIDEO_TYPES : IMAGE_TYPES;
+  const acceptedFileTypes = allowVideo
+    ? IMAGE_AND_VIDEO_TYPES
+    : IMAGE_FILE_TYPES;
   const canSelect = canAddMore && !isDisabled;
   // 切り抜き中の元画像
   const [cropSource, setCropSource] = useState<File | null>(null);
@@ -93,7 +96,7 @@ export function MediaAttachmentField({
       const [file] = files;
       // 画像ではないファイルは切り抜かず、そのまま渡して事前チェックのメッセージを出す。
       // 切り抜いた後の小さな画像をアップロードするため、元画像の大きさは問わない
-      if (cropSquare && file.type.startsWith("image/")) {
+      if (cropSquare && isImageFile(file)) {
         controller.clearRejected();
         setCropSource(file);
         return;
@@ -293,11 +296,16 @@ function PendingTile({
 }) {
   const name = item.file.name;
   const percent = Math.round(item.progress * 100);
+  // 送り終えた後も、サーバーでの処理（HEIC の変換など）に数秒かかることがある
+  const status =
+    item.status === "uploading" && item.progress >= 1
+      ? "processing"
+      : item.status;
   return (
     <div
       className={styles.item}
       data-large={large ? "true" : undefined}
-      data-status={item.status}
+      data-status={status}
     >
       {item.kind === "video" ? (
         <video
@@ -309,14 +317,18 @@ function PendingTile({
           aria-label={name}
         />
       ) : (
-        <img src={item.previewUrl} alt={name} className={styles.thumbnail} />
+        <PendingImage item={item} />
       )}
       {item.kind === "video" ? <VideoBadge /> : null}
 
       {item.status === "queued" || item.status === "uploading" ? (
         <div className={styles.overlay}>
           <span className={styles.progressText}>
-            {item.status === "queued" ? "待機中" : `${percent}%`}
+            {status === "queued"
+              ? "待機中"
+              : status === "processing"
+                ? "処理中"
+                : `${percent}%`}
           </span>
           <div
             className={styles.progress}
@@ -328,11 +340,9 @@ function PendingTile({
           >
             <div
               className={styles.progressBar}
-              // 待機中は CSS のストライプ表示にするため幅を指定しない
+              // 待機中・処理中は CSS のストライプ表示にするため幅を指定しない
               style={
-                item.status === "uploading"
-                  ? { width: `${percent}%` }
-                  : undefined
+                status === "uploading" ? { width: `${percent}%` } : undefined
               }
             />
           </div>
@@ -366,6 +376,33 @@ function PendingTile({
         <TbX aria-hidden="true" />
       </button>
     </div>
+  );
+}
+
+/**
+ * 選んだ写真のプレビュー。HEIC を表示できないブラウザでは、アップロードが終わってから、サーバーで変換した写真を表示する
+ */
+function PendingImage({ item }: { item: PendingMediaFile }) {
+  const [isUndisplayable, setIsUndisplayable] = useState(false);
+  const name = item.file.name;
+  if (isUndisplayable && !item.asset) {
+    return (
+      <div role="img" aria-label={name} className={styles.placeholder}>
+        <TbPhoto aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={
+        isUndisplayable && item.asset
+          ? item.asset.thumbnailUrl
+          : item.previewUrl
+      }
+      alt={name}
+      className={styles.thumbnail}
+      onError={() => setIsUndisplayable(true)}
+    />
   );
 }
 

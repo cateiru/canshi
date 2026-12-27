@@ -18,13 +18,13 @@ import {
 } from "@/features/food-products/infrastructure/queries";
 import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
 import { createThumbnails } from "@/features/media/application/thumbnails";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   listMediaAssetsByRecord,
   listRecordIdsWithMedia,
 } from "@/features/media/infrastructure/queries";
 import {
   deleteMediaAssetRows,
-  MediaUploadError,
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
 import { isHouseholdAllowed } from "../../domain/permissionRules";
@@ -61,7 +61,7 @@ const PRODUCT_DESCRIPTION =
   "targetBreed は対象の猫種（未指定ならすべての猫種向け）。";
 
 const IMAGE_DESCRIPTION =
-  "商品の画像（JPEG・PNG・WebP・GIF）を base64 で指定する（data URL の形式も可）。" +
+  "商品の画像（JPEG・PNG・WebP・GIF・HEIC）を base64 で指定する（data URL の形式も可）。" +
   "指定すると今の画像を置き換える。";
 
 const productFields = {

@@ -2,6 +2,7 @@ import type { MediaAsset } from "@/db/schema";
 import { logError, logWarning } from "@/features/shared/logError";
 import { sanitizeImage } from "../domain/exif";
 import {
+  HEIC_MIME_TYPE,
   mediaKindOf,
   SNIFF_HEAD_BYTES,
   sniffMediaType,
@@ -159,7 +160,7 @@ async function createThumbnail(
 /** 保存した画像には、EXIF の向きだけが残っている（`../domain/exif.ts`） */
 function readOrientation(bytes: Uint8Array): number {
   const sniffed = sniffMediaType(bytes.slice(0, SNIFF_HEAD_BYTES));
-  return sniffed?.kind === "image"
+  return sniffed?.kind === "image" && sniffed.mimeType !== HEIC_MIME_TYPE
     ? sanitizeImage(bytes, sniffed.mimeType).orientation
     : 1;
 }

@@ -55,10 +55,8 @@ import {
 } from "@/features/households/infrastructure/queries";
 import { createThumbnails } from "@/features/media/application/thumbnails";
 import type { MediaRecordType } from "@/features/media/domain/recordTypes";
-import {
-  MediaUploadError,
-  storeMediaAsset,
-} from "@/features/media/infrastructure/storage";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
+import { storeMediaAsset } from "@/features/media/infrastructure/storage";
 import {
   createMedicationDose,
   updateMedicationDose,
@@ -1073,7 +1071,7 @@ const MAX_RECORD_IMAGES = 4;
 const MAX_RECORD_IMAGES_BASE64_LENGTH = MAX_IMAGE_BASE64_LENGTH;
 
 const RECORD_IMAGES_DESCRIPTION =
-  `記録に添付する画像（JPEG・PNG・WebP・GIF）を base64 で ${MAX_RECORD_IMAGES} 枚まで指定する` +
+  `記録に添付する画像（JPEG・PNG・WebP・GIF・HEIC）を base64 で ${MAX_RECORD_IMAGES} 枚まで指定する` +
   "（data URL の形式も可）。" +
   `base64 の長さは合計 ${MAX_RECORD_IMAGES_BASE64_LENGTH} 文字まで。` +
   "編集で指定すると、今の画像の後ろに追加する（今の画像は消えない）。" +
@@ -1081,7 +1079,7 @@ const RECORD_IMAGES_DESCRIPTION =
   "画像を保存できなかったときも記録は保存し、imageError に理由を返す。";
 
 const INVALID_IMAGES_ERROR =
-  "images に画像（JPEG・PNG・WebP・GIF）の base64 でないものが含まれています";
+  "images に画像（JPEG・PNG・WebP・GIF・HEIC）の base64 でないものが含まれています";
 
 const TOO_LARGE_IMAGES_ERROR =
   `images の base64 の長さは合計 ${MAX_RECORD_IMAGES_BASE64_LENGTH} 文字までにしてください。` +

@@ -76,9 +76,20 @@ describe("sniffMediaType", () => {
     });
   });
 
-  it("HEIF／AVIF は ftyp を持つが非対応として扱う", () => {
-    expect(sniffMediaType(ftyp("heic", ["mif1"]))).toBeNull();
+  it.each([
+    ["iPhone の写真", ftyp("heic", ["mif1", "MiHE", "miaf", "heic"])],
+    ["1 色が 8 ビットを超えるもの", ftyp("heix", ["mif1", "heix"])],
+    ["互換ブランドだけに書かれたもの", ftyp("mif1", ["mif1", "heic"])],
+  ])("HEIC を判定する：%s", (_, bytes) => {
+    expect(sniffMediaType(bytes)).toEqual({
+      mimeType: "image/heic",
+      kind: "image",
+    });
+  });
+
+  it("AVIF や、種類のわからない HEIF は非対応として扱う", () => {
     expect(sniffMediaType(ftyp("avif", ["mif1"]))).toBeNull();
+    expect(sniffMediaType(ftyp("mif1", ["mif1", "miaf"]))).toBeNull();
   });
 
   it("WebM を判定し、Matroska は非対応として扱う", () => {

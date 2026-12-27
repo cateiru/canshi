@@ -7,7 +7,13 @@ import { Button as AriaButton, FileTrigger } from "react-aria-components";
 import { TbPhotoPlus, TbTrash } from "react-icons/tb";
 import { Button, Modal } from "@/components/ui";
 import { discardPendingMediaAction } from "@/features/media/presentation/actions";
+import { CropSourceStatus } from "@/features/media/presentation/CropSourceStatus";
+import {
+  IMAGE_FILE_TYPES,
+  isImageFile,
+} from "@/features/media/presentation/imageFile";
 import { uploadPendingMedia } from "@/features/media/presentation/upload";
+import { useCropSource } from "@/features/media/presentation/useCropSource";
 import {
   PROFILE_IMAGE_ACTION_FIELD,
   PROFILE_IMAGE_ASSET_ID_FIELD,
@@ -52,24 +58,17 @@ export function ProfileImageField({
 }: ProfileImageFieldProps) {
   const inputId = useId();
   const [selection, setSelection] = useState<Selection>({ type: "keep" });
-  // 切り抜き中の元画像（ObjectURL）
-  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  // 切り抜き中の元画像
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const source = useCropSource(sourceFile);
   const [cropSelection, setCropSelection] =
     useState<ProfileCropSelection | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    onBusyChange(isUploading || sourceUrl != null);
-  }, [isUploading, sourceUrl, onBusyChange]);
-
-  useEffect(() => {
-    return () => {
-      if (sourceUrl) {
-        URL.revokeObjectURL(sourceUrl);
-      }
-    };
-  }, [sourceUrl]);
+    onBusyChange(isUploading || sourceFile != null);
+  }, [isUploading, sourceFile, onBusyChange]);
 
   /** 保存前に選び直した・外した下書きは不要になるため消しておく（失敗しても期限切れで消える） */
   const discardSelectedDraft = () => {
@@ -84,37 +83,37 @@ export function ProfileImageField({
       return;
     }
     // 切り抜いた後の小さな画像をアップロードするため、元画像のサイズは問わない
-    if (!file.type.startsWith("image/")) {
+    if (!isImageFile(file)) {
       setError("画像を選んでください");
       return;
     }
     setError(null);
     setCropSelection(null);
-    setSourceUrl(URL.createObjectURL(file));
+    setSourceFile(file);
   };
 
   const closeCropModal = () => {
     if (!isUploading) {
-      setSourceUrl(null);
+      setSourceFile(null);
     }
   };
 
   const confirmCrop = async () => {
-    if (!sourceUrl || !cropSelection) {
+    if (source.status !== "ready" || !cropSelection) {
       return;
     }
     setIsUploading(true);
     setError(null);
     try {
       const file = await cropProfileImage(
-        sourceUrl,
+        source.url,
         cropSelection.area,
         cropSelection.rotation,
       );
       const asset = await uploadPendingMedia(file);
       discardSelectedDraft();
       setSelection({ type: "set", assetId: asset.id });
-      setSourceUrl(null);
+      setSourceFile(null);
     } catch (uploadError) {
       setError(
         uploadError instanceof Error
@@ -151,7 +150,7 @@ export function ProfileImageField({
                 input.id = inputId;
               }
             }}
-            acceptedFileTypes={["image/*"]}
+            acceptedFileTypes={IMAGE_FILE_TYPES}
             onSelect={handleFiles}
           >
             <AriaButton
@@ -180,7 +179,7 @@ export function ProfileImageField({
       {selection.type !== "keep" ? (
         <p className={styles.note}>{pendingNote}</p>
       ) : null}
-      {error && sourceUrl == null ? (
+      {error && sourceFile == null ? (
         <p className={styles.error}>{error}</p>
       ) : null}
 
@@ -198,14 +197,14 @@ export function ProfileImageField({
       ) : null}
 
       <Modal
-        open={sourceUrl != null}
+        open={sourceFile != null}
         onClose={closeCropModal}
         title={`${imageLabel}の範囲を選ぶ`}
       >
-        {sourceUrl ? (
+        {source.status === "ready" ? (
           <div className={styles.modalBody}>
             <ProfileCropEditor
-              imageUrl={sourceUrl}
+              imageUrl={source.url}
               onChange={setCropSelection}
             />
             {error ? <p className={styles.error}>{error}</p> : null}
@@ -226,7 +225,9 @@ export function ProfileImageField({
               </Button>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <CropSourceStatus source={source} onClose={closeCropModal} />
+        )}
       </Modal>
     </div>
   );

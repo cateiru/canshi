@@ -65,6 +65,10 @@
   直さないと、WebP の写真だけ白っぽくなる（`decode.go` の `expandRange`）
 - `x/image/draw` の `CatmullRom` は、元の画素の数だけ時間とメモリを使う。大きい JPEG では先に整数分の 1 に縮める
   （`shrink.go`）。4,800 万画素で 9 秒が 3 秒になった
+- HEIC を表示できるブラウザは Safari だけ。ほかのブラウザでは、選んだファイルのプレビューも切り抜きもできないため、サーバーに
+  下書きとして送り、変換された写真を使う（`useCropSource.ts`・`MediaAttachmentField.tsx`）。ファイルの `type` が空のこともあり、
+  拡張子でも見分ける
+- 開発環境には `canshi-image` がないため、HEIC のアップロードは 503 で断られる
 - `gen2brain/h265` は、既定ではゴルーチンを使ってデコードする。その中の panic は `recover` できず、サーバーごと落ちるため、
   `Threads: 1` を必ず付ける。CPU が 1/4 なので、速さは変わらない
 - `gen2brain/h265` は、渡したものに `ReadAt` と `Seek` があると、タイルごとに必要な部分だけを読む。期限と読む量の上限を、この
