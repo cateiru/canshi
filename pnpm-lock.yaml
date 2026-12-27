@@ -349,7 +349,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.5.12
+        specifier: 2.6.12
         version: 2.6.12
       '@graphql-codegen/cli':
         specifier: 8.0.0
