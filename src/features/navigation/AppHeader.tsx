@@ -17,7 +17,7 @@ import { usePathname } from "./router";
 export function AppHeader({
   isScriptless = false,
 }: {
-  /** JavaScript を読み込まないページか。読み終わることがないため、読み込み中にしない */
+  /** JavaScript を読み込まないページか。読み終わることがないため、読み込み中にせず、リンクも最初から出す */
   isScriptless?: boolean;
 }) {
   const pathname = usePathname();
@@ -30,7 +30,7 @@ export function AppHeader({
       // 動き出すまでは、HTML と同じく読み込み中にする。違うと、React は属性を直さずに HTML のものを残す
       aria-busy={(isLoading || !isHydrated) && !isScriptless}
     >
-      {viewer || (isHydrated && !isPublicPath(pathname)) ? (
+      {viewer || isScriptless || (isHydrated && !isPublicPath(pathname)) ? (
         <>
           <NotificationBadge
             unreadCount={viewer?.unreadNotificationCount ?? 0}
