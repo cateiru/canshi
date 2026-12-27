@@ -279,7 +279,9 @@ test("ログインしていない状態で招待 URL を開くと、ログイン
     const guestPage = await guestContext.newPage();
     await guestPage.goto(url);
     await expect(guestPage).toHaveURL(/\/login\?callbackUrl=/);
-    await guestPage.getByRole("button", { name: "ログイン" }).click();
+    await guestPage
+      .getByRole("button", { name: "ログイン", exact: true })
+      .click();
 
     await expect(guestPage).toHaveURL(new URL(url).pathname);
     await expect(
@@ -475,7 +477,7 @@ test("家に所属していないユーザーは、猫一覧から家を作成�
     await page
       .getByLabel("メールアドレス（開発用）")
       .fill(`e2e-new-household-${Date.now()}@example.com`);
-    await page.getByRole("button", { name: "ログイン" }).click();
+    await page.getByRole("button", { name: "ログイン", exact: true }).click();
     await expect(page).toHaveURL(/\/cats$/);
     // はじめてログインしたユーザーには、ウェルカムモーダルとはじめてガイドが出る。ここでは猫一覧からの導線を
     // 確かめるため、やめておく（ウェルカムモーダルを閉じても、猫一覧のまま）

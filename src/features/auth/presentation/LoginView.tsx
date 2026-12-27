@@ -3,8 +3,10 @@ import { Alert, Button, FormField } from "@/components/ui";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { withCallbackUrl } from "../domain/callbackUrl";
 import { LOGIN_ERROR } from "../domain/loginError";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../infrastructure/developmentLogin";
-import { developmentLoginAction } from "./actions";
+import {
+  DEVELOPMENT_LOGIN_EMAIL,
+  DEVELOPMENT_LOGIN_PATH,
+} from "../domain/loginOptions";
 import styles from "./LoginView.module.css";
 
 type LoginViewProps = {
@@ -51,7 +53,11 @@ export function LoginView({
         {developmentLogin ? (
           // 開発環境（`next dev`）と Worker Previews（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）では
           // Auth0 を通さず、メールアドレスだけでログインする
-          <form action={developmentLoginAction} className={styles.form}>
+          <form
+            action={DEVELOPMENT_LOGIN_PATH}
+            method="post"
+            className={styles.form}
+          >
             <input type="hidden" name="callbackUrl" value={callbackUrl} />
             <FormField
               label="メールアドレス（開発用）"

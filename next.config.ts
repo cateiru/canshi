@@ -8,7 +8,7 @@ const SERVER_PATHS = [
   "/api/:path*",
   "/media/:path*",
   "/calendar/:path*",
-  "/login/:path(start|app|callback)",
+  "/login/:path(start|app|callback|development)",
   "/invitations/:token/inviter-icon",
   "/unsubscribe/:token/one-click",
 ];

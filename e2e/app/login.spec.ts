@@ -12,13 +12,15 @@ test("未ログインでページを開くとログイン画面にリダイレ�
 }) => {
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fsettings$/);
-  await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "ログイン", exact: true }),
+  ).toBeVisible();
   // 未ログインではヘッダーの通知・設定へのリンクを出さない
   await expect(
     page.getByRole("link", { name: "設定", exact: true }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
 
   await expect(page).toHaveURL(/\/settings$/);
   await expect(
@@ -42,7 +44,6 @@ test("未ログインでもログイン画面から見た目設定を開いて�
   const html = page.locator("html");
   await page.getByRole("radio", { name: "特大", exact: true }).click();
   await expect(html).toHaveAttribute("data-font-size", "xlarge");
-  // cookie の保存（Server Action）が終わるのを待つ
   await expect
     .poll(async () =>
       (await page.context().cookies()).map(({ name, value }) =>
@@ -60,7 +61,7 @@ test("未ログインでもログイン画面から見た目設定を開いて�
   await expect(html).toHaveAttribute("data-font-size", "xlarge");
 
   // 見た目設定を行き来しても、ログイン後の遷移先は失われない
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/notifications$/);
 });
 
@@ -95,7 +96,7 @@ test("未ログインでもログイン画面から利用規約・プライバ�
     .getByRole("link", { name: "ログイン" })
     .click();
   await expect(page).toHaveURL("/login?callbackUrl=%2Fnotifications");
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/notifications$/);
 });
 
@@ -173,7 +174,7 @@ test("ログアウトするとログイン画面に戻り、ページを開け�
   page,
 }) => {
   await page.goto("/login");
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
   const [sessionCookie] = (await page.context().cookies()).filter(
@@ -210,7 +211,7 @@ test("すべての端末からログアウトすると、ほかの端末のセ�
   const login = async (target: typeof page) => {
     await target.goto("/login?callbackUrl=%2Fsettings%2Faccount");
     await target.getByLabel("メールアドレス（開発用）").fill(email);
-    await target.getByRole("button", { name: "ログイン" }).click();
+    await target.getByRole("button", { name: "ログイン", exact: true }).click();
     await expect(target).toHaveURL(/\/settings\/account$/);
   };
 
@@ -246,7 +247,7 @@ test("ログイン中の端末の一覧から、ほかの端末をログアウ�
   const login = async (target: typeof page) => {
     await target.goto("/login?callbackUrl=%2Fsettings%2Faccount");
     await target.getByLabel("メールアドレス（開発用）").fill(email);
-    await target.getByRole("button", { name: "ログイン" }).click();
+    await target.getByRole("button", { name: "ログイン", exact: true }).click();
     await expect(target).toHaveURL(/\/settings\/account$/);
   };
 
@@ -307,7 +308,7 @@ test("別のメールアドレスでログインすると、別のユーザー�
   await page
     .getByLabel("メールアドレス（開発用）")
     .fill(`e2e-another-user-${Date.now()}@example.com`);
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/account\/profile$/);
   // はじめてログインしたユーザーにはウェルカムモーダルが出るため、「もっていない」を選んで閉じる
   // （ねこ一覧へ移るため、プロフィールの画面を開き直す）

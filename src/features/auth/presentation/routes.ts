@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { isCrossSiteRequest } from "@/features/graphql/presentation/requestGuard";
 import { type LogDetail, logError } from "@/features/shared/logError";
 import { welcomeOnLogin } from "@/features/tour/domain/tour";
 import {
@@ -23,8 +24,13 @@ import {
   parseAppLoginTokenRequest,
 } from "../domain/appLogin";
 import { MINIMUM_APP_VERSIONS } from "../domain/appVersion";
-import { withCallbackUrl } from "../domain/callbackUrl";
+import { sanitizeCallbackUrl, withCallbackUrl } from "../domain/callbackUrl";
 import { LOGIN_ERROR, type LoginErrorCode } from "../domain/loginError";
+import {
+  DEVELOPMENT_LOGIN_PATH,
+  LOGIN_OPTIONS_PATH,
+  type LoginOptions,
+} from "../domain/loginOptions";
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
@@ -258,6 +264,29 @@ async function startSession(
 }
 
 /**
+ * 開発環境（`next dev`）と、`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews だけで使えるログイン。
+ * Auth0 を通さず、入力したメールアドレスでログインする（e2e・VRT もこれを使う）。本番では
+ * `isDevelopmentLoginEnabled` が false になるため、常に 404 になる
+ */
+async function developmentLogin(c: AuthContext) {
+  if (!isDevelopmentLoginEnabled(c.env)) {
+    return c.text("Not Found", 404);
+  }
+  // 別のサイトのフォームから、そのサイトの選んだユーザーでログインさせない
+  if (isCrossSiteRequest(c.req.raw)) {
+    return c.text("このサイトからは操作できません", 403);
+  }
+  const form = await c.req.formData();
+  const email = form.get("email");
+  if (typeof email !== "string" || !email.includes("@")) {
+    return c.text("メールアドレスを入力してください", 400);
+  }
+  const callbackUrl = sanitizeCallbackUrl(form.get("callbackUrl"));
+  await startSession(c, email, callbackUrl);
+  return c.redirect(callbackUrl, 303);
+}
+
+/**
  * スマホアプリが、ログインで受け取ったコードをセッションのトークンと交換する。本文と応答は OAuth 2.0 の
  * トークンエンドポイントと同じ形（本文は `application/x-www-form-urlencoded`）。受け取ったトークンは、
  * GraphQL などに `Authorization: Bearer` で付ける。
@@ -299,6 +328,14 @@ export function defineAuthRoutes(app: ServerApp) {
   );
   app.get(APP_LOGIN_PATH, startAppLogin);
   app.get(OIDC_CALLBACK_PATH, finishLogin);
+  app.post(DEVELOPMENT_LOGIN_PATH, developmentLogin);
+  // ログイン画面が、開いたときに読む。ログインしていなくても読めるため、ここに書いてよいのは公開してよいことだけ
+  app.get(LOGIN_OPTIONS_PATH, async (c) =>
+    c.json({
+      developmentLogin: isDevelopmentLoginEnabled(c.env),
+      isLoggedIn: (await getRequestUser(c.req.raw, c.env.DB)) !== null,
+    } satisfies LoginOptions),
+  );
   app.post(APP_LOGIN_TOKEN_PATH, exchangeAppToken);
 
   // スマホアプリが、起動したときに読む、対応する最低の版。ログインする前にも使えるよう、ログインを求めない。
