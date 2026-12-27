@@ -21,7 +21,8 @@ export function HelpShortcuts({ target }: HelpShortcutsProps) {
   const query = useGraphqlQuery(
     HelpShortcutsDocument,
     {},
-    { enabled: viewer != null },
+    // 記事を開いているあいだにログインが切れても、ログイン画面へ移さず、導線だけを消す
+    { allowsGuest: true, enabled: viewer != null },
   );
   const shortcuts = buildHelpShortcuts(
     target,
