@@ -23,7 +23,11 @@ type HouseholdMemberActionButtonProps = {
   /** 確認ダイアログの実行ボタンの見た目。取り消せない操作は danger にする */
   variant?: ButtonVariant;
   successMessage: string;
-  action: () => Promise<HouseholdMemberActionResult>;
+  /**
+   * 実行する操作。GraphQL の操作（`useGraphqlAction`）は、失敗したことを知らせて画面を読み直した後に、
+   * できたかどうかを返す
+   */
+  action: () => Promise<HouseholdMemberActionResult | boolean>;
   /** 削除操作のボタンをアイコンのみで表示する */
   iconOnly?: boolean;
   /** アイコンのみのボタンに付ける、対象を含めた操作名 */
@@ -52,11 +56,17 @@ export function HouseholdMemberActionButton({
     startTransition(async () => {
       const result = await action();
       setOpen(false);
-      if (result.error) {
+      if (result === false) {
+        return;
+      }
+      if (result !== true && result.error) {
         addToast({ title: result.error, color: "error" });
         return;
       }
       addToast({ title: successMessage, color: "success" });
+      if (result === true) {
+        return;
+      }
       if (result.redirectTo) {
         router.replace(result.redirectTo);
       } else {

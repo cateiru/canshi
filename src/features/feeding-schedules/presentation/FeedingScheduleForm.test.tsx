@@ -7,8 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addToast } from "@/components/ui";
-import type { FeedingScheduleFormState } from "./actions";
 import { FeedingScheduleForm } from "./FeedingScheduleForm";
+import type { FeedingScheduleFormState } from "./saveFeedingSchedule";
 
 vi.mock("@/components/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui")>()),
@@ -104,5 +104,24 @@ describe("FeedingScheduleForm", () => {
       expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled(),
     );
     expect(notifyAtTime).toBeChecked();
+  });
+
+  it("触っていない設定は、読み直して変わった値を表示する", () => {
+    const action = vi.fn(async (): Promise<FeedingScheduleFormState> => ({}));
+    const { rerender } = render(
+      <FeedingScheduleForm action={action} schedule={schedule} />,
+    );
+    const checkbox = (name: string) => screen.getByRole("checkbox", { name });
+    fireEvent.click(checkbox("時間になったら通知する"));
+
+    rerender(
+      <FeedingScheduleForm
+        action={action}
+        schedule={{ ...schedule, remindIfNotRecorded: false }}
+      />,
+    );
+
+    expect(checkbox("記録がないときに確認の通知をする")).not.toBeChecked();
+    expect(checkbox("時間になったら通知する")).toBeChecked();
   });
 });

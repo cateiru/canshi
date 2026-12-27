@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
@@ -10,19 +10,6 @@ import {
 /*
  * ごはんの時間の読み取り。家に所属しているか（読み取りを許可しているか）は呼び出し側で確かめる
  */
-
-/** 家のごはんの時間の一覧。時刻順 */
-export async function listFeedingSchedules(
-  householdId: string,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  return db
-    .select()
-    .from(feedingSchedules)
-    .where(eq(feedingSchedules.householdId, householdId))
-    .orderBy(asc(feedingSchedules.time));
-}
 
 /** 複数の家のごはんの時間。家の ID・時刻の順に並べる */
 export async function listFeedingSchedulesByHouseholdIds(

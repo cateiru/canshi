@@ -1,12 +1,17 @@
 "use client";
 
-import { type FormEvent, startTransition, useActionState } from "react";
+import {
+  type FormEvent,
+  startTransition,
+  useActionState,
+  useState,
+} from "react";
 import { TbDeviceFloppy, TbPlus } from "react-icons/tb";
 import { Alert, addToast, Button, Checkbox, Select } from "@/components/ui";
 import type { FeedingSchedule } from "@/db/schema";
 import { NOTIFY_TIME_OPTIONS } from "@/features/cleaning/domain/targetSchema";
-import type { FeedingScheduleFormState } from "./actions";
 import styles from "./FeedingScheduleForm.module.css";
+import type { FeedingScheduleFormState } from "./saveFeedingSchedule";
 
 type FeedingScheduleFormProps = {
   action: (
@@ -47,6 +52,9 @@ export function FeedingScheduleForm({
     initialState,
   );
   const isNew = schedule == null;
+  // 触るまでは、読み直して変わった設定をそのまま表示する
+  const [notifyAtTime, setNotifyAtTime] = useState<boolean>();
+  const [remindIfNotRecorded, setRemindIfNotRecorded] = useState<boolean>();
 
   // `<form action>` で送ると、React は送信後にフォームを reset する。react-aria の Checkbox は
   // reset でマウント時の値に戻そうとするため、保存したチェックがページを開いたときの状態に
@@ -81,13 +89,17 @@ export function FeedingScheduleForm({
         <legend className={styles.legend}>お知らせの設定</legend>
         <Checkbox
           name="notifyAtTime"
-          defaultSelected={schedule?.notifyAtTime ?? true}
+          isSelected={notifyAtTime ?? schedule?.notifyAtTime ?? true}
+          onChange={setNotifyAtTime}
         >
           時間になったら通知する
         </Checkbox>
         <Checkbox
           name="remindIfNotRecorded"
-          defaultSelected={schedule?.remindIfNotRecorded ?? true}
+          isSelected={
+            remindIfNotRecorded ?? schedule?.remindIfNotRecorded ?? true
+          }
+          onChange={setRemindIfNotRecorded}
         >
           記録がないときに確認の通知をする
         </Checkbox>
