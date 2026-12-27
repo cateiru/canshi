@@ -114,7 +114,7 @@ export type NotificationFilter = {
   catId?: string;
 };
 
-/** 未対応（`listPendingNotifications`）か、対応済み（`listResolvedNotifications`）か */
+/** 未対応（`pending`、または `snoozed` で `snoozedUntil` が到来済み）か、対応済み（`done`・`dismissed`）か */
 export type NotificationState = "pending" | "resolved";
 
 /** 未対応の通知に一致する条件。`src/features/notifications/domain/status.ts` の `isNotificationPending` と同じ判定 */
@@ -142,43 +142,6 @@ function listCondition(
       : inArray(notifications.status, ["done", "dismissed"] as const),
     catId ? eq(notifications.catId, catId) : undefined,
   );
-}
-
-/**
- * 未対応（`pending`、または `snoozed` で `snoozedUntil` が到来済み）の通知一覧。
- * `src/features/notifications/domain/status.ts` の `isNotificationPending` と同じ判定を SQL で行う
- */
-export async function listPendingNotifications(
-  now: Date,
-  filter: NotificationFilter,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  return db
-    .select()
-    .from(notifications)
-    .where(listCondition(db, "pending", now, filter))
-    .orderBy(desc(notifications.dueAt));
-}
-
-/** 通知センターの「対応済み」に表示する最大件数。これより前に対応した通知は表示しない */
-export const RESOLVED_NOTIFICATIONS_LIMIT = 50;
-
-/**
- * 対応済み（`done`・`dismissed`）の通知一覧。直近に対応したものから並べ、
- * `RESOLVED_NOTIFICATIONS_LIMIT` 件までを返す
- */
-export async function listResolvedNotifications(
-  filter: NotificationFilter,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  return db
-    .select()
-    .from(notifications)
-    .where(listCondition(db, "resolved", new Date(), filter))
-    .orderBy(desc(notifications.updatedAt))
-    .limit(RESOLVED_NOTIFICATIONS_LIMIT);
 }
 
 /** 一覧の並べる日時。未対応は対応する日、対応済みは対応した日時 */
