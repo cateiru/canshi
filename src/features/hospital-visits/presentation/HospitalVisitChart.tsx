@@ -1,15 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
-import { lazyComponent } from "@/features/navigation/lazyComponent";
 import { CALENDAR_COLORS } from "../domain/labels";
 import type { CalendarDateRange, HospitalVisitCalendarDatum } from "./chart";
 import styles from "./HospitalVisitChart.module.css";
 
-const HospitalVisitChartCanvas = lazyComponent(
+const HospitalVisitChartCanvas = lazy(
   () => import("./HospitalVisitChartCanvas"),
-  <div className={styles.placeholder} aria-hidden="true" />,
 );
 
 type HospitalVisitChartProps = {
@@ -49,11 +47,15 @@ export function HospitalVisitChart({
         {fallback ? (
           <div className={styles.placeholder}>{fallback}</div>
         ) : (
-          <HospitalVisitChartCanvas
-            data={data}
-            from={range.from}
-            to={range.to}
-          />
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+          >
+            <HospitalVisitChartCanvas
+              data={data}
+              from={range.from}
+              to={range.to}
+            />
+          </Suspense>
         )}
       </section>
 
