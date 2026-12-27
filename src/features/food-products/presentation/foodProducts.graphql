@@ -88,6 +88,9 @@ fragment FoodProductOptionFields on FoodProduct {
   id
   name
   amountUnit
+  packageAmountG
+  packageUnit
+  archivedAt
   image {
     id
     thumbnailUrl

@@ -25,14 +25,16 @@ export function toFoodProductView({
 
 export type FoodProductOption = ReturnType<typeof toFoodProductOption>;
 
-/** GraphQL で読んだごはん商品を、プリセットなどのフォームで選ぶ形にする */
+/** GraphQL で読んだごはん商品を、プリセット・記録のフォームで選ぶ形にする */
 export function toFoodProductOption({
   image,
+  archivedAt,
   ...product
 }: FoodProductOptionFieldsFragment) {
   return {
     ...product,
     amountUnit: fromGraphqlEnum(product.amountUnit),
+    isArchived: archivedAt != null,
     thumbnailUrl: image?.thumbnailUrl,
   };
 }

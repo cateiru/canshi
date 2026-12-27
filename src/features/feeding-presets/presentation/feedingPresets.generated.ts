@@ -66,14 +66,14 @@ export type FeedingPresetsPageQuery = { households: Array<{ id: string, name: st
 export type NewFeedingPresetPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type NewFeedingPresetPageQuery = { households: Array<{ id: string, name: string, foodProducts: Array<{ id: string, name: string, amountUnit: FoodAmountUnit, image: { id: string, thumbnailUrl: string | null } | null }> }> };
+export type NewFeedingPresetPageQuery = { households: Array<{ id: string, name: string, foodProducts: Array<{ id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, image: { id: string, thumbnailUrl: string | null } | null }> }> };
 
 export type EditFeedingPresetPageQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type EditFeedingPresetPageQuery = { feedingPreset: { id: string, name: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, household: { id: string, name: string, foodProducts: Array<{ id: string, name: string, amountUnit: FoodAmountUnit, image: { id: string, thumbnailUrl: string | null } | null }> }, items: Array<{ foodProductId: string, foodProductName: string, amountUnit: FoodAmountUnit, givenAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, baseAmount: number | null, foodProduct: { id: string, image: { id: string, thumbnailUrl: string | null } | null } | null }> } | null };
+export type EditFeedingPresetPageQuery = { feedingPreset: { id: string, name: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, household: { id: string, name: string, foodProducts: Array<{ id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, image: { id: string, thumbnailUrl: string | null } | null }> }, items: Array<{ foodProductId: string, foodProductName: string, amountUnit: FoodAmountUnit, givenAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, baseAmount: number | null, foodProduct: { id: string, image: { id: string, thumbnailUrl: string | null } | null } | null }> } | null };
 
 export type CreateFeedingPresetMutationVariables = Exact<{
   input: CreateFeedingPresetInput;
@@ -187,6 +187,9 @@ export const NewFeedingPresetPageDocument = new TypedDocumentString(`
   id
   name
   amountUnit
+  packageAmountG
+  packageUnit
+  archivedAt
   image {
     id
     thumbnailUrl
@@ -231,6 +234,9 @@ fragment FoodProductOptionFields on FoodProduct {
   id
   name
   amountUnit
+  packageAmountG
+  packageUnit
+  archivedAt
   image {
     id
     thumbnailUrl
