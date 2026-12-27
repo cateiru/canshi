@@ -8,21 +8,17 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PermissionTree } from "@/features/external-access/domain/permissionRules";
 import { ApiTokenForm } from "./ApiTokenForm";
-import type { ApiTokenFormState } from "./actions";
+import type { ApiTokenFormState } from "./issueApiToken";
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("@/features/navigation/useNavigateAfterSubmit", () => ({
   useNavigateAfterSubmit: () => navigate,
 }));
-// Server Action のモジュール（DB・Next.js に依存する）は読み込まない
-vi.mock("./actions", () => ({}));
 
 const tree: PermissionTree = { households: [], catalogOperations: [] };
 
 function renderForm(result: ApiTokenFormState = {}, permissionTree = tree) {
-  const action = vi.fn(
-    async (_state: ApiTokenFormState, _formData: FormData) => result,
-  );
+  const action = vi.fn(async (_formData: FormData) => result);
   render(<ApiTokenForm action={action} tree={permissionTree} />);
   return action;
 }
@@ -51,7 +47,7 @@ describe("ApiTokenForm", () => {
     await submit();
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    const formData = action.mock.calls[0][1];
+    const formData = action.mock.calls[0][0];
     expect(formData.get("name")).toBe("体重計との連携");
     expect(formData.get("expiration")).toBe("30d");
     expect(JSON.parse(String(formData.get("mcpPermissions")))).toMatchObject({
@@ -69,7 +65,7 @@ describe("ApiTokenForm", () => {
     );
     await submit();
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    expect(action.mock.calls[0][1].get("expiration")).toBe("none");
+    expect(action.mock.calls[0][0].get("expiration")).toBe("none");
 
     await selectExpiration("7日");
     expect(screen.queryByRole("alert")).toBeNull();

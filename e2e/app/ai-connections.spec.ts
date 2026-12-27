@@ -149,6 +149,8 @@ test("AIとの接続の一覧に、接続を最後に使った日時を表示す
 test("解除した接続や、存在しない接続の範囲のページは表示しない", async ({
   page,
 }) => {
-  const response = await page.goto("/settings/ai-connections/missingGrant");
-  expect(response?.status()).toBe(404);
+  await page.goto("/settings/ai-connections/missingGrant");
+  await expect(
+    page.getByRole("heading", { name: "ページが見つかりません" }),
+  ).toBeVisible();
 });

@@ -29,6 +29,10 @@ export const UNKNOWN_MCP_CLIENT_ICON: IconType = TbPlugConnected;
  * わからないアプリ・アプリのスキームは共通のアイコンにする
  */
 export function getMcpClientIcon(redirectUri: string | null): IconType {
-  const app = detectMcpClientApp(redirectUri);
+  return getMcpClientAppIcon(detectMcpClientApp(redirectUri));
+}
+
+/** アプリのアイコン。わからないアプリ（null）は共通のアイコンにする */
+export function getMcpClientAppIcon(app: McpClientApp | null): IconType {
   return app ? MCP_CLIENT_APP_ICON[app] : UNKNOWN_MCP_CLIENT_ICON;
 }
