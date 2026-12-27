@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
 import { getSessionUser } from "../infrastructure/sessions";
-import { readSessionToken } from "./sessionToken";
 
 /**
  * Cookie のセッショントークンからログイン中のユーザーを返す。Cookie がない場合に加え、
@@ -19,15 +18,6 @@ export const getCurrentUser = cache(async () => {
   }
   return getSessionUser(token, getCloudflareContext().env.DB);
 });
-
-/**
- * リクエストのセッショントークンからログイン中のユーザーを返す。ログインしていなければ null。
- * 写真の配信のような、画面とスマホアプリの両方が使う Route Handler は、`getCurrentUser` ではなくこれを使う
- */
-export async function getRequestUser(request: Request, d1: D1Database) {
-  const token = readSessionToken(request.headers);
-  return token ? getSessionUser(token, d1) : null;
-}
 
 /**
  * ログイン中のユーザーを返す。ログインしていなければ `/login` へリダイレクトする。

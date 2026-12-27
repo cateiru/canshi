@@ -6,15 +6,14 @@ import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 import { migratedTourCookies } from "@/features/tour/domain/tourCookie";
+import { isServerOnlyPath } from "@/server/paths";
 
 // Next.js 16 では `proxy.ts`（Node.js ランタイム固定）が推奨だが、OpenNext の
 // Cloudflare 向けビルドでは Node.js ランタイムのミドルウェアが実験的な扱いのため、
 // Edge ランタイムで動く `middleware.ts` を使う。
 //
-// ここでは Cookie（スマホアプリは Authorization ヘッダー）のセッショントークンが D1 の有効なセッションに対応するかだけを確認し、
-// 猫ごとの認可はページ・Server Action 側で行う（`src/features/auth/presentation/session.ts`）。
-// 家に関係しないページ（ごはん商品など）はページ側でユーザーを確認しないため、
-// Cookie があるかどうかだけで通さず、必ず DB のセッションと照合する
+// ここでは、画面を開いたブラウザがログインしているかだけを確かめ、していなければログイン画面へ送る。
+// 画面のデータの認可は GraphQL で、API・写真の配信などの認証は `src/server/app.ts` の処理の中で行う
 export default async function middleware(request: NextRequest) {
   const response = await checkSession(request);
   // ページを開いたときだけ、見た目の設定・ガイドの Cookie を付け直す。ほかの通信でも付けると、応答を待つあいだに
@@ -33,7 +32,8 @@ export default async function middleware(request: NextRequest) {
 
 async function checkSession(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
-  if (isPublicPath(pathname)) {
+  // `isServerOnlyPath` は `next dev` でだけ届く。ログインは `src/server/app.ts` の処理の中で確かめる
+  if (isServerOnlyPath(pathname) || isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
@@ -42,14 +42,11 @@ async function checkSession(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  // API・メディア配信・スマホアプリは、リダイレクト先の HTML を返しても使えないため 401 にする
-  const isFromApp = request.headers.has("Authorization");
-  const response =
-    isFromApp || pathname.startsWith("/api/") || pathname.startsWith("/media/")
-      ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      : NextResponse.redirect(loginUrl(request, `${pathname}${search}`));
+  const response = NextResponse.redirect(
+    loginUrl(request, `${pathname}${search}`),
+  );
   // 期限切れ・ログアウト済みのセッションの Cookie は残しておいても使えないため消す
-  if (token && !isFromApp) {
+  if (token) {
     response.cookies.delete(SESSION_COOKIE_NAME);
   }
   return response;

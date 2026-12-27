@@ -107,7 +107,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
-- ユーザーは所属する家の猫だけを参照・編集できる。画面の GraphQL・Route Handler・外部接続（AI との接続・API）の
+- ユーザーは所属する家の猫だけを参照・編集できる。画面の GraphQL・写真の配信などの経路・外部接続（AI との接続・API）の
   操作（`src/features/external-access/presentation/operations/`）は、いずれも `src/features/households/infrastructure/queries.ts` の
   `getCatForUser`・`listCatsForUser`・`accessibleCatIdsQuery` で絞り込む（GraphQL の認可の入口は
   `src/features/cats/presentation/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。外部接続の操作はさらに、
@@ -487,7 +487,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - 画像・動画は個別の記録テーブルにカラムを持たせず、`media_assets` テーブルで一元管理する
 - `recordType`（例: `"poop_record"`）+ `recordId` の polymorphic な組で対象レコードに紐付ける。使える `recordType` は `src/features/media/domain/recordTypes.ts` で管理する
 - `catId` は猫に紐付かないメディア（ごはん商品画像など）を許容するため nullable
-- 書き込み実装済み（`docs/plans/18_media_upload_foundation.md`）。R2 との連携・行の作成・削除は `src/features/media/infrastructure/storage.ts` に集約し、Route Handler・各記録の削除アクションはこれを通して操作する
+- 書き込み実装済み（`docs/plans/18_media_upload_foundation.md`）。R2 との連携・行の作成・削除は `src/features/media/infrastructure/storage.ts` に集約し、アップロードの経路・各記録の削除はこれを通して操作する
   - `objectKey`・`thumbnailObjectKey`：R2 のオブジェクトキー（`{recordType}/{recordId}/{assetId}` と `...{assetId}.thumb.webp`。サムネイルは後から作るため、作り終えるまで `thumbnailObjectKey` は NULL。フォームから先にアップロードした下書きは `pending/{assetId}` で、記録に紐付けた後もキーは変えない）
   - `mimeType`：先頭バイトで判定した形式（`Content-Type` ヘッダは信用しない）
   - `sizeBytes`・`thumbnailSizeBytes`：容量集計用。保存容量の上限判定は両者の `SUM` で行う

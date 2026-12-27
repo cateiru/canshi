@@ -17,6 +17,8 @@ import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
 import { createWaitingThumbnails } from "@/features/media/application/thumbnails";
 import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
 import { logError } from "@/features/shared/logError";
+import { createServer } from "@/server/app";
+import { withDefaultCacheControl } from "@/server/cacheControl";
 
 // `.open-next/worker.js` は `opennextjs-cloudflare build`（`pnpm cf:build` 等）で
 // 生成される。ビルド前（`.open-next/` が無いクリーンな環境）は型解決できないため抑制する
@@ -30,8 +32,8 @@ export { RecordExportWorkflow } from "@/workflows/recordExport";
 
 // ChatGPT などの外部 AI エージェント向けの MCP サーバー（`/mcp`）と、その OAuth 2.1
 // 認可サーバー。`/mcp`・`/oauth/token`・`/oauth/register`・`/.well-known/oauth-*` は
-// Next.js に渡さずここで処理し、それ以外（`/oauth/authorize` の同意画面を含む）は
-// Next.js のハンドラに渡す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
+// ここで処理し、それ以外は API・ログインなどのサーバー（`src/server/app.ts`）に、当てはまるものが
+// なければ画面（Next.js）に渡す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
 //
 // トークンは MCP サーバーの URL（`{オリジン}/mcp`、RFC 8707 の resource）に紐づける。
 // 本番・`wrangler dev` などで URL が変わるため、オリジンごとに作る
@@ -60,7 +62,7 @@ function getOAuthProvider(origin: string) {
       apiHandler: withMcpRateLimit(
         withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
       ),
-      defaultHandler: withMcpAuthorize(handler),
+      defaultHandler: withMcpAuthorize(createServer(handler)),
       authorizeEndpoint: OAUTH_AUTHORIZE_PATH,
       tokenEndpoint: OAUTH_TOKEN_PATH,
       resourceMetadata: {
@@ -79,25 +81,34 @@ function getOAuthProvider(origin: string) {
   return provider;
 }
 
+/** 送信元ごとの数の確認 → OAuth・MCP → API・ログインなど → 画面の順に処理する */
+async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  // 未ログインで呼べる OAuth（DCR・トークン・同意画面）とログインは、D1 を読み書きする前に
+  // 送信元の IP アドレスごとに数え、短い時間に集中したら断る（#704）
+  const limited = await limitRequestByIp(request, env);
+  if (limited) {
+    return limited;
+  }
+  // OAuth のクライアント登録・認可・トークンは Workers KV ではなく D1 に保存する。
+  // ライブラリは `env.OAUTH_KV` を直接読み書きするため、D1 で実装した KV を渡す
+  const envWithOAuthKv: Env & { OAUTH_KV: KVNamespace } = {
+    ...env,
+    OAUTH_KV: new D1KvStore(env.DB) as unknown as KVNamespace,
+  };
+  return getOAuthProvider(resourceOrigin(new URL(request.url))).fetch(
+    request,
+    envWithOAuthKv,
+    ctx,
+  );
+}
+
 export default {
   async fetch(request, env, ctx) {
-    // 未ログインで呼べる OAuth（DCR・トークン・同意画面）とログインは、D1 を読み書きする前に
-    // 送信元の IP アドレスごとに数え、短い時間に集中したら断る（#704）
-    const limited = await limitRequestByIp(request, env);
-    if (limited) {
-      return limited;
-    }
-    // OAuth のクライアント登録・認可・トークンは Workers KV ではなく D1 に保存する。
-    // ライブラリは `env.OAUTH_KV` を直接読み書きするため、D1 で実装した KV を渡す
-    const envWithOAuthKv: Env & { OAUTH_KV: KVNamespace } = {
-      ...env,
-      OAUTH_KV: new D1KvStore(env.DB) as unknown as KVNamespace,
-    };
-    return getOAuthProvider(resourceOrigin(new URL(request.url))).fetch(
-      request,
-      envWithOAuthKv,
-      ctx,
-    );
+    return withDefaultCacheControl(await handleRequest(request, env, ctx));
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(

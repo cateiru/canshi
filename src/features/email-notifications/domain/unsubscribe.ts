@@ -11,7 +11,7 @@ export function unsubscribePagePath(token: string): string {
 
 /**
  * メールアプリの「配信停止」で、確かめるページを開かずに止めるためのパス
- * （`src/app/unsubscribe/[token]/one-click/route.ts`）。`List-Unsubscribe` ヘッダーに載せる
+ * （`src/features/email-notifications/presentation/routes.ts`）。`List-Unsubscribe` ヘッダーに載せる
  */
 export function oneClickUnsubscribePath(token: string): string {
   return `${unsubscribePagePath(token)}/one-click`;
