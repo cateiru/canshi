@@ -11,11 +11,11 @@ import {
   INQUIRY_CLOSE_ACTION_LABEL,
   INQUIRY_CLOSED_LABEL,
 } from "../domain/labels";
-import type { CloseInquiryActionResult } from "./actions";
 import styles from "./InquiryCloseActions.module.css";
 
 type InquiryCloseActionsProps = {
-  action: (status: InquiryClosedStatus) => Promise<CloseInquiryActionResult>;
+  /** 終える。できなければ理由を知らせて false を返す */
+  action: (status: InquiryClosedStatus) => Promise<boolean>;
 };
 
 const CONFIRM: Record<InquiryClosedStatus, { title: string; body: string }> = {
@@ -38,13 +38,11 @@ export function InquiryCloseActions({ action }: InquiryCloseActionsProps) {
 
   const handleClose = (status: InquiryClosedStatus) => {
     startTransition(async () => {
-      const result = await action(status);
+      const isClosed = await action(status);
       setDialog(null);
-      if (result.error != null) {
-        addToast({ title: result.error, color: "error" });
-        return;
+      if (isClosed) {
+        addToast({ title: INQUIRY_CLOSED_LABEL[status], color: "success" });
       }
-      addToast({ title: INQUIRY_CLOSED_LABEL[status], color: "success" });
     });
   };
 

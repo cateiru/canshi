@@ -22,9 +22,8 @@ const { addInquiryMessage, closeInquiry, createInquiry } = await import(
   "./mutations"
 );
 const { MAX_AWAITING_INQUIRIES } = await import("../domain/inquiry");
-const { getInquiryForUser, listInquiriesForUser } = await import(
-  "../infrastructure/queries"
-);
+const { getInquirySummaryForUser, listInquiriesForUser, listInquiryMessages } =
+  await import("../infrastructure/queries");
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -81,27 +80,36 @@ async function created(userId: string, body: string) {
   return result.inquiryId;
 }
 
+async function readInquiry(inquiryId: string) {
+  const [inquiry] = await db
+    .select()
+    .from(inquiries)
+    .where(eq(inquiries.id, inquiryId));
+  const messages = await listInquiryMessages([inquiryId]);
+  return { inquiry, messages: messages.get(inquiryId) ?? [] };
+}
+
 describe("createInquiry", () => {
   it("お問い合わせと最初のメッセージを作り、返信待ちにする", async () => {
     const inquiryId = await created("user-1", "体重のグラフが表示されません");
 
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.inquiry).toMatchObject({
+    const detail = await readInquiry(inquiryId);
+    expect(detail.inquiry).toMatchObject({
       userId: "user-1",
       lastMessageSender: "user",
       status: "open",
       closedAt: null,
       closedBy: null,
     });
-    expect(detail?.messages).toEqual([
+    expect(detail.messages).toEqual([
       {
         id: expect.any(String),
         sender: "user",
         body: "体重のグラフが表示されません",
-        createdAt: detail?.inquiry.createdAt,
+        createdAt: detail.inquiry.createdAt,
       },
     ]);
-    expect(detail?.inquiry.lastMessageAt).toEqual(detail?.inquiry.createdAt);
+    expect(detail.inquiry.lastMessageAt).toEqual(detail.inquiry.createdAt);
   });
 
   it("返信待ちが上限に達していれば作らない", async () => {
@@ -163,15 +171,13 @@ describe("addInquiryMessage", () => {
       "sent",
     );
 
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.messages.map((message) => message.body)).toEqual([
+    const detail = await readInquiry(inquiryId);
+    expect(detail.messages.map((message) => message.body)).toEqual([
       "最初の内容",
       "続きの内容",
     ]);
-    expect(detail?.inquiry.lastMessageSender).toBe("user");
-    expect(detail?.inquiry.lastMessageAt).toEqual(
-      detail?.messages[1].createdAt,
-    );
+    expect(detail.inquiry.lastMessageSender).toBe("user");
+    expect(detail.inquiry.lastMessageAt).toEqual(detail.messages[1].createdAt);
   });
 
   it("ほかのユーザーのお問い合わせには追加しない", async () => {
@@ -227,8 +233,8 @@ describe("closeInquiry", () => {
       status: "closed",
     });
 
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.inquiry).toMatchObject({
+    const detail = await readInquiry(inquiryId);
+    expect(detail.inquiry).toMatchObject({
       status: "resolved",
       closedBy: "user",
       closedAt: expect.any(Date),
@@ -245,8 +251,8 @@ describe("closeInquiry", () => {
     expect((await closeInquiry(inquiryId, "user-1", "closed")).status).toBe(
       "closed",
     );
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.inquiry.status).toBe("closed");
+    const detail = await readInquiry(inquiryId);
+    expect(detail.inquiry.status).toBe("closed");
   });
 
   it("このお問い合わせへの返信の、本人の未対応の通知だけを完了にする", async () => {
@@ -312,8 +318,8 @@ describe("closeInquiry", () => {
       status: "not-found",
     });
 
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.inquiry).toMatchObject({
+    const detail = await readInquiry(inquiryId);
+    expect(detail.inquiry).toMatchObject({
       status: "open",
       closedAt: null,
       closedBy: null,
@@ -352,14 +358,16 @@ describe("listInquiriesForUser", () => {
   });
 });
 
-describe("getInquiryForUser", () => {
+describe("getInquirySummaryForUser", () => {
   it("ほかのユーザーのお問い合わせは返さない", async () => {
     const inquiryId = await created("user-1", "最初の内容");
 
-    expect(await getInquiryForUser(inquiryId, "user-2")).toBeNull();
-    expect(await getInquiryForUser("missing", "user-1")).toBeNull();
+    expect(await getInquirySummaryForUser(inquiryId, "user-2")).toBeNull();
+    expect(await getInquirySummaryForUser("missing", "user-1")).toBeNull();
   });
+});
 
+describe("listInquiryMessages", () => {
   it("同じ日時のメッセージは送った順に返す", async () => {
     const inquiryId = await created("user-1", "1 通目");
     const [{ createdAt }] = await db
@@ -370,8 +378,8 @@ describe("getInquiryForUser", () => {
       { inquiryId, sender: "user", body: "3 通目", createdAt },
     ]);
 
-    const detail = await getInquiryForUser(inquiryId, "user-1");
-    expect(detail?.messages.map((message) => message.body)).toEqual([
+    const detail = await readInquiry(inquiryId);
+    expect(detail.messages.map((message) => message.body)).toEqual([
       "1 通目",
       "2 通目",
       "3 通目",

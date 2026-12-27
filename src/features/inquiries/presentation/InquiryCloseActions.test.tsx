@@ -20,7 +20,7 @@ describe("InquiryCloseActions", () => {
   });
 
   it("確認してから解決済みにする", async () => {
-    const action = vi.fn().mockResolvedValue({});
+    const action = vi.fn().mockResolvedValue(true);
     render(<InquiryCloseActions action={action} />);
 
     fireEvent.click(screen.getByRole("button", { name: "解決済みにする" }));
@@ -42,7 +42,7 @@ describe("InquiryCloseActions", () => {
   });
 
   it("確認してからクローズする", async () => {
-    const action = vi.fn().mockResolvedValue({});
+    const action = vi.fn().mockResolvedValue(true);
     render(<InquiryCloseActions action={action} />);
 
     fireEvent.click(screen.getByRole("button", { name: "クローズする" }));
@@ -70,10 +70,8 @@ describe("InquiryCloseActions", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  it("終えられなかったときは理由を伝える", async () => {
-    const action = vi.fn().mockResolvedValue({
-      error: "このお問い合わせは、すでに解決済みになっています",
-    });
+  it("終えられなかったときは、終えたことを知らせない", async () => {
+    const action = vi.fn().mockResolvedValue(false);
     render(<InquiryCloseActions action={action} />);
 
     fireEvent.click(screen.getByRole("button", { name: "クローズする" }));
@@ -84,10 +82,8 @@ describe("InquiryCloseActions", () => {
     );
 
     await waitFor(() =>
-      expect(addToast).toHaveBeenCalledWith({
-        title: "このお問い合わせは、すでに解決済みになっています",
-        color: "error",
-      }),
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    expect(addToast).not.toHaveBeenCalled();
   });
 });

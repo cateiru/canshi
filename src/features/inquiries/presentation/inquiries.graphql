@@ -1,0 +1,73 @@
+# お問い合わせの画面が使うクエリ
+
+fragment InquirySummaryFields on Inquiry {
+  id
+  summary
+  status
+  lastMessageAt
+}
+
+fragment InquiryDetailFields on Inquiry {
+  id
+  status
+  createdAt
+  closedAt
+  closedBy
+  messages {
+    id
+    sender
+    body
+    sentAt
+  }
+}
+
+query InquiriesPage($after: String, $before: String) {
+  viewer {
+    id
+    inquiries(after: $after, before: $before) {
+      edges {
+        node {
+          ...InquirySummaryFields
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+  }
+}
+
+query InquiryPage($id: ID!) {
+  inquiry(id: $id) {
+    ...InquiryDetailFields
+  }
+}
+
+mutation CreateInquiry($input: InquiryMessageInput!) {
+  createInquiry(input: $input) {
+    inquiry {
+      id
+    }
+  }
+}
+
+mutation SendInquiryMessage($id: ID!, $input: InquiryMessageInput!) {
+  sendInquiryMessage(id: $id, input: $input) {
+    inquiry {
+      ...InquirySummaryFields
+      ...InquiryDetailFields
+    }
+  }
+}
+
+mutation CloseInquiry($id: ID!, $status: InquiryClosedStatus!) {
+  closeInquiry(id: $id, status: $status) {
+    inquiry {
+      ...InquirySummaryFields
+      ...InquiryDetailFields
+    }
+  }
+}
