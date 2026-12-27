@@ -1,6 +1,6 @@
 /**
- * 添付付きフォームが送信するフィールド。クライアント（`useMediaFormAction`）と
- * サーバー（`syncRecordMediaFromForm`）の両方から参照する
+ * 添付付きフォームが送信するフィールド。送信する側（`useMediaFormAction`）と
+ * 保存する側（`graphqlMedia.ts`）の両方から参照する
  */
 
 /**
