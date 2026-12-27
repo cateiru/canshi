@@ -1,7 +1,8 @@
 name: Image
 
-# 画像処理のコンテナ（packages/image/container、Go）の lint と test。packages/image を変えたときだけ動かす。
-# コンテナを呼ぶ Worker（TypeScript）の型チェックとテストは、ほかのパッケージと同じく ci.yml で行う
+# 画像処理のコンテナ（packages/image/container、Go）の lint と test と、コンテナを呼ぶ Worker との通しのテスト。
+# packages/image を変えたときだけ動かす。Worker（TypeScript）の型チェックと単体テストは、ほかのパッケージと同じく
+# ci.yml で行う
 on:
   push:
     branches: [main]
@@ -83,3 +84,39 @@ jobs:
         run: |
           docker inspect -f 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' canshi-image
           docker logs canshi-image
+
+  # Worker・Durable Object・コンテナを wrangler dev で動かし、起動・処理・落ちたときの起動し直し・自動の停止を
+  # 通しで確かめる。最後に、使わないコンテナが止まるのを 2 分ほど待つ
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/image
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start the worker
+        run: |
+          nohup node_modules/.bin/wrangler dev --port 8787 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          timeout 180 sh -c "until grep -q 'Ready on' '$RUNNER_TEMP/wrangler.log'; do sleep 1; done"
+
+      - name: Send images through the worker
+        env:
+          IMAGE_WORKER_URL: http://127.0.0.1:8787
+        run: node_modules/.bin/vitest run src/worker.smoke.test.ts
+
+      - name: Show the logs
+        if: ${{ failure() }}
+        run: |
+          cat "$RUNNER_TEMP/wrangler.log"
+          docker ps -a

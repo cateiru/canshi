@@ -8,10 +8,30 @@
 - コンテナは D1・R2 に触らず、画像を受け取って返すだけにする。プレビューから本番の `canshi-image` を呼んでも、データが混ざらない
 - EXIF の向きは、コンテナではなくメインアプリが読んで渡す。写真を保存するときにメタデータを消しながら読んでおり、同じ処理を
   2 つの言語で持たないため
+- `canshi-image` の URL は作らず、Service Binding だけで呼ぶ。コンテナはいつも 1 つで、1 枚ずつ処理する。大きい画像は 1 枚で
+  1GiB 近くを使い、並べて処理できないため。混んだら早く断り、呼び出し側でやり直す
+- コンテナの方式は `durable_object`（以前の `default` は非推奨で、後から変えられない）。イメージの入れ替えと停止を
+  Durable Object のコードで行う
+- **要確認** 最後の画像から 2 分で止める（#970）。続けて写真を選ぶときに起動を待たずに済み、使っていない時間の費用も小さい長さ
 - **要確認** 画素数の上限は 5,000 万（#971）。4,800 万画素のスマートフォンの写真を通し、`basic`（1GiB）に収まる値にした
 
 ## ハマりどころ
 
+- Durable Object の `ctx.container.monitor()` を待ったままにすると、最長 15 分休めず、コンテナも止まらない。起動の失敗は
+  `running` で見分け、`monitor()` は入れ替えのときだけ使う
+- `ctx.container.start()` は、大きさを省くと `lite`（256MiB）になる。`basic` を必ず書く
+- `ctx.container.inspect()` のイメージは、起動の途中は空の文字列になる。版が違うとみなさない
+- `wrangler deploy`・`wrangler dev` は `docker build --load` を使うため、buildx がないと `unknown flag: --load` で失敗する
+- コンテナのサーバーから、本文のない応答（204 など）を返さない。workerd は `getTcpPort()` の接続を使い回し、本文のない応答の次の
+  リクエストを `Container port connection closed unexpectedly` で切る
+  （[cloudflare/workerd#7597](https://github.com/cloudflare/workerd/issues/7597)）。起動の確認の `/healthz` が 204 を返していたため、
+  その次の画像が必ず失敗していた。この不具合は `wrangler dev` で起きるもので、本番では、応答が Durable Object の次のイベントまで
+  返ってこないことがあるという報告が同じ issue にある。本番で測るときに、時間切れ（504）が起きていないかも見る
+- `getTcpPort()` の `fetch()` に、受け取った `Request` をそのまま渡さない。コンテナには http の URL でしかつなげないため、URL を
+  作り直して本文だけを渡す
+- メンテナーの PC（Arch Linux）の `wrangler dev` では、補助のコンテナだけが動いて本体が作られず、`operation timed out` になる。
+  ufw が Docker からホストへの接続を止めているが、ufw のない使い捨ての Docker の中でも同じだったため、原因はほかにもある。
+  通しの動きは CI（`image.yml` の `worker`）で確かめる
 - `gen2brain/webp` は `-tags nodynamic` を付けないと動的リンクになり、distroless の static のイメージで起動しない
 - `gen2brain/webp` の `Decode` は、WebP の YCbCr（16〜235 の範囲）を、0〜255 が前提の `image.YCbCr` にそのまま入れて返す。
   直さないと、WebP の写真だけ白っぽくなる（`decode.go` の `expandRange`）

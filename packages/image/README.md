@@ -6,9 +6,69 @@
 メインアプリの Worker はメモリが 128MB までで、400 万画素を超える画像を読めなかった。コンテナなら、4,800 万画素の
 スマートフォンの写真もそのまま処理できる（#933 の段階 4）。
 
+## Worker と Durable Object（`src/`）
+
+Service Binding だけで呼び、URL は持たない。受け取った画像を、いつも同じ名前の Durable Object（`ImageContainer`）に渡し、
+Durable Object がコンテナを 1 つだけ動かす。
+
+| 状況 | 動き |
+| --- | --- |
+| コンテナが止まっている | 起動して、`/healthz` が通るまで待ってから渡す（15 秒まで） |
+| ほかの画像を処理している | 1 枚ずつ順に処理する。8 枚・15 秒まで待たせ、超えたら 503（`busy`） |
+| デプロイで新しいイメージになった | 次の画像を渡す前に、古いコンテナを終わらせて（10 秒待っても終わらなければ止めて）入れ替える。処理中の画像がある間は入れ替えない |
+| 処理が 35 秒で終わらない | コンテナごと止めて 504（`timeout`） |
+| コンテナが落ちた | 502（`container_failed`）。次の画像で起動し直す |
+| 起動しない | 503（`container_unavailable`） |
+| 使わない | 最後の画像から 2 分ほどで止まる。止まっている間は費用がかからない |
+
+エラーの本文と、ステータスの意味は、下の「エラー」と同じ。ほかに、操作がないときは 404（`not_found`）を返す。
+失敗の理由は Workers Logs（`canshi-image`）に残る。
+
+**処理が終わった後に `monitor()` を待ったままにしない。** Durable Object が最長 15 分休めず、その間コンテナも止まらないため、
+使っていない時間の費用がかかる。`monitor()` は、入れ替えで古いコンテナが終わるのを待つときだけ使う。
+
+### 開発
+
+```sh
+pnpm --filter @canshi/image typecheck
+pnpm --filter @canshi/image test
+pnpm --filter @canshi/image cf-typegen   # wrangler.jsonc を変えたとき
+```
+
+### 通しのテスト
+
+`wrangler dev` で動かした Worker に画像を送り、起動・処理・落ちたときの起動し直し・自動の停止を確かめる
+（CI の `Image` でも動く）。Docker（buildx を含む）が要る。最後の自動の停止まで、3 分ほどかかる。
+
+```sh
+pnpm --filter @canshi/image dev
+IMAGE_WORKER_URL=http://localhost:8787 pnpm --filter @canshi/image test src/worker.smoke.test.ts
+```
+
+環境によっては、`wrangler dev` の補助のコンテナ（名前が `-proxy` で終わるもの）だけが動いて本体が作られず、503 のまま
+進まない（Arch Linux の PC で起きた。原因はわかっていない）。そのときは CI で確かめる。
+
+### 本番で測る
+
+`canshi-image` は URL を持たないため、手元で動かす Worker から、Service Binding で本番の `canshi-image` を呼ぶ
+（`scripts/measure/`。デプロイはしない）。`wrangler login` が要る。
+
+```sh
+pnpm --filter @canshi/image measure:proxy
+# 別の端末で。送った写真はどこにも保存されない
+pnpm --filter @canshi/image measure --times 5 ~/photo.jpg
+```
+
+1 行目は、コンテナが止まっていれば起動の時間を含む。「内訳」は、コンテナの中で段階ごとにかかった時間（ミリ秒）。
+
+### デプロイ
+
+[`docs/deploy.md`](../../docs/deploy.md) の「画像処理（canshi-image）」を参照。
+
 ## コンテナ（`container/`）
 
-Go の HTTP サーバー。`GET /healthz` は準備ができていれば 204 を返す。
+Go の HTTP サーバー。`GET /healthz` は準備ができていれば 200 を返す（本文を空にしない。
+理由は `docs/context/image-processing.md` の「ハマりどころ」）。
 
 | 操作 | 返すもの |
 | --- | --- |
@@ -31,7 +91,8 @@ Go の HTTP サーバー。`GET /healthz` は準備ができていれば 204 を
 | 415 | `unsupported_format` | 対応していない形式 |
 | 422 | `too_many_pixels`・`invalid_image` | 画素数か辺の長さの上限を超えている・壊れている |
 | 500 | `failed` | 処理に失敗した・本文が途中で切れた |
-| 503 | `busy` | ほかの画像を処理している |
+| 502 | `container_failed` | コンテナが途中で落ちた（Durable Object が返す） |
+| 503 | `busy`・`container_unavailable` | ほかの画像を処理している・コンテナが起動しない（Durable Object が返す） |
 | 504 | `timeout` | 30 秒で終わらなかった |
 
 4xx は、同じ画像を何度送っても変わらない。503 は後でやり直せる。

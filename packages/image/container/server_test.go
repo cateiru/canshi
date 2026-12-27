@@ -338,8 +338,9 @@ func TestDecodeStopsAtDeadline(t *testing.T) {
 func TestHealth(t *testing.T) {
 	w := httptest.NewRecorder()
 	newTestHandler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
-	if w.Code != http.StatusNoContent {
-		t.Errorf("status = %d", w.Code)
+	// 本文がないと、同じ接続で次に送った画像が切れる
+	if w.Code != http.StatusOK || w.Body.Len() == 0 {
+		t.Errorf("status = %d, body = %q", w.Code, w.Body)
 	}
 }
 

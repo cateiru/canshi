@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 写真のサムネイルなどを作る Worker。Go のコンテナ（container/）で処理する（README.md を参照）。
+  // メインアプリ（canshi）が Service Binding で呼ぶ。メインアプリより先にデプロイしておく
+  // （まだない Worker を `services` に書くと、メインアプリのデプロイが失敗する）
+  "name": "canshi-image",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // Service Binding だけで呼ぶため、URL を作らない
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "containers": [
+    {
+      "class_name": "ImageContainer",
+      // 起動・停止・イメージの入れ替えを Durable Object（src/imageContainer.ts）で行う方式。以前の `default` は非推奨で、
+      // 後から変えられない。大きさ（basic）も、起動するときに src/containerRunner.ts で指定する
+      "scheduling_policy": "durable_object",
+      "images": {
+        "processor": { "dockerfile": "./container/Dockerfile" }
+      },
+      "observability": { "logs": { "enabled": true } }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "IMAGE_CONTAINER", "class_name": "ImageContainer" }],
+    // デプロイしたとき、処理中の画像が終わって Durable Object が休むまで、コードの入れ替えを待つ（最長 5 分）
+    "code_update_strategy": { "mode": "deferred", "max_delay": 300 }
+  },
+  "exports": {
+    "ImageContainer": { "type": "durable-object", "storage": "sqlite" }
+  },
+
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": true }
+  }
+}
