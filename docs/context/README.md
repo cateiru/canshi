@@ -36,6 +36,7 @@
 - [operations.md](operations.md)：マイグレーション・本番への反映・依存の更新（`drizzle/`・`src/db/`・`wrangler.toml`）
 - [web-architecture.md](web-architecture.md)：層の分け方・GraphQL・画面を静的にする計画（`src/features/graphql/`・新しい画面）
 - [graphql-stage-2.md](graphql-stage-2.md)：GraphQL に機能をそろえた作業（#933 の段階 2）の設計の判断
+- [graphql-stage-5.md](graphql-stage-5.md)：Web の画面を GraphQL に切り替える作業（#933 の段階 5）の判断と進み具合（`src/app/`・画面のコンポーネント）
 
 機能・画面ごと：
 
