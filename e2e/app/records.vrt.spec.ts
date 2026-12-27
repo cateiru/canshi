@@ -57,6 +57,9 @@ for (const {
     const record = page.getByRole("article").filter({
       has: page.locator(`a[href="${editPath}"]`),
     });
+    // グラフのまとまりは、開いた高さを空けてから折りたたむ。その前に押すと、押したときのスクロールの位置が変わる
+    await expect(record).toBeVisible();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await pressUntilVisible(
       record.getByRole("button", { name: "削除する", exact: true }),
       page.getByRole("dialog", { name: `${label}の削除` }),

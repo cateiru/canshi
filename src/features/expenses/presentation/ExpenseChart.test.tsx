@@ -24,14 +24,14 @@ afterEach(() => {
 const MONTHS = buildMonthlyExpenseChart(
   [
     {
-      spentAt: new Date("2025-11-10T00:00:00.000Z"),
-      category: "food",
-      amountYen: 1280,
+      year: 2025,
+      month: 11,
+      categories: [{ category: "food", amountYen: 1280 }],
     },
     {
-      spentAt: new Date("2026-09-10T00:00:00.000Z"),
-      category: "hospital",
-      amountYen: 5500,
+      year: 2026,
+      month: 9,
+      categories: [{ category: "hospital", amountYen: 5500 }],
     },
   ],
   { year: 2026, month: 9 },
@@ -83,6 +83,15 @@ describe("ExpenseChart", () => {
 
     expect(await screen.findByTestId("chart-canvas")).toHaveTextContent("9");
     expect(screen.getByText("2026年1月〜2026年9月")).toBeInTheDocument();
+  });
+
+  it("支出を読めるまで、グラフの代わりに知らせを出す", () => {
+    render(<ExpenseChart months={MONTHS} fallback={<p>読み込み中</p>} />);
+
+    openChart();
+
+    expect(screen.getByText("読み込み中")).toBeInTheDocument();
+    expect(screen.queryByTestId("chart-canvas")).not.toBeInTheDocument();
   });
 
   it("表示期間に支出がない場合はメッセージを表示しキャンバスを描画しない", () => {

@@ -44,3 +44,15 @@ export function shiftYm({ year, month }: YearMonth, delta: number): YearMonth {
   const total = year * 12 + (month - 1) + delta;
   return { year: Math.floor(total / 12), month: (total % 12) + 1 };
 }
+
+/** `from` 月の月初から `to` 月の月末までの、日付（`YYYY-MM-DD`）の範囲。両端の日を含む */
+export function toMonthDateRange(
+  from: YearMonth,
+  to: YearMonth = from,
+): { from: string; to: string } {
+  const lastDay = new Date(Date.UTC(to.year, to.month, 0)).getUTCDate();
+  return {
+    from: `${formatYm(from)}-01`,
+    to: `${formatYm(to)}-${pad2(lastDay)}`,
+  };
+}

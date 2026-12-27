@@ -7,7 +7,7 @@ import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
 import type { CursorPage } from "./cursorPage";
 
 type GraphqlPaginationProps = {
-  /** 一覧の URL（先頭のページ） */
+  /** 一覧の URL（先頭のページ）。`?ym=2026-12` のような絞り込みを付けてもよい */
   basePath: string;
   /** URL で指定した位置 */
   page: CursorPage;
@@ -49,17 +49,19 @@ export function GraphqlPagination({
     }
   }, [goesToFirst, router, basePath]);
 
+  const hrefOf = (position: Record<string, string>) =>
+    `${basePath}${basePath.includes("?") ? "&" : "?"}${new URLSearchParams(position)}`;
   const { startCursor, endCursor } = pageInfo;
   return (
     <CursorPagination
       previousHref={
         pageInfo.hasPreviousPage && startCursor
-          ? `${basePath}?${new URLSearchParams({ before: startCursor })}`
+          ? hrefOf({ before: startCursor })
           : undefined
       }
       nextHref={
         pageInfo.hasNextPage && endCursor
-          ? `${basePath}?${new URLSearchParams({ after: endCursor })}`
+          ? hrefOf({ after: endCursor })
           : undefined
       }
     />
