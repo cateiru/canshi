@@ -2,7 +2,7 @@
  * ヘルプに載せるスクリーンショット。スマートフォンの画面の大きさで撮り、
  * `public/images/help/<name>.webp` に置く。
  *
- * 画像は `pnpm help:screenshots`（`e2e/help-screenshots.spec.ts`）で撮り直せる。
+ * 画像は `pnpm help:screenshots`（`e2e/app/help-screenshots.capture.ts`）で撮り直せる。
  * 名前を追加・変更したときは、撮影のスクリプトにも同じ名前の撮影を追加すること
  * （`screenshots.test.ts` で、ここにある名前の画像がすべてあることを確かめている）
  */

@@ -97,14 +97,14 @@ jobs:
             # 画像処理（packages/image。VRT では動かさない）
             '^packages/(admin|lp|log-forwarder|email|image)/'
             # ほかの VRT・e2e・ヘルプのスクリーンショットの設定（メインアプリの VRT は
-            # playwright.vrt.config.ts と playwright.base.config.ts・regconfig.json を使う）
-            '^e2e-(admin|lp|shared|email)/'
-            '^playwright\.((admin|lp|shared|email)-vrt\.|help-screenshots\.)?config\.ts$'
+            # e2e/configs/playwright.vrt.config.ts と e2e/configs/playwright.base.config.ts・regconfig.json を使う）
+            '^e2e/(admin|lp|shared|email)/'
+            '^e2e/configs/playwright\.((admin|lp|shared|email)-vrt\.|help-screenshots\.)?config\.ts$'
             '^regconfig\.(admin|lp|shared|email)\.json$'
             # VRT 以外のワークフロー
             '^\.github/workflows/(ci|e2e|e2e-comment|opentofu|image)\.yml$'
             # インフラ・ドキュメント（docs/illustrations は scripts/ で src/ に取り込む元の画像）・
-            # エージェントの設定。scripts/ は VRT のログインの準備（e2e/auth.setup.ts）が使うため含めない
+            # エージェントの設定。scripts/ は VRT のログインの準備（e2e/app/auth.setup.ts）が使うため含めない
             '^(infra|docs|\.codex|\.claude)/'
             # 画面に関わらない設定（lint・単体テスト・Drizzle Kit・Renovate・ローカルの Docker・
             # プレビュー環境の D1 のマイグレーション）
@@ -124,21 +124,21 @@ jobs:
           # 表示名・アイコン）・共通のパッケージ（デザイントークンなど）・ローカルの D1 を準備する
           # wrangler.toml・依存関係（Playwright・wrangler・Hono など）・Node.js の版・
           # Vite がリポジトリのルートまでさかのぼって読む PostCSS の設定・このワークフロー
-          decide admin -E '^(packages/admin/|packages/shared/|e2e-admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|wrangler\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          decide admin -E '^(packages/admin/|packages/shared/|e2e/admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|e2e/configs/playwright\.admin-vrt\.config\.ts$|regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/features/auth/domain/deviceName\.ts$|src/features/mcp/domain/(clientApp|labels)\.ts$|src/features/mcp/presentation/clientIcons\.ts$|wrangler\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
           # 共通のパッケージ（vrt-shared・shared-storybook）。packages/shared・共通のパッケージの VRT の
           # 設定・依存関係（Storybook・Playwright の更新など）・Node.js の版・PostCSS の設定（管理画面と同じく、
           # Storybook の Vite が読む）・このワークフロー
-          decide shared -E '^(packages/shared/|e2e-shared/|e2e/vrt-snapshot\.ts$|playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          decide shared -E '^(packages/shared/|e2e/shared/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.shared-vrt\.config\.ts$|regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
           # LP（vrt-lp）。LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
           # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・依存関係（Astro・Playwright など）・
           # Node.js の版・PostCSS の設定（管理画面と同じく、Astro の Vite が読む）・このワークフロー
-          decide lp -E '^(packages/lp/|packages/shared/|e2e-lp/|e2e/vrt-snapshot\.ts$|playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          decide lp -E '^(packages/lp/|packages/shared/|e2e/lp/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.lp-vrt\.config\.ts$|regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
           # お知らせのメール（vrt-email）。メールのテンプレート・VRT の設定・メールに載せるロゴの画像・
           # 依存関係（React Email・Playwright など）・Node.js の版・このワークフロー
-          decide email -E '^(packages/email/|e2e-email/|e2e/vrt-snapshot\.ts$|playwright\.email-vrt\.config\.ts$|regconfig\.email\.json$|public/icons/icon-192\.png$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          decide email -E '^(packages/email/|e2e/email/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.email-vrt\.config\.ts$|regconfig\.email\.json$|public/icons/icon-192\.png$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/vrt\.yml$|\.github/actions/)'
 
   # メインアプリの VRT
   vrt:
@@ -157,7 +157,7 @@ jobs:
       S3_PATH_PREFIX: canshi/vrt
       REPORT_DOMAIN: storage.cateiru.dev
       # 通知設定ページの「この端末での通知」を、Push 通知が使える環境として撮るためのダミーの公開鍵。
-      # VRT では購読の登録・送信はしない（e2e/vrt.spec.ts の stubPushSubscription 参照）
+      # VRT では購読の登録・送信はしない（e2e/app/vrt.spec.ts の stubPushSubscription 参照）
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: BD_5cIVMj9x57kOEY1LZQbq9GB6Bjapk_9JPLOWwe1mt2ilHwfXfUtnkQ6p1N7bYxHrPNJwl-TvuDlU7lBwZBkA
     steps:
       - uses: actions/checkout@v7
@@ -414,7 +414,7 @@ jobs:
           exit 1
 
   # 共通のパッケージ（packages/shared）の VRT。Storybook をビルドし、ストーリーを 1 つずつ撮る
-  # （e2e-shared/vrt.spec.ts）。メインアプリ・管理画面の VRT とは別に比較する
+  # （e2e/shared/vrt.spec.ts）。メインアプリ・管理画面の VRT とは別に比較する
   vrt-shared:
     needs: changes
     if: ${{ needs.changes.outputs.shared == 'true' }}
@@ -614,7 +614,7 @@ jobs:
           message: ${{ steps.storybook-comment.outputs.message }}
 
   # LP（packages/lp）の VRT。LP をビルドして astro preview で配信し、トップページと 404 のページを
-  # PC とスマートフォンの幅で撮る（e2e-lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
+  # PC とスマートフォンの幅で撮る（e2e/lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
   # VRT とは別に比較する
   vrt-lp:
     needs: changes
@@ -738,7 +738,7 @@ jobs:
           exit 1
 
   # お知らせのメール（packages/email）の VRT。テンプレートから作った HTML をページに読み込み、お知らせが
-  # 1 件・複数件のメールとテストメールを、PC とスマートフォンの幅で撮る（e2e-email/vrt.spec.ts）。
+  # 1 件・複数件のメールとテストメールを、PC とスマートフォンの幅で撮る（e2e/email/vrt.spec.ts）。
   # サーバーを起動しないため、ビルドやローカルの D1 の準備はいらない。ほかの VRT とは別に比較する
   vrt-email:
     needs: changes

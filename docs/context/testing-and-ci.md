@@ -2,9 +2,15 @@
 
 コマンドは [`README.md`](../../README.md) と各パッケージの `README.md` にある。
 
+## Playwright の配置
+
+- メインアプリのテストは `e2e/app/`、管理画面・共通の部品・LP・メールの VRT は `e2e/<対象>/` に置く（#1071）
+- `e2e/configs/` の各設定は `testDir` で対象を選ぶ。`webServer.cwd` は、起動コマンドがワークスペースを読めるようリポジトリのルートを指す
+- reg-suit はテスト名と `test.describe` の名前から作ったファイル名で画像を照合する。spec を分割するときも名前の組み合わせを保つ
+
 ## VRT に足すもの
 
-- **決定** 新しいページと、新しい見た目の状態（ダイアログの中身の出し分けなど）を足したら、同じ PR で `e2e/vrt.spec.ts` に
+- **決定** 新しいページと、新しい見た目の状態（ダイアログの中身の出し分けなど）を足したら、同じ PR で `e2e/app/vrt.spec.ts` に
   ケースを足す。既存の VRT がダイアログを開かないから差分が出ない、で済ませない（#424・#442）。固定のデータが要るなら
   `e2e/fixtures/vrt-seed.sql` に足す。ダイアログは `takeSnapshot(page, testInfo, { fullPage: false })` で撮る
 - 記録を 1 件ずつ編集するページは、対象にしていない
@@ -14,7 +20,7 @@
 ## VRT・E2E を書くとき
 
 - `page.goto` の直後は、ハイドレーションの前に押しても react-aria のボタンが反応しない。ダイアログ・メニューを開くときは
-  `e2e/helpers.ts` の `pressUntilVisible` を使う（#834）。押すたびに新しく作られるもの（招待 URL の発行・家の作成）では、
+  `e2e/app/helpers.ts` の `pressUntilVisible` を使う（#834）。押すたびに新しく作られるもの（招待 URL の発行・家の作成）では、
   二重に作らないよう `timeout` を長くする
 - 日付や経過日数を固定するときは `showFixedText` を使う。`textContent` を書き換えると、ハイドレーションの前だったときに React が
   ページ全体を描き直し、文字も横幅も元に戻る（#880・#930）
@@ -55,6 +61,6 @@
 
 - `pnpm help:screenshots` はすべての画像を書き換える。日時だけが変わった画像は `git checkout -- public/images/help/` で戻し、
   必要な画像だけを残す
-- 撮影は 1 つの大きなテストのため、遅い dev サーバーでは保存待ちの 5 秒を超えて途中で止まる。`playwright.help-screenshots.config.ts` を
+- 撮影は 1 つの大きなテストのため、遅い dev サーバーでは保存待ちの 5 秒を超えて途中で止まる。`e2e/configs/playwright.help-screenshots.config.ts` を
   読み込んで `expect.timeout` だけを延ばした設定を、リポジトリの外に置いて使うと最後まで撮れる
 - LP も同じ画像を使うため、撮り直すと `vrt-lp` にも差分が出る

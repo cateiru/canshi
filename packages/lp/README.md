@@ -83,7 +83,7 @@ pnpm test        # vitest run（src/build.test.ts はビルドして HTML・画�
 ## VRT
 
 ページを Playwright で撮り、reg-suit で前のコミットと比べる（ビジュアルリグレッションテスト）。テストは
-リポジトリルートの `e2e-lp/vrt.spec.ts`、設定は `playwright.lp-vrt.config.ts` と `regconfig.lp.json` にある。
+リポジトリルートの `e2e/lp/vrt.spec.ts`、設定は `e2e/configs/playwright.lp-vrt.config.ts` と `regconfig.lp.json` にある。
 
 - ビルドした `dist/` を `astro preview` で配信して撮る。本番の配信と違い `_headers` の CSP は付かない
 - トップページ（よくある質問の答えを開いた状態も）と 404 のページを、PC（1280px）とスマートフォン（390px）の

@@ -103,18 +103,18 @@ VRT のワークフロー（`.github/workflows/vrt.yml` の `shared-storybook`�
 ## VRT
 
 Storybook のストーリーを Playwright で 1 つずつ撮り、reg-suit で前のコミットと比べる
-（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e-shared/vrt.spec.ts`、設定は
-`playwright.shared-vrt.config.ts` と `regconfig.shared.json` にある。
+（ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e/shared/vrt.spec.ts`、設定は
+`e2e/configs/playwright.shared-vrt.config.ts` と `regconfig.shared.json` にある。
 
 - ビルドした Storybook の `storybook-static/index.json` からストーリーを読むため、ストーリーを足すと
   自動で撮影の対象になる。実行するたびに見た目が変わるストーリーは、`tags: ["no-vrt"]` を付けて除く。
 - すべてのストーリーをライト・ダークテーマで撮る。コントラスト・アクセントカラー・文字サイズは、
-  それぞれの設定が効く部品のストーリーで代表して撮る（`e2e-shared/vrt.spec.ts` の `ACCENT_STORIES` など）。
+  それぞれの設定が効く部品のストーリーで代表して撮る（`e2e/shared/vrt.spec.ts` の `ACCENT_STORIES` など）。
   見た目設定は、ツールバーと同じ globals を URL で渡して切り替える。
 - Select の候補・DropdownMenu のメニュー・HelpTooltip の吹き出しを開いた見た目も撮る。
 - JavaScript のアニメーション（紙吹雪など）は、端末で動きを減らす設定（`prefers-reduced-motion`）にして止める。
 
-メインアプリの VRT（`e2e/vrt.spec.ts`）は画面を撮り、部品だけの見た目はここで撮る。
+メインアプリの VRT（`e2e/app/vrt.spec.ts`）は画面を撮り、部品だけの見た目はここで撮る。
 
 VRT のワークフローの `vrt-shared` ジョブは、main への push では毎回（どのコミットにも比較のもとになるスナップショットが
 あるように）、PR では上の Storybook の公開と同じファイルを変えたときに実行する。結果は

@@ -1,6 +1,6 @@
 import { getOidcConfig } from "./oidc";
 
-/** 開発用ログインのメールアドレスの初期値。e2e・VRT（`e2e/auth.setup.ts`）もこれでログインする */
+/** 開発用ログインのメールアドレスの初期値。e2e・VRT（`e2e/app/auth.setup.ts`）もこれでログインする */
 export const DEVELOPMENT_LOGIN_EMAIL = "e2e@example.com";
 
 export type DevelopmentLoginEnv = Parameters<typeof getOidcConfig>[0] &

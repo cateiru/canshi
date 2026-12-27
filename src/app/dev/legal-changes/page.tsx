@@ -37,7 +37,7 @@ const AMENDMENTS: LegalAmendment[] = [
 
 /**
  * 規約・ポリシーの差分のページを、固定のダミーデータで表示する開発用ページ。本物の改定は増えていくため、
- * 前後の改定へのリンクが両方あるときの見た目は、こちらを VRT（e2e/vrt.spec.ts）で撮る。
+ * 前後の改定へのリンクが両方あるときの見た目は、こちらを VRT（e2e/app/vrt.spec.ts）で撮る。
  * 本番では表示しない（`src/app/dev/layout.tsx`）
  */
 export default function LegalChangesDevPage() {
