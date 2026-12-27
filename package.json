@@ -62,7 +62,7 @@
     "@urql/core": "6.0.4",
     "@urql/exchange-graphcache": "9.0.3",
     "@urql/exchange-retry": "2.0.0",
-    "agents": "^0.37.0",
+    "agents": "^0.38.0",
     "client-zip": "2.6.0",
     "dataloader": "2.2.3",
     "drizzle-orm": "catalog:",
