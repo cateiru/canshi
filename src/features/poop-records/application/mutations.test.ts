@@ -10,7 +10,6 @@ import { resolveMediaRecordOwner } from "@/features/media/infrastructure/recordO
 import { POOP_RECORD_MEDIA_TYPE } from "../domain/media";
 import type { PoopRecordFormInput } from "../domain/schema";
 import {
-  getPoopRecordById,
   getPoopRecordForCat,
   listPoopRecords,
 } from "../infrastructure/queries";
@@ -83,7 +82,6 @@ describe("deletePoopRecord", () => {
     expect((await listPoopRecords("tama")).map((row) => row.id)).toEqual([
       "poop-2",
     ]);
-    expect(await getPoopRecordById("poop-1")).toBeNull();
     expect(await getPoopRecordForCat("tama", "poop-1")).toBeNull();
 
     const [row] = await db

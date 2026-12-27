@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
   buildPoopChartWindow,
@@ -21,9 +21,19 @@ const PERIOD_ORDER: PoopChartPeriod[] = ["1w", "3m", "6m"];
 type PoopRecordChartProps = {
   points: PoopChartPoint[];
   now: string;
+  /** グラフを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 記録を読んでいるあいだと、読めなかったときに、グラフの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function PoopRecordChart({ points, now }: PoopRecordChartProps) {
+/** うんちの時間帯のグラフの見た目。猫の記録を読むのは `CatPoopRecordChart` */
+export function PoopRecordChart({
+  points,
+  now,
+  onOpen,
+  fallback,
+}: PoopRecordChartProps) {
   const [period, setPeriod] = useState<PoopChartPeriod>("1w");
 
   const chartWindow = useMemo(
@@ -37,6 +47,7 @@ export function PoopRecordChart({ points, now }: PoopRecordChartProps) {
       defaultExpanded={false}
       storageKey="canshi:poop-chart-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <div className={styles.header}>
         <SegmentedControl
@@ -49,7 +60,9 @@ export function PoopRecordChart({ points, now }: PoopRecordChartProps) {
         />
       </div>
 
-      {chartWindow.points.length === 0 ? (
+      {fallback ? (
+        <div className={styles.placeholder}>{fallback}</div>
+      ) : chartWindow.points.length === 0 ? (
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <div className={styles.canvas}>

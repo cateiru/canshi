@@ -45,6 +45,14 @@ export function toPoopChartPoints(
     }));
 }
 
+/** グラフで選べる期間のうち、いちばん古い日（YYYY-MM-DD）。これより前の記録は描かない */
+export function firstPoopChartDate(now: Date): string {
+  const days = Math.max(...Object.values(PERIOD_DAYS));
+  return new Date(startOfUtcDay(now) - (days - 1) * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** グラフ上の点。dayIndex は何列目（0 始まり、左が古い日）の日に入るか */
 export type PoopChartPlacedPoint = PoopChartPoint & { dayIndex: number };
 
