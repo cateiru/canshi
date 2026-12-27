@@ -24,9 +24,11 @@ import { recordImageField } from "@/features/media/presentation/graphql";
 import { addCatalogFoodProductToHousehold } from "../application/mutations";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import { catalogPackageSizes } from "../domain/packageSizes";
-import { parseCatalogSearchParams } from "../domain/search";
 import {
   CATALOG_SEARCH_LIMIT,
+  parseCatalogSearchParams,
+} from "../domain/search";
+import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
 } from "../infrastructure/queries";

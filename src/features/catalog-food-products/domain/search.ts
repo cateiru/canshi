@@ -18,6 +18,9 @@ export type CatalogSearchCriteria = {
   targetBreed: string | null;
 };
 
+/** 1 回の検索で返す件数の上限。続きは読めないため、条件を絞り込んでもらう */
+export const CATALOG_SEARCH_LIMIT = 50;
+
 type SearchParamValue = string | string[] | undefined;
 
 const TEXTURE_TYPES = ["dry", "wet", "soup"] as const;

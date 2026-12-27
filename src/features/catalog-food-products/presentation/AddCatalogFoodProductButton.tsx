@@ -1,100 +1,74 @@
 "use client";
 
-import { startTransition, useRef } from "react";
+import { useState, useTransition } from "react";
 import { TbPlus } from "react-icons/tb";
-import { addToast, Button, DropdownMenu } from "@/components/ui";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import styles from "./AddCatalogFoodProductButton.module.css";
-import type { AddCatalogFoodProductState } from "./actions";
+import { Button, DropdownMenu } from "@/components/ui";
+import type { CatalogPackageSize } from "@/db/schema";
+import type { SubmitRedirect } from "@/features/navigation/types";
+import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
 
 type AddCatalogFoodProductButtonProps = {
-  /** 追加する共通のごはん商品の ID を束縛した `addCatalogFoodProductAction` */
-  action: (
-    state: AddCatalogFoodProductState,
-    formData: FormData,
-  ) => Promise<AddCatalogFoodProductState>;
-  householdId: string;
-  /** 追加した後に、追加先の家の商品一覧へ戻すか */
-  returnToHousehold: boolean;
+  /** 選んだ内容量で家に追加する。追加できたら、移動先を `redirectTo` で返す */
+  onAdd: (packageSize: CatalogPackageSize) => Promise<SubmitRedirect>;
   productName: string;
   /**
-   * 内容量の候補（`value` は `toPackageSizeValue`）。2 つ以上あるときは追加するボタンの
-   * メニューで選ばせ、1 つだけのときはその内容量で追加する
+   * 内容量の候補。2 つ以上あるときは追加するボタンのメニューで選ばせ、
+   * 1 つだけのときはその内容量で追加する
    */
-  packageSizes: { value: string; label: string }[];
+  packageSizes: { size: CatalogPackageSize; label: string }[];
 };
-
-const initialState: AddCatalogFoodProductState = {};
 
 /**
  * 共通のごはん商品を家に追加するボタン。内容量の候補が複数あるときはメニューを開き、
- * 選んだ内容量で追加する。追加できると家のごはん商品一覧へ移動し、追加できなかったときは
- * 理由をトーストで知らせる
+ * 選んだ内容量で追加する。検索ページを履歴に残さないよう、追加した後の移動は
+ * ほかのフォームの保存後と同じにする（直前の履歴が移動先なら戻る）
  */
 export function AddCatalogFoodProductButton({
-  action,
-  householdId,
-  returnToHousehold,
+  onAdd,
   productName,
   packageSizes,
 }: AddCatalogFoodProductButtonProps) {
-  // 追加できたら家のごはん商品一覧へ移動する。検索ページを履歴に残さないよう、直前の履歴が
-  // 一覧なら戻る（ほかのフォームの保存後と同じ）
-  const [, formAction, isPending] = useSubmitActionState(
-    async (prevState: AddCatalogFoodProductState, formData: FormData) => {
-      const result = await action(prevState, formData);
-      if (result.error) {
-        addToast({ title: result.error, color: "error" });
-      }
-      return result;
-    },
-    initialState,
-  );
-  const formRef = useRef<HTMLFormElement>(null);
+  const navigateAfterSubmit = useNavigateAfterSubmit();
+  const [isPending, startTransition] = useTransition();
+  // 追加した後の移動が終わるまでは追加中として扱い、二重に追加しないようにする
+  const [isNavigating, setIsNavigating] = useState(false);
+  const isBusy = isPending || isNavigating;
 
-  const addWithPackageSize = (packageSize: string) => {
-    const formData = new FormData(formRef.current ?? undefined);
-    formData.set("packageSize", packageSize);
-    startTransition(() => formAction(formData));
+  const add = (index: number) => {
+    startTransition(async () => {
+      const { redirectTo } = await onAdd(packageSizes[index].size);
+      if (redirectTo) {
+        setIsNavigating(true);
+        navigateAfterSubmit(redirectTo);
+      }
+    });
   };
 
+  if (packageSizes.length > 1) {
+    return (
+      <DropdownMenu
+        label={isBusy ? "追加中..." : "追加する"}
+        aria-label={`${productName}を追加する`}
+        variant="primary"
+        leftIcon={TbPlus}
+        isDisabled={isBusy}
+        items={packageSizes.map(({ label }, index) => ({
+          id: String(index),
+          label,
+        }))}
+        onAction={(id) => add(Number(id))}
+      />
+    );
+  }
   return (
-    <form ref={formRef} action={formAction} className={styles.form}>
-      <input type="hidden" name="householdId" value={householdId} />
-      {returnToHousehold ? (
-        <input type="hidden" name="returnToHousehold" value="1" />
-      ) : null}
-      {packageSizes.length > 1 ? (
-        <DropdownMenu
-          label={isPending ? "追加中..." : "追加する"}
-          aria-label={`${productName}を追加する`}
-          variant="primary"
-          leftIcon={TbPlus}
-          isDisabled={isPending}
-          items={packageSizes.map((size) => ({
-            id: size.value,
-            label: size.label,
-          }))}
-          onAction={addWithPackageSize}
-        />
-      ) : (
-        <>
-          <input
-            type="hidden"
-            name="packageSize"
-            value={packageSizes[0]?.value ?? ""}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            leftIcon={TbPlus}
-            isDisabled={isPending}
-            aria-label={`${productName}を追加する`}
-          >
-            {isPending ? "追加中..." : "追加する"}
-          </Button>
-        </>
-      )}
-    </form>
+    <Button
+      variant="primary"
+      leftIcon={TbPlus}
+      isDisabled={isBusy}
+      aria-label={`${productName}を追加する`}
+      onPress={() => add(0)}
+    >
+      {isBusy ? "追加中..." : "追加する"}
+    </Button>
   );
 }

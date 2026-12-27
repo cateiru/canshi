@@ -1,0 +1,49 @@
+# 共通のごはん商品の検索の画面が使うクエリ
+
+query SearchFoodProductsPage($filter: CatalogFoodProductFilter!) {
+  households {
+    id
+    name
+  }
+  searchCatalogFoodProducts(filter: $filter) {
+    hasMore
+    items {
+      id
+      name
+      manufacturer
+      amountUnit
+      kcalPer100g
+      nutritionType
+      textureType
+      lifeStages
+      targetBreed
+      packageSizes {
+        amountG
+        unit
+      }
+      image {
+        id
+        url
+        thumbnailUrl
+      }
+      addedFoodProducts {
+        id
+        archivedAt
+        household {
+          id
+        }
+      }
+    }
+  }
+}
+
+mutation AddCatalogFoodProduct($id: ID!, $input: AddCatalogFoodProductInput!) {
+  addCatalogFoodProduct(id: $id, input: $input) {
+    foodProduct {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}

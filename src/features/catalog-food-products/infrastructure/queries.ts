@@ -7,16 +7,11 @@ import {
   foodProducts,
 } from "@/db/schema";
 import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
-import { mediaUrl } from "@/features/media/domain/view";
-import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import {
+  CATALOG_SEARCH_LIMIT,
   type CatalogSearchCriteria,
   toContainsPattern,
 } from "../domain/search";
-
-/** 検索結果に表示する件数の上限 */
-export const CATALOG_SEARCH_LIMIT = 50;
 
 /** 部分一致。利用者の入力の `%`・`_` は `toContainsPattern` でエスケープ済み */
 function contains(column: SQLiteColumn, value: string): SQL {
@@ -150,25 +145,4 @@ export async function listAddedCatalogFoodProducts(
         : [],
     ),
   );
-}
-
-/**
- * 共通のごはん商品の ID → 画像の URL。画像のない商品は含まない。
- * 管理画面は縮小した画像だけを保存し、サムネイルを作らないため、元データの URL を返す
- */
-export async function listCatalogFoodProductImageUrls(
-  catalogFoodProductIds: string[],
-): Promise<Record<string, string>> {
-  const assetsByProduct = await listMediaAssetsByRecords(
-    CATALOG_FOOD_PRODUCT_MEDIA_TYPE,
-    catalogFoodProductIds,
-  );
-  const urls: Record<string, string> = {};
-  for (const [productId, assets] of assetsByProduct) {
-    const image = assets[0];
-    if (image) {
-      urls[productId] = mediaUrl(image.id);
-    }
-  }
-  return urls;
 }

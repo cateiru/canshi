@@ -22,7 +22,6 @@ import {
   type NewCatalogFoodProduct,
   users,
 } from "@/db/schema";
-import { toPackageSizeValue } from "./packageSizes";
 import { parseCatalogSearchParams } from "./search";
 
 // 共通のごはん商品の検索と、家への追加を、実際のマイグレーションを適用した DB で確かめる
@@ -30,21 +29,17 @@ let db: ReturnType<typeof getDb>;
 let sqlite: Database;
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
 vi.mock("@/db/client", () => ({ getDb: () => db }));
-vi.mock("@/features/auth/presentation/session", () => ({
-  requireUser: async () => ({ id: "user-1" }),
-}));
 vi.mock("@/features/media/infrastructure/storage", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   readMediaObject: vi.fn(async () => new Blob(["image"])),
   storeMediaAsset: vi.fn(async () => ({})),
 }));
 
-const {
-  listAddedCatalogFoodProducts,
-  listCatalogFoodProductImageUrls,
-  searchCatalogFoodProducts,
-} = await import("../infrastructure/queries");
-const { addCatalogFoodProductAction } = await import("../presentation/actions");
+const { listAddedCatalogFoodProducts, searchCatalogFoodProducts } =
+  await import("../infrastructure/queries");
+const { addCatalogFoodProductToHousehold } = await import(
+  "../application/mutations"
+);
 const { readMediaObject, storeMediaAsset } = await import(
   "@/features/media/infrastructure/storage"
 );
@@ -68,12 +63,11 @@ async function search(params: Record<string, string>) {
   return items.map((item) => item.id);
 }
 
-function addForm(values: Record<string, string>) {
-  const data = new FormData();
-  for (const [key, value] of Object.entries(values)) {
-    data.append(key, value);
-  }
-  return data;
+function add(id: string, amountG: number, unit: string | null = null) {
+  return addCatalogFoodProductToHousehold("user-1", "household-1", id, {
+    amountG,
+    unit,
+  });
 }
 
 beforeAll(async () => {
@@ -188,23 +182,9 @@ describe("searchCatalogFoodProducts", () => {
   });
 });
 
-describe("listCatalogFoodProductImageUrls", () => {
-  it("共通のごはん商品の画像の元データの URL を返す", async () => {
-    await db.insert(mediaAssets).values({
-      id: "catalog-image",
-      recordType: "catalog_food_product",
-      recordId: "dry-adult",
-      objectKey: "catalog_food_product/dry-adult/catalog-image",
-      mimeType: "image/jpeg",
-    });
-    expect(
-      await listCatalogFoodProductImageUrls(["dry-adult", "wet-kitten"]),
-    ).toEqual({ "dry-adult": "/media/catalog-image" });
-  });
-});
-
-describe("addCatalogFoodProductAction", () => {
-  it("内容を写した商品を家に追加し、画像を保存し直して家の一覧へ移動する", async () => {
+// 所属していない家・画像だけ写せなかったときなどは、presentation/graphql.test.ts で確かめる
+describe("addCatalogFoodProductToHousehold", () => {
+  it("内容を写した商品を家に追加し、画像を保存し直す", async () => {
     await db.insert(mediaAssets).values({
       id: "catalog-image",
       recordType: "catalog_food_product",
@@ -213,17 +193,7 @@ describe("addCatalogFoodProductAction", () => {
       mimeType: "image/jpeg",
     });
 
-    expect(
-      await addCatalogFoodProductAction(
-        "wet-kitten",
-        {},
-        addForm({
-          packageSize: '[40,"袋"]',
-          householdId: "household-1",
-          returnToHousehold: "1",
-        }),
-      ),
-    ).toEqual({ redirectTo: "/food-products?householdId=household-1" });
+    const result = await add("wet-kitten", 40, "袋");
 
     const [added] = await db
       .select()
@@ -242,7 +212,7 @@ describe("addCatalogFoodProductAction", () => {
       targetBreed: "ペルシャ",
       catalogFoodProductId: "wet-kitten",
     });
-    expect(added.id).not.toBe("wet-kitten");
+    expect(result).toEqual({ foodProductId: added.id });
     expect(readMediaObject).toHaveBeenCalledWith(
       "catalog_food_product/wet-kitten/catalog-image",
       undefined,
@@ -263,34 +233,11 @@ describe("addCatalogFoodProductAction", () => {
     );
   });
 
-  it("家を指定せずに開いたときは、すべての家の一覧へ移動する。画像がなければ保存しない", async () => {
-    expect(
-      await addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({
-          packageSize: "[500,null]",
-          householdId: "household-1",
-        }),
-      ),
-    ).toEqual({ redirectTo: "/food-products" });
+  it("同じ家にすでに追加した商品は重ねて追加せず、その商品を返す。画像がなければ保存しない", async () => {
+    const added = await add("dry-adult", 500);
+    expect(added).toEqual({ foodProductId: expect.any(String) });
+    expect(await add("dry-adult", 500)).toEqual(added);
     expect(storeMediaAsset).not.toHaveBeenCalled();
-  });
-
-  it("同じ家にすでに追加した商品は重ねて追加せず、追加済みとして一覧へ移動する", async () => {
-    for (let index = 0; index < 2; index += 1) {
-      expect(
-        await addCatalogFoodProductAction(
-          "dry-adult",
-          {},
-          addForm({
-            packageSize: "[500,null]",
-            householdId: "household-1",
-            returnToHousehold: "1",
-          }),
-        ),
-      ).toEqual({ redirectTo: "/food-products?householdId=household-1" });
-    }
     expect(await db.select().from(foodProducts)).toHaveLength(1);
     // 一意インデックスで、同時に追加されても DB に 2 件目は入らない
     expect(() =>
@@ -322,40 +269,8 @@ describe("addCatalogFoodProductAction", () => {
     ]);
   });
 
-  it("画像を保存できなくても、商品は追加する", async () => {
-    await db.insert(mediaAssets).values({
-      id: "catalog-image",
-      recordType: "catalog_food_product",
-      recordId: "dry-adult",
-      objectKey: "catalog_food_product/dry-adult/catalog-image",
-      mimeType: "image/jpeg",
-    });
-    vi.mocked(storeMediaAsset).mockRejectedValueOnce(new Error("容量の上限"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(
-      await addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({
-          packageSize: "[500,null]",
-          householdId: "household-1",
-        }),
-      ),
-    ).toEqual({ redirectTo: expect.any(String) });
-    expect([
-      ...(await listAddedCatalogFoodProducts("household-1")).keys(),
-    ]).toEqual(["dry-adult"]);
-  });
-
   it("追加した商品が保管庫にあるときは、重ねて追加せず、保管庫にあることを返す", async () => {
-    const add = () =>
-      addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({ packageSize: "[500,null]", householdId: "household-1" }),
-      );
-    await add();
+    await add("dry-adult", 500);
     const [added] = await db.select().from(foodProducts);
     expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
       new Map([["dry-adult", { foodProductId: added.id, isArchived: false }]]),
@@ -369,37 +284,8 @@ describe("addCatalogFoodProductAction", () => {
     expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
       new Map([["dry-adult", { foodProductId: added.id, isArchived: true }]]),
     );
-    expect(await add()).toEqual({
-      error: "この商品は保管庫にあります。使うときは保管庫から戻してください",
-    });
+    expect(await add("dry-adult", 500)).toEqual({ failure: "archived" });
     expect(await db.select().from(foodProducts)).toHaveLength(1);
-  });
-
-  it("所属していない家・存在しない商品には追加しない", async () => {
-    expect(
-      await addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({
-          packageSize: "[500,null]",
-          householdId: "household-2",
-        }),
-      ),
-    ).toEqual({ error: expect.any(String) });
-    expect(
-      await addCatalogFoodProductAction(
-        "missing",
-        {},
-        addForm({
-          packageSize: "[500,null]",
-          householdId: "household-1",
-        }),
-      ),
-    ).toEqual({ error: expect.any(String) });
-    expect(
-      await addCatalogFoodProductAction("dry-adult", {}, addForm({})),
-    ).toEqual({ error: expect.any(String) });
-    expect(await db.select().from(foodProducts)).toEqual([]);
   });
 
   it("内容量の候補から選んだ内容量で追加する", async () => {
@@ -412,16 +298,7 @@ describe("addCatalogFoodProductAction", () => {
         { amountG: 12.3, unit: "本" },
       ],
     });
-    expect(
-      await addCatalogFoodProductAction(
-        "multi-size",
-        {},
-        addForm({
-          householdId: "household-1",
-          packageSize: toPackageSizeValue({ amountG: 12.3, unit: "本" }),
-        }),
-      ),
-    ).toEqual({ redirectTo: "/food-products" });
+    await add("multi-size", 12.3, "本");
     const [added] = await db.select().from(foodProducts);
     expect(added).toMatchObject({
       name: "ささみ スティック",
@@ -440,16 +317,7 @@ describe("addCatalogFoodProductAction", () => {
       kcalPer100g: 60,
       packageAmountG: 200,
     });
-    expect(
-      await addCatalogFoodProductAction(
-        "milk",
-        {},
-        addForm({
-          householdId: "household-1",
-          packageSize: toPackageSizeValue({ amountG: 200, unit: null }),
-        }),
-      ),
-    ).toEqual({ redirectTo: "/food-products" });
+    await add("milk", 200);
     const [added] = await db.select().from(foodProducts);
     expect(added).toMatchObject({
       name: "ねこのミルク",
@@ -468,25 +336,15 @@ describe("addCatalogFoodProductAction", () => {
       // 0050 で埋めたときの値のまま残っている
       packageSizes: [{ amountG: 40, unit: null }],
     });
-    expect(
-      await addCatalogFoodProductAction(
-        "edited-by-old-admin",
-        {},
-        addForm({ householdId: "household-1", packageSize: "[40,null]" }),
-      ),
-    ).toEqual({ error: expect.stringContaining("内容量") });
-    expect(
-      await addCatalogFoodProductAction(
-        "edited-by-old-admin",
-        {},
-        addForm({ householdId: "household-1", packageSize: "[50,null]" }),
-      ),
-    ).toEqual({ redirectTo: "/food-products" });
+    expect(await add("edited-by-old-admin", 40)).toEqual({
+      failure: "packageSizeNotFound",
+    });
+    await add("edited-by-old-admin", 50);
     const [added] = await db.select().from(foodProducts);
     expect(added).toMatchObject({ packageAmountG: 50, packageUnit: null });
   });
 
-  it("候補にない内容量・内容量の指定がないときは追加しない", async () => {
+  it("候補にない内容量では追加しない", async () => {
     await addCatalog({
       id: "multi-size",
       name: "ささみ スティック",
@@ -496,50 +354,17 @@ describe("addCatalogFoodProductAction", () => {
         { amountG: 12.3, unit: "本" },
       ],
     });
-    for (const packageSize of [
-      // 単位だけが違う
-      toPackageSizeValue({ amountG: 12.3, unit: null }),
-      toPackageSizeValue({ amountG: 500, unit: null }),
-      "[0,null]",
-      "70",
-    ]) {
-      expect(
-        await addCatalogFoodProductAction(
-          "multi-size",
-          {},
-          addForm({ householdId: "household-1", packageSize }),
-        ),
-      ).toEqual({ error: expect.stringContaining("内容量") });
-    }
-    expect(
-      await addCatalogFoodProductAction(
-        "multi-size",
-        {},
-        addForm({ householdId: "household-1" }),
-      ),
-    ).toEqual({ error: expect.stringContaining("内容量") });
+    const failure = "packageSizeNotFound";
+    // 単位だけが違う
+    expect(await add("multi-size", 12.3)).toEqual({ failure });
+    expect(await add("multi-size", 500)).toEqual({ failure });
     // 候補が空の商品（候補を追加する前に登録された商品）は、元の内容量だけを候補とする
-    expect(
-      await addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({ householdId: "household-1", packageSize: "[40,null]" }),
-      ),
-    ).toEqual({ error: expect.stringContaining("内容量") });
+    expect(await add("dry-adult", 40)).toEqual({ failure });
     expect(await db.select().from(foodProducts)).toEqual([]);
   });
 
   it("共通のごはん商品を削除しても、家に追加した商品は追加元が空になって残る", async () => {
-    expect(
-      await addCatalogFoodProductAction(
-        "dry-adult",
-        {},
-        addForm({
-          packageSize: "[500,null]",
-          householdId: "household-1",
-        }),
-      ),
-    ).toEqual({ redirectTo: expect.any(String) });
+    await add("dry-adult", 500);
     await db
       .delete(catalogFoodProducts)
       .where(eq(catalogFoodProducts.id, "dry-adult"));
