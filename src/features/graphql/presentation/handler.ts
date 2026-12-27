@@ -12,6 +12,7 @@ import {
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
 import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
@@ -32,9 +33,10 @@ const server = createGraphqlServer(createGraphqlSchema());
 export async function handleGraphqlRequest(
   request: Request,
   env: GraphqlEnv,
+  defer: Defer,
 ): Promise<Response> {
   try {
-    return await handle(request, env);
+    return await handle(request, env, defer);
   } catch (error) {
     // 読み込みの途中でページを移った・閉じたときも例外になる。サーバーの不具合ではないため、残さない
     if (!request.signal.aborted) {
@@ -44,7 +46,11 @@ export async function handleGraphqlRequest(
   }
 }
 
-async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
+async function handle(
+  request: Request,
+  env: GraphqlEnv,
+  defer: Defer,
+): Promise<Response> {
   // クエリは POST だけで受け付ける。GET を通すのは GraphiQL を開くため
   const isGraphiqlPage = isGraphiqlEnabled && request.method === "GET";
   if (!isGraphiqlPage) {
@@ -83,6 +89,7 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
       },
     },
     env,
+    defer,
     origin: originFromHeaders(request.headers),
   });
   response.headers.set("Cache-Control", "private, no-store");

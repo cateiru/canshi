@@ -185,7 +185,7 @@ export function defineRecordExportGraphql(builder: GraphqlBuilder) {
         if (!result.ok) {
           throw new AppGraphqlError("CONFLICT", result.error);
         }
-        if (!(await startRecordExport(result.recordExportId, env))) {
+        if (!(await startRecordExport(result.recordExportId, env, ctx.defer))) {
           throw new AppGraphqlError(
             "INTERNAL_SERVER_ERROR",
             RECORD_EXPORT_START_ERROR,

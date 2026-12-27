@@ -34,25 +34,12 @@ const PUBLIC_PAGE_PATHS = [
 ];
 
 /**
- * middleware ではなく、処理の中で認証するパス（そのパスと、その下のパス）。
- * API（`/api/v1`）の認証は `src/features/api/presentation/app.ts` で、カレンダーの購読 URL
- * （`/calendar`）の認証は `src/features/calendar-feeds/presentation/feedResponse.ts` で、お知らせのメールの
- * 配信停止（`/unsubscribe`）の認証は `src/features/email-notifications/presentation/unsubscribe.ts` で行う。
- * GraphQL（`/api/app/graphql`）は、Cookie を持たないスマホアプリが `Authorization` ヘッダーでセッションの
- * トークンを送るため、`src/features/graphql/presentation/handler.ts` で確かめる。スマホアプリのログイン
- * （`/api/app/login`）は、ログインの途中で使うため、`src/app/api/app/login/token/route.ts` でコードを確かめる。
- * アプリの対応する最低の版（`/api/app/compatibility`）は、誰が読んでもよい
+ * middleware ではなく、処理の中で認証するパス（そのパスと、その下のパス）。お知らせのメールの配信停止は、
+ * `src/features/email-notifications/presentation/unsubscribe.ts` で、URL のトークンのユーザーを確かめる
  */
-const SELF_AUTH_PATHS = [
-  "/api/v1",
-  "/api/app/graphql",
-  "/api/app/login",
-  "/api/app/compatibility",
-  "/calendar",
-  "/unsubscribe",
-];
+const SELF_AUTH_PATHS = ["/unsubscribe"];
 
-/** middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
+/** 画面のうち、middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
 export function isPublicPath(pathname: string) {
   return (
     PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
