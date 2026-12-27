@@ -22,6 +22,7 @@ import {
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
   fillAndKeep,
+  moveMouseAway,
   pressUntilVisible,
   showFixedText,
   skipWelcomeModal,
@@ -1537,6 +1538,7 @@ test("Push通知の許可を拒否したときの見た目", async ({ page }, te
       "通知が許可されませんでした。ブラウザの設定から通知を許可してください",
     ),
   );
+  await moveMouseAway(page);
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
