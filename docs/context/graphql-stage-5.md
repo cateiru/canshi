@@ -155,8 +155,8 @@
   チェックの状態を作る（`permissionTree.ts`）
 - 操作の名前（`foodProduct:read`）は、GraphQL では `:` も `_` になる（`FOOD_PRODUCT_READ`）ので、文字の置き換えでは
   元に戻せない。名前の一覧から、`toGraphqlNameEnum` が同じになるものを探す
-- 同意画面（`/oauth/authorize`）は、`OAuthProvider` の認可の処理と組になっているため、サーバーで描画するフォームのまま残した。
-  範囲を選ぶ欄（`PermissionTreeField`）は同じものを使い、こちらは隠し項目の JSON をそのまま送る
+- 同意画面（`/oauth/authorize`）は、`OAuthProvider` の認可の処理と組になっているため、GraphQL には移さず、専用の JSON
+  （`GET /oauth/consent`）を読み、フォームで送る形にした（#1036）
 - 許可する範囲のページは `forEditing` にし、開いた後は読み直さない。欄の状態は開いたときに決まり、読み直しても変わらないため
 
 ### 記録の出力
@@ -220,6 +220,11 @@
   `exact: true` で探す（「ログイン・新規登録」を押してしまわないように）
 - 開発用のログインと配信停止は、Server Action をやめて、フォームの送信（`POST /login/development`）と、メールアプリの
   「配信停止」と同じ URL（One-Click）にした。これで Server Action はなくなった
+- 同意画面には、Worker が検証した内容をリクエストヘッダーで渡していたが、静的な HTML には渡せないため、画面から
+  `GET /oauth/consent` で読む。Worker は、画面を開くときと読むときの 2 回、同じ検証をする。回数の制限も別に数える
+- `/oauth/authorize` を未ログインで開いたときは、middleware ではなく Worker がログイン画面へ送る
+- Next.js のサーバーの機能（`next/headers`・`next/server`・`next/cache`・`@opennextjs/cloudflare`）は、Biome で `src/app` と
+  `src/middleware.ts` の外から使えないようにした
 - 見た目設定の画面は、`<head>` のスクリプトが入れた `<html>` の `data-*` を読む。設定がわかるまで（HTML を作るとき）は、既定の値を
   選んでいるように見せず、場所だけ取っておく
 - `next dev` は `src/worker.ts` を通らない。`next.config.ts` の `rewrites` で、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送り、

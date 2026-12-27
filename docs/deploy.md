@@ -666,8 +666,9 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
 - `src/worker.ts` が OpenNext のハンドラを `OAuthProvider` で包む。`/mcp`（アクセストークンで
   保護）・`/oauth/token`・`/oauth/register`（DCR）・`/.well-known/oauth-*` は Next.js に渡さずに
   処理する
-- `/oauth/authorize` は同意画面。Worker が認可リクエストを検証してから Next.js のページ
-  （`src/app/oauth/authorize/page.tsx`）を表示する。未ログインならログイン画面へ送り、ログイン後に
+- `/oauth/authorize` は同意画面。Worker が認可リクエストを検証してから画面
+  （`src/features/mcp/presentation/McpConsentPage.tsx`）を開き、画面は `/oauth/consent` を同じクエリで呼んで、
+  検証済みの内容（アプリの名前・接続先・許可する範囲）を読む。未ログインならログイン画面へ送り、ログイン後に
   同意画面へ戻る。「許可する」を押すと、ログイン中のユーザーの ID をトークンに保存して認可を完了する
   （`src/features/mcp/presentation/authorize.ts`）。DCR は誰でも呼べるため、一度許可したクライアントでも
   毎回同意画面を表示する
