@@ -1,7 +1,6 @@
 /**
- * 送信に成功したときに遷移先を返す Server Action の結果。
- * Server Action で `redirect()` すると作成・編集ページが履歴に残るため、
- * 遷移はクライアント側（`useNavigateAfterSubmit`）で行う
+ * 送信に成功したときに遷移先を返す処理の結果。作成・編集ページが履歴に残らないよう、
+ * 遷移は `useNavigateAfterSubmit` で行う
  */
 export type SubmitRedirect = {
   redirectTo?: string;

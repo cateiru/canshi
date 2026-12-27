@@ -24,7 +24,7 @@ export type MediaFormAction<S extends MediaFormState> = (
 ) => Promise<S>;
 
 export type UseMediaFormActionOptions<S extends MediaFormState> = {
-  /** 新規作成・更新の Server Action */
+  /** 新規作成・更新の処理 */
   action: MediaFormAction<S>;
   /**
    * 新規作成で添付の紐付けに失敗した後の再送信で使う更新 Action。

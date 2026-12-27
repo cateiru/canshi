@@ -379,9 +379,10 @@ Auth0 のアプリケーションの Callback URL は登録したホスト名で
 では Auth0 でログインできない。プレビューでは代わりに開発用のログインを使う（「プレビュー（Worker Previews）」節）。
 
 ローカル開発（`next dev`）では、`AUTH0_*` が未設定なら `/login` が開発用のログイン（Auth0 を
-通さず、入力したメールアドレスでログインする）になる。e2e・VRT もこれを使う。`EMAIL_HASH_SALT` が
-未設定なら開発用の SALT を使う。開発用のログインは本番ビルドでは使えない
-（`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
+通さず、入力したメールアドレスでログインする）になる。画面は、開いてから `/api/login/options` を読んで切り替え、
+フォームは `/login/development` に送る。e2e・VRT もこれを使う。`EMAIL_HASH_SALT` が
+未設定なら開発用の SALT を使う。開発用のログインは本番では使えず、
+`/login/development` は 404 になる（`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
 `/dev/login-page` で確かめられる（VRT もこれを撮る）。
 
 ローカルで Auth0 でのログインを確かめるときは、`.dev.vars` に `CANSHI (development)` の値を `AUTH0_*` として入れ、
@@ -1091,7 +1092,7 @@ Worker の構造化イベント（`event` を付けて console に出したも�
 | ログ | 内容 | 出す場所 |
 | --- | --- | --- |
 | `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
-| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示・Server Action）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
+| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
 | 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
 
 例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの

@@ -9,10 +9,9 @@ import styles from "./DeleteRecordButton.module.css";
 
 type DeleteRecordButtonProps = {
   /**
-   * 削除する Server Action。一覧ページ上で削除する場合は Action 内で同じページへ `redirect` し、
-   * 編集ページなどから削除する場合は遷移先を `redirectTo` で返す
+   * 削除する処理。編集ページなどから削除して、別のページへ移るときは、遷移先を `redirectTo` で返す
    */
-  // biome-ignore lint/suspicious/noConfusingVoidType: `redirect` して値を返さない Action（Promise<void>）も受け付けるため
+  // biome-ignore lint/suspicious/noConfusingVoidType: 値を返さない処理（Promise<void>）も受け付けるため
   action: () => Promise<void | SubmitRedirect>;
   title: string;
   description: string;

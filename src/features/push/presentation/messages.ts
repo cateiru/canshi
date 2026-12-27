@@ -1,4 +1,4 @@
-/** 購読の登録・テスト通知のエラー。Server Action と GraphQL で同じ文言にする */
+/** 購読の登録・テスト通知のエラー */
 export const INVALID_PUSH_SUBSCRIPTION_MESSAGE = "購読情報が正しくありません";
 
 export const PUSH_NOT_SUBSCRIBED_MESSAGE =

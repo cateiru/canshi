@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** `PushManager.subscribe()` の戻り値（`PushSubscriptionJSON`）から Server Action に渡す形 */
+/** `PushManager.subscribe()` の戻り値（`PushSubscriptionJSON`）から GraphQL に渡す形 */
 export const pushSubscribeSchema = z.object({
   endpoint: z.string().url(),
   p256dh: z.string().min(1),

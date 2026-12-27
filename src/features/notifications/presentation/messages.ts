@@ -1,4 +1,4 @@
-/** 通知の操作のエラー。Server Action と GraphQL で同じ文言にする */
+/** 通知の操作のエラー */
 export const CLEANING_TARGET_INACTIVE_MESSAGE =
   "掃除対象が無効になっているため記録できません。「無視する」で通知を閉じてください";
 
