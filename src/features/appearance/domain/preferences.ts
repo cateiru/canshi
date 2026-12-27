@@ -60,6 +60,13 @@ export type Appearance = {
   fontSize: FontSize;
 };
 
+export const DEFAULT_APPEARANCE: Appearance = {
+  theme: DEFAULT_THEME,
+  accent: DEFAULT_ACCENT,
+  contrast: DEFAULT_CONTRAST,
+  fontSize: DEFAULT_FONT_SIZE,
+};
+
 export function isOneOf<T extends string>(
   values: readonly T[],
   value: string | undefined,
