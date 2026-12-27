@@ -104,16 +104,6 @@ function memoRecordIdsWithLabel(db: ReturnType<typeof getDb>, labelId: string) {
     .where(eq(memoRecordLabels.memoLabelId, labelId));
 }
 
-export async function getMemoRecordById(id: string) {
-  const db = getDb();
-  const [record] = await db
-    .select()
-    .from(memoRecords)
-    .where(and(eq(memoRecords.id, id), isNull(memoRecords.deletedAt)))
-    .limit(1);
-  return record ?? null;
-}
-
 /** 猫のメモの記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
 export async function getMemoRecordForCat(
   catId: string,

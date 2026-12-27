@@ -6,15 +6,8 @@ export function memoLabelsPath(householdId: string): string {
 /** 猫のメモの一覧。`labelId` を渡すと、そのラベルが付いたメモに絞り込む */
 export function memoRecordsHref(
   catId: string,
-  { labelId, page = 1 }: { labelId?: string; page?: number } = {},
+  { labelId }: { labelId?: string } = {},
 ): string {
-  const searchParams = new URLSearchParams();
-  if (labelId) {
-    searchParams.set("label", labelId);
-  }
-  if (page > 1) {
-    searchParams.set("page", String(page));
-  }
-  const query = searchParams.toString();
-  return `/cats/${catId}/memo-records${query ? `?${query}` : ""}`;
+  const query = labelId ? `?${new URLSearchParams({ label: labelId })}` : "";
+  return `/cats/${catId}/memo-records${query}`;
 }

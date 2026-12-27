@@ -10,17 +10,16 @@ import {
   TagInput,
   Textarea,
 } from "@/components/ui";
-import type { MemoRecord } from "@/db/schema";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import { MEMO_LABEL_NAME_MAX_LENGTH } from "../domain/labelSchema";
 import type { MemoLabelView } from "../domain/memoLabel";
-import type { MemoRecordFormState } from "./actions";
 import styles from "./MemoRecordForm.module.css";
+import type { MemoRecordFormValuesFragment } from "./memoRecords.generated";
+import type { MemoRecordFormState } from "./saveMemoRecord";
 
 type FormAction = (
   state: MemoRecordFormState,
@@ -31,7 +30,7 @@ type MemoRecordFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成で画像だけ失敗したときの再送信に使う、更新する関数。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -39,13 +38,9 @@ type MemoRecordFormProps = {
     state: MemoRecordFormState,
     formData: FormData,
   ) => Promise<MemoRecordFormState>;
-  memoRecord?: MemoRecord;
+  memoRecord?: MemoRecordFormValuesFragment;
   /** 入力の候補にするラベル（猫の家のラベル） */
   householdLabels: MemoLabelView[];
-  /** 編集するメモに付いているラベル */
-  initialLabels?: MemoLabelView[];
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
   submitLabel: string;
 };
 
@@ -57,14 +52,10 @@ export function MemoRecordForm({
   updateAction,
   memoRecord,
   householdLabels,
-  initialLabels = [],
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: MemoRecordFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(memoRecord?.media ?? []),
   });
   const [state, formAction, isPending] = useMediaFormAction({
     action,
@@ -78,13 +69,14 @@ export function MemoRecordForm({
   const [now] = useState(() => new Date());
   // 追加するときは、ほかの記録と同じく今の日時を残す状態から始める
   const [hasDate, setHasDate] = useState(
-    memoRecord ? memoRecord.recordedAt != null : true,
+    memoRecord ? memoRecord.recordedDate != null : true,
   );
   // 日付を残さないメモを編集して日付を残すときは、今の日時から始める
-  const { date: defaultDate, time: defaultTime } = memoRecord?.recordedAt
-    ? splitDateTimeUtc(memoRecord.recordedAt)
-    : getLocalNowParts(now);
+  const { date: nowDate, time: nowTime } = getLocalNowParts(now);
+  const defaultDate = memoRecord?.recordedDate ?? nowDate;
+  const defaultTime = memoRecord?.recordedTime ?? nowTime;
 
+  const initialLabels = memoRecord?.labels ?? [];
   const [labelNames, setLabelNames] = useState<string[]>(() =>
     initialLabels.map(({ name }) => name),
   );

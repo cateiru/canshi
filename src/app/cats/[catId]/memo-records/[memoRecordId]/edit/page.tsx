@@ -1,76 +1,19 @@
-import { MemoIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { resolveMediaLimits } from "@/features/media/domain/limits";
-import { toMediaAssetView } from "@/features/media/domain/view";
-import { listMediaAssetsByRecord } from "@/features/media/infrastructure/queries";
-import { MEMO_RECORD_MEDIA_TYPE } from "@/features/memo-records/domain/media";
-import {
-  listMemoLabels,
-  listMemoLabelsByRecordIds,
-} from "@/features/memo-records/infrastructure/labelQueries";
-import { getMemoRecordById } from "@/features/memo-records/infrastructure/queries";
-import { updateMemoRecordAction } from "@/features/memo-records/presentation/actions";
-import { MemoRecordForm } from "@/features/memo-records/presentation/MemoRecordForm";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "../../page.module.css";
+import type { Metadata } from "next";
+import { EditMemoRecordPage } from "@/features/memo-records/presentation/EditMemoRecordPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "メモを編集する" };
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}のメモを編集する`,
-);
-
-type EditMemoRecordPageProps = {
+type PageProps = {
   params: Promise<{ catId: string; memoRecordId: string }>;
 };
 
-export default async function EditMemoRecordPage({
-  params,
-}: EditMemoRecordPageProps) {
+export default async function Page({ params }: PageProps) {
   const { catId, memoRecordId } = await params;
-  const [cat, memoRecord] = await Promise.all([
-    getWritableCat(catId),
-    getMemoRecordById(memoRecordId),
-  ]);
-
-  if (!cat || !memoRecord || memoRecord.catId !== catId) {
-    notFound();
-  }
-
-  // アクセスできる猫は家に所属している（`getCatForUser` 参照）
-  const [mediaAssets, labels, labelsByRecordId] = await Promise.all([
-    listMediaAssetsByRecord(MEMO_RECORD_MEDIA_TYPE, memoRecord.id),
-    listMemoLabels(cat.householdId as string),
-    listMemoLabelsByRecordIds([memoRecord.id]),
-  ]);
-
   return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "メモ", href: `/cats/${catId}/memo-records` },
-          { label: "編集する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={MemoIcon}>
-        {cat.name}のメモを編集する
-      </RecordPageHeading>
-      <MemoRecordForm
-        action={updateMemoRecordAction.bind(null, catId, memoRecord.id)}
-        catId={catId}
-        memoRecord={memoRecord}
-        householdLabels={labels}
-        initialLabels={labelsByRecordId.get(memoRecord.id)}
-        mediaAssets={mediaAssets.map(toMediaAssetView)}
-        mediaLimits={resolveMediaLimits()}
-        submitLabel="更新する"
-      />
-    </main>
+    <EditMemoRecordPage
+      key={memoRecordId}
+      catId={catId}
+      memoRecordId={memoRecordId}
+    />
   );
 }
