@@ -1,9 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const subscribeToPushAction = vi.fn().mockResolvedValue({});
-const unsubscribeFromPushAction = vi.fn().mockResolvedValue({});
-const requestTestPushAction = vi.fn();
+/** 送った書き込みを、名前と引数で受け取る */
+const mutate = vi.fn();
 const addToast = vi.fn();
 
 // テストごとにモジュールを読み直すため、モックの関数はモジュールの外に置いて共有する
@@ -12,11 +11,9 @@ vi.mock("@/components/ui", async (importOriginal) => ({
   addToast: (...args: unknown[]) => addToast(...args),
 }));
 
-vi.mock("./subscriptionActions", () => ({
-  subscribeToPushAction: (...args: unknown[]) => subscribeToPushAction(...args),
-  unsubscribeFromPushAction: (...args: unknown[]) =>
-    unsubscribeFromPushAction(...args),
-  requestTestPushAction: (...args: unknown[]) => requestTestPushAction(...args),
+vi.mock("@/features/graphql/presentation/client/useGraphqlMutation", () => ({
+  useGraphqlMutation: (document: unknown) => (variables: unknown) =>
+    mutate(/mutation (\w+)/.exec(String(document))?.[1], variables),
 }));
 
 async function loadComponent() {
@@ -27,9 +24,7 @@ async function loadComponent() {
 describe("PushSubscriptionToggle", () => {
   beforeEach(() => {
     vi.resetModules();
-    subscribeToPushAction.mockClear();
-    unsubscribeFromPushAction.mockClear();
-    requestTestPushAction.mockReset();
+    mutate.mockReset().mockResolvedValue({});
     addToast.mockClear();
   });
 
@@ -122,11 +117,13 @@ describe("PushSubscriptionToggle", () => {
 
     await waitFor(() => expect(checkbox).toBeChecked());
     expect(pushManager.subscribe).toHaveBeenCalled();
-    expect(subscribeToPushAction).toHaveBeenCalledWith({
-      endpoint: "https://push.example.com/subscription-1",
-      p256dh: "p256dh-value",
-      auth: "auth-value",
-      userAgent: expect.any(String),
+    expect(mutate).toHaveBeenCalledWith("SubscribeToPush", {
+      input: {
+        endpoint: "https://push.example.com/subscription-1",
+        p256dh: "p256dh-value",
+        auth: "auth-value",
+        userAgent: expect.any(String),
+      },
     });
   });
 
@@ -172,8 +169,8 @@ describe("PushSubscriptionToggle", () => {
   it("購読中の端末ではテスト通知を予約し、届く時刻をトーストで知らせる", async () => {
     stubSubscribedDevice();
     const scheduledAt = new Date(2026, 9, 30, 12, 15);
-    requestTestPushAction.mockResolvedValue({
-      scheduledAt: scheduledAt.toISOString(),
+    mutate.mockResolvedValue({
+      requestTestPush: { scheduledAt: scheduledAt.toISOString() },
     });
     const PushSubscriptionToggle = await loadComponent();
 
@@ -190,18 +187,22 @@ describe("PushSubscriptionToggle", () => {
         color: "success",
       }),
     );
-    expect(requestTestPushAction).toHaveBeenCalledWith(
-      "https://push.example.com/subscription-1",
-    );
+    expect(mutate).toHaveBeenCalledWith("RequestTestPush", {
+      endpoint: "https://push.example.com/subscription-1",
+    });
     // ボタンの下には文言を出さない
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("テスト通知を予約できなかった場合はエラーをトーストで知らせる", async () => {
+  it("テスト通知を予約できなかった場合は、理由をトーストで知らせる", async () => {
     stubSubscribedDevice();
-    requestTestPushAction.mockResolvedValue({
-      error: "テスト通知の予約に失敗しました",
-    });
+    // 部品と同じく、読み直した後のモジュールのクラスで投げる
+    const { GraphqlRequestError } = await import(
+      "@/features/graphql/presentation/client/request"
+    );
+    mutate.mockRejectedValue(
+      new GraphqlRequestError("この端末は登録されていません", "CONFLICT"),
+    );
     const PushSubscriptionToggle = await loadComponent();
 
     render(<PushSubscriptionToggle />);
@@ -212,7 +213,7 @@ describe("PushSubscriptionToggle", () => {
 
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith({
-        title: "テスト通知の予約に失敗しました",
+        title: "この端末は登録されていません",
         color: "error",
       }),
     );

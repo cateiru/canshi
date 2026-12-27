@@ -1,0 +1,17 @@
+mutation SubscribeToPush($input: SubscribeToPushInput!) {
+  subscribeToPush(input: $input) {
+    viewer {
+      id
+    }
+  }
+}
+
+mutation UnsubscribeFromPush($endpoint: String!) {
+  unsubscribeFromPush(endpoint: $endpoint)
+}
+
+mutation RequestTestPush($endpoint: String!) {
+  requestTestPush(endpoint: $endpoint) {
+    scheduledAt
+  }
+}

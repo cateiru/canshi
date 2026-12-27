@@ -3,15 +3,20 @@
 import { useEffect, useState } from "react";
 import { Alert, addToast } from "@/components/ui";
 import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/features/graphql/presentation/client/request";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import {
   formatScheduledTime,
   NotificationChannelToggle,
 } from "@/features/notifications/presentation/NotificationChannelToggle";
 import styles from "./PushSubscriptionToggle.module.css";
 import {
-  requestTestPushAction,
-  subscribeToPushAction,
-  unsubscribeFromPushAction,
-} from "./subscriptionActions";
+  RequestTestPushDocument,
+  SubscribeToPushDocument,
+  UnsubscribeFromPushDocument,
+} from "./push.generated";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -57,12 +62,22 @@ function showError(message: string) {
   addToast({ title: message, color: "error" });
 }
 
+/** サーバーが断ったならその理由を、ブラウザの購読の処理で失敗したなら `fallback` を知らせる */
+function showFailure(error: unknown, fallback: string) {
+  showError(
+    error instanceof GraphqlRequestError ? toToastMessage(error) : fallback,
+  );
+}
+
 /**
  * この端末の Push 購読を登録・解除するトグル。`Notification.permission` と
  * PWA としての起動状態（`display-mode: standalone`）を見て、iOS Safari から
  * タブで開いている場合は購読できない旨を案内する
  */
 export function PushSubscriptionToggle() {
+  const subscribeToPush = useGraphqlMutation(SubscribeToPushDocument);
+  const unsubscribeFromPush = useGraphqlMutation(UnsubscribeFromPushDocument);
+  const requestTestPush = useGraphqlMutation(RequestTestPushDocument);
   const [supportState, setSupportState] = useState<SupportState>("checking");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -125,29 +140,19 @@ export function PushSubscriptionToggle() {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
         });
-        const result = await subscribeToPushAction(
-          subscriptionToPayload(subscription),
-        );
-        if (result.error) {
-          showError(result.error);
-          return;
-        }
+        await subscribeToPush({ input: subscriptionToPayload(subscription) });
         setIsSubscribed(true);
       } else {
         const subscription = await registration.pushManager.getSubscription();
         if (subscription) {
           const endpoint = subscription.endpoint;
           await subscription.unsubscribe();
-          const result = await unsubscribeFromPushAction(endpoint);
-          if (result.error) {
-            showError(result.error);
-            return;
-          }
+          await unsubscribeFromPush({ endpoint });
         }
         setIsSubscribed(false);
       }
-    } catch {
-      showError("通知の設定に失敗しました");
+    } catch (error) {
+      showFailure(error, "通知の設定に失敗しました");
     } finally {
       setIsPending(false);
     }
@@ -165,17 +170,15 @@ export function PushSubscriptionToggle() {
         );
         return;
       }
-      const result = await requestTestPushAction(subscription.endpoint);
-      if ("error" in result) {
-        showError(result.error);
-        return;
-      }
+      const { scheduledAt } = (
+        await requestTestPush({ endpoint: subscription.endpoint })
+      ).requestTestPush;
       addToast({
-        title: `テスト通知を予約しました。${formatScheduledTime(result.scheduledAt)}ごろにこの端末へ届きます（数分遅れることがあります）。`,
+        title: `テスト通知を予約しました。${formatScheduledTime(scheduledAt)}ごろにこの端末へ届きます（数分遅れることがあります）。`,
         color: "success",
       });
-    } catch {
-      showError("テスト通知の予約に失敗しました");
+    } catch (error) {
+      showFailure(error, "テスト通知の予約に失敗しました");
     } finally {
       setIsTestPending(false);
     }
