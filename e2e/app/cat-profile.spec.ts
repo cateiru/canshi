@@ -98,6 +98,13 @@ test("猫の編集ページでプロフィール画像を切り抜いて設定�
     page.getByRole("img", { name: `${catName}の画像なし` }),
   ).toBeVisible();
   const detailUrl = page.url();
+  // 編集ページにも同じ名前の画像があるため、詳細ページに切り替わってから確かめる
+  const expectDetailPage = async () => {
+    await expect(page).toHaveURL(detailUrl);
+    await expect(
+      page.getByRole("heading", { name: catName, exact: true }),
+    ).toBeVisible();
+  };
 
   const chooseImage = async (
     name: string,
@@ -121,7 +128,7 @@ test("猫の編集ページでプロフィール画像を切り抜いて設定�
   await chooseImage("a.png", [255, 0, 0, 255]);
   await expect(avatar()).toBeVisible();
   await page.getByRole("button", { name: "更新する" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expectDetailPage();
   const srcA = await avatarSrc();
   expect(srcA).toMatch(/^\/media\/[^/]+\/thumbnail$/);
   // 切り抜いた正方形の画像が保存される
@@ -132,7 +139,7 @@ test("猫の編集ページでプロフィール画像を切り抜いて設定�
   await page.goto(`${detailUrl}/edit`);
   await chooseImage("b.png", [0, 255, 0, 255]);
   await page.getByRole("button", { name: "更新する" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expectDetailPage();
   // 保存後は直前の履歴エントリ（詳細ページ）へ戻り、表示は戻った後に最新の内容へ更新される
   await expect(avatar()).not.toHaveAttribute("src", srcA);
   const srcB = await avatarSrc();
@@ -144,14 +151,14 @@ test("猫の編集ページでプロフィール画像を切り抜いて設定�
   await page.goto(`${detailUrl}/edit`);
   await chooseImage("c.png", [0, 0, 255, 255]);
   await page.getByRole("link", { name: "キャンセル" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expectDetailPage();
   expect(await avatarSrc()).toBe(srcB);
 
   // 画像を外すとアイコン表示に戻り、画像も削除される
   await page.goto(`${detailUrl}/edit`);
   await page.getByRole("button", { name: "画像を外す" }).click();
   await page.getByRole("button", { name: "更新する" }).click();
-  await expect(page).toHaveURL(detailUrl);
+  await expectDetailPage();
   await expect(
     page.getByRole("img", { name: `${catName}の画像なし` }),
   ).toBeVisible();

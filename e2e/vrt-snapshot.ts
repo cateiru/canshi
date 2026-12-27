@@ -50,13 +50,6 @@ const ALWAYS_MASKED_SELECTORS = [
 
 // 全ページ共通で常に非表示にする要素。mask ではなく display: none を使う（下記コメント参照）
 const ALWAYS_HIDDEN_SELECTORS = [
-  // next dev のポータル（Next.js の開発用オーバーレイ。ビルドエラーやハイドレーション不整合
-  // が起きると画面隅にトースト表示される）。custom element のホスト自体は 0x0 のままで、
-  // 実体は shadow DOM 内で position: fixed によりレイアウトから独立して描画されるため、
-  // screenshot({ mask })（ホスト要素のバウンディングボックスを塗りつぶす方式）はホストの
-  // 0x0 の矩形を塗りつぶすだけで実際には効かない。ホストの display を none にすれば
-  // shadow tree ごと確実に非表示にできる
-  "nextjs-portal",
   // 遷移中に画面の上端に出す進み具合のバー（NavigationProgress）。リンクのクリック直後に
   // 撮影すると、消えるアニメーションの途中が写り込むことがある
   ".bprogress",

@@ -1824,8 +1824,8 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-// エラーページ。404 は存在しない URL を開いて撮り、予期しないエラーのページは
-// `next dev` だとエラーの表示（dev overlay）が重なるため、同じ中身を描く開発用ページ（src/app/dev/error-page）を撮る。
+// エラーページ。404 は存在しない URL を開いて撮り、予期しないエラーのページは、同じ中身を描く開発用ページ
+// （src/app/dev/error-page）を撮る。応答が 404 になるかは、開発サーバーでは確かめられない（src/server/delivery.test.ts で確かめる）。
 // 数字と猫のイラストの色をライト・ダークテーマとも撮る
 for (const theme of ["light", "dark"]) {
   test(`ページが見つからないときのページ（${theme}）の見た目`, async ({
@@ -1835,8 +1835,7 @@ for (const theme of ["light", "dark"]) {
     await page
       .context()
       .addCookies([{ name: "canshi-theme", value: theme, url: baseURL }]);
-    const response = await page.goto("/vrt-page-not-found");
-    expect(response?.status()).toBe(404);
+    await page.goto("/vrt-page-not-found");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(
       page.getByRole("heading", { name: "ページが見つかりません" }),

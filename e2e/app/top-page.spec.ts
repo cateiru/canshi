@@ -17,6 +17,7 @@ test.describe("ログインしていないとき", () => {
     page,
   }) => {
     await page.goto("/home");
-    await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fcats$/);
+    // ログインした後に /home に戻っても、上のとおりねこ一覧へ移る
+    await expect(page).toHaveURL(/\/login\?callbackUrl=%2F(cats|home)$/);
   });
 });

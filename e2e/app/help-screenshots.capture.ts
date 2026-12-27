@@ -52,7 +52,7 @@ const captured = new Set<HelpScreenshotName>();
 /** 撮影の邪魔になる要素（開発用のオーバーレイ・遷移中のバー）を隠す */
 async function hideOverlays(page: Page) {
   await page.addStyleTag({
-    content: "nextjs-portal, .bprogress { display: none !important; }",
+    content: ".bprogress { display: none !important; }",
   });
 }
 

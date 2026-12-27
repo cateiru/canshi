@@ -191,6 +191,9 @@ for (const fontSize of ["small", "medium", "large", "xlarge"]) {
         { name: "canshi-font-size", value: fontSize, url: baseURL },
       ]);
     await page.goto("/settings/appearance");
+    await expect(
+      page.getByRole("heading", { name: "見た目設定", level: 1 }),
+    ).toBeVisible();
     const labels = await page
       .locator(
         '[aria-label="テーマ"] button, [aria-label="コントラスト"] button, [aria-label="文字サイズ"] button',

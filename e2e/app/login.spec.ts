@@ -347,7 +347,13 @@ test("フッターから、ログインしていなくても利用規約・プ�
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fnotifications$/);
   const footerNav = page.getByRole("navigation", { name: "フッター" });
 
-  await footerNav.getByRole("link", { name: "利用規約" }).click();
+  // 遷移先は、ブラウザで動き出してからリンクに入る
+  const terms = footerNav.getByRole("link", { name: "利用規約" });
+  await expect(terms).toHaveAttribute(
+    "href",
+    "/terms?callbackUrl=%2Fnotifications",
+  );
+  await terms.click();
   await expect(page).toHaveURL("/terms?callbackUrl=%2Fnotifications");
   await expect(
     page.getByRole("heading", { level: 1, name: "利用規約" }),

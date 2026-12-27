@@ -124,6 +124,10 @@ test("家の設定からその家のごはん商品・プリセットの一覧�
   await expect(page).toHaveURL(/\/settings\/households\/[^/]+$/);
   const householdPage = new URL(page.url()).pathname;
   const householdId = householdPage.split("/").at(-1) ?? "";
+  // 前のページの見出しを読まないよう、家の設定に切り替わってから読む
+  await expect(
+    page.getByRole("navigation", { name: "ごはんの設定" }),
+  ).toBeVisible();
   const householdName = await page
     .getByRole("heading", { level: 1 })
     .innerText();
