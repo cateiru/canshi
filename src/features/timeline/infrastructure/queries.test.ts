@@ -187,7 +187,7 @@ describe("listTimelineForMonth", () => {
     ]);
   });
 
-  it("pageSize を超える件数は hasMore・page・totalPages で正しく分割される", async () => {
+  it("pageSize を超える件数は hasMore で正しく分割される", async () => {
     const [cat] = await db
       .insert(cats)
       .values({ name: "みけ", sex: "male" })
@@ -208,8 +208,6 @@ describe("listTimelineForMonth", () => {
     });
     expect(firstPage.entries).toHaveLength(2);
     expect(firstPage.hasMore).toBe(true);
-    expect(firstPage.page).toBe(1);
-    expect(firstPage.totalPages).toBe(2);
     // 降順のため最初のページは 6/3, 6/2
     expect(expectWeightRecord(firstPage.entries[0]).catWeightKg).toBeCloseTo(6);
 
@@ -219,8 +217,6 @@ describe("listTimelineForMonth", () => {
     });
     expect(secondPage.entries).toHaveLength(1);
     expect(secondPage.hasMore).toBe(false);
-    expect(secondPage.page).toBe(2);
-    expect(secondPage.totalPages).toBe(2);
     expect(expectWeightRecord(secondPage.entries[0]).catWeightKg).toBeCloseTo(
       4,
     );
@@ -230,9 +226,7 @@ describe("listTimelineForMonth", () => {
       pageSize: 2,
       page: 5,
     });
-    expect(beyondLastPage.page).toBe(2);
-    expect(beyondLastPage.totalPages).toBe(2);
-    expect(beyondLastPage.entries).toHaveLength(1);
+    expect(beyondLastPage).toEqual(secondPage);
   });
 
   it("date で指定した日だけに一覧を絞り込める", async () => {
@@ -260,8 +254,6 @@ describe("listTimelineForMonth", () => {
 
     expect(result.entries).toHaveLength(1);
     expect(expectWeightRecord(result.entries[0]).catWeightKg).toBeCloseTo(3.5);
-    // datesByDay は絞り込みの影響を受けず月全体を反映する
-    expect(result.datesByDay.has("2026-07-11")).toBe(true);
   });
 
   it("types で指定した種類だけを、ページ分けの前に絞り込む", async () => {
@@ -294,7 +286,6 @@ describe("listTimelineForMonth", () => {
       "birthday",
     ]);
     expect(result.hasMore).toBe(false);
-    expect([...result.datesByDay.keys()]).toEqual(["2026-08-13", "2026-08-05"]);
 
     const withoutAnniversaries = await listTimelineForMonth(cat.id, 2026, 8, {
       types: ["weight"],
@@ -347,8 +338,6 @@ describe("listTimelineForMonth", () => {
       ],
       ["weight", "2026-08-02T09:00:00.000Z", expect.anything()],
     ]);
-    expect(result.datesByDay.get("2026-08-02")).toEqual(["adoption", "weight"]);
-    expect(result.datesByDay.get("2026-08-31")).toEqual(["birthday"]);
 
     // 日付で絞り込んでも記念日は残る
     const filtered = await listTimelineForMonth(cat.id, 2026, 8, {
@@ -382,9 +371,8 @@ describe("listTimelineForMonth", () => {
       },
     ]);
 
-    const result = await listTimelineForMonth(cat.id, 2026, 8, {
-      includeAdjacentMonths: true,
-    });
+    // 誕生日の 8/20 も含めない
+    const result = await listTimelineForMonth(cat.id, 2026, 8);
 
     expect(
       result.entries.map((entry) => [
@@ -396,56 +384,9 @@ describe("listTimelineForMonth", () => {
       ["weight", "2026-08-10T23:59:00.000Z"],
     ]);
     expect(result.entries[0].record).toEqual({ date: "2026-08-10" });
-    // カレンダーにも、メモリーへ移した日より後の日付は載せない（誕生日の 8/20 も含めない）
-    expect([...result.datesByDay.keys()]).toEqual(["2026-08-10"]);
-    expect(result.datesByDay.get("2026-08-10")).toEqual(["memorial", "weight"]);
 
     const nextMonth = await listTimelineForMonth(cat.id, 2026, 9);
     expect(nextMonth.entries).toEqual([]);
-  });
-
-  it("前後の月を含めると、カレンダーには前後の月の日付も載り、一覧は指定した月だけになる", async () => {
-    const [cat] = await db
-      .insert(cats)
-      .values({ name: "みけ", sex: "female", birthDate: "2025-12-03" })
-      .returning();
-
-    for (const occurredAt of [
-      "2026-01-31T23:00:00.000Z",
-      "2026-02-10T00:00:00.000Z",
-      "2026-03-01T00:00:00.000Z",
-      // 前後の月よりさらに外側は含めない
-      "2026-04-01T00:00:00.000Z",
-    ]) {
-      await db.insert(weightRecords).values({
-        catId: cat.id,
-        occurredAt: new Date(occurredAt),
-        inputMethod: "direct",
-        catWeightKg: 3,
-      });
-    }
-
-    const result = await listTimelineForMonth(cat.id, 2026, 2, {
-      includeAdjacentMonths: true,
-    });
-
-    expect(
-      result.entries.map((entry) => [
-        entry.type,
-        entry.occurredAt.toISOString(),
-      ]),
-    ).toEqual([
-      ["weight", "2026-02-10T00:00:00.000Z"],
-      ["birthday", "2026-02-03T00:00:00.000Z"],
-    ]);
-    expect(Object.fromEntries(result.datesByDay)).toEqual({
-      "2026-03-03": ["birthday"],
-      "2026-03-01": ["weight"],
-      "2026-02-10": ["weight"],
-      "2026-02-03": ["birthday"],
-      "2026-01-31": ["weight"],
-      "2026-01-03": ["birthday"],
-    });
   });
 
   it("論理削除した記録は含めない", async () => {
@@ -508,7 +449,6 @@ describe("listTimelineForMonth", () => {
     expect(result.entries.map((entry) => entry.id)).toEqual([
       "deleted-poop-live",
     ]);
-    expect([...result.datesByDay.keys()]).toEqual(["2026-07-10"]);
   });
 
   it("ごはんの記録が多くても、明細を D1 のバインドパラメーターの上限内で取得する", async () => {
@@ -526,12 +466,12 @@ describe("listTimelineForMonth", () => {
         textureType: "dry",
       })
       .returning();
-    // 前後の月を含めた 3 か月に、1 日 2 回ずつ記録する
-    const meals = Array.from({ length: 90 * 2 }, (_, index) => ({
+    // 1 か月に、1 日 6 回ずつ記録する
+    const meals = Array.from({ length: 28 * 6 }, (_, index) => ({
       id: `meal-${index}`,
       catId: cat.id,
       occurredAt: new Date(
-        Date.UTC(2026, 0, 1 + Math.floor(index / 2), index % 2 === 0 ? 8 : 20),
+        Date.UTC(2026, 1, 1 + Math.floor(index / 6), (index % 6) * 4),
       ),
     }));
     for (const rows of [
@@ -564,20 +504,18 @@ describe("listTimelineForMonth", () => {
     try {
       const result = await listTimelineForMonth(cat.id, 2026, 2, {
         pageSize: 100,
-        includeAdjacentMonths: true,
       });
       const feedings = result.entries.filter(
         (entry) => entry.type === "feeding",
       );
-      // 2 月の 28 日分だけが一覧に載り、どの記録にも明細が付く
-      expect(feedings).toHaveLength(56);
+      // どの記録にも明細が付く
+      expect(feedings).toHaveLength(100);
+      expect(result.hasMore).toBe(true);
       for (const entry of feedings) {
         expect(entry.record.items.map((item) => item.foodProductName)).toEqual([
           "カリカリ",
         ]);
       }
-      expect(result.datesByDay.get("2026-01-01")).toEqual(["feeding"]);
-      expect(result.datesByDay.get("2026-03-31")).toEqual(["feeding"]);
     } finally {
       db = original;
     }
