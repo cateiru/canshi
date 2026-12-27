@@ -24,7 +24,7 @@ const PERIOD_DAYS: Record<PoopChartPeriod, number> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * listPoopRecords()（occurredAt 降順）の結果を、グラフ用に
+ * うんちの記録を、グラフ用に
  * 「0時からの経過時間（0〜24の小数）」を取り出した形式へ変換する。
  * occurredAt は datetime.ts の方針どおりユーザー入力の時計の数字をそのまま
  * UTC として保存した値なので、getUTCHours/getUTCMinutes でそのまま

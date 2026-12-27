@@ -11,7 +11,7 @@ import { POOP_RECORD_MEDIA_TYPE } from "../domain/media";
 import type { PoopRecordFormInput } from "../domain/schema";
 import {
   getPoopRecordForCat,
-  listPoopRecords,
+  listPoopChartRecords,
 } from "../infrastructure/queries";
 import { deletePoopRecord, updatePoopRecord } from "./mutations";
 
@@ -75,13 +75,19 @@ const form: PoopRecordFormInput = {
   hasForeignObject: false,
 };
 
+async function listPoopIds(catId: string) {
+  const byCat = await listPoopChartRecords([catId], {
+    from: null,
+    until: null,
+  });
+  return (byCat.get(catId) ?? []).map((row) => row.id);
+}
+
 describe("deletePoopRecord", () => {
   it("記録を論理削除し、一覧・詳細から除く。添付の写真は残す", async () => {
     expect(await deletePoopRecord("tama", "poop-1", actor)).toBe(true);
 
-    expect((await listPoopRecords("tama")).map((row) => row.id)).toEqual([
-      "poop-2",
-    ]);
+    expect(await listPoopIds("tama")).toEqual(["poop-2"]);
     expect(await getPoopRecordForCat("tama", "poop-1")).toBeNull();
 
     const [row] = await db
@@ -108,9 +114,6 @@ describe("deletePoopRecord", () => {
 
   it("別の猫の記録は削除しない", async () => {
     expect(await deletePoopRecord("kuro", "poop-1", actor)).toBe(false);
-    expect((await listPoopRecords("tama")).map((row) => row.id)).toEqual([
-      "poop-2",
-      "poop-1",
-    ]);
+    expect(await listPoopIds("tama")).toEqual(["poop-1", "poop-2"]);
   });
 });
