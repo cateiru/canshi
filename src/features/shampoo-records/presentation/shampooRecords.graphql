@@ -1,0 +1,93 @@
+# シャンプーの記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query ShampooRecordsPage(
+  $catId: ID!
+  $after: String
+  $before: String
+  $readsLatest: Boolean!
+) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    shampooRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          performedDate
+          performedTime
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+    # 経過日数を出すための最新の記録。先頭のページでは、読んだ一覧の先頭を使う
+    latest: shampooRecords(first: 1) @include(if: $readsLatest) {
+      edges {
+        node {
+          id
+          performedDate
+          performedTime
+        }
+      }
+    }
+  }
+}
+
+query NewShampooRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditShampooRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  shampooRecord(catId: $catId, id: $id) {
+    ...ShampooRecordFormValues
+  }
+}
+
+fragment ShampooRecordFormValues on ShampooRecord {
+  id
+  performedDate
+  performedTime
+  memo
+}
+
+mutation CreateShampooRecord($catId: ID!, $input: CreateShampooRecordInput!) {
+  createShampooRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateShampooRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateShampooRecordInput!
+) {
+  updateShampooRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation DeleteShampooRecord($catId: ID!, $id: ID!) {
+  deleteShampooRecord(catId: $catId, id: $id)
+}
