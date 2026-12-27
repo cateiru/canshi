@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
@@ -11,23 +11,6 @@ import {
   householdMembers,
 } from "@/db/schema";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import type { YearMonth } from "@/features/shared/yearMonth";
-
-/** 支出記録と、それに紐付く猫・通院記録（病院代として紐付くもの）の一覧 */
-export type ExpenseWithCats = ExpenseRecord & {
-  catIds: string[];
-  hospitalVisitIds: string[];
-};
-
-export function getMonthRangeUtc(
-  year: number,
-  month: number, // 1-12
-): { start: Date; end: Date } {
-  return {
-    start: new Date(Date.UTC(year, month - 1, 1)),
-    end: new Date(Date.UTC(year, month, 1)),
-  };
-}
 
 /**
  * 支出記録 ID ごとの紐付く猫 ID を取得する。一覧で N+1 クエリにならないよう、
@@ -99,138 +82,6 @@ export async function listHospitalVisitIdsByExpenseRecords(
     }
   }
   return grouped;
-}
-
-async function attachCatIds(
-  records: ExpenseRecord[],
-  d1?: D1Database,
-): Promise<ExpenseWithCats[]> {
-  const recordIds = records.map((record) => record.id);
-  const [catIdsByRecord, hospitalVisitIdsByRecord] = await Promise.all([
-    listCatIdsByExpenseRecords(recordIds, d1),
-    listHospitalVisitIdsByExpenseRecords(recordIds, d1),
-  ]);
-  return records.map((record) => ({
-    ...record,
-    catIds: catIdsByRecord.get(record.id) ?? [],
-    hospitalVisitIds: hospitalVisitIdsByRecord.get(record.id) ?? [],
-  }));
-}
-
-export type ListExpensesForMonthOptions = {
-  /** 指定すると、その猫に紐付く支出だけに絞り込む */
-  catId?: string;
-};
-
-/**
- * 指定した家の、指定した年月の支出記録を新しい順に返す。支出は家の猫で共通のため、
- * 既定では猫で絞り込まず、家の月全体の支出を返す
- */
-export async function listExpensesForMonth(
-  householdId: string,
-  year: number,
-  month: number, // 1-12
-  options: ListExpensesForMonthOptions = {},
-): Promise<ExpenseWithCats[]> {
-  const db = getDb();
-  const range = getMonthRangeUtc(year, month);
-  const inMonth = and(
-    eq(expenseRecords.householdId, householdId),
-    isNull(expenseRecords.deletedAt),
-    gte(expenseRecords.spentAt, range.start),
-    lt(expenseRecords.spentAt, range.end),
-  );
-  const order = [desc(expenseRecords.spentAt), asc(expenseRecords.id)];
-
-  const forCat =
-    options.catId == null
-      ? undefined
-      : inArray(
-          expenseRecords.id,
-          db
-            .select({ id: expenseRecordCats.expenseRecordId })
-            .from(expenseRecordCats)
-            .where(eq(expenseRecordCats.catId, options.catId)),
-        );
-  const records = await db
-    .select()
-    .from(expenseRecords)
-    .where(and(inMonth, forCat))
-    .orderBy(...order);
-
-  return attachCatIds(records);
-}
-
-export type ExpenseAmountRecord = Pick<
-  ExpenseRecord,
-  "spentAt" | "category" | "amountYen"
->;
-
-/**
- * 月別の支出グラフ用に、指定した家の `from` 月の月初から `to` 月の月末までの支出の
- * 日付・カテゴリ・金額だけを返す。猫の紐付けは不要なので attachCatIds は通さない
- */
-export async function listExpenseAmountsForMonthRange(
-  householdId: string,
-  from: YearMonth,
-  to: YearMonth,
-  options: ListExpensesForMonthOptions = {},
-): Promise<ExpenseAmountRecord[]> {
-  const db = getDb();
-  const start = getMonthRangeUtc(from.year, from.month).start;
-  const end = getMonthRangeUtc(to.year, to.month).end;
-
-  const forCat =
-    options.catId == null
-      ? undefined
-      : inArray(
-          expenseRecords.id,
-          db
-            .select({ id: expenseRecordCats.expenseRecordId })
-            .from(expenseRecordCats)
-            .where(eq(expenseRecordCats.catId, options.catId)),
-        );
-  return db
-    .select({
-      spentAt: expenseRecords.spentAt,
-      category: expenseRecords.category,
-      amountYen: expenseRecords.amountYen,
-    })
-    .from(expenseRecords)
-    .where(
-      and(
-        eq(expenseRecords.householdId, householdId),
-        isNull(expenseRecords.deletedAt),
-        gte(expenseRecords.spentAt, start),
-        lt(expenseRecords.spentAt, end),
-        forCat,
-      ),
-    );
-}
-
-/** 指定した家の支出記録を取得する。別の家の支出記録は存在しないものと同じく null を返す */
-export async function getExpenseById(
-  householdId: string,
-  id: string,
-  d1?: D1Database,
-): Promise<ExpenseWithCats | null> {
-  const db = getDb(d1);
-  const [record] = await db
-    .select()
-    .from(expenseRecords)
-    .where(
-      and(
-        eq(expenseRecords.id, id),
-        eq(expenseRecords.householdId, householdId),
-        isNull(expenseRecords.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (record == null) {
-    return null;
-  }
-  const [withCats] = await attachCatIds([record], d1);
-  return withCats;
 }
 
 /**

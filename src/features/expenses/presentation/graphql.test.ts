@@ -21,7 +21,10 @@ import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import { userActor } from "@/features/shared/recordActor";
 import { createExpense } from "../application/mutations";
 import { expenseFormSchema } from "../domain/schema";
-import { getExpenseById } from "../infrastructure/queries";
+import {
+  getExpenseRecordForUser,
+  listCatIdsByExpenseRecords,
+} from "../infrastructure/queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
@@ -139,10 +142,10 @@ describe("支出の記録の書き込み", () => {
         id: _id,
         createdAt: _c,
         updatedAt: _u,
-        hospitalVisitIds: _v,
         ...content
-      } = (await getExpenseById("house-1", id)) ?? ({} as never);
-      return content;
+      } = (await getExpenseRecordForUser(user.id, id)) ?? ({} as never);
+      const catIds = await listCatIdsByExpenseRecords([id]);
+      return { ...content, catIds: catIds.get(id) };
     };
     expect(await contentOf(record.id)).toEqual(
       await contentOf("id" in byForm ? byForm.id : ""),

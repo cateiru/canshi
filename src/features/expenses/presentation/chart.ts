@@ -21,7 +21,7 @@ const EXPENSE_CHART_PERIOD_MONTHS: Record<
   "12m": EXPENSE_CHART_MAX_MONTHS,
 };
 
-/** 積み上げ棒グラフの 1 本（1 か月分）。クライアントへ渡すため Date は含めない */
+/** 積み上げ棒グラフの 1 本（1 か月分） */
 export type ExpenseChartMonth = {
   ym: string;
   year: number;
@@ -30,10 +30,9 @@ export type ExpenseChartMonth = {
   total: number;
 };
 
-type ExpenseChartSource = {
-  spentAt: Date;
-  category: ExpenseCategory;
-  amountYen: number;
+/** 支出のあった月の、カテゴリごとの合計 */
+type ExpenseChartSource = YearMonth & {
+  categories: { category: ExpenseCategory; amountYen: number }[];
 };
 
 /** `end` 月を終端とした `months` か月分の範囲（両端の月を含む）を返す */
@@ -51,13 +50,11 @@ function emptyAmounts(): Record<ExpenseCategory, number> {
 }
 
 /**
- * 支出を月・カテゴリごとに合計し、`end` 月を終端とした `months` か月分を
- * 古い順に返す。棒の位置がずれないよう支出のない月・カテゴリも 0 で埋める。
- * spentAt は datetime.ts の方針どおり入力した日付をそのまま UTC として
- * 保存した値なので、getUTC* でそのまま「入力された年月」を取り出せる
+ * 支出のあった月の合計から、`end` 月を終端とした `months` か月分を古い順に返す。
+ * 棒の位置がずれないよう支出のない月・カテゴリも 0 で埋める
  */
 export function buildMonthlyExpenseChart(
-  expenses: readonly ExpenseChartSource[],
+  totals: readonly ExpenseChartSource[],
   end: YearMonth,
   months: number = EXPENSE_CHART_MAX_MONTHS,
 ): ExpenseChartMonth[] {
@@ -77,18 +74,15 @@ export function buildMonthlyExpenseChart(
     byYm.set(entry.ym, entry);
   }
 
-  for (const expense of expenses) {
-    const entry = byYm.get(
-      formatYm({
-        year: expense.spentAt.getUTCFullYear(),
-        month: expense.spentAt.getUTCMonth() + 1,
-      }),
-    );
+  for (const { categories, ...yearMonth } of totals) {
+    const entry = byYm.get(formatYm(yearMonth));
     if (entry == null) {
       continue;
     }
-    entry.amounts[expense.category] += expense.amountYen;
-    entry.total += expense.amountYen;
+    for (const { category, amountYen } of categories) {
+      entry.amounts[category] += amountYen;
+      entry.total += amountYen;
+    }
   }
 
   return result;

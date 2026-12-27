@@ -33,23 +33,21 @@ describe("getExpenseChartRange", () => {
 });
 
 describe("buildMonthlyExpenseChart", () => {
-  it("月・カテゴリごとに合計し、古い順に並べる", () => {
+  it("カテゴリごとの合計を、古い月から順に並べる", () => {
     const months = buildMonthlyExpenseChart(
       [
         {
-          spentAt: new Date("2026-09-10T00:00:00.000Z"),
-          category: "food",
-          amountYen: 1280,
+          year: 2026,
+          month: 8,
+          categories: [{ category: "hospital", amountYen: 5500 }],
         },
         {
-          spentAt: new Date("2026-09-30T00:00:00.000Z"),
-          category: "food",
-          amountYen: 720,
-        },
-        {
-          spentAt: new Date("2026-08-01T00:00:00.000Z"),
-          category: "hospital",
-          amountYen: 5500,
+          year: 2026,
+          month: 9,
+          categories: [
+            { category: "food", amountYen: 1280 },
+            { category: "toy", amountYen: 720 },
+          ],
         },
       ],
       { year: 2026, month: 9 },
@@ -68,7 +66,7 @@ describe("buildMonthlyExpenseChart", () => {
         ym: "2026-09",
         year: 2026,
         month: 9,
-        amounts: { ...ZERO, food: 2000 },
+        amounts: { ...ZERO, food: 1280, toy: 720 },
         total: 2000,
       },
     ]);
@@ -78,9 +76,9 @@ describe("buildMonthlyExpenseChart", () => {
     const months = buildMonthlyExpenseChart(
       [
         {
-          spentAt: new Date("2026-01-15T00:00:00.000Z"),
-          category: "toy",
-          amountYen: 800,
+          year: 2026,
+          month: 1,
+          categories: [{ category: "toy", amountYen: 800 }],
         },
       ],
       { year: 2026, month: 1 },
@@ -103,14 +101,14 @@ describe("buildMonthlyExpenseChart", () => {
     const months = buildMonthlyExpenseChart(
       [
         {
-          spentAt: new Date("2026-06-30T23:59:59.000Z"),
-          category: "food",
-          amountYen: 100,
+          year: 2026,
+          month: 6,
+          categories: [{ category: "food", amountYen: 100 }],
         },
         {
-          spentAt: new Date("2026-10-01T00:00:00.000Z"),
-          category: "food",
-          amountYen: 200,
+          year: 2026,
+          month: 10,
+          categories: [{ category: "food", amountYen: 200 }],
         },
       ],
       { year: 2026, month: 9 },

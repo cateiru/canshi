@@ -1,0 +1,220 @@
+# 支出の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+# 支出は家に属する。`$all` なら家の支出を、そうでなければこのねこに関連する支出だけを読む
+query ExpensesPage(
+  $catId: ID!
+  $all: Boolean!
+  $from: LocalDate!
+  $to: LocalDate!
+  $after: String
+  $before: String
+) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    expenses(from: $from, to: $to, after: $after, before: $before)
+      @skip(if: $all)
+    {
+      ...ExpenseListPage
+    }
+    expenseMonths(from: $from, to: $to) @skip(if: $all) {
+      ...ExpenseMonthTotal
+    }
+    household @include(if: $all) {
+      id
+      expenses(from: $from, to: $to, after: $after, before: $before) {
+        ...ExpenseListPage
+      }
+      expenseMonths(from: $from, to: $to) {
+        ...ExpenseMonthTotal
+      }
+    }
+  }
+}
+
+fragment ExpenseListPage on ExpenseConnection {
+  pageInfo {
+    hasNextPage
+    hasPreviousPage
+    startCursor
+    endCursor
+  }
+  edges {
+    node {
+      ...ExpenseListItem
+    }
+  }
+}
+
+fragment ExpenseListItem on Expense {
+  id
+  spentDate
+  amountYen
+  category
+  memo
+  cats {
+    id
+    name
+  }
+  hospitalVisits {
+    id
+    visitedDate
+    reason
+    cat {
+      id
+      name
+    }
+  }
+  media {
+    ...MediaAssetFields
+  }
+  contributions {
+    ...RecordContributionsFields
+  }
+}
+
+fragment ExpenseMonthTotal on ExpenseMonth {
+  amountYen
+  count
+  categories {
+    category
+    amountYen
+  }
+}
+
+# 一覧とは別に、グラフを開いたときに読む
+query ExpenseChart(
+  $catId: ID!
+  $all: Boolean!
+  $from: LocalDate!
+  $to: LocalDate!
+) {
+  cat(id: $catId) {
+    id
+    expenseMonths(from: $from, to: $to) @skip(if: $all) {
+      ...ExpenseChartMonth
+    }
+    household @include(if: $all) {
+      id
+      expenseMonths(from: $from, to: $to) {
+        ...ExpenseChartMonth
+      }
+    }
+  }
+}
+
+fragment ExpenseChartMonth on ExpenseMonth {
+  year
+  month
+  categories {
+    category
+    amountYen
+  }
+}
+
+query NewExpensePage($catId: ID!) {
+  cat(id: $catId) {
+    ...ExpenseFormCat
+  }
+}
+
+query EditExpensePage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    ...ExpenseFormCat
+  }
+  expense(id: $id) {
+    id
+    household {
+      id
+    }
+    ...ExpenseFormValues
+  }
+}
+
+# 関連するねこの選択肢は、支出の家のねこ
+fragment ExpenseFormCat on Cat {
+  id
+  name
+  memorialDate
+  household {
+    id
+    cats {
+      id
+      name
+      memorialDate
+    }
+  }
+}
+
+fragment ExpenseFormValues on Expense {
+  id
+  spentDate
+  amountYen
+  category
+  memo
+  cats {
+    id
+  }
+  hospitalVisits {
+    id
+  }
+  media {
+    ...MediaAssetFields
+  }
+}
+
+# カテゴリが「病院」のときに、支出日と同じ日の、紐付けられる通院の記録を読む
+query LinkableHospitalVisits(
+  $householdId: ID!
+  $date: LocalDate!
+  $expenseId: ID
+) {
+  linkableHospitalVisits(
+    householdId: $householdId
+    date: $date
+    expenseId: $expenseId
+  ) {
+    ...LinkableHospitalVisit
+  }
+}
+
+fragment LinkableHospitalVisit on HospitalVisit {
+  id
+  visitedDate
+  visitedTime
+  reason
+  cat {
+    id
+    name
+  }
+  expense {
+    id
+  }
+}
+
+mutation CreateExpense($input: CreateExpenseInput!) {
+  createExpense(input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateExpense($id: ID!, $input: UpdateExpenseInput!) {
+  updateExpense(id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteExpense($id: ID!) {
+  deleteExpense(id: $id)
+}
