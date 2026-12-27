@@ -1,10 +1,10 @@
 "use client";
 
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { formatTimestampJst } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";

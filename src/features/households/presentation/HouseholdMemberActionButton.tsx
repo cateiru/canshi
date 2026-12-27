@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { TbTrash } from "react-icons/tb";
 import {
@@ -10,6 +9,7 @@ import {
   IconButton,
   Modal,
 } from "@/components/ui";
+import { useRouter } from "@/features/navigation/router";
 import type { SubmitRedirect } from "@/features/navigation/types";
 import styles from "./HouseholdMemberActionButton.module.css";
 

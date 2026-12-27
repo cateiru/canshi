@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { DeleteAccountPage } from "./DeleteAccountPage";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   notFound: vi.fn(),
   useRouter: () => ({ refresh: vi.fn() }),
 }));

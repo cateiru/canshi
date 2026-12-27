@@ -107,7 +107,7 @@ export function RecordExportList({
                   {recordExport.downloadUrl ? (
                     <ButtonLink
                       href={recordExport.downloadUrl}
-                      // ページの移動ではなくファイルのダウンロードのため、next/link ではなく素の <a> にする
+                      // ページの移動ではなくファイルのダウンロードのため、`Link` ではなく素の <a> にする
                       linkComponent={AnchorLink}
                       download
                       variant="primary"

@@ -1,7 +1,6 @@
 "use client";
 
 import { ExpenseIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { useState } from "react";
 import { TbPlus } from "react-icons/tb";
 import {
@@ -18,6 +17,7 @@ import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/Gra
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
+import { notFound } from "@/features/navigation/router";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";

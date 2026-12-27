@@ -6,10 +6,10 @@ import {
   WaterIcon,
 } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import dynamic from "next/dynamic";
 import { type ComponentType, type ReactNode, useMemo, useState } from "react";
 import type { IconBaseProps } from "react-icons";
 import { Collapsible, SegmentedControl } from "@/components/ui";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import {
   availableFeedingChartMetrics,
   FEEDING_CHART_METRIC_LABEL,
@@ -22,10 +22,10 @@ import {
 } from "./chart";
 import styles from "./FeedingChart.module.css";
 
-const FeedingChartCanvas = dynamic(() => import("./FeedingChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const FeedingChartCanvas = lazyComponent(
+  () => import("./FeedingChartCanvas"),
+  <div className={styles.placeholder} aria-hidden="true" />,
+);
 
 const PERIOD_ORDER: FeedingChartPeriod[] = ["1m", "3m", "all"];
 

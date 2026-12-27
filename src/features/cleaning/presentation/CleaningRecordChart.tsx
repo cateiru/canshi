@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { Collapsible } from "@/components/ui";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import styles from "./CleaningRecordChart.module.css";
 import {
   CALENDAR_COLORS,
@@ -10,12 +10,9 @@ import {
   type CleaningRecordCalendarDatum,
 } from "./recordChart";
 
-const CleaningRecordChartCanvas = dynamic(
+const CleaningRecordChartCanvas = lazyComponent(
   () => import("./CleaningRecordChartCanvas"),
-  {
-    ssr: false,
-    loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-  },
+  <div className={styles.placeholder} aria-hidden="true" />,
 );
 
 type CleaningRecordChartProps = {

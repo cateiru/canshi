@@ -1,11 +1,11 @@
 "use client";
 
 import { CalendarFeedIcon } from "@canshi/shared/ui/RecordIcons";
-import Link from "next/link";
 import { Breadcrumb, Heading, Table } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { helpHref } from "@/features/help/topics";
+import { Link } from "@/features/navigation/Link";
 import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";

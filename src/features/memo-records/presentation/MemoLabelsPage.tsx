@@ -1,7 +1,6 @@
 "use client";
 
 import { MemoLabelIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { Breadcrumb, RecordEmptyState } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import {
@@ -9,6 +8,7 @@ import {
   useGraphqlMutation,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {

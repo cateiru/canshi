@@ -19,7 +19,7 @@ const router = {
 };
 const location = { pathname: "/", search: "" };
 
-vi.mock("next/navigation", () => ({
+vi.mock("./router", () => ({
   useRouter: () => router,
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),

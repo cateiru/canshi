@@ -1,6 +1,5 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import { useState } from "react";
 import { TbBell } from "react-icons/tb";
 import { Breadcrumb, ButtonLink } from "@/components/ui";
@@ -11,6 +10,7 @@ import {
   useGraphqlMutation,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";

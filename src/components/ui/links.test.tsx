@@ -1,16 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
-import { useSearchParams } from "next/navigation";
 import { describe, expect, it, vi } from "vitest";
+import { useSearchParams } from "@/features/navigation/router";
 import packageJson from "../../../package.json";
 import { Breadcrumb, ButtonLink, Footer } from ".";
 
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
+vi.mock("@/features/navigation/router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/navigation/router")>()),
   useSearchParams: vi.fn(() => null),
 }));
 
 describe("Next.js のリンクを差し込んだコンポーネント", () => {
-  it("ButtonLink は next/link でリンクを描く", () => {
+  it("ButtonLink はアプリのリンクで描く", () => {
     render(<ButtonLink href="/cats">ねこ</ButtonLink>);
 
     expect(screen.getByRole("link", { name: "ねこ" })).toHaveAttribute(
@@ -19,7 +19,7 @@ describe("Next.js のリンクを差し込んだコンポーネント", () => {
     );
   });
 
-  it("Breadcrumb の replace を属性として出さない（next/link が扱う）", () => {
+  it("Breadcrumb の replace を属性として出さない（`Link` が扱う）", () => {
     render(
       <Breadcrumb
         items={[

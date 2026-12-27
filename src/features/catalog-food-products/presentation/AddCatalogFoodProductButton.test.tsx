@@ -4,7 +4,7 @@ import type { SubmitRedirect } from "@/features/navigation/types";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), back: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/features/navigation/router", () => ({ useRouter: () => router }));
 
 const STICK = { size: { amountG: 14, unit: "本" }, label: "14g/本" };
 const BAG = { size: { amountG: 1500, unit: null }, label: "1.5kg" };

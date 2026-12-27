@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { resolveHouseholdFeedingRecordPath } from "@/features/feeding-schedules/domain/feedingRecordPath";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./FeedingRecordsPage.module.css";
 import { HouseholdFeedingRecordPageDocument } from "./feedingRecords.generated";
 

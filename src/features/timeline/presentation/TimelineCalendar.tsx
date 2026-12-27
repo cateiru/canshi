@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { MonthNav } from "@/components/ui";
+import { Link } from "@/features/navigation/Link";
 import { shiftYm } from "@/features/shared/yearMonth";
 import { TIMELINE_TYPE_ICON, TIMELINE_TYPE_LABEL } from "../domain/labels";
 import {
