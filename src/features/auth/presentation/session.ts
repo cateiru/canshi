@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
 import { getSessionUser } from "../infrastructure/sessions";
 import { readSessionToken } from "./sessionToken";
@@ -40,17 +39,4 @@ export async function requireUser() {
     redirect("/login");
   }
   return user;
-}
-
-/**
- * ログイン中のユーザーが所属する家であることを確認し、ユーザーと家（家での権限を含む）を返す。
- * 存在しない家・所属していない家は区別せず 404 にする
- */
-export async function requireHouseholdAccess(householdId: string) {
-  const user = await requireUser();
-  const household = await getHouseholdForUser(user.id, householdId);
-  if (!household) {
-    notFound();
-  }
-  return { user, household };
 }
