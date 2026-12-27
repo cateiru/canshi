@@ -14,6 +14,10 @@ const router = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
+const discardPendingMedia = vi.hoisted(() => vi.fn());
+vi.mock("@/features/media/presentation/useDiscardPendingMedia", () => ({
+  useDiscardPendingMedia: () => discardPendingMedia,
+}));
 
 /** 送信できるよう必須項目を入力する */
 function fillRequiredFields() {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { discardPendingMediaAction } from "./actions";
 import { isHeicFile, loadImage } from "./imageFile";
 import { uploadPendingMedia } from "./upload";
+import { useDiscardPendingMedia } from "./useDiscardPendingMedia";
 
 export type CropSource =
   /** ファイルを選んでいない */
@@ -19,6 +19,7 @@ export type CropSource =
  */
 export function useCropSource(file: File | null): CropSource {
   const [source, setSource] = useState<CropSource>({ status: "none" });
+  const discardPendingMedia = useDiscardPendingMedia();
 
   useEffect(() => {
     if (!file) {
@@ -47,7 +48,7 @@ export function useCropSource(file: File | null): CropSource {
           signal: aborter.signal,
         });
         if (aborter.signal.aborted) {
-          void discardPendingMediaAction(asset.id);
+          discardPendingMedia(asset.id);
           return;
         }
         draftId = asset.id;
@@ -74,10 +75,10 @@ export function useCropSource(file: File | null): CropSource {
       aborter.abort();
       URL.revokeObjectURL(objectUrl);
       if (draftId) {
-        void discardPendingMediaAction(draftId);
+        discardPendingMedia(draftId);
       }
     };
-  }, [file]);
+  }, [file, discardPendingMedia]);
 
   return source;
 }

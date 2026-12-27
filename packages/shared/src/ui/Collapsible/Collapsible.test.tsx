@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Collapsible } from "./Collapsible";
 
 describe("Collapsible", () => {
@@ -115,6 +115,50 @@ describe("Collapsible", () => {
         expect(container.firstElementChild).not.toHaveAttribute(
           "data-restoring",
         );
+      });
+    });
+
+    it("閉じているあいだは onOpen を呼ばず、開いたときに呼ぶ", async () => {
+      const onOpen = vi.fn();
+      const { container } = render(
+        <Collapsible
+          title="グラフ"
+          storageKey="test-key"
+          defaultExpanded={false}
+          reserveExpandedSpace
+          onOpen={onOpen}
+        >
+          <p>グラフの内容</p>
+        </Collapsible>,
+      );
+      await waitFor(() => {
+        expect(container.firstElementChild).not.toHaveAttribute(
+          "data-restoring",
+        );
+      });
+      expect(onOpen).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "グラフ" }));
+      expect(onOpen).toHaveBeenCalledOnce();
+    });
+
+    it("開いたまま保存されていれば、押さなくても onOpen を呼ぶ", async () => {
+      window.localStorage.setItem("test-key", "true");
+      const onOpen = vi.fn();
+      render(
+        <Collapsible
+          title="グラフ"
+          storageKey="test-key"
+          defaultExpanded={false}
+          reserveExpandedSpace
+          onOpen={onOpen}
+        >
+          <p>グラフの内容</p>
+        </Collapsible>,
+      );
+
+      await waitFor(() => {
+        expect(onOpen).toHaveBeenCalledOnce();
       });
     });
 

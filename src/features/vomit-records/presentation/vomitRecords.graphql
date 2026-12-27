@@ -1,0 +1,102 @@
+# 嘔吐の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query VomitRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    vomitRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          amount
+          color
+          hasBlood
+          hasForeignObject
+          appetiteNote
+          energyNote
+          memo
+          media {
+            ...MediaAssetFields
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query NewVomitRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditVomitRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  vomitRecord(catId: $catId, id: $id) {
+    ...VomitRecordFormValues
+  }
+}
+
+fragment VomitRecordFormValues on VomitRecord {
+  id
+  occurredDate
+  occurredTime
+  amount
+  color
+  hasBlood
+  hasForeignObject
+  appetiteNote
+  energyNote
+  memo
+  media {
+    ...MediaAssetFields
+  }
+}
+
+mutation CreateVomitRecord($catId: ID!, $input: CreateVomitRecordInput!) {
+  createVomitRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateVomitRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateVomitRecordInput!
+) {
+  updateVomitRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteVomitRecord($catId: ID!, $id: ID!) {
+  deleteVomitRecord(catId: $catId, id: $id)
+}

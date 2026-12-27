@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MediaLimits } from "../domain/limits";
+import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from "../domain/limits";
 import type { MediaAssetView } from "../domain/view";
-import { discardPendingMediaAction } from "./actions";
 import {
   isVideoFile,
   uploadPendingMedia,
   validateFileForUpload,
 } from "./upload";
+import { useDiscardPendingMedia } from "./useDiscardPendingMedia";
 
 export type PendingMediaStatus = "queued" | "uploading" | "uploaded" | "error";
 
@@ -66,7 +66,8 @@ export type MediaAttachmentsController = {
 
 export type UseMediaAttachmentsOptions = {
   initial?: MediaAssetView[];
-  limits: MediaLimits;
+  /** ファイルを選んだときに確かめる上限。サーバーでも、環境変数の上限（`resolveMediaLimits`）で確かめる */
+  limits?: MediaLimits;
   allowVideo?: boolean;
   /** 添付できる合計枚数の上限（既存＋未保存） */
   maxCount?: number;
@@ -78,10 +79,11 @@ function isAbortError(error: unknown) {
 
 export function useMediaAttachments({
   initial = [],
-  limits,
+  limits = DEFAULT_MEDIA_LIMITS,
   allowVideo = false,
   maxCount,
 }: UseMediaAttachmentsOptions): MediaAttachmentsController {
+  const discardPendingMedia = useDiscardPendingMedia();
   const [existing] = useState<MediaAssetView[]>(initial);
   const [removedIds, setRemovedIdsState] = useState<string[]>([]);
   const [pending, setPendingState] = useState<PendingMediaFile[]>([]);
@@ -154,7 +156,7 @@ export function useMediaAttachments({
           updateItem(key, { status: "uploaded", progress: 1, asset });
         } else {
           // 送信が終わる直前に取り消された場合は、できあがった下書きを片付ける
-          void discardPendingMediaAction(asset.id);
+          discardPendingMedia(asset.id);
         }
       } catch (error) {
         if (isAbortError(error)) {
@@ -171,7 +173,7 @@ export function useMediaAttachments({
         abortersRef.current.delete(key);
       }
     },
-    [updateItem],
+    [updateItem, discardPendingMedia],
   );
 
   const enqueue = useCallback(
@@ -225,15 +227,18 @@ export function useMediaAttachments({
   );
 
   /** 未保存のファイルを取り除く。進行中なら中止し、アップロード済みの下書きは削除する */
-  const dropPending = useCallback((items: PendingMediaFile[]) => {
-    for (const item of items) {
-      abortersRef.current.get(item.key)?.abort();
-      if (item.asset) {
-        void discardPendingMediaAction(item.asset.id);
+  const dropPending = useCallback(
+    (items: PendingMediaFile[]) => {
+      for (const item of items) {
+        abortersRef.current.get(item.key)?.abort();
+        if (item.asset) {
+          discardPendingMedia(item.asset.id);
+        }
+        URL.revokeObjectURL(item.previewUrl);
       }
-      URL.revokeObjectURL(item.previewUrl);
-    }
-  }, []);
+    },
+    [discardPendingMedia],
+  );
 
   const addFiles = useCallback(
     (files: Iterable<File>) => {

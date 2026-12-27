@@ -15,12 +15,12 @@ import {
   useMediaAttachments,
 } from "./useMediaAttachments";
 
-const { uploadPendingMedia, discardPendingMediaAction } = vi.hoisted(() => ({
+const { uploadPendingMedia, discardPendingMedia } = vi.hoisted(() => ({
   uploadPendingMedia:
     vi.fn<
       (file: File, options?: UploadPendingMediaOptions) => Promise<unknown>
     >(),
-  discardPendingMediaAction: vi.fn(async (_assetId: string) => ({})),
+  discardPendingMedia: vi.fn((_assetId: string) => {}),
 }));
 
 vi.mock("./upload", async (importOriginal) => ({
@@ -28,7 +28,9 @@ vi.mock("./upload", async (importOriginal) => ({
   uploadPendingMedia,
 }));
 
-vi.mock("./actions", () => ({ discardPendingMediaAction }));
+vi.mock("./useDiscardPendingMedia", () => ({
+  useDiscardPendingMedia: () => discardPendingMedia,
+}));
 
 function Harness({
   initial = [],
@@ -64,15 +66,10 @@ function DisabledHarness() {
 
 const existingAsset: MediaAssetView = {
   id: "asset-1",
-  recordType: "poop_record",
-  recordId: "rec-1",
-  catId: "cat-1",
   mimeType: "image/jpeg",
   kind: "image",
-  sizeBytes: 100,
   width: 640,
   height: 480,
-  sortOrder: 0,
   url: "/media/asset-1",
   thumbnailUrl: "/media/asset-1/thumbnail",
 };
@@ -85,9 +82,6 @@ function draftOf(id: string): MediaAssetView {
   return {
     ...existingAsset,
     id,
-    recordType: "pending",
-    recordId: id,
-    catId: null,
   };
 }
 
@@ -135,7 +129,7 @@ describe("MediaAttachmentField", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     uploadPendingMedia.mockReset();
-    discardPendingMediaAction.mockClear();
+    discardPendingMedia.mockClear();
   });
 
   it("選択したファイルをプレビューし、取り消せる", () => {
@@ -249,7 +243,7 @@ describe("MediaAttachmentField", () => {
     let controller: MediaAttachmentsController | undefined;
     render(
       <Harness
-        initial={[existingAsset, { ...draftOf("asset-2"), sortOrder: 1 }]}
+        initial={[existingAsset, draftOf("asset-2")]}
         onController={(c) => (controller = c)}
       />,
     );
@@ -291,7 +285,7 @@ describe("MediaAttachmentField", () => {
     expect(screen.queryByText("通信に失敗しました")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "a.png を取り消す" }));
-    expect(discardPendingMediaAction).toHaveBeenCalledWith("draft-a");
+    expect(discardPendingMedia).toHaveBeenCalledWith("draft-a");
     await expect(controller?.waitForUploads()).resolves.toEqual({
       assetIds: [],
       failed: [],

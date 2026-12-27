@@ -34,6 +34,11 @@ export type CollapsibleProps = {
    * 開閉ボタンの外に描画するため、押しても開閉しない
    */
   headerActions?: ReactNode;
+  /**
+   * 開いた状態で表示したとき（保存した状態を読んで開いたときを含む）に呼ぶ。
+   * 開くまで要らないデータを、開いてから読むのに使う
+   */
+  onOpen?: () => void;
   className?: string;
   children: ReactNode;
 };
@@ -47,6 +52,7 @@ export function Collapsible({
   headingLevel = 2,
   titleAside,
   headerActions,
+  onOpen,
   className,
   children,
 }: CollapsibleProps) {
@@ -76,6 +82,14 @@ export function Collapsible({
     const frame = window.requestAnimationFrame(() => setIsRestoring(false));
     return () => window.cancelAnimationFrame(frame);
   }, [storageKey, isReserving, defaultExpanded]);
+
+  // 保存した状態を読むまでは、閉じていても開いた状態で描いているため数えない
+  const isOpen = isExpanded && !isRestoring;
+  useEffect(() => {
+    if (isOpen) {
+      onOpen?.();
+    }
+  }, [isOpen, onOpen]);
 
   const handleExpandedChange = (expanded: boolean) => {
     setIsExpanded(expanded);

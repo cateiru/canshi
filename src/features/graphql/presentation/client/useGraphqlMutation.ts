@@ -57,11 +57,18 @@ export async function submitGraphqlForm(
     await save();
     return { redirectTo };
   } catch (error) {
-    if (!(error instanceof GraphqlRequestError)) {
-      throw error;
-    }
-    return error.fieldErrors && Object.keys(error.fieldErrors).length > 0
-      ? { fieldErrors: error.fieldErrors }
-      : { formError: error.message };
+    return toGraphqlFormErrors(error);
   }
+}
+
+/** サーバーが断った理由を、項目ごとのエラーかフォーム全体のエラーにする。GraphQL のほかの例外は投げ直す */
+export function toGraphqlFormErrors(
+  error: unknown,
+): Pick<GraphqlFormState, "fieldErrors" | "formError"> {
+  if (!(error instanceof GraphqlRequestError)) {
+    throw error;
+  }
+  return error.fieldErrors && Object.keys(error.fieldErrors).length > 0
+    ? { fieldErrors: error.fieldErrors }
+    : { formError: error.message };
 }

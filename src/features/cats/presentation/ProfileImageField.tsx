@@ -6,7 +6,6 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { Button as AriaButton, FileTrigger } from "react-aria-components";
 import { TbPhotoPlus, TbTrash } from "react-icons/tb";
 import { Button, Modal } from "@/components/ui";
-import { discardPendingMediaAction } from "@/features/media/presentation/actions";
 import { CropSourceStatus } from "@/features/media/presentation/CropSourceStatus";
 import {
   IMAGE_FILE_TYPES,
@@ -14,6 +13,7 @@ import {
 } from "@/features/media/presentation/imageFile";
 import { uploadPendingMedia } from "@/features/media/presentation/upload";
 import { useCropSource } from "@/features/media/presentation/useCropSource";
+import { useDiscardPendingMedia } from "@/features/media/presentation/useDiscardPendingMedia";
 import {
   PROFILE_IMAGE_ACTION_FIELD,
   PROFILE_IMAGE_ASSET_ID_FIELD,
@@ -57,6 +57,7 @@ export function ProfileImageField({
   isDisabled = false,
 }: ProfileImageFieldProps) {
   const inputId = useId();
+  const discardPendingMedia = useDiscardPendingMedia();
   const [selection, setSelection] = useState<Selection>({ type: "keep" });
   // 切り抜き中の元画像
   const [sourceFile, setSourceFile] = useState<File | null>(null);
@@ -73,7 +74,7 @@ export function ProfileImageField({
   /** 保存前に選び直した・外した下書きは不要になるため消しておく（失敗しても期限切れで消える） */
   const discardSelectedDraft = () => {
     if (selection.type === "set") {
-      void discardPendingMediaAction(selection.assetId);
+      discardPendingMedia(selection.assetId);
     }
   };
 
