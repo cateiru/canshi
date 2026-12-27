@@ -86,7 +86,7 @@ const PRODUCT_DESCRIPTION =
   "家に追加済みのごはん商品は内容を写したものなので、共通のごはん商品を編集しても変わらない。";
 
 const IMAGE_DESCRIPTION =
-  "商品の画像（JPEG・PNG・WebP・GIF）を base64 で指定する（data URL の形式も可）。" +
+  "商品の画像（JPEG・PNG・WebP・GIF・HEIC）を base64 で指定する（data URL の形式も可）。" +
   "大きさ・縦横比は問わない。サーバーで画像の中央を正方形に切り抜き、" +
   `一辺 ${CATALOG_IMAGE_MAX_EDGE}px 以下の JPEG にして保存する（透明な部分は白にする）。` +
   "商品が中央に写った画像を選ぶ。" +

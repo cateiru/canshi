@@ -13,7 +13,7 @@ export const MAX_IMAGE_BASE64_LENGTH =
   Math.ceil(DEFAULT_MEDIA_LIMITS.maxImageBytes / 3) * 4 + 100;
 
 export const INVALID_IMAGE_ERROR =
-  "image が画像（JPEG・PNG・WebP・GIF）の base64 ではありません";
+  "image が画像（JPEG・PNG・WebP・GIF・HEIC）の base64 ではありません";
 
 /** base64（data URL の形式も可）の画像を読む。画像でなければ null */
 export function decodeImageBase64(

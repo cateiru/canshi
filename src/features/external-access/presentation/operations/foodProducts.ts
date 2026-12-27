@@ -61,7 +61,7 @@ const PRODUCT_DESCRIPTION =
   "targetBreed は対象の猫種（未指定ならすべての猫種向け）。";
 
 const IMAGE_DESCRIPTION =
-  "商品の画像（JPEG・PNG・WebP・GIF）を base64 で指定する（data URL の形式も可）。" +
+  "商品の画像（JPEG・PNG・WebP・GIF・HEIC）を base64 で指定する（data URL の形式も可）。" +
   "指定すると今の画像を置き換える。";
 
 const productFields = {
