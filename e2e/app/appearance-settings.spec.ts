@@ -44,21 +44,6 @@ test("見た目設定でテーマ・コントラスト・アクセントカラ�
   await page.getByRole("radio", { name: "特大", exact: true }).click();
   await expect(html).toHaveAttribute("data-font-size", "xlarge");
 
-  // cookie の保存（Server Action）が終わってから再読み込みする
-  await expect
-    .poll(async () =>
-      (await page.context().cookies()).map(({ name, value }) =>
-        [name, value].join("="),
-      ),
-    )
-    .toEqual(
-      expect.arrayContaining([
-        "canshi-theme=dark",
-        "canshi-contrast=more",
-        "canshi-accent=blue",
-        "canshi-font-size=xlarge",
-      ]),
-    );
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveAttribute("data-contrast", "more");
@@ -76,6 +61,52 @@ test("見た目設定でテーマ・コントラスト・アクセントカラ�
   await page.goto("/cats");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveAttribute("data-font-size", "xlarge");
+});
+
+test("前の版が付けた HttpOnly の設定を引き継ぎ、サーバーが見た目を付けない HTML でも最初の描画から反映する", async ({
+  page,
+  baseURL,
+}) => {
+  await page.context().addCookies([
+    { name: "canshi-theme", value: "dark", url: baseURL, httpOnly: true },
+    { name: "canshi-font-size", value: "large", url: baseURL, httpOnly: true },
+  ]);
+  const html = page.locator("html");
+
+  // ログインしていなくても開けるページで、付け直した Cookie を読めるようになる
+  await page.goto("/help");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  const cookies = await page.context().cookies();
+  for (const name of ["canshi-theme", "canshi-font-size"]) {
+    expect(cookies.find((cookie) => cookie.name === name)?.httpOnly).toBe(
+      false,
+    );
+  }
+
+  // 静的な HTML と同じように、サーバーが付けた data-* を取り除く
+  await page.route("**/help", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/<html [^>]*>/, "<html>");
+    await route.fulfill({ response, body });
+  });
+  // 最初の描画の前（<body> の始まり）に、もう付いていることを確かめる
+  await page.addInitScript(() => {
+    new MutationObserver((_records, observer) => {
+      if (document.body) {
+        observer.disconnect();
+        const { theme, accent, fontSize } = document.documentElement.dataset;
+        sessionStorage.setItem(
+          "first-paint",
+          [theme, accent, fontSize].join(" "),
+        );
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/help");
+  expect(await page.evaluate(() => sessionStorage.getItem("first-paint"))).toBe(
+    "dark orange large",
+  );
+  expect(await bodyBackground(page)).toBe(DARK_BG);
 });
 
 test("文字サイズに合わせてプロフィール画像が拡大縮小し、日付・時刻の入力欄も収まる", async ({
