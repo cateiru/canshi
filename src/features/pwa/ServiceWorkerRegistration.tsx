@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 /**
- * `next dev` では Service Worker が `/_next/static/` をキャッシュしてしまい
- * HMR の再ビルド結果が反映されなくなるため、本番ビルドでのみ登録する
+ * 本番ビルドでのみ登録する。開発サーバーでは、書き換えたページの代わりに古いオフラインページが出るなど、
+ * 画面の確認の妨げになるため
  */
 export function ServiceWorkerRegistration() {
   useEffect(() => {

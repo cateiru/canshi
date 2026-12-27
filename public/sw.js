@@ -1,13 +1,14 @@
 // キャッシュ構成を変更したら CACHE_VERSION を上げる。
 // activate 時に古いバージョンのキャッシュをすべて破棄する。
 // v2: オフラインページの HTML だけでなく、そのページが読み込む CSS もキャッシュするようにした
-const CACHE_VERSION = "v2";
+// v3: 画面を Next.js から React Router に替え、ビルドしたファイルの置き場所が変わった
+const CACHE_VERSION = "v3";
 const STATIC_CACHE = `canshi-static-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline";
 
 /**
  * HTML 中の `<link rel="stylesheet" href="...">` から、同一オリジンの
- * `/_next/static/` 配下の CSS の URL を取り出す。
+ * `/assets/` 配下の CSS の URL を取り出す。
  * Service Worker では DOMParser を使えないため、正規表現で属性を読む
  */
 function extractStylesheetUrls(html) {
@@ -24,7 +25,7 @@ function extractStylesheetUrls(html) {
     const url = new URL(href.replaceAll("&amp;", "&"), self.location.origin);
     if (
       url.origin === self.location.origin &&
-      url.pathname.startsWith("/_next/static/")
+      url.pathname.startsWith("/assets/")
     ) {
       urls.add(url.pathname + url.search);
     }
@@ -88,7 +89,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // ビルドごとにファイル名が変わる静的アセットのみキャッシュ優先で配信する
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       // ファイル名にハッシュが入っており内容が変わらないため、Vary は見ない。
       // install 時に `cache.addAll` で保存した CSS は、ブラウザが送る実際の
