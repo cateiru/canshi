@@ -60,4 +60,30 @@ describe("middleware", () => {
     expect(response.status).toBe(401);
     expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
   });
+
+  it("ページを開いたときに、見た目の設定の Cookie を一度だけ付け直す", async () => {
+    const page = { Accept: "text/html,application/xhtml+xml" };
+    const Cookie = "canshi-theme=dark";
+
+    // ログインしていないページ・ログイン画面への移動でも付け直す
+    for (const path of ["/login", "/cats"]) {
+      const cookies = (
+        await open(path, { ...page, Cookie })
+      ).headers.getSetCookie();
+      expect(cookies).toContain(
+        "canshi-theme=dark; Path=/; Max-Age=34560000; SameSite=Lax",
+      );
+    }
+
+    const issued = `${Cookie}; canshi-appearance-issued=1`;
+    expect(
+      (
+        await open("/login", { ...page, Cookie: issued })
+      ).headers.getSetCookie(),
+    ).toEqual([]);
+    // 画面の中からの通信では、変えたばかりの設定を戻さないよう付けない
+    expect(
+      (await open("/login", { Accept: "*/*", Cookie })).headers.getSetCookie(),
+    ).toEqual([]);
+  });
 });
