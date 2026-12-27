@@ -704,6 +704,13 @@ test.describe("ログイン中の端末の確認ダイアログ", () => {
   test("すべての端末からログアウトする確認の見た目", async ({
     page,
   }, testInfo) => {
+    // 押すときのスクロールでは、押し直した回数によって止まる位置が変わるため、先に決まった位置へ動かす
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
     await pressUntilVisible(
       page.getByRole("button", { name: "すべての端末からログアウト" }),
       page.getByRole("dialog", {
