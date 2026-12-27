@@ -1,5 +1,5 @@
 // 画像を続けて送り、かかった時間を表にする。使い方は README.md の「本番で測る」を参照。
-//   node scripts/measure/run.mjs [--url http://localhost:8787] [--times 3] <画像>…
+//   node scripts/measure/run.mjs [--url http://localhost:8787] [--times 3] [--op thumbnail] <画像>…
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { parseArgs } from "node:util";
@@ -9,6 +9,8 @@ const { values, positionals } = parseArgs({
   options: {
     url: { type: "string", default: "http://localhost:8787" },
     times: { type: "string", default: "3" },
+    // thumbnail・square・jpeg（HEIC だけ）
+    op: { type: "string", default: "thumbnail" },
   },
 });
 if (positionals.length === 0) {
@@ -21,7 +23,7 @@ for (const path of positionals) {
   const body = await readFile(path);
   for (let i = 1; i <= Number(values.times); i++) {
     const started = performance.now();
-    const response = await fetch(new URL("/thumbnail", values.url), {
+    const response = await fetch(new URL(`/${values.op}`, values.url), {
       method: "POST",
       body,
     });

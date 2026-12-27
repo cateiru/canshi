@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -36,6 +37,9 @@ const (
 	// （packages/admin/src/catalog/image.ts）と揃える
 	squareMaxEdge = 800
 	squareQuality = 85
+
+	// jpegQuality は、元の画像の代わりに保存する JPEG の品質。元の画像は残らないため、ほかより高くする
+	jpegQuality = 90
 )
 
 // result は処理した画像
@@ -46,7 +50,7 @@ type result struct {
 }
 
 // operation は、デコードした画像から返す画像を作る
-type operation func(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error)
+type operation func(ctx context.Context, src *picture, orientation int, t *timings) (*result, error)
 
 type server struct {
 	logger *slog.Logger
@@ -64,6 +68,7 @@ func newHandler(logger *slog.Logger) http.Handler {
 	})
 	mux.HandleFunc("POST /thumbnail", s.handle("thumbnail", makeThumbnail))
 	mux.HandleFunc("POST /square", s.handle("square", makeSquare))
+	mux.HandleFunc("POST /jpeg", s.handle("jpeg", makeJPEG))
 	return mux
 }
 
@@ -126,6 +131,9 @@ func (s *server) process(
 	default:
 		return nil, errBusy
 	}
+	// 前の画像のメモリを、次の画像を読む前に回収する。自動の回収は、大きいメモリを一度に取るときに間に合わず、
+	// 上限いっぱいの画像が続くと 1GiB を超えてコンテナごと止まる
+	runtime.GC()
 	// 壊れた画像でデコーダーが panic しても、サーバーは止めない
 	defer func() {
 		if p := recover(); p != nil {
@@ -157,7 +165,7 @@ func (s *server) process(
 		return nil, err
 	}
 	t.add("decode", decoding)
-	info.width, info.height = src.Bounds().Dx(), src.Bounds().Dy()
+	info.width, info.height = src.img.Bounds().Dx(), src.img.Bounds().Dy()
 
 	res, err = op(ctx, src, orientation, t)
 	if err != nil {
@@ -182,11 +190,11 @@ func parseOrientation(value string) (int, error) {
 }
 
 // makeThumbnail は、長辺 thumbnailMaxEdge px 以下の WebP を作る
-func makeThumbnail(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error) {
-	bounds := src.Bounds()
+func makeThumbnail(ctx context.Context, pic *picture, orientation int, t *timings) (*result, error) {
+	bounds := pic.img.Bounds()
 	width, height := fitWithin(bounds.Dx(), bounds.Dy(), thumbnailMaxEdge)
 	resizing := time.Now()
-	src = shrinkFirst(src, thumbnailMaxEdge)
+	src := shrinkFirst(pic.img, thumbnailMaxEdge)
 	img := orient(resize(src, src.Bounds(), width, height), orientation)
 	t.add("resize", resizing)
 	if ctx.Err() != nil {
@@ -198,10 +206,10 @@ func makeThumbnail(ctx context.Context, src image.Image, orientation int, t *tim
 }
 
 // makeSquare は、中央を正方形に切り抜いた、一辺 squareMaxEdge px 以下の JPEG を作る
-func makeSquare(ctx context.Context, src image.Image, orientation int, t *timings) (*result, error) {
-	size := min(src.Bounds().Dx(), src.Bounds().Dy(), squareMaxEdge)
+func makeSquare(ctx context.Context, pic *picture, orientation int, t *timings) (*result, error) {
+	size := min(pic.img.Bounds().Dx(), pic.img.Bounds().Dy(), squareMaxEdge)
 	resizing := time.Now()
-	src = shrinkFirst(src, squareMaxEdge)
+	src := shrinkFirst(pic.img, squareMaxEdge)
 	img := flattenOnWhite(orient(resize(src, centerSquare(src.Bounds()), size, size), orientation))
 	t.add("resize", resizing)
 	if ctx.Err() != nil {
@@ -209,6 +217,24 @@ func makeSquare(ctx context.Context, src image.Image, orientation int, t *timing
 	}
 	return encode(img, "image/jpeg", t, func(w io.Writer) error {
 		return jpeg.Encode(w, img, &jpeg.Options{Quality: squareQuality})
+	})
+}
+
+// makeJPEG は、HEIC を、大きさを変えずに JPEG にする。ブラウザで表示できない HEIC の写真を、保存する前に変換するために使う。
+// 撮影した場所などの情報は、画素だけを書き出すため残らない。色の決まり（iPhone の写真では Display P3）は引き継ぐ。
+// 向きは読むときに直してあるため、orientation は使わない。
+//
+// ほかの形式は変換しなくても表示できる。元の大きさのまま扱うとメモリも余計に使うため、受け付けない
+func makeJPEG(_ context.Context, pic *picture, _ int, t *timings) (*result, error) {
+	if !pic.heic {
+		return nil, errUnsupportedFormat
+	}
+	img, ok := pic.img.(*image.RGBA)
+	if !ok {
+		img = flattenOnWhite(pic.img)
+	}
+	return encode(img, "image/jpeg", t, func(w io.Writer) error {
+		return jpeg.Encode(&iccWriter{w: w, icc: pic.icc}, img, &jpeg.Options{Quality: jpegQuality})
 	})
 }
 

@@ -58,6 +58,7 @@ IMAGE_WORKER_URL=http://localhost:8787 pnpm --filter @canshi/image test src/work
 pnpm --filter @canshi/image measure:proxy
 # 別の端末で。送った写真はどこにも保存されない
 pnpm --filter @canshi/image measure --times 5 ~/photo.jpg
+pnpm --filter @canshi/image measure --op jpeg ~/photo.heic
 ```
 
 1 行目は、コンテナが止まっていれば起動の時間を含む。「内訳」は、コンテナの中で段階ごとにかかった時間（ミリ秒）。
@@ -75,10 +76,13 @@ Go の HTTP サーバー。`GET /healthz` は準備ができていれば 200 を
 | --- | --- |
 | `POST /thumbnail?orientation=<1〜8>` | 長辺 512px 以下の WebP（品質 80） |
 | `POST /square?orientation=<1〜8>` | 中央を正方形に切り抜いた、一辺 800px 以下の JPEG（品質 85）。透明な部分は白にする |
+| `POST /jpeg` | HEIC を、大きさを変えずに変換した JPEG（品質 90）。透明な部分は白にする。HEIC 以外は 415 |
 
-- 本文に画像（JPEG・PNG・WebP・GIF）をそのまま入れる。動く画像は 1 枚目を使う。小さい画像は拡大しない
+- 本文に画像（JPEG・PNG・WebP・GIF・HEIC）をそのまま入れる。動く画像は 1 枚目を使う。小さい画像は拡大しない
 - `orientation` は EXIF の Orientation。画像の中の EXIF は読まない。メインアプリが写真を保存するときに読んでいて
   （`src/features/media/domain/exif.ts`）、同じ処理を 2 つの言語で持たないため。省略すると 1（そのままの向き）
+- HEIC は、ファイルが持つ向き（`irot`・`imir`）をコンテナで直すため、`orientation` を渡さない。`/jpeg` の結果には、撮影した場所などの
+  情報は残らず、色の決まり（ICC プロファイル）だけを引き継ぐ
 - 応答の `X-Image-Width`・`X-Image-Height` に、返した画像の寸法を入れる。`Server-Timing` に、段階ごとにかかった時間を入れる
 
 ### エラー
@@ -102,9 +106,10 @@ Go の HTTP サーバー。`GET /healthz` は準備ができていれば 200 を
 
 小さいファイルでも、展開すると大量のメモリを使わせることができる。画素のメモリを取る前に、ヘッダーの寸法で断る。
 
-- 画素数は 5,000 万まで。4 色（CMYK）の JPEG は 2,500 万まで。一辺は 65,535px まで（縮小の処理は、辺の長さの分だけ
+- 画素数は 5,000 万まで。4 色（CMYK）の JPEG と、1 色が 8 ビットを超える HEIC は 2,500 万まで。一辺は 65,535px まで（縮小の処理は、辺の長さの分だけ
   中間のメモリを使う）
 - 処理は 30 秒まで、同時に 1 枚だけ
+- HEIC は、ファイルの大きさの 4 倍までしか読まない。小さいファイルでも、同じ部分を何度も指すと際限なく読ませることができるため
 - いちばんメモリを使うのは、色を間引かないプログレッシブ JPEG。上限いっぱいのものを続けて送って、最大で約 870MiB
   （`basic` は 1GiB）。上限を変えるときは、下の「コンテナのテスト」で落ちないことを確かめる
 
@@ -133,3 +138,6 @@ docker stop canshi-image
 | --- | --- | --- |
 | JPEG 1,200 万画素 | 約 1.6 秒 | 約 2.2 秒 |
 | JPEG 4,800 万画素 | 約 2.9 秒 | 約 3.2 秒 |
+
+`/jpeg` は、4,800 万画素の HEIC（8.3MB の写真）で約 19 秒、メモリは最大で約 340MB。縦向きの写真は、向きを直すために約 2 秒
+余計にかかる。

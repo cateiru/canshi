@@ -76,7 +76,7 @@ func orient(src *image.RGBA, orientation int) *image.RGBA {
 }
 
 // flattenOnWhite は、透明な部分を白で塗る。JPEG は透明を持てず、そのままでは黒くなる
-func flattenOnWhite(src *image.RGBA) *image.RGBA {
+func flattenOnWhite(src image.Image) *image.RGBA {
 	dst := image.NewRGBA(src.Bounds())
 	draw.Draw(dst, dst.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
 	draw.Draw(dst, dst.Bounds(), src, src.Bounds().Min, draw.Over)

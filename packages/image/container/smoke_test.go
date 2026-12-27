@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/webp"
 )
 
@@ -28,6 +29,10 @@ func TestContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 	photo := encodeJPEG(t, flat)
+	// iPhone の縦向きの写真と同じく、タイルに分け、90 度回して表示する決まりを付ける
+	heicPhoto := rotateHEIC(t, encodeHEIC(t, flat, heic.EncodeOptions{Tile: 512}), 3)
+	deep := image.NewYCbCr(image.Rect(0, 0, 5_000, 5_000), image.YCbCrSubsampleRatio420)
+	deepHEIC := rotateHEIC(t, encodeHEIC(t, deep, heic.EncodeOptions{Tile: 512, BitDepth: 10}), 3)
 
 	for _, tt := range []struct {
 		name   string
@@ -39,6 +44,8 @@ func TestContainer(t *testing.T) {
 		{"4 色の 2,500 万画素のプログレッシブ JPEG", flatProgressiveJPEG(5_000, 5_000, 4), 200},
 		{"16 ビットの 5,000 万画素の PNG", flatDeepPNG(t, 5_000, 10_000), 200},
 		{"4,800 万画素の WebP", webpBody.Bytes(), 200},
+		{"4,800 万画素の HEIC", heicPhoto, 200},
+		{"1 色 10 ビットの 2,500 万画素の HEIC", deepHEIC, 200},
 		{"長さが上限いっぱいの細長い PNG", flatDeepPNG(t, 760, maxEdge), 200},
 		{"幅が 1px の細長い PNG", flatDeepPNG(t, 1, maxEdge), 200},
 		{"極端に細長い PNG", pngHeader(1, 20_000_000, 8, 2), 422},
@@ -47,7 +54,11 @@ func TestContainer(t *testing.T) {
 		{"大きすぎるファイル", make([]byte, maxBodyBytes+1), 413},
 		{"画像でない", []byte("not an image"), 415},
 	} {
-		for _, path := range []string{"/thumbnail?orientation=6", "/square?orientation=6"} {
+		paths := []string{"/thumbnail?orientation=6", "/square?orientation=6"}
+		if isHEIC(tt.body) {
+			paths = append(paths, "/jpeg")
+		}
+		for _, path := range paths {
 			t.Run(tt.name+path, func(t *testing.T) {
 				started := time.Now()
 				res, err := http.Post(base+path, "application/octet-stream", bytes.NewReader(tt.body))
