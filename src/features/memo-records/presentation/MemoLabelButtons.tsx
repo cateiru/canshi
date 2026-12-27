@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { TbPencil, TbPlus, TbTrash } from "react-icons/tb";
 import { addToast, Button, IconButton, Modal } from "@/components/ui";
@@ -15,7 +14,6 @@ type SaveAction = (input: MemoLabelFormInput) => Promise<MemoLabelFormResult>;
 
 /** ラベルを追加するボタン。モーダルで名前を入力する */
 export function AddMemoLabelButton({ action }: { action: SaveAction }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -37,7 +35,6 @@ export function AddMemoLabelButton({ action }: { action: SaveAction }) {
             title: `「${label.name}」を追加しました`,
             color: "success",
           });
-          router.refresh();
         }}
         onClose={() => setOpen(false)}
       />
@@ -53,7 +50,6 @@ export function EditMemoLabelButton({
   label: MemoLabelView;
   action: SaveAction;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -75,7 +71,6 @@ export function EditMemoLabelButton({
             title: `「${saved.name}」を更新しました`,
             color: "success",
           });
-          router.refresh();
         }}
         onClose={() => setOpen(false)}
       />
@@ -95,7 +90,6 @@ export function DeleteMemoLabelButton({
   /** 削除できなければ、その理由を返す */
   action: () => Promise<{ error?: string }>;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -111,8 +105,6 @@ export function DeleteMemoLabelButton({
           color: "success",
         });
       }
-      // タイムラインなど、サーバーで作る画面に古い内容を残さない
-      router.refresh();
     });
   };
 

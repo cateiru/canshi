@@ -44,8 +44,16 @@ function needsSearchReplace(href: string, location: string): boolean {
  * 今の位置に着いたときの処理。追跡状態を更新し、送信後の遷移で予約した処理を実行する。
  * @param popped 戻る・進むで着いたか
  * @param newDocument 再読み込みや戻る・進む以外で新しいドキュメントを読み込んで着いたか
+ * @param restored 別のドキュメントから戻り、ブラウザの bfcache から復元されたか
  */
-function handleArrival(router: Router, popped: boolean, newDocument = false) {
+function handleArrival(
+  router: Router,
+  {
+    popped,
+    newDocument = false,
+    restored = false,
+  }: { popped: boolean; newDocument?: boolean; restored?: boolean },
+) {
   const location = currentLocation();
   const pending = readPendingNavigation();
   const arrived =
@@ -67,7 +75,11 @@ function handleArrival(router: Router, popped: boolean, newDocument = false) {
     return;
   }
   if (arrived && !needsSearchReplace(pending.href, location)) {
-    router.refresh();
+    // 画面は、表示し直すときに自分でデータを読み直す。bfcache から復元されたときは表示し直されず、
+    // 送信する前に読んだデータのままなので、ページごと読み直す
+    if (restored) {
+      window.location.reload();
+    }
   } else {
     // 追跡がずれて想定と違うページに戻ってしまった場合や、遷移先が表示条件（search）を
     // 指定していて戻った先と違う場合（保存した支出の月を表示するなど）は、本来の遷移先に置き換える
@@ -78,7 +90,6 @@ function handleArrival(router: Router, popped: boolean, newDocument = false) {
 
 /**
  * アプリ内の遷移を追跡し、フォーム送信後に「直前の履歴エントリに戻る」か判断できるようにする。
- * あわせて、送信後に戻った先で最新の内容を取り直す（戻る遷移は Next.js やブラウザのキャッシュを表示するため）。
  * `useSearchParams` を使うため `Suspense` の内側に置くこと
  */
 export function NavigationTracker() {
@@ -93,10 +104,13 @@ export function NavigationTracker() {
     };
     // 別のドキュメントへ戻ってブラウザの bfcache から復元された場合は、
     // ページが描画し直されず位置の変化も検知できないため、ここで着いたときの処理を行う。
-    // Next.js も pageshow でルーターの状態を復元するため、その後に取り直すよう後続のタスクに回す
+    // Next.js も pageshow でルーターの状態を復元するため、その後に行うよう後続のタスクに回す
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
-        window.setTimeout(() => handleArrival(router, true), 0);
+        window.setTimeout(
+          () => handleArrival(router, { popped: true, restored: true }),
+          0,
+        );
       }
     };
     window.addEventListener("popstate", onPopState);
@@ -124,7 +138,7 @@ export function NavigationTracker() {
       const newDocument =
         initial && type !== "reload" && type !== "back_forward";
       poppedRef.current = false;
-      handleArrival(router, popped, newDocument);
+      handleArrival(router, { popped, newDocument });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [pathname, searchParams, router]);

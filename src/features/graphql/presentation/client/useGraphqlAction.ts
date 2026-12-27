@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
 import {
@@ -19,7 +18,6 @@ export function useGraphqlAction<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   reload: () => Promise<void>,
 ): (variables: Variables) => Promise<boolean> {
-  const router = useRouter();
   const mutate = useGraphqlMutation(document);
   return useCallback(
     async (variables) => {
@@ -35,10 +33,8 @@ export function useGraphqlAction<Data, Variables>(
       }
       // 失敗したときも、ほかの人が先に変えていたなら、今の内容を出す
       await reload();
-      // 猫のページなど、サーバーで作る画面に古い内容を残さない
-      router.refresh();
       return succeeded;
     },
-    [mutate, reload, router],
+    [mutate, reload],
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { TbPencil } from "react-icons/tb";
 import { addToast, Breadcrumb, ButtonLink, Heading } from "@/components/ui";
@@ -41,7 +40,6 @@ import { submitInquiryMessage } from "./submitInquiryMessage";
  * 新しくお問い合わせする案内を出す
  */
 export function InquiryPage({ id }: { id: string }) {
-  const router = useRouter();
   const query = useGraphqlQuery(InquiryPageDocument, { id });
   const sendMessage = useGraphqlMutation(SendInquiryMessageDocument);
   const closeInquiry = useGraphqlAction(CloseInquiryDocument, query.reload);
@@ -66,8 +64,6 @@ export function InquiryPage({ id }: { id: string }) {
       }
       throw error;
     }
-    // 返信の通知が完了になるため、サーバーで作るヘッダーの件数も読み直す
-    router.refresh();
     return {};
   };
 

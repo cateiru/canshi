@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { WaterRecordsPage } from "./WaterRecordsPage";
 
-const router = { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() };
+const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
   usePathname: () => "/cats/cat-1/water-records",
@@ -112,7 +112,6 @@ it("削除した記録をすぐに消し、一覧を 1 回だけ読み直す", a
     "DeleteWaterRecord",
     "WaterRecordsPage",
   ]);
-  expect(router.refresh).toHaveBeenCalledTimes(1);
 });
 
 it("ほかの人が先に削除していたら、読み直して消えるまで削除中にする", async () => {

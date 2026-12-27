@@ -8,7 +8,7 @@ import {
   MemoLabelIcon,
   RecordExportIcon,
 } from "@canshi/shared/ui/RecordIcons";
-import { notFound, useRouter } from "next/navigation";
+import { notFound } from "next/navigation";
 import { useState } from "react";
 import {
   Badge,
@@ -56,7 +56,6 @@ const HOUSEHOLDS_PATH = "/settings/households";
 
 /** 家の設定。名前・メンバー・招待などを管理する */
 export function HouseholdPage({ householdId }: { householdId: string }) {
-  const router = useRouter();
   // 家から抜けた・家を削除した後は、家の一覧へ移り終わるまで読み直さない（見つからず、404 のページが見えてしまうため）
   const [hasLeft, setHasLeft] = useState(false);
   const query = useGraphqlQuery(
@@ -100,8 +99,6 @@ export function HouseholdPage({ householdId }: { householdId: string }) {
   const saveName = (formData: FormData) =>
     saveHouseholdName(formData, async (input) => {
       await updateHousehold({ id: householdId, input });
-      // サーバーで作る画面に、前の名前を残さない
-      router.refresh();
     });
 
   if (query.status !== "success") {

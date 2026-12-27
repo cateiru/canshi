@@ -2,7 +2,7 @@
 
 import { FeedingScheduleIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { notFound, useRouter } from "next/navigation";
+import { notFound } from "next/navigation";
 import { TbClock, TbPlus } from "react-icons/tb";
 import {
   Breadcrumb,
@@ -44,8 +44,6 @@ export function FeedingSchedulesPage({ householdId }: { householdId: string }) {
     DeleteFeedingScheduleDocument,
     query.reload,
   );
-  // 通知の数やガイドのチェックなど、サーバーで作る部分にも反映する
-  const router = useRouter();
 
   if (query.status !== "success") {
     return (
@@ -125,7 +123,6 @@ export function FeedingSchedulesPage({ householdId }: { householdId: string }) {
                     action={(_state, formData) =>
                       saveFeedingScheduleNotify(formData, async (input) => {
                         await updateFeedingSchedule({ id: schedule.id, input });
-                        router.refresh();
                       })
                     }
                     schedule={schedule}
@@ -166,7 +163,6 @@ export function FeedingSchedulesPage({ householdId }: { householdId: string }) {
               });
               // 追加したことを知らせる前に、一覧に出しておく
               await query.reload();
-              router.refresh();
             })
           }
         />
