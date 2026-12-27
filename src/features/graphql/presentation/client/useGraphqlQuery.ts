@@ -21,7 +21,13 @@ export type GraphqlQueryResult<Data, Variables = unknown> = {
   reload: () => Promise<void>;
 } & (
   | { status: "loading" }
-  | { status: "error"; message: string; retry: () => void }
+  | {
+      status: "error";
+      /** エラーの種類（`GraphqlRequestError` の `code`） */
+      code: string;
+      message: string;
+      retry: () => void;
+    }
   | {
       status: "success";
       data: Data;
@@ -44,6 +50,8 @@ type GraphqlQueryOptions = {
    * 共通の枠が読むときに true にする
    */
   ignoresNotFound?: boolean;
+  /** ログインしていなくてもログイン画面へ移さず、`code` が `UNAUTHENTICATED` の `error` にする（`ViewerProvider`） */
+  allowsGuest?: boolean;
   /** false のあいだは読まない（`loading` のままにする）。開いてから読むときは `useGraphqlQueryOnOpen` を使う */
   enabled?: boolean;
 };
@@ -59,6 +67,7 @@ export function useGraphqlQuery<Data, Variables>(
   {
     forEditing = false,
     ignoresNotFound = false,
+    allowsGuest = false,
     enabled = true,
   }: GraphqlQueryOptions = {},
 ): GraphqlQueryResult<Data, Variables> {
@@ -94,7 +103,8 @@ export function useGraphqlQuery<Data, Variables>(
 
   const reload = useReload(request, !isSettled || result.stale);
 
-  const needsLogin = isUnauthenticated(error);
+  const isGuest = isUnauthenticated(error);
+  const needsLogin = isGuest && !allowsGuest;
   useEffect(() => {
     if (needsLogin) {
       goToLogin();
@@ -108,12 +118,13 @@ export function useGraphqlQuery<Data, Variables>(
     return { status: "loading", reload };
   }
   // 前に読んだものがあれば、読み直しに失敗しても表示を続ける
-  if (latest?.key === key) {
+  if (latest?.key === key && !isGuest) {
     return { status: "success", ...latest, isPrevious: false, reload };
   }
   if (error) {
     return {
       status: "error",
+      code: error.code,
       message: error.message,
       retry: () => execute({ requestPolicy: "network-only" }),
       reload,

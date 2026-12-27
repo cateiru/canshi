@@ -44,7 +44,7 @@ it("開くまで読まず、開いたときに今日までの 1 年分を読ん�
     }),
   );
   render(
-    <GraphqlProvider userId="user-1">
+    <GraphqlProvider>
       <CatCleaningRecordChart catId="cat-1" targetId="target-1" />
     </GraphqlProvider>,
   );

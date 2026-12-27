@@ -1,21 +1,18 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { IconButtonLink } from "@/components/ui";
-import { countUnreadNotifications } from "../infrastructure/queries";
 import styles from "./NotificationBadge.module.css";
 
 type NotificationBadgeProps = {
-  /** ログイン中のユーザー。所属する家の猫の通知だけを数える */
-  userId: string;
+  /** 未読の未対応の通知の件数。まだ読んでいなければ 0 */
+  unreadCount: number;
   className?: string;
 };
 
 /** ヘッダーの通知アイコン。未読の未対応通知があれば件数バッジを重ねる */
-export async function NotificationBadge({
-  userId,
+export function NotificationBadge({
+  unreadCount,
   className,
 }: NotificationBadgeProps) {
-  const unreadCount = await countUnreadNotifications(new Date(), userId);
-
   const label = unreadCount > 0 ? `通知、未読 ${unreadCount} 件` : "通知";
 
   return (

@@ -39,21 +39,11 @@ function createClient(): Client {
   });
 }
 
-type GraphqlProviderProps = {
-  /** ログイン中のユーザーの ID。未ログインなら null */
-  userId: string | null;
-  children: ReactNode;
-};
-
 /**
- * GraphQL で読んだデータを、画面をまたいで持つ。ログアウトや利用者の切り替えで `userId` が変わったら、
- * 前の人のデータが残らないよう、キャッシュも中の画面も作り直す
+ * GraphQL で読んだデータを、画面をまたいで持つ。ログインとログアウトはページごと読み直すため、前の人のデータは残らない。
+ * 別のタブで利用者が替わったときは、`ViewerProvider` がページごと読み直す
  */
-export function GraphqlProvider({ userId, children }: GraphqlProviderProps) {
-  return <UserClient key={userId}>{children}</UserClient>;
-}
-
-function UserClient({ children }: { children: ReactNode }) {
+export function GraphqlProvider({ children }: { children: ReactNode }) {
   const [client] = useState(createClient);
   return <Provider value={client}>{children}</Provider>;
 }
