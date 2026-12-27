@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { MediaAsset } from "@/db/schema";
 import { logError } from "@/features/shared/logError";
 import { mediaKindOf, THUMBNAIL_MIME_TYPE } from "../domain/mimeSniff";
@@ -11,6 +10,9 @@ import {
 const IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";
 /** 後から中身が変わるもの。ブラウザに持たせ、使う前に変わっていないかを確かめさせる */
 const REVALIDATE_CACHE_CONTROL = "private, no-cache";
+
+/** 写真・動画を置いている R2 のバインディング */
+type MediaBucketEnv = Pick<Env, "MEDIA_BUCKET">;
 
 /**
  * R2 のオブジェクトを HTTP レスポンスとしてストリーミング配信する。
@@ -26,9 +28,9 @@ export async function serveR2Object(
   request: Request,
   objectKey: string,
   contentType: string | null,
+  env: MediaBucketEnv,
   cacheControl: string = IMMUTABLE_CACHE_CONTROL,
 ): Promise<Response> {
-  const { env } = getCloudflareContext();
   const range = parseRangeHeader(request.headers.get("range"));
   const onlyIf = parseConditionalHeaders(request.headers);
 
@@ -92,12 +94,14 @@ export async function serveR2Object(
 export async function serveThumbnail(
   request: Request,
   asset: Pick<MediaAsset, "objectKey" | "thumbnailObjectKey" | "mimeType">,
+  env: MediaBucketEnv,
 ): Promise<Response> {
   if (asset.thumbnailObjectKey) {
     return serveR2Object(
       request,
       asset.thumbnailObjectKey,
       THUMBNAIL_MIME_TYPE,
+      env,
     );
   }
   if (mediaKindOf(asset.mimeType) !== "video") {
@@ -105,6 +109,7 @@ export async function serveThumbnail(
       request,
       asset.objectKey,
       asset.mimeType,
+      env,
       REVALIDATE_CACHE_CONTROL,
     );
   }
@@ -112,6 +117,7 @@ export async function serveThumbnail(
     request,
     videoFrameObjectKeyOf(asset.objectKey),
     null,
+    env,
     REVALIDATE_CACHE_CONTROL,
   );
   // 行を読んだ後にサムネイルができると、1 場面は消えている。サムネイルは、1 場面を消す前に必ず置かれる
@@ -120,6 +126,7 @@ export async function serveThumbnail(
         request,
         thumbnailObjectKeyOf(asset.objectKey),
         THUMBNAIL_MIME_TYPE,
+        env,
       )
     : frame;
 }

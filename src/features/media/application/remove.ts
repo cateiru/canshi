@@ -9,10 +9,10 @@ import { canDeleteMediaAsset } from "./access";
 export async function deleteMediaAssetForUser(
   userId: string,
   assetId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<boolean> {
-  const asset = await getMediaAssetById(assetId, env?.DB);
-  if (!asset || !(await canDeleteMediaAsset(userId, asset, env?.DB))) {
+  const asset = await getMediaAssetById(assetId, env.DB);
+  if (!asset || !(await canDeleteMediaAsset(userId, asset, env.DB))) {
     return false;
   }
   await deleteMediaAssetRows([asset], env);

@@ -15,6 +15,9 @@ import type { getDb as getRealDb } from "@/db/client";
 
 export type TestDb = ReturnType<typeof getRealDb>;
 
+/** D1 を引数で受け取る処理に渡すもの。中身は使わず、`getDb` の代わりが、最後に作った DB を返す */
+export const TEST_D1 = {} as D1Database;
+
 let current: TestDb | undefined;
 /** D1 を引数で渡すことを求める処理が、実行中の数 */
 let requiringD1 = 0;

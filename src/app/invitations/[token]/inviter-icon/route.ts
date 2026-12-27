@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdInvitationPreview } from "@/features/households/application/invitations";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
@@ -27,7 +28,11 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!asset) {
     return new Response("Not Found", { status: 404 });
   }
-  const response = await serveThumbnail(request, asset);
+  const response = await serveThumbnail(
+    request,
+    asset,
+    getCloudflareContext().env,
+  );
   // 招待の URL にはトークンが含まれるため、ほかのページへ URL を送らない
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;

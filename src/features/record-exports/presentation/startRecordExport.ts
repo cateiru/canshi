@@ -1,10 +1,7 @@
 import { after } from "next/server";
 import { logError } from "@/features/shared/logError";
 import { failRecordExport, runRecordExport } from "../application/mutations";
-import {
-  getRecordExportEnv,
-  type RecordExportEnv,
-} from "../infrastructure/storage";
+import type { RecordExportEnv } from "../infrastructure/storage";
 import {
   type RecordExportWorkflowEnv,
   startRecordExportWorkflow,
@@ -17,7 +14,7 @@ import {
  */
 export async function startRecordExport(
   recordExportId: string,
-  env?: RecordExportEnv & RecordExportWorkflowEnv,
+  env: RecordExportEnv & RecordExportWorkflowEnv,
 ): Promise<boolean> {
   try {
     if (await startRecordExportWorkflow(recordExportId, env)) {
@@ -31,13 +28,12 @@ export async function startRecordExport(
     return false;
   }
 
-  const exportEnv = getRecordExportEnv(env);
   after(async () => {
     try {
-      await runRecordExport(recordExportId, exportEnv);
+      await runRecordExport(recordExportId, env);
     } catch (error) {
       logError("記録の出力に失敗しました", error, { recordExportId });
-      await failRecordExport(recordExportId, exportEnv);
+      await failRecordExport(recordExportId, env);
     }
   });
   return true;

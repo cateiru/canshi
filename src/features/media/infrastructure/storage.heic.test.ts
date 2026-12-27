@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mediaAssets } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { solidPng } from "../testing/createPng";
 import { createFakeBucket } from "../testing/fakeBucket";
-import { storePendingMediaAsset } from "./storage";
+import { type MediaEnv, storePendingMediaAsset } from "./storage";
 
 /*
  * 変換した画素・向き・消した情報は、画像処理の Worker のテスト（`packages/image/container/heic_test.go`）で確かめる。
@@ -18,11 +18,7 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 const processor =
   vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 let r2: ReturnType<typeof createFakeBucket>;
-vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({
-    env: { MEDIA_BUCKET: r2.bucket, IMAGE_PROCESSOR: { fetch: processor } },
-  }),
-}));
+let env: MediaEnv;
 
 const HEIC = new TextEncoder().encode(
   "\0\0\0\x18ftypheic\0\0\0\0mif1heicGPS 35.0 135.0",
@@ -40,6 +36,11 @@ beforeEach(async () => {
   ({ db } = await createTestDb());
   await insertHouseholds(db);
   r2 = createFakeBucket();
+  env = {
+    DB: TEST_D1,
+    MEDIA_BUCKET: r2.bucket,
+    IMAGE_PROCESSOR: { fetch: processor } as unknown as Fetcher,
+  };
   processor.mockReset();
   processor.mockImplementation(async () => new Response(JPEG));
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -49,7 +50,7 @@ afterEach(() => {
 });
 
 const upload = (thumbnail?: Blob, body = HEIC) =>
-  storePendingMediaAsset({ file: new Blob([body]), thumbnail }, "user-1");
+  storePendingMediaAsset({ file: new Blob([body]), thumbnail }, "user-1", env);
 
 describe("HEIC の写真の保存", () => {
   it("JPEG に変換し、元の HEIC の代わりに保存する", async () => {

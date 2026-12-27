@@ -20,9 +20,9 @@ import type { ProfileImageChange } from "../domain/profileImageForm";
  */
 async function deleteReplacedProfileAssets(
   catId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -60,12 +60,12 @@ export async function applyProfileImageChange(
   catId: string,
   change: ProfileImageChange,
   userId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaSaveError | undefined> {
   if (change.type === "keep") {
     return undefined;
   }
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   try {
     if (change.type === "remove") {
       await db

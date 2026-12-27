@@ -97,9 +97,9 @@ export async function deleteFoodProductForUser(
 export async function deleteFoodProduct(
   userId: string,
   id: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<DeleteFoodProductResult> {
-  const product = await getFoodProductForUser(userId, id, env?.DB);
+  const product = await getFoodProductForUser(userId, id, env.DB);
   if (!product) {
     return { status: "notFound" };
   }
@@ -108,7 +108,7 @@ export async function deleteFoodProduct(
     return { status: "archived" };
   }
   // 両方に使われているときは、ごはん記録を理由にする（プリセットを消しても削除できないため）
-  const [usage] = (await listFoodProductUsedIn([id], env?.DB)).get(id) ?? [];
+  const [usage] = (await listFoodProductUsedIn([id], env.DB)).get(id) ?? [];
   if (usage) {
     return { status: "inUse", usage };
   }
@@ -121,7 +121,7 @@ export async function deleteFoodProduct(
   // 優先した（`syncRecordMedia` と同じく、PR #257 のレビューで見送った）
   await deleteMediaAssetsByRecord(FOOD_PRODUCT_MEDIA_TYPE, id, env);
   // 最初の確認の後に家から外された場合に削除が通らないよう、所属は削除の文の中でも確かめる
-  return { status: await deleteFoodProductForUser(userId, id, env?.DB) };
+  return { status: await deleteFoodProductForUser(userId, id, env.DB) };
 }
 
 /**

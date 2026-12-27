@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { catalogFoodProducts, mediaAssets } from "@/db/schema";
@@ -14,16 +13,15 @@ function isProductImage(productId: string) {
   );
 }
 
-/**
- * D1・R2 に保存する `CatalogFoodProductRepository`。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1・R2 は引数で受け取る。省略すると Next.js の
- * リクエストのものを使う
- */
-export function createCatalogFoodProductRepository(
-  d1?: D1Database,
-  mediaBucket?: R2Bucket,
-): CatalogFoodProductRepository {
-  const db = getDb(d1);
+/** 商品と、その画像を置く D1・R2 のバインディング */
+export type CatalogFoodProductEnv = Pick<Env, "DB" | "MEDIA_BUCKET">;
+
+/** D1・R2 に保存する `CatalogFoodProductRepository` */
+export function createCatalogFoodProductRepository({
+  DB,
+  MEDIA_BUCKET,
+}: CatalogFoodProductEnv): CatalogFoodProductRepository {
+  const db = getDb(DB);
   return {
     async add(content) {
       const [created] = await db
@@ -57,14 +55,13 @@ export function createCatalogFoodProductRepository(
      * 作らずに画像だけを置き、同じ batch の中でその時点の画像の行をすべて削除してから新しい行を追加する
      */
     async replaceImage(productId, image) {
-      const bucket = mediaBucket ?? getCloudflareContext().env.MEDIA_BUCKET;
       const assetId = crypto.randomUUID();
       const objectKey = buildObjectKey(
         CATALOG_FOOD_PRODUCT_MEDIA_TYPE,
         productId,
         assetId,
       );
-      await bucket.put(objectKey, image.bytes, {
+      await MEDIA_BUCKET.put(objectKey, image.bytes, {
         httpMetadata: { contentType: "image/jpeg" },
       });
 
@@ -105,7 +102,7 @@ export function createCatalogFoodProductRepository(
             .returning({ id: mediaAssets.id }),
         ]);
       } catch (error) {
-        await bucket.delete(objectKey).catch(() => {});
+        await MEDIA_BUCKET.delete(objectKey).catch(() => {});
         throw error;
       }
 
@@ -120,7 +117,7 @@ export function createCatalogFoodProductRepository(
         unusedKeys.push(objectKey);
       }
       if (unusedKeys.length > 0) {
-        await bucket.delete(unusedKeys).catch((error: unknown) => {
+        await MEDIA_BUCKET.delete(unusedKeys).catch((error: unknown) => {
           logError("使われない画像を R2 から削除できませんでした", error, {
             objectKeys: unusedKeys,
           });

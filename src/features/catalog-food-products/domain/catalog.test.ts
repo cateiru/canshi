@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -22,7 +23,12 @@ import {
   type NewCatalogFoodProduct,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import { parseCatalogSearchParams } from "./search";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 // 共通のごはん商品の検索と、家への追加を、実際のマイグレーションを適用した DB で確かめる
 let db: ReturnType<typeof getDb>;
@@ -64,10 +70,16 @@ async function search(params: Record<string, string>) {
 }
 
 function add(id: string, amountG: number, unit: string | null = null) {
-  return addCatalogFoodProductToHousehold("user-1", "household-1", id, {
-    amountG,
-    unit,
-  });
+  return addCatalogFoodProductToHousehold(
+    "user-1",
+    "household-1",
+    id,
+    {
+      amountG,
+      unit,
+    },
+    ENV,
+  );
 }
 
 beforeAll(async () => {
@@ -215,7 +227,7 @@ describe("addCatalogFoodProductToHousehold", () => {
     expect(result).toEqual({ foodProductId: added.id });
     expect(readMediaObject).toHaveBeenCalledWith(
       "catalog_food_product/wet-kitten/catalog-image",
-      undefined,
+      ENV,
     );
     expect(storeMediaAsset).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -223,7 +235,7 @@ describe("addCatalogFoodProductToHousehold", () => {
         recordId: added.id,
         catId: null,
       }),
-      undefined,
+      ENV,
     );
     expect([
       ...(await listAddedCatalogFoodProducts("household-1")).keys(),

@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { chunk, chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
@@ -70,16 +69,8 @@ export type StoreMediaAssetInput = StoreMediaFileInput & {
   catId: string | null;
 };
 
-/**
- * R2 と D1 と画像処理の Worker のバインディング。省略すると `getCloudflareContext()` から取る。
- * Next.js（OpenNext）の外で動く AI との接続（MCP）からは、`getCloudflareContext()` を
- * 使えないため明示的に渡す
- */
+/** R2 と D1 と画像処理の Worker のバインディング */
 export type MediaEnv = Pick<Env, "DB" | "MEDIA_BUCKET"> & ImageProcessorEnv;
-
-function getBucket(env?: MediaEnv): R2Bucket {
-  return (env ?? getCloudflareContext().env).MEDIA_BUCKET;
-}
 
 async function readHead(blob: Blob): Promise<Uint8Array> {
   return new Uint8Array(await blob.slice(0, SNIFF_HEAD_BYTES).arrayBuffer());
@@ -107,16 +98,12 @@ type PreparedOriginal = {
 async function readImage(
   file: Blob,
   sniffedMimeType: SniffedImageMimeType,
-  env?: MediaEnv,
+  env: MediaEnv,
 ) {
   let source = new Uint8Array(await file.arrayBuffer());
   let mimeType: SupportedImageMimeType;
   if (sniffedMimeType === HEIC_MIME_TYPE) {
-    source = await processUploadedImage(
-      "jpeg",
-      { bytes: source },
-      env ?? getCloudflareContext().env,
-    );
+    source = await processUploadedImage("jpeg", { bytes: source }, env);
     mimeType = "image/jpeg";
   } else {
     mimeType = sniffedMimeType;
@@ -133,7 +120,7 @@ async function readImage(
 async function prepareImage(
   file: Blob,
   sniffedMimeType: SniffedImageMimeType,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<PreparedOriginal> {
   const { bytes, mimeType, width, height } = await readImage(
     file,
@@ -155,7 +142,7 @@ async function prepareVideo(
   mimeType: SupportedVideoMimeType,
   frame: Blob | null | undefined,
   limits: MediaLimits,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<PreparedOriginal> {
   if (!frame || frame.size === 0) {
     throw new MediaUploadError("動画にはサムネイル画像を添えてください");
@@ -205,7 +192,7 @@ type MediaAssetPlacement = {
  */
 export async function storeMediaAsset(
   input: StoreMediaAssetInput,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const { recordType, recordId, catId } = input;
   const assetId = crypto.randomUUID();
@@ -230,23 +217,28 @@ export async function storeMediaAsset(
 export async function storePendingMediaAsset(
   input: StoreMediaFileInput,
   uploadedByUserId: string,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const assetId = crypto.randomUUID();
-  return storeMediaFile(input, {
-    assetId,
-    recordType: PENDING_MEDIA_RECORD_TYPE,
-    recordId: assetId,
-    catId: null,
-    uploadedByUserId,
-    objectKey: buildPendingObjectKey(assetId),
-    sortOrder: 0,
-  });
+  return storeMediaFile(
+    input,
+    {
+      assetId,
+      recordType: PENDING_MEDIA_RECORD_TYPE,
+      recordId: assetId,
+      catId: null,
+      uploadedByUserId,
+      objectKey: buildPendingObjectKey(assetId),
+      sortOrder: 0,
+    },
+    env,
+  );
 }
 
 async function storeMediaFile(
   input: StoreMediaFileInput,
   placement: MediaAssetPlacement,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const { file } = input;
   const { assetId, recordType, recordId, catId, uploadedByUserId, objectKey } =
@@ -284,7 +276,7 @@ async function storeMediaFile(
         );
   const frameBytes = prepared.frame?.bytes.byteLength ?? 0;
 
-  const usedBytes = await sumMediaStorageBytes(env?.DB);
+  const usedBytes = await sumMediaStorageBytes(env.DB);
   // これから作るサムネイルの大きさはまだわからない。写真に比べて小さいため、この確認には含めない
   const additionalBytes = prepared.sizeBytes + frameBytes;
   if (!hasStorageCapacity(usedBytes, additionalBytes, limits)) {
@@ -294,7 +286,7 @@ async function storeMediaFile(
     );
   }
 
-  const bucket = getBucket(env);
+  const bucket = env.MEDIA_BUCKET;
 
   try {
     // 片方の put だけ成功した場合も catch で両方のキーを片付けるため、両方が完了するまで待つ
@@ -317,10 +309,10 @@ async function storeMediaFile(
       }
     }
 
-    const db = getDb(env?.DB);
+    const db = getDb(env.DB);
     const sortOrder =
       placement.sortOrder ??
-      (await nextMediaSortOrder(recordType, recordId, env?.DB));
+      (await nextMediaSortOrder(recordType, recordId, env.DB));
     // 呼び出し元での確認の後に記録が論理削除された場合に、削除済みの記録へ添付しないよう、
     // 挿入の文の中でも記録が削除されずにあることを確かめる
     const [created] = await insertWhere(
@@ -364,21 +356,21 @@ async function storeMediaFile(
  */
 export async function readMediaObject(
   objectKey: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<Blob | null> {
-  const object = await getBucket(env).get(objectKey);
+  const object = await env.MEDIA_BUCKET.get(objectKey);
   return object ? object.blob() : null;
 }
 
 /** R2 の写真・動画だけを消す。`media_assets` の行を先に消したときに使う。存在しないキーは無視される */
 export async function deleteMediaObjects(
   objectKeys: string[],
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
   if (objectKeys.length === 0) {
     return;
   }
-  const bucket = getBucket(env);
+  const bucket = env.MEDIA_BUCKET;
   for (const keys of chunk(objectKeys, R2_MAX_DELETE_KEYS)) {
     await bucket.delete(keys);
   }
@@ -390,17 +382,17 @@ export async function deleteMediaObjects(
  */
 export async function deleteMediaAssetRows(
   assets: MediaAsset[],
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
   if (assets.length === 0) {
     return;
   }
   await deleteMediaObjects(assets.flatMap(mediaObjectKeysOf), env);
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const assetIds = assets.map((asset) => asset.id);
   // cats.profile_media_asset_id・users.icon_media_asset_id から参照されている行は先に参照を外す（外部キー制約）
-  await detachProfileImages(assetIds, env?.DB);
-  await detachUserIcons(assetIds, env?.DB);
+  await detachProfileImages(assetIds, env.DB);
+  await detachUserIcons(assetIds, env.DB);
   // D1 のバインドパラメーター上限を超えないよう分割して削除する
   for (const ids of chunkForBoundParameters(assetIds)) {
     await db.delete(mediaAssets).where(inArray(mediaAssets.id, ids));
@@ -420,9 +412,9 @@ export async function deleteMediaAssetRows(
  */
 export async function deleteMediaAssetsByCat(
   catId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -437,9 +429,9 @@ export async function deleteMediaAssetsByCat(
 export async function deleteMediaAssetsByRecord(
   recordType: string,
   recordId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -460,13 +452,9 @@ export async function deleteMediaAssetsByRecord(
 export async function deleteMediaAssetsByRecords(
   recordType: string,
   recordIds: string[],
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const grouped = await listMediaAssetsByRecords(
-    recordType,
-    recordIds,
-    env?.DB,
-  );
+  const grouped = await listMediaAssetsByRecords(recordType, recordIds, env.DB);
   await deleteMediaAssetRows([...grouped.values()].flat(), env);
 }
 
@@ -478,9 +466,9 @@ export async function deleteMediaAssetsByRecords(
 export async function deletePendingMediaAsset(
   assetId: string,
   userId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -504,8 +492,9 @@ export const PENDING_MEDIA_TTL_MS = 24 * 60 * 60 * 1000;
  */
 export async function deleteStalePendingMediaAssets(
   now: Date = new Date(),
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb();
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -519,5 +508,5 @@ export async function deleteStalePendingMediaAssets(
       ),
     )
     .limit(100);
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
