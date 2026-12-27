@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { StrictMode, useState } from "react";
+import { StrictMode, useState, useTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "./GraphqlProvider";
 import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
 import type { GraphqlDocument } from "./request";
+import { useGraphqlAction } from "./useGraphqlAction";
 import { useGraphqlDelete, useGraphqlDeleteAndLeave } from "./useGraphqlDelete";
 import { submitGraphqlForm, useGraphqlMutation } from "./useGraphqlMutation";
 import { useGraphqlQuery } from "./useGraphqlQuery";
@@ -32,6 +33,18 @@ const MUTATION = "mutation Rename { rename }" as unknown as GraphqlDocument<
   { rename: boolean },
   Record<string, never>
 >;
+
+const VIEWER_QUERY =
+  "query Unread { viewer { id unreadNotificationCount __typename } }" as unknown as GraphqlDocument<
+    { viewer: { unreadNotificationCount: number } },
+    Record<string, never>
+  >;
+/** 応答で、未読の件数が古くなる書き込み（`cache.ts` の `updates`） */
+const DISMISS_MUTATION =
+  'mutation Dismiss { dismissNotification(id: "1") { notification { id status __typename } __typename } }' as unknown as GraphqlDocument<
+    unknown,
+    Record<string, never>
+  >;
 
 type Reply = { data?: unknown; errors?: unknown[] };
 const fetchMock =
@@ -431,6 +444,84 @@ describe("useGraphqlMutation・submitGraphqlForm", () => {
         ),
       ),
     ).toEqual({ formError: "RATE_LIMITED の文言" });
+  });
+});
+
+/** 操作すると古くなるものを、開いたまま読み直す */
+function UnreadCount() {
+  const query = useGraphqlQuery(VIEWER_QUERY, {});
+  const dismiss = useGraphqlAction(DISMISS_MUTATION, query.reload);
+  const [isPending, startTransition] = useTransition();
+  if (query.status !== "success") {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        startTransition(async () => {
+          await dismiss({});
+        })
+      }
+    >
+      未読 {query.data.viewer.unreadNotificationCount} 件
+      {isPending ? "（処理中）" : ""}
+    </button>
+  );
+}
+
+describe("useGraphqlAction", () => {
+  const viewer = (unreadNotificationCount: number) =>
+    Response.json({
+      data: {
+        viewer: { __typename: "Viewer", id: "user-1", unreadNotificationCount },
+      },
+    });
+
+  it("操作で古くなったものを、1 回だけ読み直して、終わるまで待つ", async () => {
+    const sent: string[] = [];
+    const reads: ((response: Response) => void)[] = [];
+    fetchMock.mockImplementation((_url, init) => {
+      const { query } = JSON.parse(String(init.body));
+      if (query.includes("mutation")) {
+        sent.push("書き込み");
+        return reply({
+          data: {
+            dismissNotification: {
+              __typename: "SaveNotificationPayload",
+              notification: {
+                __typename: "Notification",
+                id: "1",
+                status: "DISMISSED",
+              },
+            },
+          },
+        });
+      }
+      sent.push("読み取り");
+      return new Promise((resolve) => reads.push(resolve));
+    });
+    render(
+      <GraphqlProvider userId="user-1">
+        <UnreadCount />
+      </GraphqlProvider>,
+    );
+    await waitFor(() => expect(reads).toHaveLength(1));
+    reads[0](viewer(2));
+
+    await screen.findByRole("button");
+    await press("未読 2 件");
+    await waitFor(() => expect(reads.length).toBeGreaterThan(1));
+    expect(screen.getByRole("button")).toHaveTextContent("（処理中）");
+    await act(async () => {
+      for (const read of reads.slice(1)) {
+        read(viewer(1));
+      }
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button").textContent).toBe("未読 1 件"),
+    );
+    expect(sent).toEqual(["読み取り", "書き込み", "読み取り"]);
   });
 });
 
