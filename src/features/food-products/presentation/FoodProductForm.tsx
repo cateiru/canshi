@@ -12,15 +12,14 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
-import type { FoodProduct, FoodProductLifeStage } from "@/db/schema";
+import type { FoodProductLifeStage } from "@/db/schema";
 import {
   FOOD_AMOUNT_UNITS,
   type FoodAmountUnit,
 } from "@/db/schema/food-amount-units";
 import { CAT_BREEDS, matchesBreed } from "@/features/cats/domain/breeds";
 import { HouseholdField } from "@/features/households/presentation/HouseholdField";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import { DEFAULT_MEDIA_LIMITS } from "@/features/media/domain/limits";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
@@ -30,8 +29,9 @@ import {
   LIFE_STAGE_LABEL,
   TEXTURE_TYPE_LABEL,
 } from "../domain/labels";
-import type { FoodProductFormState } from "./actions";
 import styles from "./FoodProductForm.module.css";
+import type { FoodProductView } from "./foodProductView";
+import type { FoodProductFormState } from "./saveFoodProduct";
 
 type FormAction = (
   state: FoodProductFormState,
@@ -49,7 +49,7 @@ type FoodProductFormProps = {
     state: FoodProductFormState,
     formData: FormData,
   ) => Promise<FoodProductFormState>;
-  foodProduct?: FoodProduct;
+  foodProduct?: FoodProductView;
   /**
    * 登録先として選べる家（ユーザーが所属する家）。新規登録でだけ渡す。
    * 登録後は家を変えられない（ほかの家のプリセット・ごはん記録から参照されないようにするため）
@@ -60,8 +60,6 @@ type FoodProductFormProps = {
    * （家の商品一覧やごはん記録の画面から来たときに、その家の一覧へ戻すため）
    */
   defaultHouseholdId?: string;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
   submitLabel: string;
 };
 
@@ -92,8 +90,6 @@ export function FoodProductForm({
   foodProduct,
   households,
   defaultHouseholdId,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: FoodProductFormProps) {
   const [householdId, setHouseholdId] = useState(
@@ -105,8 +101,8 @@ export function FoodProductForm({
   );
   // 商品画像は 1 枚だけ。差し替え時は旧画像を削除する
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: foodProduct?.images,
+    limits: DEFAULT_MEDIA_LIMITS,
     maxCount: 1,
   });
   const [state, formAction, isPending] = useMediaFormAction({

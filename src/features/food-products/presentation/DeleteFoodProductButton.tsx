@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { TbTrash } from "react-icons/tb";
-import { addToast, Button, IconButton, Modal } from "@/components/ui";
-import type { DeleteFoodProductActionResult } from "./actions";
+import { Button, IconButton, Modal } from "@/components/ui";
 import styles from "./DeleteFoodProductButton.module.css";
 
 type DeleteFoodProductButtonProps = {
-  action: () => Promise<DeleteFoodProductActionResult>;
+  /** 商品を削除する（`useGraphqlDelete`） */
+  onDelete: () => Promise<void>;
   foodProductName: string;
   /**
    * 商品がごはん記録・プリセットに使われていて削除できないときの理由。
@@ -20,24 +19,18 @@ type DeleteFoodProductButtonProps = {
 };
 
 export function DeleteFoodProductButton({
-  action,
+  onDelete,
   foodProductName,
   inUseMessage,
   inUseHint,
 }: DeleteFoodProductButtonProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await action();
+      await onDelete();
       setOpen(false);
-      if (result?.error) {
-        addToast({ title: result.error, color: "error" });
-      } else {
-        router.refresh();
-      }
     });
   };
 

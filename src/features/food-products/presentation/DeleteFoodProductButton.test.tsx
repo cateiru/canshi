@@ -8,16 +8,14 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { DeleteFoodProductButton } from "./DeleteFoodProductButton";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-}));
-
 describe("DeleteFoodProductButton", () => {
   it("使われていない商品は、確認のうえ削除する", async () => {
-    const action = vi.fn(async () => ({}));
+    const onDelete = vi.fn(async () => {});
     render(
-      <DeleteFoodProductButton action={action} foodProductName="モンプチ" />,
+      <DeleteFoodProductButton
+        onDelete={onDelete}
+        foodProductName="モンプチ"
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
@@ -27,15 +25,17 @@ describe("DeleteFoodProductButton", () => {
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
 
-    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("使われている商品は、削除できない理由だけを表示し、削除しない", () => {
-    const action = vi.fn(async () => ({}));
+    const onDelete = vi.fn(async () => {});
     render(
       <DeleteFoodProductButton
-        action={action}
+        onDelete={onDelete}
         foodProductName="モンプチ"
         inUseMessage="この商品を使ったごはん記録があるため削除できません"
         inUseHint="保管庫に移動できます。"
@@ -53,6 +53,6 @@ describe("DeleteFoodProductButton", () => {
     ).toBeNull();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "閉じる" }));
-    expect(action).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "./GraphqlProvider";
 import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
 import type { GraphqlDocument } from "./request";
-import { useGraphqlDeleteAndLeave } from "./useGraphqlDelete";
+import { useGraphqlDelete, useGraphqlDeleteAndLeave } from "./useGraphqlDelete";
 import { submitGraphqlForm, useGraphqlMutation } from "./useGraphqlMutation";
 import { useGraphqlQuery } from "./useGraphqlQuery";
 import { useGraphqlQueryOnOpen } from "./useGraphqlQueryOnOpen";
@@ -144,6 +144,27 @@ function DeleteAndLeave() {
         削除する
       </button>
       <output>{JSON.stringify(state)}</output>
+    </>
+  );
+}
+
+/** 一覧から削除する。読み直し（`reload`）が終わるまで、削除中のままにする */
+function DeleteFromList({ reload }: { reload: () => Promise<void> }) {
+  const remove = useGraphqlDelete(MUTATION, reload);
+  const [state, setState] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          setState("削除中");
+          await remove({});
+          setState("終わった");
+        }}
+      >
+        削除する
+      </button>
+      <output>{state}</output>
     </>
   );
 }
@@ -410,6 +431,45 @@ describe("useGraphqlMutation・submitGraphqlForm", () => {
         ),
       ),
     ).toEqual({ formError: "RATE_LIMITED の文言" });
+  });
+});
+
+describe("useGraphqlDelete", () => {
+  it.each([
+    { name: "削除できたとき", body: { data: { rename: true } }, toasts: [] },
+    {
+      name: "ほかの人がすでに削除していたとき",
+      body: failure("NOT_FOUND"),
+      toasts: [],
+    },
+    {
+      name: "失敗したとき",
+      body: failure("CONFLICT"),
+      toasts: [[{ title: "CONFLICT の文言", color: "error" }]],
+    },
+  ])("$name、一覧を読み直すまで待つ", async ({ body, toasts }) => {
+    addToast.mockReset();
+    fetchMock.mockImplementation(() => reply(body));
+    let finish = () => {};
+    const reload = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <GraphqlProvider userId="user-1">
+        <DeleteFromList reload={reload} />
+      </GraphqlProvider>,
+    );
+
+    await press("削除する");
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(addToast.mock.calls).toEqual(toasts);
+    expect(screen.getByRole("status")).toHaveTextContent("削除中");
+
+    await act(async () => finish());
+    expect(screen.getByRole("status")).toHaveTextContent("終わった");
   });
 });
 

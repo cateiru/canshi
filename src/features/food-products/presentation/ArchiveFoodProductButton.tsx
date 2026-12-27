@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { TbArchive } from "react-icons/tb";
 import { addToast, Button, IconButton, Modal } from "@/components/ui";
 import styles from "./ArchiveFoodProductButton.module.css";
-import type { ArchiveFoodProductActionResult } from "./actions";
 
 type ArchiveFoodProductButtonProps = {
-  action: () => Promise<ArchiveFoodProductActionResult>;
+  /** 商品を保管庫に移す（`useGraphqlAction`）。移せたら true */
+  onArchive: () => Promise<boolean>;
   foodProductName: string;
   /**
    * 商品がプリセットに使われていて保管庫に移せないときの理由。
@@ -19,28 +18,23 @@ type ArchiveFoodProductButtonProps = {
 
 /** 商品を保管庫に移すボタン。どうなるかを確認ダイアログで説明してから移す */
 export function ArchiveFoodProductButton({
-  action,
+  onArchive,
   foodProductName,
   inPresetMessage,
 }: ArchiveFoodProductButtonProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleArchive = () => {
     startTransition(async () => {
-      const result = await action();
+      const isArchived = await onArchive();
       setOpen(false);
-      if (result.error) {
-        addToast({ title: result.error, color: "error" });
-      } else {
+      if (isArchived) {
         addToast({
           title: `「${foodProductName}」を保管庫に移動しました`,
           color: "success",
         });
       }
-      // 一覧を開いた後にプリセットで使われて断られたときも、ダイアログの表示を取り直す
-      router.refresh();
     });
   };
 

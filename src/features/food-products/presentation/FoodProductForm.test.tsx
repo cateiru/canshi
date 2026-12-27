@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_MEDIA_LIMITS } from "@/features/media/domain/limits";
-import type { FoodProductFormState } from "./actions";
 import { FoodProductForm } from "./FoodProductForm";
+import type { FoodProductFormState } from "./saveFoodProduct";
 
 // useMediaFormAction が使う App Router のフックをテスト用に差し替える
 const router = vi.hoisted(() => ({
@@ -41,13 +40,7 @@ describe("FoodProductForm", () => {
       ): Promise<FoodProductFormState> => ({}),
     );
 
-    render(
-      <FoodProductForm
-        action={action}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
-        submitLabel="登録する"
-      />,
-    );
+    render(<FoodProductForm action={action} submitLabel="登録する" />);
 
     fireEvent.change(screen.getByLabelText("商品名"), {
       target: { value: "モンプチ" },
@@ -99,13 +92,7 @@ describe("FoodProductForm", () => {
       ): Promise<FoodProductFormState> => ({}),
     );
 
-    render(
-      <FoodProductForm
-        action={action}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
-        submitLabel="登録する"
-      />,
-    );
+    render(<FoodProductForm action={action} submitLabel="登録する" />);
 
     fireEvent.click(
       screen.getByRole("radio", { name: "ml（スープ・ミルクなど）" }),
@@ -136,7 +123,6 @@ describe("FoodProductForm", () => {
         action={vi.fn(async () => ({}))}
         foodProduct={{
           id: "product-1",
-          householdId: "home",
           name: "ねこのミルク",
           manufacturer: null,
           amountUnit: "ml",
@@ -147,12 +133,8 @@ describe("FoodProductForm", () => {
           textureType: "soup",
           lifeStages: [],
           targetBreed: null,
-          catalogFoodProductId: null,
-          createdAt: new Date("2026-11-01T00:00:00Z"),
-          updatedAt: new Date("2026-11-01T00:00:00Z"),
-          archivedAt: null,
+          images: [],
         }}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="更新する"
       />,
     );
@@ -176,7 +158,6 @@ describe("FoodProductForm", () => {
         action={action}
         households={[{ id: "home", name: "わが家" }]}
         defaultHouseholdId="home"
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="登録する"
       />,
     );
@@ -203,7 +184,6 @@ describe("FoodProductForm", () => {
       <FoodProductForm
         action={action}
         households={[{ id: "home", name: "わが家" }]}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="登録する"
       />,
     );
