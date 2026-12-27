@@ -70,6 +70,8 @@ test("AIとの接続ごとに、読み取り・書き込みを許可する範囲
     const triggers = permissions.getByRole("button", {
       name: /の詳細な設定$/,
     });
+    // `all()` は待たないため、範囲を読み終わって家が並ぶまで待つ
+    await expect(triggers.first()).toBeVisible();
     for (const trigger of await triggers.all()) {
       await expand(trigger);
     }
