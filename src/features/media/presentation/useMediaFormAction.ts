@@ -9,7 +9,7 @@ import {
 import type { MediaAttachmentsController } from "./useMediaAttachments";
 
 /**
- * 添付付きフォームの Server Action が返す状態。
+ * 添付付きフォームの保存の結果。
  * 記録の保存に成功したら `savedRecordId` を返し、リダイレクトはクライアント側で行う。
  * 記録は保存できたが添付の紐付けに失敗した場合は `savedRecordId` と `formError` の両方を返す
  */

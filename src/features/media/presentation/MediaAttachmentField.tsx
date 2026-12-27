@@ -127,10 +127,11 @@ export function MediaAttachmentField({
   );
 
   const tiles = [
-    ...existing.map((asset) => (
+    ...existing.map((asset, index) => (
       <ExistingTile
         key={asset.id}
         asset={asset}
+        name={`添付 ${index + 1}`}
         large={single}
         isDisabled={isDisabled}
         onRemove={() => controller.removeExisting(asset.id)}
@@ -254,16 +255,17 @@ export function MediaAttachmentField({
 
 function ExistingTile({
   asset,
+  name,
   large,
   isDisabled,
   onRemove,
 }: {
   asset: MediaAssetView;
+  name: string;
   large: boolean;
   isDisabled: boolean;
   onRemove: () => void;
 }) {
-  const name = `添付 ${asset.sortOrder + 1}`;
   return (
     <div className={styles.item} data-large={large ? "true" : undefined}>
       <img src={asset.thumbnailUrl} alt={name} className={styles.thumbnail} />

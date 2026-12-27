@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { Alert, Button, Card, FormField } from "@/components/ui";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { DEV_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
 import type { MediaAssetView } from "@/features/media/domain/view";
-import { deleteMediaAssetAction } from "@/features/media/presentation/actions";
+import { DeleteMediaAssetDocument } from "@/features/media/presentation/mediaAsset.generated";
 import { uploadMedia } from "@/features/media/presentation/upload";
 import styles from "./page.module.css";
 
@@ -23,6 +24,7 @@ export default function MediaDevPage() {
   const [recordId, setRecordId] = useState(() => crypto.randomUUID());
   const [logs, setLogs] = useState<UploadLog[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const deleteMediaAsset = useGraphqlMutation(DeleteMediaAssetDocument);
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) {
@@ -56,11 +58,12 @@ export default function MediaDevPage() {
     if (!log.asset) {
       return;
     }
-    const result = await deleteMediaAssetAction(log.asset.id);
-    if (result.error) {
+    try {
+      await deleteMediaAsset({ id: log.asset.id });
+    } catch (error) {
       setLogs((current) =>
         current.map((item) =>
-          item.key === log.key ? { ...item, error: result.error } : item,
+          item.key === log.key ? { ...item, error: String(error) } : item,
         ),
       );
       return;

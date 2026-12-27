@@ -2,12 +2,14 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCropSource } from "./useCropSource";
 
-const { uploadPendingMedia, discardPendingMediaAction } = vi.hoisted(() => ({
+const { uploadPendingMedia, discardPendingMedia } = vi.hoisted(() => ({
   uploadPendingMedia: vi.fn(),
-  discardPendingMediaAction: vi.fn(async (_assetId: string) => ({})),
+  discardPendingMedia: vi.fn(async (_assetId: string) => ({})),
 }));
 vi.mock("./upload", () => ({ uploadPendingMedia }));
-vi.mock("./actions", () => ({ discardPendingMediaAction }));
+vi.mock("./useDiscardPendingMedia", () => ({
+  useDiscardPendingMedia: () => discardPendingMedia,
+}));
 
 /** このブラウザで HEIC を表示できるか */
 let canDisplayHeic: boolean;
@@ -19,7 +21,7 @@ beforeEach(() => {
     id: "draft-1",
     url: "/media/draft-1",
   });
-  discardPendingMediaAction.mockClear();
+  discardPendingMedia.mockClear();
   vi.stubGlobal(
     "Image",
     class {
@@ -73,11 +75,11 @@ describe("useCropSource", () => {
         url: "/media/draft-1",
       }),
     );
-    expect(discardPendingMediaAction).not.toHaveBeenCalled();
+    expect(discardPendingMedia).not.toHaveBeenCalled();
 
     rerender({ file: null });
     expect(result.current).toEqual({ status: "none" });
-    expect(discardPendingMediaAction).toHaveBeenCalledWith("draft-1");
+    expect(discardPendingMedia).toHaveBeenCalledWith("draft-1");
   });
 
   it("変換を待つ間にやめたら、後からできた下書きも消す", async () => {
@@ -93,7 +95,7 @@ describe("useCropSource", () => {
     expect(uploadPendingMedia.mock.calls[0][1].signal.aborted).toBe(true);
     finish({ id: "draft-2", url: "/media/draft-2" });
     await waitFor(() =>
-      expect(discardPendingMediaAction).toHaveBeenCalledWith("draft-2"),
+      expect(discardPendingMedia).toHaveBeenCalledWith("draft-2"),
     );
     expect(result.current).toEqual({ status: "none" });
   });
