@@ -57,8 +57,10 @@ export function useRouter() {
     () => ({
       push: (href: string, options?: Pick<NavigateOptions, "scroll">) =>
         appNavigate(href, { ...options }),
-      replace: (href: string, options?: Pick<NavigateOptions, "scroll">) =>
-        appNavigate(href, { ...options, replace: true }),
+      replace: (
+        href: string,
+        options?: Pick<NavigateOptions, "scroll" | "isAnimated">,
+      ) => appNavigate(href, { ...options, replace: true }),
       back: () => {
         navigate(-1);
       },

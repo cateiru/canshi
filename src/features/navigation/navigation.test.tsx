@@ -37,6 +37,12 @@ function Buttons() {
       <button type="button" onClick={() => router.replace("/cats")}>
         replace
       </button>
+      <button
+        type="button"
+        onClick={() => router.replace("/cats", { isAnimated: false })}
+      >
+        redirect
+      </button>
       <button type="button" onClick={router.back}>
         back
       </button>
@@ -155,6 +161,15 @@ describe("useRouter", () => {
     await click(screen.getByRole("button", { name: "push" }));
     expect(router.state.historyAction).toBe("PUSH");
     expect(location()).toBe("/cats");
+  });
+
+  it("動きを付けないように指定すると、別のページへ移った印を付けない", async () => {
+    await open(<Buttons />);
+
+    await click(screen.getByRole("button", { name: "redirect" }));
+
+    expect(location()).toBe("/cats");
+    expect(types).toEqual([]);
   });
 
   it("back は、別のページへ移った印を付けずに戻る", async () => {

@@ -10,6 +10,11 @@ export type NavigateOptions = {
   scroll?: boolean;
   /** 移動するときに付ける View Transition の種類 */
   transitionTypes?: string[];
+  /**
+   * ページの切り替わりに動きを付けるか（省略すると付ける）。利用者が押したのではなく、開いた URL の代わりのページへ移す
+   * ときは付けない。動いているあいだは、同時に開いたダイアログよりページの中身が手前に出てしまう
+   */
+  isAnimated?: boolean;
 };
 
 /**
@@ -24,10 +29,15 @@ export function useAppNavigate() {
   return useCallback(
     (
       href: string,
-      { replace = false, scroll = true, transitionTypes = [] }: NavigateOptions,
+      {
+        replace = false,
+        scroll = true,
+        transitionTypes = [],
+        isAnimated = true,
+      }: NavigateOptions,
     ) => {
       startTransition(async () => {
-        if (isAnotherPage(href)) {
+        if (isAnimated && isAnotherPage(href)) {
           addTransitionType(PAGE_NAVIGATION_TYPE);
         }
         for (const type of transitionTypes) {
