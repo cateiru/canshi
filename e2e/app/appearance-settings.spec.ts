@@ -67,13 +67,15 @@ test("前の版が付けた HttpOnly の設定を引き継ぎ、サーバーが�
   page,
   baseURL,
 }) => {
+  // ログインしたとき（auth.setup.ts）に付いた、付け直した印を消して、前の版の状態にする
+  await page.context().clearCookies({ name: "canshi-appearance-issued" });
   await page.context().addCookies([
     { name: "canshi-theme", value: "dark", url: baseURL, httpOnly: true },
     { name: "canshi-font-size", value: "large", url: baseURL, httpOnly: true },
   ]);
   const html = page.locator("html");
 
-  // ログインしていなくても開けるページで、付け直した Cookie を読めるようになる
+  // ページを開いた後に付け直し、開いているページにも反映する
   await page.goto("/help");
   await expect(html).toHaveAttribute("data-theme", "dark");
   const cookies = await page.context().cookies();
