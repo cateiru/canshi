@@ -70,6 +70,18 @@ describe("renewCookies", () => {
     expect(document.cookie).toContain("canshi-theme=light");
   });
 
+  it("応答を待つあいだに変えて元の表示へ戻した設定も、最後に選んだ値にする", async () => {
+    respondWith({ "canshi-theme": "dark" }, () => {
+      saveAppearance("theme", "light");
+      saveAppearance("theme", "system");
+    });
+
+    await renewCookies();
+
+    expect(document.documentElement.dataset.theme).toBe("system");
+    expect(document.cookie).toContain("canshi-theme=system");
+  });
+
   it("失敗したら、次に開いたときに頼み直す", async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }));
 
