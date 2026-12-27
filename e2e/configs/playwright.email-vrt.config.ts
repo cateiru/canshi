@@ -6,7 +6,6 @@ import { defineConfig, devices } from "@playwright/test";
 // 撮影結果は regconfig.email.json で、メインアプリなどの VRT とは別に比較する
 export default defineConfig({
   testDir: "../email",
-  testMatch: /vrt\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

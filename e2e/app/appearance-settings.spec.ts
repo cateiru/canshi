@@ -185,7 +185,7 @@ for (const fontSize of ["small", "medium", "large", "xlarge"]) {
   });
 }
 
-// 共通の部品（packages/shared）の見た目は Storybook の VRT（e2e/shared/vrt.spec.ts）で撮るが、
+// 共通の部品（packages/shared）の見た目は Storybook の VRT（e2e/shared/）で撮るが、
 // 文字サイズに合わせた拡大縮小は、アプリの画面（<html> の data 属性）で効いていることをここで確かめる
 test("文字サイズを変えるとボタン・選択欄・カレンダーの目印も拡大縮小する", async ({
   page,

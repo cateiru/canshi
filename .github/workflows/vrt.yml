@@ -414,7 +414,7 @@ jobs:
           exit 1
 
   # 共通のパッケージ（packages/shared）の VRT。Storybook をビルドし、ストーリーを 1 つずつ撮る
-  # （e2e/shared/vrt.spec.ts）。メインアプリ・管理画面の VRT とは別に比較する
+  # （e2e/shared/）。メインアプリ・管理画面の VRT とは別に比較する
   vrt-shared:
     needs: changes
     if: ${{ needs.changes.outputs.shared == 'true' }}
@@ -614,7 +614,7 @@ jobs:
           message: ${{ steps.storybook-comment.outputs.message }}
 
   # LP（packages/lp）の VRT。LP をビルドして astro preview で配信し、トップページと 404 のページを
-  # PC とスマートフォンの幅で撮る（e2e/lp/vrt.spec.ts）。メインアプリ・管理画面・共通のパッケージの
+  # PC とスマートフォンの幅で撮る（e2e/lp/）。メインアプリ・管理画面・共通のパッケージの
   # VRT とは別に比較する
   vrt-lp:
     needs: changes
@@ -738,7 +738,7 @@ jobs:
           exit 1
 
   # お知らせのメール（packages/email）の VRT。テンプレートから作った HTML をページに読み込み、お知らせが
-  # 1 件・複数件のメールとテストメールを、PC とスマートフォンの幅で撮る（e2e/email/vrt.spec.ts）。
+  # 1 件・複数件のメールとテストメールを、PC とスマートフォンの幅で撮る（e2e/email/）。
   # サーバーを起動しないため、ビルドやローカルの D1 の準備はいらない。ほかの VRT とは別に比較する
   vrt-email:
     needs: changes
