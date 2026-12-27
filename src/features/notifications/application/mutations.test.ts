@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -18,6 +19,7 @@ import {
   symptoms,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { getNaiveUtcNow } from "@/features/shared/datetime";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブだが `db.batch`（D1 専用）を持たないため、
@@ -102,8 +104,8 @@ describe("家についての通知", () => {
     const done = await insertHouseholdNotification("household-1");
     const dismissed = await insertHouseholdNotification("household-1");
 
-    await markNotificationDone(USER_ID, done.id);
-    await dismissNotification(USER_ID, dismissed.id);
+    await markNotificationDone(USER_ID, done.id, TEST_D1);
+    await dismissNotification(USER_ID, dismissed.id, TEST_D1);
 
     expect(await statusOf(done.id)).toBe("done");
     expect(await statusOf(dismissed.id)).toBe("dismissed");
@@ -112,15 +114,16 @@ describe("家についての通知", () => {
   it("別の家の通知は完了・延期・既読にできない", async () => {
     const notification = await insertHouseholdNotification("household-2");
 
-    await markNotificationDone(USER_ID, notification.id);
+    await markNotificationDone(USER_ID, notification.id, TEST_D1);
     expect(
       await snoozeNotification(
         USER_ID,
         notification.id,
         new Date("2026-09-20T00:00:00.000Z"),
+        TEST_D1,
       ),
     ).toBe(false);
-    await markNotificationsRead(USER_ID, [notification.id]);
+    await markNotificationsRead(USER_ID, [notification.id], TEST_D1);
 
     const [unchanged] = await db
       .select()
@@ -133,12 +136,12 @@ describe("家についての通知", () => {
   it("掃除・症状の通知の操作は、家についての通知ではエラーを返す", async () => {
     const notification = await insertHouseholdNotification("household-1");
 
-    expect(await markCleaningNotificationDone(USER_ID, notification.id)).toBe(
-      "not-found",
-    );
-    expect(await resolveSymptomNotification(USER_ID, notification.id)).toBe(
-      "not-found",
-    );
+    expect(
+      await markCleaningNotificationDone(USER_ID, notification.id, TEST_D1),
+    ).toBe("not-found");
+    expect(
+      await resolveSymptomNotification(USER_ID, notification.id, TEST_D1),
+    ).toBe("not-found");
     expect(await statusOf(notification.id)).toBe("pending");
   });
 });
@@ -171,24 +174,25 @@ describe("ユーザーについての通知", () => {
   it("本人宛ての通知は既読・完了にできる", async () => {
     const notification = await insertUserNotification("user-1");
 
-    await markNotificationsRead(USER_ID, [notification.id]);
+    await markNotificationsRead(USER_ID, [notification.id], TEST_D1);
     expect((await rowOf(notification.id)).readAt).toBeInstanceOf(Date);
-    await markNotificationDone(USER_ID, notification.id);
+    await markNotificationDone(USER_ID, notification.id, TEST_D1);
     expect((await rowOf(notification.id)).status).toBe("done");
   });
 
   it("別のユーザー宛ての通知は完了・延期・既読にできない", async () => {
     const notification = await insertUserNotification("user-2");
 
-    await markNotificationDone(USER_ID, notification.id);
+    await markNotificationDone(USER_ID, notification.id, TEST_D1);
     expect(
       await snoozeNotification(
         USER_ID,
         notification.id,
         new Date("2026-09-20T00:00:00.000Z"),
+        TEST_D1,
       ),
     ).toBe(false);
-    await markNotificationsRead(USER_ID, [notification.id]);
+    await markNotificationsRead(USER_ID, [notification.id], TEST_D1);
 
     const unchanged = await rowOf(notification.id);
     expect(unchanged.status).toBe("pending");
@@ -219,6 +223,7 @@ describe("snoozeNotification", () => {
       USER_ID,
       notification.id,
       new Date("2026-09-20T00:00:00.000Z"),
+      TEST_D1,
     );
 
     expect(result).toBe(false);
@@ -271,6 +276,7 @@ describe("snoozeNotification", () => {
       USER_ID,
       notification.id,
       snoozedUntil,
+      TEST_D1,
     );
 
     expect(result).toBe(true);
@@ -328,6 +334,7 @@ describe("snoozeNotification", () => {
       USER_ID,
       notification.id,
       new Date("2026-09-20T00:00:00.000Z"),
+      TEST_D1,
     );
 
     const emails = await db
@@ -389,7 +396,11 @@ describe("markCleaningNotificationDone", () => {
 
     // performed_at は秒単位で保存されるため、前後を秒に丸めて範囲を確認する
     const before = Math.floor(getNaiveUtcNow().getTime() / 1000) * 1000;
-    const result = await markCleaningNotificationDone(USER_ID, notification.id);
+    const result = await markCleaningNotificationDone(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
     const after = getNaiveUtcNow().getTime();
 
     expect(result).toBe("done");
@@ -405,8 +416,12 @@ describe("markCleaningNotificationDone", () => {
   it("完了済みの通知に対しては記録を追加しない", async () => {
     const { target, notification } = await setup();
 
-    await markCleaningNotificationDone(USER_ID, notification.id);
-    const result = await markCleaningNotificationDone(USER_ID, notification.id);
+    await markCleaningNotificationDone(USER_ID, notification.id, TEST_D1);
+    const result = await markCleaningNotificationDone(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
 
     expect(result).toBe("done");
     expect(await findRecords(target.id)).toHaveLength(1);
@@ -416,8 +431,8 @@ describe("markCleaningNotificationDone", () => {
     const { target, notification } = await setup();
 
     const results = await Promise.all([
-      markCleaningNotificationDone(USER_ID, notification.id),
-      markCleaningNotificationDone(USER_ID, notification.id),
+      markCleaningNotificationDone(USER_ID, notification.id, TEST_D1),
+      markCleaningNotificationDone(USER_ID, notification.id, TEST_D1),
     ]);
 
     expect(results).toEqual(["done", "done"]);
@@ -428,7 +443,11 @@ describe("markCleaningNotificationDone", () => {
   it("掃除対象が無効化されていればエラーを返し、通知も完了にしない", async () => {
     const { target, notification } = await setup({ isActive: false });
 
-    const result = await markCleaningNotificationDone(USER_ID, notification.id);
+    const result = await markCleaningNotificationDone(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
 
     expect(result).toBe("target-inactive");
     expect((await findNotification(notification.id)).status).toBe("pending");
@@ -453,7 +472,11 @@ describe("markCleaningNotificationDone", () => {
       })
       .returning();
 
-    const result = await markCleaningNotificationDone(USER_ID, notification.id);
+    const result = await markCleaningNotificationDone(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
 
     expect(result).toBe("not-found");
     expect((await findNotification(notification.id)).status).toBe("pending");
@@ -494,7 +517,11 @@ describe("resolveSymptomNotification", () => {
   it("通知を完了にし、症状記録を解消にする", async () => {
     const { symptom, notification } = await setup();
 
-    const result = await resolveSymptomNotification(USER_ID, notification.id);
+    const result = await resolveSymptomNotification(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
 
     expect(result).toBe("resolved");
     const [updatedNotification] = await db
@@ -524,7 +551,7 @@ describe("resolveSymptomNotification", () => {
       })
       .returning();
 
-    const result = await resolveSymptomNotification(USER_ID, other.id);
+    const result = await resolveSymptomNotification(USER_ID, other.id, TEST_D1);
 
     expect(result).toBe("not-found");
     const [unchanged] = await db
@@ -554,7 +581,11 @@ describe("resolveSymptomNotification", () => {
       })
       .returning();
 
-    const result = await resolveSymptomNotification(USER_ID, notification.id);
+    const result = await resolveSymptomNotification(
+      USER_ID,
+      notification.id,
+      TEST_D1,
+    );
 
     expect(result).toBe("symptom-not-found");
     const [unchanged] = await db

@@ -1,16 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
-import {
-  createTestDb,
-  requireD1Argument,
-  type TestDb,
-} from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { getAccountDeletionPlan } from "./queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
-
-const D1 = {} as D1Database;
 
 let db: TestDb;
 
@@ -52,9 +46,7 @@ beforeEach(async () => {
 
 describe("getAccountDeletionPlan", () => {
   it("自分だけの家は消し、自分がオーナーの家は引き継ぎ、ほかの人の家からは抜ける", async () => {
-    const { households } = await requireD1Argument(() =>
-      getAccountDeletionPlan("me", D1),
-    );
+    const { households } = await getAccountDeletionPlan("me", TEST_D1);
     expect(households).toEqual([
       {
         id: "solo",
@@ -88,7 +80,7 @@ describe("getAccountDeletionPlan", () => {
 
   it("家やねこの名前を変えても版は変わらず、ねこ・家・家族が変わると版も変わる", async () => {
     const version = async () =>
-      (await getAccountDeletionPlan("me", D1)).version;
+      (await getAccountDeletionPlan("me", TEST_D1)).version;
     const before = await version();
     await db.update(schema.cats).set({ name: "たま" });
     await db.update(schema.households).set({ name: "家" });

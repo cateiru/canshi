@@ -9,7 +9,7 @@ import {
   notifications,
   recordChangeLogs,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { feedingRecordScreenFormSchema } from "../domain/schema";
 import { listRecentlyUsedFoodProductIds } from "../infrastructure/queries";
@@ -81,9 +81,9 @@ function input(
 }
 
 const create = (data: ReturnType<typeof input>) =>
-  createFeedingRecord(CAT, data, ACTOR);
+  createFeedingRecord(CAT, data, ACTOR, TEST_D1);
 const update = (data: ReturnType<typeof input>) =>
-  updateFeedingRecord(CAT, "meal", data, ACTOR);
+  updateFeedingRecord(CAT, "meal", data, ACTOR, TEST_D1);
 
 /** 保存できるかを確かめてから書き込むまでの間に、`change` が起きたことにする */
 function beforeWrite(change: () => Promise<unknown>) {
@@ -132,7 +132,7 @@ describe("選べる商品", () => {
     });
     // 最近与えた商品にも、猫の家の商品だけを出す
     const recent = async () =>
-      (await listRecentlyUsedFoodProductIds(["cat-1"])).get("cat-1");
+      (await listRecentlyUsedFoodProductIds(["cat-1"], TEST_D1)).get("cat-1");
     expect(await recent()).toBeUndefined();
 
     expect(await update(input(["food"]))).toEqual({ id: "meal" });

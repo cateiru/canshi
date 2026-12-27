@@ -7,7 +7,7 @@ import {
   foodProducts,
   householdMembers,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { feedingPresetScreenFormSchema } from "../domain/schema";
 import {
@@ -88,16 +88,16 @@ describe("確かめてから保存するまでの間に変わった場合", () =
     };
 
     beforeWrite(() => setArchivedAt(archivedAt));
-    expect(await createFeedingPreset("user-1", "house-1", DATA)).toEqual(
-      archived,
-    );
+    expect(
+      await createFeedingPreset("user-1", "house-1", DATA, TEST_D1),
+    ).toEqual(archived);
     await expectUnchanged();
 
     await setArchivedAt(null);
     beforeWrite(() => setArchivedAt(archivedAt));
-    expect(await updateFeedingPreset("user-1", "preset", DATA)).toEqual(
-      archived,
-    );
+    expect(
+      await updateFeedingPreset("user-1", "preset", DATA, TEST_D1),
+    ).toEqual(archived);
     await expectUnchanged();
   });
 
@@ -110,17 +110,21 @@ describe("確かめてから保存するまでの間に変わった場合", () =
         .values({ householdId: "house-1", userId: "user-1" });
 
     beforeWrite(leave);
-    expect(await createFeedingPreset("user-1", "house-1", DATA)).toEqual({
+    expect(
+      await createFeedingPreset("user-1", "house-1", DATA, TEST_D1),
+    ).toEqual({
       householdError: "所属している家を選択してください",
     });
     await join();
     beforeWrite(leave);
-    expect(await updateFeedingPreset("user-1", "preset", DATA)).toEqual({
+    expect(
+      await updateFeedingPreset("user-1", "preset", DATA, TEST_D1),
+    ).toEqual({
       error: "プリセットが見つかりませんでした",
     });
     await join();
     beforeWrite(leave);
-    await deleteFeedingPreset("user-1", "preset");
+    await deleteFeedingPreset("user-1", "preset", TEST_D1);
 
     await expectUnchanged();
   });

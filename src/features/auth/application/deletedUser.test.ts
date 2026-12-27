@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiTokens, householdMembers, sessions, users } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { hashApiToken } from "@/features/api/domain/apiToken";
 import { findApiTokenAccess } from "@/features/api/infrastructure/queries";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
@@ -39,21 +39,21 @@ const markDeleted = (values: Partial<typeof users.$inferInsert> = {}) =>
 
 describe("アカウントを削除したユーザー", () => {
   it("残っていたセッション・API トークンは使えない", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     await db.insert(apiTokens).values({
       userId: "user-1",
       name: "トークン",
       tokenHash: await hashApiToken("token"),
       tokenHint: "oken",
     } as typeof apiTokens.$inferInsert);
-    expect(await getSessionUser(token)).not.toBeNull();
-    expect(await findApiTokenAccess("token")).not.toBeNull();
+    expect(await getSessionUser(token, TEST_D1)).not.toBeNull();
+    expect(await findApiTokenAccess("token", TEST_D1)).not.toBeNull();
 
     await markDeleted();
 
-    expect(await getSessionUser(token)).toBeNull();
-    expect(await findApiTokenAccess("token")).toBeNull();
-    expect(await getUserById("user-1")).toBeNull();
+    expect(await getSessionUser(token, TEST_D1)).toBeNull();
+    expect(await findApiTokenAccess("token", TEST_D1)).toBeNull();
+    expect(await getUserById("user-1", TEST_D1)).toBeNull();
   });
 
   it("ハッシュが残っていても、ログインで元に戻らず、別のユーザーになる", async () => {
@@ -64,7 +64,7 @@ describe("アカウントを削除したユーザー", () => {
 
     const { userId, isNewUser } = await loginWithEmail(
       "user-1@example.com",
-      { EMAIL_HASH_SALT: SALT },
+      { DB: TEST_D1, EMAIL_HASH_SALT: SALT },
       null,
     );
 
@@ -74,12 +74,17 @@ describe("アカウントを削除したユーザー", () => {
   });
 
   it("招待で家に入らない", async () => {
-    const invitation = await createHouseholdInvitation("house-2", "user-2");
+    const invitation = await createHouseholdInvitation(
+      "house-2",
+      "user-2",
+      TEST_D1,
+    );
     await markDeleted();
 
     const result = await acceptHouseholdInvitation(
       (invitation as { token: string }).token,
       "user-1",
+      TEST_D1,
     );
 
     expect(result.ok).toBe(false);

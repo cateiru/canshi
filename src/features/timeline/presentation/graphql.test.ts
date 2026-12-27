@@ -23,7 +23,7 @@ import {
   waterRecords,
   weightRecords,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -214,9 +214,15 @@ describe("猫のタイムライン", () => {
     await insertAllRecords("cat-1", "next", "2027-01-01");
     await insertAllRecords("other", "other", "2026-12-10");
 
-    const month = await listTimelineForMonth("cat-1", 2026, 12, {
-      pageSize: 100,
-    });
+    const month = await listTimelineForMonth(
+      "cat-1",
+      2026,
+      12,
+      {
+        pageSize: 100,
+      },
+      TEST_D1,
+    );
     const result = await read({ from: "2026-12-01", to: "2026-12-31" });
 
     const enumOf = (type: string) =>

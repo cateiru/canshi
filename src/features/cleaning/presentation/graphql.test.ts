@@ -8,7 +8,7 @@ import {
   notifications,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import {
   errorCodeOf,
@@ -379,6 +379,7 @@ describe("掃除の記録の書き込み", () => {
       "target-cat-1",
       cleaningRecordFormSchema.parse(RECORD_INPUT),
       userActor(user),
+      TEST_D1,
     );
     const contentOf = async (id: string) => {
       const [{ id: _id, createdAt: _c, updatedAt: _u, ...content }] = await db

@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -14,6 +15,7 @@ import {
   medications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { listCalendarFeedSources } from "./queries";
 
 let db: ReturnType<typeof getDb>;
@@ -148,7 +150,7 @@ describe("listCalendarFeedSources", () => {
   });
 
   it("所属するすべての家の、メモリーへ移していないねこの予定の元を読む", async () => {
-    const result = await listCalendarFeedSources("user-1");
+    const result = await listCalendarFeedSources("user-1", TEST_D1);
     expect(result.cats.map((cat) => cat.id).sort()).toEqual(["sora", "tama"]);
     expect(result.cleaningTargets).toEqual(
       expect.arrayContaining([
@@ -175,7 +177,7 @@ describe("listCalendarFeedSources", () => {
 
   it("ねこのいないユーザーは空にする", async () => {
     await db.insert(users).values({ id: "user-3", name: "ユーザー3" });
-    expect(await listCalendarFeedSources("user-3")).toEqual({
+    expect(await listCalendarFeedSources("user-3", TEST_D1)).toEqual({
       cats: [],
       cleaningTargets: [],
       hospitalVisits: [],

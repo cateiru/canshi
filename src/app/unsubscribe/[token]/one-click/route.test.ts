@@ -1,11 +1,13 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { signUnsubscribeToken } from "@/features/email-notifications/infrastructure/unsubscribeToken";
 
 const SECRET = "test-email-unsubscribe-secret-0123456789";
 
 const mocks = vi.hoisted(() => ({
-  env: {} as { EMAIL_UNSUBSCRIBE_SECRET?: string },
+  env: {} as Partial<Pick<Env, "DB" | "EMAIL_UNSUBSCRIBE_SECRET">>,
   setEmailNotificationEnabled: vi.fn(),
 }));
 vi.mock("@opennextjs/cloudflare", () => ({
@@ -29,7 +31,7 @@ function oneClick(token: string) {
 }
 
 beforeEach(() => {
-  mocks.env = { EMAIL_UNSUBSCRIBE_SECRET: SECRET };
+  mocks.env = { DB: TEST_D1, EMAIL_UNSUBSCRIBE_SECRET: SECRET };
   mocks.setEmailNotificationEnabled.mockReset();
 });
 
@@ -45,6 +47,7 @@ describe("POST /unsubscribe/[token]/one-click", () => {
     expect(mocks.setEmailNotificationEnabled).toHaveBeenCalledExactlyOnceWith(
       "user-1",
       false,
+      TEST_D1,
     );
   });
 

@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -13,6 +14,7 @@ import {
   notifications,
   symptoms,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 // `queries.test.ts` と同様に、`generate.ts` などが呼ぶ `getDb` 自体をこのテスト用の db に差し替える
 let db: ReturnType<typeof getDb>;
@@ -65,14 +67,14 @@ describe("generateNotifications（症状の確認通知）", () => {
       .returning();
 
     // JST 2026-09-01 18:00。発症からちょうど1ヶ月
-    await generateNotifications(new Date("2026-09-01T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-01T09:00:00.000Z"), TEST_D1);
     const first = await listSymptomNotifications(symptom.id);
     expect(first).toHaveLength(1);
     expect(first[0].kind).toBe("symptom_ongoing");
     expect(first[0].title).toBe("たまの「くしゃみ」は解消しましたか？");
 
     // 対応しないまま2ヶ月目を迎えても、2件目は生成しない
-    await generateNotifications(new Date("2026-10-02T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-10-02T09:00:00.000Z"), TEST_D1);
     expect(await listSymptomNotifications(symptom.id)).toHaveLength(1);
 
     // JST 2026-10-02 に「まだ続いている」と答えた
@@ -85,12 +87,12 @@ describe("generateNotifications（症状の確認通知）", () => {
       .where(eq(notifications.id, first[0].id));
 
     // 答えた直後や1ヶ月経つ前は生成しない
-    await generateNotifications(new Date("2026-10-02T11:00:00.000Z"));
-    await generateNotifications(new Date("2026-11-01T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-10-02T11:00:00.000Z"), TEST_D1);
+    await generateNotifications(new Date("2026-11-01T09:00:00.000Z"), TEST_D1);
     expect(await listSymptomNotifications(symptom.id)).toHaveLength(1);
 
     // 答えた日から1ヶ月後に再び生成する
-    await generateNotifications(new Date("2026-11-02T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-11-02T09:00:00.000Z"), TEST_D1);
     const second = await listSymptomNotifications(symptom.id);
     expect(second).toHaveLength(2);
     expect(second.map((n) => n.status).sort()).toEqual(["done", "pending"]);
@@ -111,7 +113,7 @@ describe("generateNotifications（症状の確認通知）", () => {
       })
       .returning();
 
-    await generateNotifications(new Date("2026-09-01T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-01T09:00:00.000Z"), TEST_D1);
     expect(await listSymptomNotifications(symptom.id)).toHaveLength(0);
   });
 });
@@ -222,7 +224,7 @@ describe("insertCatNotification", () => {
       .values({ name: "ちび", sex: "male", memorialDate })
       .returning();
     const dedupeKey = `${cat.id}:weight_measurement:2026-09-01`;
-    await createNotificationGenerationRepository().insertCatNotification(
+    await createNotificationGenerationRepository(TEST_D1).insertCatNotification(
       {
         catId: cat.id,
         kind: "weight_measurement",
@@ -302,13 +304,13 @@ describe("generateNotifications（ごはんの時間）", () => {
     ]);
 
     // JST 2026-09-21 07:00
-    await generateNotifications(new Date("2026-09-20T22:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-20T22:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([
       "feeding_time",
     ]);
 
     // JST 08:00（07:00 の 1 時間後）
-    await generateNotifications(new Date("2026-09-20T23:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-20T23:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([
       "feeding_not_recorded",
       "feeding_time",
@@ -327,7 +329,7 @@ describe("generateNotifications（ごはんの時間）", () => {
     });
 
     // 同じ時刻に何度呼んでも重複して生成しない
-    await generateNotifications(new Date("2026-09-20T23:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-20T23:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([
       "feeding_not_recorded",
       "feeding_time",
@@ -341,7 +343,7 @@ describe("generateNotifications（ごはんの時間）", () => {
     const [cat] = householdCats;
 
     // JST 2026-09-22 07:00
-    await generateNotifications(new Date("2026-09-21T22:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-21T22:00:00.000Z"), TEST_D1);
     const [timeNotification] = await db
       .select()
       .from(notifications)
@@ -359,7 +361,7 @@ describe("generateNotifications（ごはんの時間）", () => {
     });
 
     // JST 08:00
-    await generateNotifications(new Date("2026-09-21T23:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-21T23:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([
       "feeding_time",
     ]);
@@ -377,7 +379,7 @@ describe("generateNotifications（ごはんの時間）", () => {
     });
 
     // JST 08:00 の予定時刻で判定する（判定では 08:05 の記録はまだ先の記録として数えない）
-    await generateNotifications(new Date("2026-09-25T23:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-25T23:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([]);
   });
 
@@ -385,7 +387,7 @@ describe("generateNotifications（ごはんの時間）", () => {
     const { household } = await setupHousehold("猫のいない家", []);
 
     // JST 2026-09-23 07:00
-    await generateNotifications(new Date("2026-09-22T22:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-22T22:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([]);
   });
 
@@ -399,8 +401,8 @@ describe("generateNotifications（ごはんの時間）", () => {
       .where(eq(cats.id, householdCats[0].id));
 
     // JST 2026-09-24 07:00・08:00
-    await generateNotifications(new Date("2026-09-23T22:00:00.000Z"));
-    await generateNotifications(new Date("2026-09-23T23:00:00.000Z"));
+    await generateNotifications(new Date("2026-09-23T22:00:00.000Z"), TEST_D1);
+    await generateNotifications(new Date("2026-09-23T23:00:00.000Z"), TEST_D1);
     expect(await listFeedingNotifications(household.id)).toEqual([]);
   });
 });
@@ -424,7 +426,7 @@ describe("generateNotifications（メモリーへ移した猫）", () => {
     });
 
     // JST 2026-10-05 18:00。誕生日で、症状の発症から 2 ヶ月
-    await generateNotifications(new Date("2026-10-05T09:00:00.000Z"));
+    await generateNotifications(new Date("2026-10-05T09:00:00.000Z"), TEST_D1);
 
     expect(
       await db

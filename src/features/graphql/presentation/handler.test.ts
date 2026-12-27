@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -12,6 +13,7 @@ import {
   sessions,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import {
   createSession,
@@ -107,7 +109,7 @@ const USER_1_RESULT = {
 
 describe("handleGraphqlRequest", () => {
   it("Cookie のセッションで、参照できる猫だけを読める", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
 
     const response = await handleGraphqlRequest(
       request(CATS_QUERY, {
@@ -122,8 +124,12 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("Authorization ヘッダーのセッションで読め、Cookie より優先する", async () => {
-    const { token } = await createSession("user-1");
-    const { token: otherToken } = await createSession("user-2");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
+    const { token: otherToken } = await createSession(
+      "user-2",
+      undefined,
+      TEST_D1,
+    );
 
     const response = await handleGraphqlRequest(
       request(CATS_QUERY, {
@@ -137,9 +143,13 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("スマホアプリの版が変わったら、セッションの User-Agent を今のものにする", async () => {
-    const { token } = await createSession("user-1", {
-      userAgent: "CANSHI/1.0.0 (iPhone; iOS 26.1)",
-    });
+    const { token } = await createSession(
+      "user-1",
+      {
+        userAgent: "CANSHI/1.0.0 (iPhone; iOS 26.1)",
+      },
+      TEST_D1,
+    );
     const savedUserAgent = async () =>
       (await db.select().from(sessions))[0].userAgent;
     const send = (userAgent: string) =>
@@ -160,8 +170,8 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("未ログイン・ログアウト済みのセッションは 401 で断る", async () => {
-    const { token } = await createSession("user-1");
-    await deleteSession(token);
+    const { token } = await createSession("user-1", undefined, TEST_D1);
+    await deleteSession(token, TEST_D1);
 
     const cases: Record<string, string>[] = [
       {},
@@ -189,7 +199,7 @@ describe("handleGraphqlRequest", () => {
   it.each(["https://evil.example", "https://canshi.test:8443", "null"])(
     "別の Origin（%s）からのリクエストは断り、CORS も許可しない",
     async (origin) => {
-      const { token } = await createSession("user-1");
+      const { token } = await createSession("user-1", undefined, TEST_D1);
 
       const response = await handleGraphqlRequest(
         request(CATS_QUERY, {
@@ -210,7 +220,7 @@ describe("handleGraphqlRequest", () => {
   );
 
   it("Origin のないリクエストは、Authorization があるときだけ受け付ける", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     const withoutOrigin = (headers: Record<string, string>) => {
       const result = request(CATS_QUERY, headers);
       result.headers.delete("Origin");
@@ -227,7 +237,7 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("プロキシを通したアクセスでは、X-Forwarded-Host と Origin を比べる", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
 
     const response = await handleGraphqlRequest(
       request(CATS_QUERY, {
@@ -242,7 +252,7 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("application/json 以外の本文は断る", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     const send = (contentType: string) =>
       handleGraphqlRequest(
         request(CATS_QUERY, {
@@ -267,8 +277,8 @@ describe("handleGraphqlRequest", () => {
 
   it("ユーザーごとに数え、短い時間に集中したら断る", async () => {
     const [{ token }, { token: otherToken }] = [
-      await createSession("user-1"),
-      await createSession("user-2"),
+      await createSession("user-1", undefined, TEST_D1),
+      await createSession("user-2", undefined, TEST_D1),
     ];
     const limitedEnv = {
       ...env,
@@ -290,7 +300,7 @@ describe("handleGraphqlRequest", () => {
 
   it("セッションを確かめられなかったときも、例外の中身を返さない", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     vi.spyOn(db, "select").mockImplementation(() => {
       throw new Error("D1_ERROR: 秘密の内容");
     });
@@ -310,7 +320,7 @@ describe("handleGraphqlRequest", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     await db.run(sql`ALTER TABLE cats RENAME TO broken_cats`);
 
     const response = await handleGraphqlRequest(
@@ -331,7 +341,7 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("利用者が接続を切ったときの例外は、エラーとして残さない", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
     // セッションを読めなくして、処理の途中で例外を起こす
     db = undefined as unknown as typeof db;
@@ -363,7 +373,7 @@ describe("handleGraphqlRequest", () => {
       return response.headers.getSetCookie();
     };
 
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
     const cookie = `${SESSION_COOKIE_NAME}=${token}`;
     const expired = await logout({ Cookie: cookie });
     expect(expired.map((value) => value.split("=")[0])).toEqual([
@@ -381,12 +391,16 @@ describe("handleGraphqlRequest", () => {
     expect(next.headers.getSetCookie()).toEqual([]);
 
     // スマホアプリは Cookie を使わない
-    const { token: appToken } = await createSession("user-1");
+    const { token: appToken } = await createSession(
+      "user-1",
+      undefined,
+      TEST_D1,
+    );
     expect(await logout({ Authorization: `Bearer ${appToken}` })).toEqual([]);
   });
 
   it("Authorization の形が正しくなければ、Cookie が有効でも断る", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
 
     const response = await handleGraphqlRequest(
       request(CATS_QUERY, {
@@ -400,7 +414,7 @@ describe("handleGraphqlRequest", () => {
   });
 
   it("開発時以外は、GET でクエリを実行せず、GraphiQL も出さない", async () => {
-    const { token } = await createSession("user-1");
+    const { token } = await createSession("user-1", undefined, TEST_D1);
 
     for (const accept of ["application/json", "text/html"]) {
       const response = await handleGraphqlRequest(

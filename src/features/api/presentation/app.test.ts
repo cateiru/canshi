@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -14,6 +15,7 @@ import {
   recordChangeLogs,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   type AccessPermissions,
   DEFAULT_PERMISSIONS,
@@ -97,6 +99,7 @@ async function issue(
     "user-1",
     { name: "トークン", expiration },
     { ...DEFAULT_PERMISSIONS, ...READ_ALL, ...permissions },
+    TEST_D1,
   );
 }
 
@@ -214,6 +217,7 @@ describe("読み取り", () => {
       "user-1",
       { name: "トークン", expiration: "30d" },
       DEFAULT_PERMISSIONS,
+      TEST_D1,
     );
 
     expect((await call("/households", { token })).json).toEqual({
