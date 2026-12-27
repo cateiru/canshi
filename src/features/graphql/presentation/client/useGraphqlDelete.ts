@@ -3,7 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
-import { type GraphqlDocument, GraphqlRequestError } from "./request";
+import type { SubmitRedirect } from "@/features/navigation/types";
+import {
+  type GraphqlDocument,
+  GraphqlRequestError,
+  toToastMessage,
+} from "./request";
 import { useGraphqlMutation } from "./useGraphqlMutation";
 
 /**
@@ -28,7 +33,7 @@ export function useGraphqlDelete<Data, Variables>(
           throw error;
         }
         if (error.code !== "NOT_FOUND") {
-          addToast({ title: error.message, color: "error" });
+          addToast({ title: toToastMessage(error), color: "error" });
           return;
         }
         // 読み直して一覧から消えるまで、削除中として扱う
@@ -38,5 +43,33 @@ export function useGraphqlDelete<Data, Variables>(
       router.refresh();
     },
     [mutate, reload, router],
+  );
+}
+
+/**
+ * 編集画面の `DeleteRecordButton` から、編集しているものを GraphQL で削除する関数を返す。削除したら `redirectTo` へ移る。
+ * 失敗したらトーストで知らせ、画面に残る。ほかの人がすでに削除していたときは、削除できたのと同じに扱う
+ */
+export function useGraphqlDeleteAndLeave<Data, Variables>(
+  document: GraphqlDocument<Data, Variables>,
+  redirectTo: string,
+): (variables: Variables) => Promise<SubmitRedirect> {
+  const mutate = useGraphqlMutation(document);
+  return useCallback(
+    async (variables) => {
+      try {
+        await mutate(variables);
+      } catch (error) {
+        if (!(error instanceof GraphqlRequestError)) {
+          throw error;
+        }
+        if (error.code !== "NOT_FOUND") {
+          addToast({ title: toToastMessage(error), color: "error" });
+          return {};
+        }
+      }
+      return { redirectTo };
+    },
+    [mutate, redirectTo],
   );
 }

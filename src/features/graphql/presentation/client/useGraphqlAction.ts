@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
-import { type GraphqlDocument, GraphqlRequestError } from "./request";
+import {
+  type GraphqlDocument,
+  GraphqlRequestError,
+  toToastMessage,
+} from "./request";
 import { useGraphqlMutation } from "./useGraphqlMutation";
 
 /**
@@ -25,7 +29,7 @@ export function useGraphqlAction<Data, Variables>(
         if (!(error instanceof GraphqlRequestError)) {
           throw error;
         }
-        addToast({ title: error.message, color: "error" });
+        addToast({ title: toToastMessage(error), color: "error" });
       }
       // 失敗したときも、ほかの人が先に変えていたなら、今の内容を出す
       await reload();
