@@ -1,10 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import sharp from "sharp";
 
-// Next.js が画像処理に使用する sharp を再利用する。
-const require = createRequire(import.meta.url);
-const nextRequire = createRequire(require.resolve("next/package.json"));
-const sharp = nextRequire("sharp");
 const root = new URL("../", import.meta.url);
 const source = await readFile(new URL("public/icons/icon.svg", root), "utf8");
 const fullBleed = source.replace('rx="112"', 'rx="0"');
@@ -15,7 +11,7 @@ const maskable = fullBleed.replace(
 );
 
 for (const [path, svg] of [
-  ["src/app/icon.svg", source],
+  ["public/icon.svg", source],
   ["public/icons/apple-touch-icon.svg", fullBleed],
   ["public/icons/icon-maskable.svg", maskable],
 ]) {
@@ -57,7 +53,7 @@ for (const [index, frame] of frames.entries()) {
   offset += frame.length;
 }
 await writeFile(
-  new URL("src/app/favicon.ico", root),
+  new URL("public/favicon.ico", root),
   Buffer.concat([header, ...frames]),
 );
 console.log("favicon・PWA・Apple touch icon を生成しました。");

@@ -80,8 +80,17 @@ function setup() {
     })),
   };
   const next = { fetch: vi.fn(async () => new Response("next")) };
+  const assets = {
+    fetch: vi.fn(
+      async (_url: URL) =>
+        new Response("画面", {
+          headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
+        }),
+    ),
+  };
   const env = {
     DB: {} as D1Database,
+    ASSETS: assets,
     OAUTH_PROVIDER: helpers as unknown as OAuthHelpers,
   } as unknown as Env;
   const handler = withMcpAuthorize(next);
@@ -92,7 +101,7 @@ function setup() {
       env,
       {} as ExecutionContext,
     );
-  return { helpers, next, fetch };
+  return { helpers, next, assets, fetch };
 }
 
 const USER = { id: "user-1", name: "たろう" } as Awaited<
@@ -132,7 +141,7 @@ beforeEach(() => {
 
 describe("withMcpAuthorize", () => {
   it("GET では認可リクエストを検証してから、同意画面を開く", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(
@@ -140,18 +149,19 @@ describe("withMcpAuthorize", () => {
     );
 
     expect(helpers.parseAuthRequest).toHaveBeenCalledOnce();
-    expect(next.fetch).toHaveBeenCalledOnce();
-    expect(await response.text()).toBe("next");
+    expect(assets.fetch).toHaveBeenCalledWith(new URL("/", ORIGIN));
+    expect(await response.text()).toBe("画面");
     // ほかのサイトに埋め込ませず、URL（state など）を外へ送らない
     expect(response.headers.get("X-Frame-Options")).toBe("DENY");
     expect(response.headers.get("Content-Security-Policy")).toBe(
       "frame-ancestors 'none'",
     );
     expect(response.headers.get("Referrer-Policy")).toBe("same-origin");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("GET で未ログインならログイン画面へ送り、ログイン後に同意画面へ戻す", async () => {
-    const { next, fetch } = setup();
+    const { assets, fetch } = setup();
 
     const response = await fetch(new Request(AUTHORIZE_URL));
 
@@ -160,11 +170,11 @@ describe("withMcpAuthorize", () => {
     expect(location.searchParams.get("callbackUrl")).toBe(
       `/oauth/authorize?${AUTHORIZE_QUERY}`,
     );
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET で戻り先のわからない不正なリクエストは 400 にし、同意画面を出さない", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new AuthorizationError("invalid_request", {
         description: "Invalid client_id",
@@ -174,7 +184,7 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET で戻り先を確かめられた不正なリクエストは、ライブラリが組み立てたエラーの戻り先へ戻す", async () => {
@@ -199,7 +209,7 @@ describe("withMcpAuthorize", () => {
   });
 
   it("GET で戻り先を確かめられなかった不正なリクエストは、戻り先があっても戻さず 400 にする", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new AuthorizationError("invalid_request", {
         description: "Invalid redirect URI",
@@ -211,11 +221,11 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET でクライアントの情報を置いた URL（CIMD）を取得できなければ 400 にする", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new CimdFetchError(
         "https://client.example.test/client-metadata.json",
@@ -226,7 +236,7 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("同意画面には、検証した接続先と、ログイン中のユーザーの範囲を返す", async () => {

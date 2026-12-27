@@ -7,21 +7,7 @@ import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
-// Next.js を 1 つでも読み込むと、画面のハンドラーより先に Next.js の一部が動き出し、本番ではすべての画面が 500 になる
-// （`AsyncLocalStorage accessed in runtime where it is not available`）。間接的に読み込んでも、ここで失敗させる
-for (const name of [
-  "next/cache",
-  "next/headers",
-  "next/link",
-  "next/navigation",
-  "next/server",
-  "@opennextjs/cloudflare",
-]) {
-  vi.doMock(name, () => {
-    throw new Error(`Worker から ${name} を読み込まないでください`);
-  });
-}
-// Workers のランタイムにしかないモジュールと、ビルドで作るものを置き換える
+// Workers のランタイムにしかないモジュールを置き換える
 vi.mock("cloudflare:workers", () => ({ WorkflowEntrypoint: class {} }));
 vi.mock("@/features/mcp/presentation/agent", () => ({
   createCanshiMcpHandler: () => ({ fetch: () => new Response("MCP") }),
@@ -42,13 +28,12 @@ vi.mock("@cloudflare/workers-oauth-provider", () => ({
     }
   },
 }));
-const pages = vi.hoisted(() => ({
+const assets = {
   fetch: vi.fn(
     async () =>
       new Response("画面", { headers: { "Cache-Control": "no-cache" } }),
   ),
-}));
-vi.mock("../.open-next/worker.js", () => ({ default: pages }));
+};
 
 const { default: worker } = await import("./worker");
 const { createServer } = await import("@/server/app");
@@ -56,6 +41,7 @@ const { createServer } = await import("@/server/app");
 const limiter = { limit: vi.fn(async () => ({ success: true })) };
 const env = {
   DB: TEST_D1,
+  ASSETS: assets,
   AUTH_RATE_LIMITER: limiter,
   APP_GRAPHQL_RATE_LIMITER: limiter,
 } as unknown as Env;
@@ -82,7 +68,7 @@ beforeEach(async () => {
 });
 
 /** サーバーの経路。`:token` のようなところは、存在しない値で埋める */
-const ROUTES = createServer(pages)
+const ROUTES = createServer(assets)
   .routes.filter(({ path }) => path !== "/*" && path !== "/login/*")
   .map(({ method, path }) => ({
     method: method === "ALL" ? "GET" : method,
@@ -100,11 +86,11 @@ describe("Worker", () => {
           path === "/api/app/compatibility" ? /^public/ : /no-store/,
         );
       }
-      expect(pages.fetch).not.toHaveBeenCalled();
+      expect(assets.fetch).not.toHaveBeenCalled();
     },
   );
 
-  it("画面には、画面のハンドラーの応答をそのまま返す", async () => {
+  it("サーバーの経路に当てはまらなければ、画面のファイルをそのまま返す", async () => {
     const response = await request("/cats");
 
     expect(await response.text()).toBe("画面");
@@ -125,7 +111,7 @@ describe("Worker", () => {
     for (const path of ["/api/unknown", "/media", "/calendar"]) {
       expect((await request(path)).status).toBe(404);
     }
-    expect(pages.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("末尾の / は外した URL へ送る", async () => {

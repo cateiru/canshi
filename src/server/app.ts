@@ -13,7 +13,7 @@ import { logError } from "@/features/shared/logError";
 import { isServerOnlyPath } from "./paths";
 import type { ServerApp, ServerEnv } from "./types";
 
-/** 画面を返すもの。`src/worker.ts` では Next.js */
+/** 画面を返すもの。`src/worker.ts` では、静的なファイル（`./pages.ts`） */
 export type PageHandler = {
   fetch(
     request: Request,
@@ -25,8 +25,7 @@ export type PageHandler = {
 /**
  * 画面以外の応答（API・写真の配信・ログインなど）を返すサーバー。機能ごとの処理は
  * `src/features/<機能>/presentation/routes.ts` に置き、ここで束ねる。当てはまらないパスは `pages` に渡す。
- *
- * Next.js には依存しない。画面を静的なファイルにした後も、そのまま使うため（#1037）
+ * パスを足すときは、`./paths.ts` の `SERVER_PATHS` にも足す
  */
 export function createServer(pages: PageHandler): ServerApp {
   const app = new Hono<ServerEnv>();

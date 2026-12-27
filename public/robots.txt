@@ -1,6 +1,6 @@
 # ヘルプ・利用規約・プライバシーポリシーだけを、検索エンジンと AI のクローラーに読ませる。ログイン画面（/login）は
 # LP（about.canshi.app）から案内するため、読ませない。ページを足したら、sitemap.xml（src/features/help/sitemap.ts）と
-# canonical（src/features/shared/selfCanonical.ts）も合わせる。
+# canonical（src/features/shared/pageMeta.ts の `canonical`）も合わせる。
 # 先に一致した行を使うクローラーもあるため、Allow を Disallow より先に書く
 User-Agent: *
 Allow: /help
@@ -8,10 +8,9 @@ Allow: /terms
 Allow: /privacy
 Allow: /sitemap.xml
 # ページの表示に使うファイル。Google はページを描画して読むため、JavaScript・CSS とヘルプの画像も読めるようにする。
-# 共有画像は、共有したときのカード（X などのクローラーも robots.txt に従う）のために要る
-Allow: /_next/static/
+# 共有画像も /assets/ にあり、共有したときのカード（X などのクローラーも robots.txt に従う）のために要る
+Allow: /assets/
 Allow: /images/help/
-Allow: /opengraph-image
 Disallow: /
 
 Sitemap: https://canshi.app/sitemap.xml

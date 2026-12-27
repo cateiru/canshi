@@ -1,9 +1,6 @@
 name = "canshi"
-# OpenNext が生成する `.open-next/worker.js` の fetch ハンドラをラップし、
-# `scheduled`（`29` のスケジュール実行）と Workflow クラス、MCP 用 Worker
-# （`packages/mcp-server`）向けの RPC エントリーポイント（`McpRpc`）を追加で
-# export するカスタムエントリポイント
-# （`docs/plans/29_web_push.md`, `docs/plans/32_mcp_oidc_overview.md` 参照）
+# API・ログイン・MCP・OAuth と、`scheduled`（`29` のスケジュール実行）・Workflow クラスのエントリポイント
+# （`docs/plans/29_web_push.md`, `docs/plans/32_mcp_oidc_overview.md` 参照）。画面は下の `[assets]` で配信する
 main = "src/worker.ts"
 compatibility_date = "2026-09-06"
 # `global_fetch_strictly_public` は MCP の OAuth で CIMD（クライアントの情報を置いた URL）を
@@ -22,9 +19,33 @@ routes = [{ pattern = "canshi.app", custom_domain = true }]
 # false だが、明示する）。Worker Previews の URL は上の `preview_urls` で作る
 workers_dev = false
 
+# 画面（React Router の SPA）。`pnpm cf:build` で作る静的なファイルを、Worker を通さずに配信する。
+# HTML のファイルがあるのはヘルプ・規約など一部だけで、ほかの画面の URL では `public/_redirects` で `index.html` を返す
 [assets]
-directory = ".open-next/assets"
+directory = "build/client"
 binding = "ASSETS"
+# どちらにも当てはまらない URL は、Worker が 404 を返す（`src/server/pages.ts`）
+not_found_handling = "none"
+html_handling = "drop-trailing-slash"
+# 静的なファイルより先に Worker が応答するパス。`src/server/paths.ts` の `WORKER_PATHS` と同じにする
+run_worker_first = [
+  "/api",
+  "/api/*",
+  "/media",
+  "/media/*",
+  "/calendar",
+  "/calendar/*",
+  "/login/start",
+  "/login/app",
+  "/login/callback",
+  "/login/development",
+  "/invitations/*/inviter-icon",
+  "/unsubscribe/*/one-click",
+  "/mcp",
+  "/mcp/*",
+  "/oauth/*",
+  "/.well-known/*",
+]
 
 # 15分ごとに `scheduled` を起動し、NotificationWorkflow のインスタンスを作る
 [triggers]
@@ -56,7 +77,7 @@ bucket_name = "canshi-media"
 
 # お知らせのメール（Cloudflare Email Service、#717）。差出人のドメインは `infra/email.tf` で送信ドメインにしている。
 # 下の `[previews]` には書かないため、プレビューからは送らない（`docs/deploy.md` の「お知らせのメール」節）。
-# ローカル（`next dev`・`wrangler dev`）では実際には送らず、内容をログとファイルに出すだけになる
+# ローカル（開発サーバー・`wrangler dev`）では実際には送らず、内容をログとファイルに出すだけになる
 [[send_email]]
 name = "EMAIL"
 allowed_sender_addresses = ["noreply@canshi.app"]
@@ -116,7 +137,7 @@ enabled = true
 invocation_logs = true
 
 # エラーのログを、Tail Worker（`packages/log-forwarder`）で Mackerel に送る（#828）。送るのは `event` を付けた
-# 構造化イベント（`src/features/shared/logError.ts`・`src/instrumentation.ts`）と、失敗した実行の要約だけ。
+# 構造化イベント（`src/features/shared/logError.ts`）と、失敗した実行の要約だけ。
 # `canshi-log-forwarder` がないと、このデプロイが失敗する。下の `[previews]` には引き継がれないため、
 # プレビューのログは送らない（Workers Logs には残る）
 [[tail_consumers]]
