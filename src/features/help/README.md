@@ -4,8 +4,8 @@
 （`src/features/auth/domain/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
 
 ヘルプは、利用規約・プライバシーポリシーとともに、検索エンジン・AI のクローラーに読ませる
-（`src/app/robots.ts`。ほかのページは読ませない）。`/sitemap.xml`（`src/app/sitemap.ts`）には
-`topics.ts` の記事がすべて載るため、記事を追加したときに sitemap.xml を直す必要はない。
+（`public/robots.txt`。ほかのページは読ませない）。`public/sitemap.xml` には `topics.ts` の記事をすべて載せる。
+記事を追加したら `pnpm sitemap:generate` で書き出す（忘れると `sitemap.test.ts` が落ちる）。
 
 ## 構成
 
