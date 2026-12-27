@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,7 @@ import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, notifications, recordChangeLogs, symptoms } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import type { SymptomFormInput } from "../domain/schema";
 
 // `getDb` をテスト用の sql.js に差し替え、D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う
@@ -90,7 +92,13 @@ describe("updateSymptom", () => {
   it("解消にすると、未対応の確認通知を完了にする", async () => {
     const { cat, symptom, notification } = await setup();
 
-    await updateSymptom(cat.id, symptom.id, makeInput("resolved"), actor);
+    await updateSymptom(
+      cat.id,
+      symptom.id,
+      makeInput("resolved"),
+      actor,
+      TEST_D1,
+    );
 
     expect((await findNotification(notification.id)).status).toBe("done");
   });
@@ -98,7 +106,13 @@ describe("updateSymptom", () => {
   it("解消以外の状態で保存しても、確認通知はそのまま残す", async () => {
     const { cat, symptom, notification } = await setup();
 
-    await updateSymptom(cat.id, symptom.id, makeInput("improving"), actor);
+    await updateSymptom(
+      cat.id,
+      symptom.id,
+      makeInput("improving"),
+      actor,
+      TEST_D1,
+    );
 
     expect((await findNotification(notification.id)).status).toBe("pending");
   });
@@ -108,7 +122,7 @@ describe("deleteSymptom", () => {
   it("症状を論理削除し、その症状の確認通知は削除する。添付は残す", async () => {
     const { cat, symptom, notification } = await setup();
 
-    await deleteSymptom(cat.id, symptom.id, actor);
+    await deleteSymptom(cat.id, symptom.id, actor, TEST_D1);
 
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
     expect(await findNotification(notification.id)).toBeUndefined();
@@ -122,7 +136,7 @@ describe("deleteSymptom", () => {
   it("履歴に、削除した人を残す", async () => {
     const { cat, symptom } = await setup();
 
-    await deleteSymptom(cat.id, symptom.id, actor);
+    await deleteSymptom(cat.id, symptom.id, actor, TEST_D1);
 
     const logs = await db
       .select()
@@ -146,7 +160,7 @@ describe("deleteSymptom", () => {
       .returning();
     deleteMediaAssetsByRecord.mockClear();
 
-    await deleteSymptom(ownCat.id, symptom.id, actor);
+    await deleteSymptom(ownCat.id, symptom.id, actor, TEST_D1);
 
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
     const [kept] = await db

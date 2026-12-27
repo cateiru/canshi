@@ -1,6 +1,6 @@
 import type { GraphQLSchema } from "graphql";
 import type { User } from "@/db/schema";
-import { requireD1Argument } from "@/db/testing/testDb";
+import { TEST_D1 } from "@/db/testing/testDb";
 import type { GraphqlEnv, GraphqlSession } from "../presentation/context";
 import { createGraphqlSchema } from "../presentation/schema";
 import { createGraphqlServer, GRAPHQL_PATH } from "../presentation/server";
@@ -29,9 +29,7 @@ type ExecuteOptions = {
 
 /**
  * テスト用に、ログイン中のユーザーを決めて GraphQL を実行する。上限・エラーの変換は本番と同じものを通す。
- * ログインの確認・レート制限・送り方の確認は通さない（`handler.test.ts` で確かめる）。
- *
- * `@/db/client` を `@/db/testing/testDb` に差し替えたテストでは、D1 を引数で渡していない読み書きが失敗する
+ * ログインの確認・レート制限・送り方の確認は通さない（`handler.test.ts` で確かめる）
  */
 export async function executeGraphql(
   user: User,
@@ -40,20 +38,18 @@ export async function executeGraphql(
   { env, session, schema }: ExecuteOptions = {},
 ): Promise<GraphqlResult> {
   const { fetch } = schema ? createGraphqlServer(schema) : server;
-  const response = await requireD1Argument(async () =>
-    fetch(
-      new Request(`https://canshi.test${GRAPHQL_PATH}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, variables }),
-      }),
-      {
-        user,
-        session: session ?? { token: "test-session", end: () => {} },
-        env: { DB: {}, ...env } as GraphqlEnv,
-        origin: "https://canshi.test",
-      },
-    ),
+  const response = await fetch(
+    new Request(`https://canshi.test${GRAPHQL_PATH}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables }),
+    }),
+    {
+      user,
+      session: session ?? { token: "test-session", end: () => {} },
+      env: { DB: TEST_D1, ...env } as GraphqlEnv,
+      origin: "https://canshi.test",
+    },
   );
   return (await response.json()) as GraphqlResult;
 }

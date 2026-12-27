@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAccessLogs, apiTokens, type User, users } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { DEFAULT_PERMISSIONS } from "@/features/external-access/domain/permissionRules";
 import {
   errorCodeOf,
@@ -98,6 +98,7 @@ const insertOthers = () =>
     "user-2",
     { name: "ほかの人", expiration: "none" },
     DEFAULT_PERMISSIONS,
+    TEST_D1,
   );
 
 describe("API トークンを発行する", () => {
@@ -115,7 +116,7 @@ describe("API トークンを発行する", () => {
       createdAt: expect.any(String),
       permissions: { households: [HOUSE], catalogOperations: [] },
     });
-    expect(await findApiTokenAccess(token)).toMatchObject({
+    expect(await findApiTokenAccess(token, TEST_D1)).toMatchObject({
       userId: "user-1",
       permissions: {
         readableHouseholdIds: ["house-1"],
@@ -254,7 +255,7 @@ describe("発行した API トークン", () => {
     await insertOthers();
     const first = (await create({ expiration: "ONE_DAY" })).data.createApiToken;
     const second = (await create({ name: "2 つ目" })).data.createApiToken;
-    await recordApiAccess(first.apiToken.id, ACCESS, NOW);
+    await recordApiAccess(first.apiToken.id, ACCESS, NOW, TEST_D1);
     vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
 
     queries.length = 0;
@@ -297,7 +298,7 @@ describe("発行した API トークン", () => {
         catalogOperations: [],
       },
     });
-    expect((await findApiTokenAccess(token))?.permissions).toEqual({
+    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual({
       ...DEFAULT_PERMISSIONS,
       readableHouseholdIds: ["house-1"],
     });
@@ -305,9 +306,9 @@ describe("発行した API トークン", () => {
 
   it("削除すると、トークンは使えなくなり、アクセスの履歴も消える", async () => {
     const { apiToken, token } = (await create()).data.createApiToken;
-    await recordApiAccess(apiToken.id, ACCESS, NOW);
+    await recordApiAccess(apiToken.id, ACCESS, NOW, TEST_D1);
     expect((await remove(apiToken.id)).data.deleteApiToken).toBe(apiToken.id);
-    expect(await findApiTokenAccess(token)).toBeNull();
+    expect(await findApiTokenAccess(token, TEST_D1)).toBeNull();
     expect(await db.select().from(apiAccessLogs)).toEqual([]);
   });
 
@@ -317,7 +318,7 @@ describe("発行した API トークン", () => {
       "NOT_FOUND",
     );
     expect(errorCodeOf(await remove(id))).toBe("NOT_FOUND");
-    expect((await findApiTokenAccess(token))?.permissions).toEqual(
+    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });

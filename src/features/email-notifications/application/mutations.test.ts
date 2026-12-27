@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,7 @@ import initSqlJs from "sql.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { emailSubscriptions, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブ
 let db: ReturnType<typeof getDb>;
@@ -37,14 +39,14 @@ beforeEach(async () => {
 
 describe("setEmailNotificationEnabled", () => {
   it("オン・オフを、ほかのユーザーに影響せずに変える", async () => {
-    await setEmailNotificationEnabled("user-1", true);
-    await setEmailNotificationEnabled("user-2", true);
-    expect(await isSubscribedToEmail("user-1")).toBe(true);
+    await setEmailNotificationEnabled("user-1", true, TEST_D1);
+    await setEmailNotificationEnabled("user-2", true, TEST_D1);
+    expect(await isSubscribedToEmail("user-1", TEST_D1)).toBe(true);
 
-    await setEmailNotificationEnabled("user-1", false);
+    await setEmailNotificationEnabled("user-1", false, TEST_D1);
 
-    expect(await isSubscribedToEmail("user-1")).toBe(false);
-    expect(await isSubscribedToEmail("user-2")).toBe(true);
+    expect(await isSubscribedToEmail("user-1", TEST_D1)).toBe(false);
+    expect(await isSubscribedToEmail("user-2", TEST_D1)).toBe(true);
   });
 
   it("すでにオンなら、始めた日時とテストメールの予約を変えない", async () => {
@@ -53,7 +55,7 @@ describe("setEmailNotificationEnabled", () => {
       .insert(emailSubscriptions)
       .values({ userId: "user-1", createdAt, testRequestedAt: NOW });
 
-    await setEmailNotificationEnabled("user-1", true);
+    await setEmailNotificationEnabled("user-1", true, TEST_D1);
 
     expect(await db.select().from(emailSubscriptions)).toEqual([
       { userId: "user-1", createdAt, testRequestedAt: NOW },
@@ -63,12 +65,12 @@ describe("setEmailNotificationEnabled", () => {
 
 describe("requestTestEmail", () => {
   it("メールで受け取っているユーザーだけが予約できる", async () => {
-    await setEmailNotificationEnabled("user-1", true);
+    await setEmailNotificationEnabled("user-1", true, TEST_D1);
 
-    expect(await requestTestEmail("user-1", NOW)).toEqual({
+    expect(await requestTestEmail("user-1", NOW, TEST_D1)).toEqual({
       outcome: "requested",
     });
-    expect(await requestTestEmail("user-2", NOW)).toEqual({
+    expect(await requestTestEmail("user-2", NOW, TEST_D1)).toEqual({
       outcome: "not-subscribed",
     });
 

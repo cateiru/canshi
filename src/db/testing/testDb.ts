@@ -19,33 +19,13 @@ export type TestDb = ReturnType<typeof getRealDb>;
 export const TEST_D1 = {} as D1Database;
 
 let current: TestDb | undefined;
-/** D1 を引数で渡すことを求める処理が、実行中の数 */
-let requiringD1 = 0;
 
 /** `@/db/client` の `getDb` の代わり。最後に作った DB を返す */
-export function getDb(d1?: D1Database): TestDb {
+export function getDb(_d1: D1Database): TestDb {
   if (!current) {
     throw new Error("createTestDb で DB を作ってください");
   }
-  if (requiringD1 > 0 && !d1) {
-    throw new Error("D1 が引数で渡されていません（env.DB を渡してください）");
-  }
   return current;
-}
-
-/**
- * `run` のあいだ、D1 を引数で渡さない読み書きを失敗させる。省略すると `getCloudflareContext()` から取るため、
- * Next.js の外で動かすとき（スマホアプリ向けの別の Worker など）に壊れる
- */
-export async function requireD1Argument<Result>(
-  run: () => Promise<Result>,
-): Promise<Result> {
-  requiringD1++;
-  try {
-    return await run();
-  } finally {
-    requiringD1--;
-  }
 }
 
 /** マイグレーションを適用した DB のファイル。適用に時間がかかるため、テストのファイルごとに 1 回だけ作る */

@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -12,6 +13,7 @@ import {
   type NotificationStatus,
   notifications,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { createCleaningRecordRepository } from "../infrastructure/cleaningRecordRepository";
 import {
   createCleaningRecord,
@@ -116,6 +118,7 @@ describe("createCleaningRecord の掃除の通知", () => {
       "toilet",
       { performedDate: "2026-09-21", performedTime: "07:30" },
       actor,
+      TEST_D1,
     );
     expect(result).toEqual(expect.any(String));
 
@@ -137,6 +140,7 @@ describe("createCleaningRecord の掃除の通知", () => {
       "toilet",
       { performedDate: "2026-09-20", performedTime: "20:00" },
       actor,
+      TEST_D1,
     );
 
     expect(await statusOf("toilet")).toBe("done");
@@ -151,6 +155,7 @@ describe("createCleaningRecord の掃除の通知", () => {
       "toilet",
       { performedDate: "2026-09-14", performedTime: "09:00" },
       actor,
+      TEST_D1,
     );
 
     expect(await statusOf("toilet")).toBe("pending");
@@ -165,6 +170,7 @@ describe("createCleaningRecord の掃除の通知", () => {
       "toilet",
       { performedDate: "2026-09-21", performedTime: "08:00" },
       actor,
+      TEST_D1,
     );
 
     expect(await statusOf("toilet")).toBe("pending");
@@ -182,6 +188,7 @@ describe("createCleaningRecord の掃除の通知", () => {
       "toilet",
       { performedDate: "2026-09-21", performedTime: "07:30" },
       actor,
+      TEST_D1,
     );
     expect(result).toBeNull();
 
@@ -194,7 +201,7 @@ describe("createCleaningRecordNow の掃除の通知", () => {
   it("今すぐ掃除したと記録したら通知を完了にする", async () => {
     await addNotification("toilet", "tama", "toilet");
 
-    await createCleaningRecordNow("tama", "toilet", actor);
+    await createCleaningRecordNow("tama", "toilet", actor, TEST_D1);
 
     const records = await db.select().from(cleaningRecords);
     expect(records).toHaveLength(1);
@@ -210,7 +217,7 @@ describe("createCleaningRecordNow の掃除の通知", () => {
     vi.setSystemTime(new Date("2026-09-20T22:30:45.500Z"));
     await addNotification("toilet", "tama", "toilet");
 
-    await createCleaningRecordNow("tama", "toilet", actor);
+    await createCleaningRecordNow("tama", "toilet", actor, TEST_D1);
 
     expect(await statusOf("toilet")).toBe("done");
   });
@@ -235,6 +242,7 @@ describe("updateCleaningRecord の掃除の通知", () => {
       "record",
       { performedDate: "2026-09-21", performedTime: "07:30" },
       actor,
+      TEST_D1,
     );
     expect(result).toBe(true);
 
@@ -251,7 +259,7 @@ describe("updateCleaningRecord の掃除の通知", () => {
       deletedAt: new Date(),
     });
 
-    const updated = await createCleaningRecordRepository().update(
+    const updated = await createCleaningRecordRepository(TEST_D1).update(
       "tama",
       "toilet",
       "record",
@@ -278,6 +286,7 @@ describe("updateCleaningRecord の掃除の通知", () => {
       "record",
       { performedDate: "2026-09-21", performedTime: "07:00", memo: "念入りに" },
       actor,
+      TEST_D1,
     );
 
     expect(await statusOf("toilet")).toBe("pending");
@@ -297,6 +306,7 @@ describe("updateCleaningRecord の掃除の通知", () => {
       "kuro-record",
       { performedDate: "2026-09-21", performedTime: "07:30" },
       actor,
+      TEST_D1,
     );
     expect(result).toBe(false);
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as upload } from "@/app/api/media/uploads/route";
-import { createTestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { createSession } from "@/features/auth/infrastructure/sessions";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
@@ -67,8 +67,8 @@ beforeEach(async () => {
   objects.clear();
   deferred.length = 0;
   await insertHouseholds((await createTestDb()).db);
-  ({ token } = await createSession("user-1"));
-  ({ token: otherToken } = await createSession("user-2"));
+  ({ token } = await createSession("user-1", undefined, TEST_D1));
+  ({ token: otherToken } = await createSession("user-2", undefined, TEST_D1));
 });
 
 const bearer = (value: string) => ({ Authorization: `Bearer ${value}` });

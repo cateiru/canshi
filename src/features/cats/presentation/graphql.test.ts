@@ -8,7 +8,7 @@ import {
   poopRecords,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -113,10 +113,14 @@ describe("ねこの登録", () => {
     if (!form.success) {
       throw new Error("フォームの値が正しくありません");
     }
-    const formId = await createCatForUser("user-1", {
-      ...form.data,
-      householdId: "house-1",
-    });
+    const formId = await createCatForUser(
+      "user-1",
+      {
+        ...form.data,
+        householdId: "house-1",
+      },
+      TEST_D1,
+    );
     const ignored = { id: null, createdAt: null, updatedAt: null };
     expect({ ...(await findCat(cat.id)), ...ignored }).toEqual({
       ...(await findCat(formId as string)),

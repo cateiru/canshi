@@ -106,7 +106,11 @@ async function getMemberIds(householdId: string) {
 
 describe("createHousehold", () => {
   it("家を作成し、作成したユーザーをオーナーにする", async () => {
-    const { householdId } = await createHousehold("member", "ねこの家");
+    const { householdId } = await createHousehold(
+      "member",
+      "ねこの家",
+      TEST_D1,
+    );
 
     expect(await getHouseholdName(householdId)).toBe("ねこの家");
     const members = await db
@@ -117,7 +121,7 @@ describe("createHousehold", () => {
   });
 
   it("すでに家に所属していても、別の家を作成できる", async () => {
-    const { householdId } = await createHousehold("owner", "別宅");
+    const { householdId } = await createHousehold("owner", "別宅", TEST_D1);
 
     expect(householdId).not.toBe("home");
     expect(await getMemberIds("home")).toEqual(["member", "owner"]);
@@ -126,49 +130,56 @@ describe("createHousehold", () => {
 
   it("家とオーナーの追加は、1 つの batch（トランザクション）で行う", async () => {
     const batch = vi.spyOn(db, "batch");
-    await createHousehold("member", "ねこの家");
+    await createHousehold("member", "ねこの家", TEST_D1);
     expect(batch).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("renameHousehold", () => {
   it("オーナーは家の名前を変えられる", async () => {
-    expect(await renameHousehold("home", "owner", "ねこの家")).toEqual({
-      ok: true,
-    });
+    expect(await renameHousehold("home", "owner", "ねこの家", TEST_D1)).toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(await getHouseholdName("home")).toBe("ねこの家");
   });
 
   it("オーナー以外のメンバー・別の家のオーナーは変えられない", async () => {
-    expect((await renameHousehold("home", "member", "変更")).ok).toBe(false);
-    expect((await renameHousehold("home", "other-owner", "変更")).ok).toBe(
+    expect((await renameHousehold("home", "member", "変更", TEST_D1)).ok).toBe(
       false,
     );
+    expect(
+      (await renameHousehold("home", "other-owner", "変更", TEST_D1)).ok,
+    ).toBe(false);
     expect(await getHouseholdName("home")).toBe("わが家");
   });
 });
 
 describe("removeHouseholdMember", () => {
   it("オーナーはメンバーを家から外せる", async () => {
-    expect(await removeHouseholdMember("home", "owner", "member")).toEqual({
+    expect(
+      await removeHouseholdMember("home", "owner", "member", TEST_D1),
+    ).toEqual({
       ok: true,
     });
     expect(await getMemberIds("home")).toEqual(["owner"]);
   });
 
   it("オーナー以外は外せず、オーナー自身も外せない", async () => {
-    expect((await removeHouseholdMember("home", "member", "member")).ok).toBe(
-      false,
-    );
-    expect((await removeHouseholdMember("home", "member", "owner")).ok).toBe(
-      false,
-    );
-    expect((await removeHouseholdMember("home", "owner", "owner")).ok).toBe(
-      false,
-    );
+    expect(
+      (await removeHouseholdMember("home", "member", "member", TEST_D1)).ok,
+    ).toBe(false);
+    expect(
+      (await removeHouseholdMember("home", "member", "owner", TEST_D1)).ok,
+    ).toBe(false);
+    expect(
+      (await removeHouseholdMember("home", "owner", "owner", TEST_D1)).ok,
+    ).toBe(false);
     // 別の家のオーナーは、この家のメンバーを外せない
     expect(
-      (await removeHouseholdMember("home", "other-owner", "member")).ok,
+      (await removeHouseholdMember("home", "other-owner", "member", TEST_D1))
+        .ok,
     ).toBe(false);
     expect(await getMemberIds("home")).toEqual(["member", "owner"]);
   });
@@ -179,7 +190,7 @@ describe("removeHouseholdMember", () => {
       .values({ householdId: "other", userId: "member" });
 
     expect(
-      (await removeHouseholdMember("home", "owner", "other-owner")).ok,
+      (await removeHouseholdMember("home", "owner", "other-owner", TEST_D1)).ok,
     ).toBe(false);
     expect(await getMemberIds("other")).toEqual(["member", "other-owner"]);
   });
@@ -187,12 +198,14 @@ describe("removeHouseholdMember", () => {
 
 describe("leaveHousehold", () => {
   it("メンバーは家から抜けられる", async () => {
-    expect(await leaveHousehold("home", "member")).toEqual({ ok: true });
+    expect(await leaveHousehold("home", "member", TEST_D1)).toEqual({
+      ok: true,
+    });
     expect(await getMemberIds("home")).toEqual(["owner"]);
   });
 
   it("オーナーは抜けられない", async () => {
-    expect((await leaveHousehold("home", "owner")).ok).toBe(false);
+    expect((await leaveHousehold("home", "owner", TEST_D1)).ok).toBe(false);
     const owners = await db
       .select({ userId: householdMembers.userId })
       .from(householdMembers)
@@ -206,7 +219,7 @@ describe("leaveHousehold", () => {
   });
 
   it("所属していない家からは抜けられない", async () => {
-    expect((await leaveHousehold("other", "member")).ok).toBe(false);
+    expect((await leaveHousehold("other", "member", TEST_D1)).ok).toBe(false);
   });
 });
 

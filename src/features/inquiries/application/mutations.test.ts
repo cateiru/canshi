@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -12,6 +13,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 // 実際のマイグレーションを適用した DB で確かめる。D1 専用の `db.batch` は順番に実行するだけの
 // 簡易実装で補う
@@ -73,7 +75,7 @@ async function notificationStatus(id: string) {
 }
 
 async function created(userId: string, body: string) {
-  const result = await createInquiry(userId, body);
+  const result = await createInquiry(userId, body, TEST_D1);
   if (result.status !== "created") {
     throw new Error("お問い合わせを作れませんでした");
   }
@@ -85,7 +87,7 @@ async function readInquiry(inquiryId: string) {
     .select()
     .from(inquiries)
     .where(eq(inquiries.id, inquiryId));
-  const messages = await listInquiryMessages([inquiryId]);
+  const messages = await listInquiryMessages([inquiryId], TEST_D1);
   return { inquiry, messages: messages.get(inquiryId) ?? [] };
 }
 
@@ -117,7 +119,7 @@ describe("createInquiry", () => {
       await created("user-1", `お問い合わせ ${index}`);
     }
 
-    expect(await createInquiry("user-1", "もう 1 件")).toEqual({
+    expect(await createInquiry("user-1", "もう 1 件", TEST_D1)).toEqual({
       status: "limit-reached",
     });
     expect(await db.select().from(inquiries)).toHaveLength(
@@ -127,7 +129,9 @@ describe("createInquiry", () => {
       MAX_AWAITING_INQUIRIES,
     );
     // ほかのユーザーの数には含めない
-    expect((await createInquiry("user-2", "別の人")).status).toBe("created");
+    expect((await createInquiry("user-2", "別の人", TEST_D1)).status).toBe(
+      "created",
+    );
   });
 
   it("運営が返信したお問い合わせは、上限に数えない", async () => {
@@ -140,7 +144,9 @@ describe("createInquiry", () => {
       .set({ lastMessageSender: "admin" })
       .where(eq(inquiries.id, first.id));
 
-    expect((await createInquiry("user-1", "もう 1 件")).status).toBe("created");
+    expect((await createInquiry("user-1", "もう 1 件", TEST_D1)).status).toBe(
+      "created",
+    );
   });
 
   it("解決済み・クローズにしたお問い合わせは、上限に数えない", async () => {
@@ -148,11 +154,13 @@ describe("createInquiry", () => {
       await created("user-1", `お問い合わせ ${index}`);
     }
     const [first] = await db.select().from(inquiries).limit(1);
-    expect((await closeInquiry(first.id, "user-1", "closed")).status).toBe(
-      "closed",
-    );
+    expect(
+      (await closeInquiry(first.id, "user-1", "closed", TEST_D1)).status,
+    ).toBe("closed");
 
-    expect((await createInquiry("user-1", "もう 1 件")).status).toBe("created");
+    expect((await createInquiry("user-1", "もう 1 件", TEST_D1)).status).toBe(
+      "created",
+    );
   });
 });
 
@@ -167,9 +175,9 @@ describe("addInquiryMessage", () => {
       })
       .where(eq(inquiries.id, inquiryId));
 
-    expect(await addInquiryMessage(inquiryId, "user-1", "続きの内容")).toBe(
-      "sent",
-    );
+    expect(
+      await addInquiryMessage(inquiryId, "user-1", "続きの内容", TEST_D1),
+    ).toBe("sent");
 
     const detail = await readInquiry(inquiryId);
     expect(detail.messages.map((message) => message.body)).toEqual([
@@ -183,10 +191,10 @@ describe("addInquiryMessage", () => {
   it("ほかのユーザーのお問い合わせには追加しない", async () => {
     const inquiryId = await created("user-1", "最初の内容");
 
-    expect(await addInquiryMessage(inquiryId, "user-2", "横から")).toBe(
-      "not-found",
-    );
-    expect(await addInquiryMessage("missing", "user-1", "ない")).toBe(
+    expect(
+      await addInquiryMessage(inquiryId, "user-2", "横から", TEST_D1),
+    ).toBe("not-found");
+    expect(await addInquiryMessage("missing", "user-1", "ない", TEST_D1)).toBe(
       "not-found",
     );
     expect(await db.select().from(inquiryMessages)).toHaveLength(1);
@@ -198,22 +206,28 @@ describe("addInquiryMessage", () => {
     }
     const [first] = await db.select().from(inquiries).limit(1);
 
-    expect(await addInquiryMessage(first.id, "user-1", "続き")).toBe("sent");
+    expect(await addInquiryMessage(first.id, "user-1", "続き", TEST_D1)).toBe(
+      "sent",
+    );
   });
 
   it("解決済み・クローズにしたお問い合わせには追加せず、通知も変えない", async () => {
     const resolved = await created("user-1", "解決したお問い合わせ");
     const closed = await created("user-1", "クローズしたお問い合わせ");
-    await closeInquiry(resolved, "user-1", "resolved");
-    await closeInquiry(closed, "user-1", "closed");
+    await closeInquiry(resolved, "user-1", "resolved", TEST_D1);
+    await closeInquiry(closed, "user-1", "closed", TEST_D1);
     await db.insert(notifications).values(repliedNotification("n-1", resolved));
     const [before] = await db
       .select()
       .from(inquiries)
       .where(eq(inquiries.id, resolved));
 
-    expect(await addInquiryMessage(resolved, "user-1", "続き")).toBe("closed");
-    expect(await addInquiryMessage(closed, "user-1", "続き")).toBe("closed");
+    expect(await addInquiryMessage(resolved, "user-1", "続き", TEST_D1)).toBe(
+      "closed",
+    );
+    expect(await addInquiryMessage(closed, "user-1", "続き", TEST_D1)).toBe(
+      "closed",
+    );
 
     expect(await db.select().from(inquiryMessages)).toHaveLength(2);
     const [after] = await db
@@ -229,7 +243,9 @@ describe("closeInquiry", () => {
   it("ユーザーが終えた状態と日時を残す", async () => {
     const inquiryId = await created("user-1", "最初の内容");
 
-    expect(await closeInquiry(inquiryId, "user-1", "resolved")).toEqual({
+    expect(
+      await closeInquiry(inquiryId, "user-1", "resolved", TEST_D1),
+    ).toEqual({
       status: "closed",
     });
 
@@ -241,16 +257,16 @@ describe("closeInquiry", () => {
       // 最後のメッセージは変えない
       lastMessageSender: "user",
     });
-    const [item] = await listInquiriesForUser("user-1");
+    const [item] = await listInquiriesForUser("user-1", TEST_D1);
     expect(item.status).toBe("resolved");
   });
 
   it("クローズにもできる", async () => {
     const inquiryId = await created("user-1", "最初の内容");
 
-    expect((await closeInquiry(inquiryId, "user-1", "closed")).status).toBe(
-      "closed",
-    );
+    expect(
+      (await closeInquiry(inquiryId, "user-1", "closed", TEST_D1)).status,
+    ).toBe("closed");
     const detail = await readInquiry(inquiryId);
     expect(detail.inquiry.status).toBe("closed");
   });
@@ -268,7 +284,7 @@ describe("closeInquiry", () => {
         repliedNotification("other-user", inquiryId, { userId: "user-2" }),
       ]);
 
-    await closeInquiry(inquiryId, "user-1", "resolved");
+    await closeInquiry(inquiryId, "user-1", "resolved", TEST_D1);
 
     expect(await notificationStatus("pending")).toBe("done");
     expect(await notificationStatus("snoozed")).toBe("done");
@@ -279,7 +295,7 @@ describe("closeInquiry", () => {
 
   it("すでに終えていれば変えず、今の状態を返す。後から届いた通知も完了にしない", async () => {
     const inquiryId = await created("user-1", "最初の内容");
-    await closeInquiry(inquiryId, "user-1", "resolved");
+    await closeInquiry(inquiryId, "user-1", "resolved", TEST_D1);
     const [before] = await db
       .select()
       .from(inquiries)
@@ -288,11 +304,13 @@ describe("closeInquiry", () => {
       .insert(notifications)
       .values(repliedNotification("n-1", inquiryId));
 
-    expect(await closeInquiry(inquiryId, "user-1", "resolved")).toEqual({
+    expect(
+      await closeInquiry(inquiryId, "user-1", "resolved", TEST_D1),
+    ).toEqual({
       status: "already-closed",
       current: "resolved",
     });
-    expect(await closeInquiry(inquiryId, "user-1", "closed")).toEqual({
+    expect(await closeInquiry(inquiryId, "user-1", "closed", TEST_D1)).toEqual({
       status: "already-closed",
       current: "resolved",
     });
@@ -311,10 +329,14 @@ describe("closeInquiry", () => {
       .insert(notifications)
       .values(repliedNotification("n-1", inquiryId));
 
-    expect(await closeInquiry(inquiryId, "user-2", "resolved")).toEqual({
+    expect(
+      await closeInquiry(inquiryId, "user-2", "resolved", TEST_D1),
+    ).toEqual({
       status: "not-found",
     });
-    expect(await closeInquiry("missing", "user-1", "resolved")).toEqual({
+    expect(
+      await closeInquiry("missing", "user-1", "resolved", TEST_D1),
+    ).toEqual({
       status: "not-found",
     });
 
@@ -342,7 +364,7 @@ describe("listInquiriesForUser", () => {
       .set({ lastMessageAt: new Date("2026-01-02T00:00:00Z") })
       .where(eq(inquiries.id, newer));
 
-    const items = await listInquiriesForUser("user-1");
+    const items = await listInquiriesForUser("user-1", TEST_D1);
     expect(items.map((item) => [item.id, item.summary])).toEqual([
       [newer, "新しいお問い合わせ"],
       [older, "古いお問い合わせ"],
@@ -351,9 +373,9 @@ describe("listInquiriesForUser", () => {
 
   it("内容は最初のメッセージの先頭だけを返す", async () => {
     const inquiryId = await created("user-1", "あ".repeat(300));
-    await addInquiryMessage(inquiryId, "user-1", "続き");
+    await addInquiryMessage(inquiryId, "user-1", "続き", TEST_D1);
 
-    const [item] = await listInquiriesForUser("user-1");
+    const [item] = await listInquiriesForUser("user-1", TEST_D1);
     expect(item.summary).toBe("あ".repeat(200));
   });
 });
@@ -362,8 +384,12 @@ describe("getInquirySummaryForUser", () => {
   it("ほかのユーザーのお問い合わせは返さない", async () => {
     const inquiryId = await created("user-1", "最初の内容");
 
-    expect(await getInquirySummaryForUser(inquiryId, "user-2")).toBeNull();
-    expect(await getInquirySummaryForUser("missing", "user-1")).toBeNull();
+    expect(
+      await getInquirySummaryForUser(inquiryId, "user-2", TEST_D1),
+    ).toBeNull();
+    expect(
+      await getInquirySummaryForUser("missing", "user-1", TEST_D1),
+    ).toBeNull();
   });
 });
 

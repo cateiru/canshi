@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { apiAccessLogs, apiTokens, cats, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { DEFAULT_PERMISSIONS } from "@/features/external-access/domain/permissionRules";
 import {
   findApiTokenAccess,
@@ -62,6 +64,7 @@ function issue(name = "トークン", userId = "user-1") {
     userId,
     { name, expiration: "7d" },
     DEFAULT_PERMISSIONS,
+    TEST_D1,
   );
 }
 
@@ -71,7 +74,7 @@ describe("createApiToken", () => {
 
     const [row] = await db.select().from(apiTokens);
     expect(JSON.stringify(row)).not.toContain(token);
-    expect(await findApiTokenAccess(token)).toEqual({
+    expect(await findApiTokenAccess(token, TEST_D1)).toEqual({
       id,
       userId: "user-1",
       // DB には秒の単位で保存する
@@ -80,7 +83,7 @@ describe("createApiToken", () => {
       ),
       permissions: DEFAULT_PERMISSIONS,
     });
-    expect(await findApiTokenAccess(`${token}x`)).toBeNull();
+    expect(await findApiTokenAccess(`${token}x`, TEST_D1)).toBeNull();
   });
 
   it("メモリーへ移している猫の書き込みの許可は保存しない", async () => {
@@ -91,8 +94,9 @@ describe("createApiToken", () => {
         ...DEFAULT_PERMISSIONS,
         writableRecordTypes: { "cat-1": ["poop"], "cat-2": ["poop"] },
       },
+      TEST_D1,
     );
-    const token = await getApiTokenForUser("user-1", id);
+    const token = await getApiTokenForUser("user-1", id, TEST_D1);
     expect(token?.permissions.writableRecordTypes).toEqual({
       "cat-1": ["poop"],
     });
@@ -107,18 +111,20 @@ describe("updateApiTokenPermissions", () => {
 
   it("許可する範囲を変える", async () => {
     const { id, token } = await issue();
-    expect(await updateApiTokenPermissions("user-1", id, permissions)).toBe(
-      true,
+    expect(
+      await updateApiTokenPermissions("user-1", id, permissions, TEST_D1),
+    ).toBe(true);
+    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual(
+      permissions,
     );
-    expect((await findApiTokenAccess(token))?.permissions).toEqual(permissions);
   });
 
   it("ほかのユーザーのトークンは変えない", async () => {
     const { id, token } = await issue();
-    expect(await updateApiTokenPermissions("user-2", id, permissions)).toBe(
-      false,
-    );
-    expect((await findApiTokenAccess(token))?.permissions).toEqual(
+    expect(
+      await updateApiTokenPermissions("user-2", id, permissions, TEST_D1),
+    ).toBe(false);
+    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });
@@ -129,19 +135,34 @@ describe("アクセス履歴", () => {
     const first = await issue("使ったトークン");
     await issue("使っていないトークン");
     await issue("ほかのユーザーのトークン", "user-2");
-    await recordApiAccess(first.id, ACCESS, new Date("2026-11-20T00:00:00Z"));
-    await recordApiAccess(first.id, ACCESS, new Date("2026-11-22T00:00:00Z"));
-    await recordApiAccess(first.id, ACCESS, new Date("2026-11-21T00:00:00Z"));
+    await recordApiAccess(
+      first.id,
+      ACCESS,
+      new Date("2026-11-20T00:00:00Z"),
+      TEST_D1,
+    );
+    await recordApiAccess(
+      first.id,
+      ACCESS,
+      new Date("2026-11-22T00:00:00Z"),
+      TEST_D1,
+    );
+    await recordApiAccess(
+      first.id,
+      ACCESS,
+      new Date("2026-11-21T00:00:00Z"),
+      TEST_D1,
+    );
 
-    const tokens = await listApiTokensForUser("user-1");
+    const tokens = await listApiTokensForUser("user-1", TEST_D1);
     expect(tokens.map(({ name, lastUsedAt }) => [name, lastUsedAt])).toEqual([
       ["使っていないトークン", null],
       ["使ったトークン", new Date("2026-11-22T00:00:00Z")],
     ]);
-    expect((await getApiTokenForUser("user-1", first.id))?.lastUsedAt).toEqual(
-      new Date("2026-11-22T00:00:00Z"),
-    );
-    expect(await getApiTokenForUser("user-2", first.id)).toBeNull();
+    expect(
+      (await getApiTokenForUser("user-1", first.id, TEST_D1))?.lastUsedAt,
+    ).toEqual(new Date("2026-11-22T00:00:00Z"));
+    expect(await getApiTokenForUser("user-2", first.id, TEST_D1)).toBeNull();
   });
 
   it("IP アドレスと User-Agent を残し、長すぎる値は切り詰める", async () => {
@@ -154,6 +175,7 @@ describe("アクセス履歴", () => {
         userAgent: "b".repeat(600),
       },
       new Date(),
+      TEST_D1,
     );
     const [log] = await db.select().from(apiAccessLogs);
     expect(log).toMatchObject({
@@ -168,8 +190,8 @@ describe("アクセス履歴", () => {
 
   it("削除されたトークンの履歴は追加しない", async () => {
     const { id } = await issue();
-    await deleteApiToken("user-1", id);
-    await recordApiAccess(id, ACCESS, new Date());
+    await deleteApiToken("user-1", id, TEST_D1);
+    await recordApiAccess(id, ACCESS, new Date(), TEST_D1);
     expect(await db.select().from(apiAccessLogs)).toEqual([]);
   });
 });
@@ -178,12 +200,12 @@ describe("deleteApiToken", () => {
   it("トークンと、そのアクセス履歴だけを削除する", async () => {
     const deleted = await issue("削除する");
     const kept = await issue("残す");
-    await recordApiAccess(deleted.id, ACCESS, new Date());
-    await recordApiAccess(kept.id, ACCESS, new Date());
+    await recordApiAccess(deleted.id, ACCESS, new Date(), TEST_D1);
+    await recordApiAccess(kept.id, ACCESS, new Date(), TEST_D1);
 
-    expect(await deleteApiToken("user-1", deleted.id)).toBe(true);
+    expect(await deleteApiToken("user-1", deleted.id, TEST_D1)).toBe(true);
 
-    expect(await findApiTokenAccess(deleted.token)).toBeNull();
+    expect(await findApiTokenAccess(deleted.token, TEST_D1)).toBeNull();
     expect(
       (await db.select().from(apiAccessLogs)).map((log) => log.apiTokenId),
     ).toEqual([kept.id]);
@@ -191,11 +213,11 @@ describe("deleteApiToken", () => {
 
   it("ほかのユーザーのトークンと履歴は削除しない", async () => {
     const { id, token } = await issue();
-    await recordApiAccess(id, ACCESS, new Date());
+    await recordApiAccess(id, ACCESS, new Date(), TEST_D1);
 
-    expect(await deleteApiToken("user-2", id)).toBe(false);
+    expect(await deleteApiToken("user-2", id, TEST_D1)).toBe(false);
 
-    expect(await findApiTokenAccess(token)).not.toBeNull();
+    expect(await findApiTokenAccess(token, TEST_D1)).not.toBeNull();
     expect(await db.select().from(apiAccessLogs)).toHaveLength(1);
   });
 });

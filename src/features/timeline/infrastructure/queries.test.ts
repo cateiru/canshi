@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -20,6 +21,7 @@ import {
   poopRecords,
   weightRecords,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { POOP_RECORD_MEDIA_TYPE } from "@/features/poop-records/domain/media";
 import type { TimelineEntry } from "../domain/timelineEntry";
 import { listTimelineForMonth } from "./queries";
@@ -89,7 +91,13 @@ describe("listTimelineForMonth", () => {
       catWeightKg: 4.1,
     });
 
-    const result = await listTimelineForMonth(cat.id, 2026, 5);
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      5,
+      undefined,
+      TEST_D1,
+    );
 
     expect(result.entries.map((e) => e.type)).toEqual(["weight", "poop"]);
     expect(result.hasMore).toBe(false);
@@ -137,7 +145,13 @@ describe("listTimelineForMonth", () => {
         labels.map(({ id }) => ({ memoRecordId: labeled.id, memoLabelId: id })),
       );
 
-    const { entries } = await listTimelineForMonth(cat.id, 2026, 5);
+    const { entries } = await listTimelineForMonth(
+      cat.id,
+      2026,
+      5,
+      undefined,
+      TEST_D1,
+    );
 
     expect(
       entries.map((entry) => [
@@ -180,7 +194,13 @@ describe("listTimelineForMonth", () => {
       { expenseRecordId: "timeline-expense-old-home", catId: cat.id },
     ]);
 
-    const result = await listTimelineForMonth(cat.id, 2026, 6);
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      6,
+      undefined,
+      TEST_D1,
+    );
 
     expect(result.entries.map((entry) => entry.id)).toEqual([
       "timeline-expense-home",
@@ -202,19 +222,31 @@ describe("listTimelineForMonth", () => {
       });
     }
 
-    const firstPage = await listTimelineForMonth(cat.id, 2026, 6, {
-      pageSize: 2,
-      page: 1,
-    });
+    const firstPage = await listTimelineForMonth(
+      cat.id,
+      2026,
+      6,
+      {
+        pageSize: 2,
+        page: 1,
+      },
+      TEST_D1,
+    );
     expect(firstPage.entries).toHaveLength(2);
     expect(firstPage.hasMore).toBe(true);
     // 降順のため最初のページは 6/3, 6/2
     expect(expectWeightRecord(firstPage.entries[0]).catWeightKg).toBeCloseTo(6);
 
-    const secondPage = await listTimelineForMonth(cat.id, 2026, 6, {
-      pageSize: 2,
-      page: 2,
-    });
+    const secondPage = await listTimelineForMonth(
+      cat.id,
+      2026,
+      6,
+      {
+        pageSize: 2,
+        page: 2,
+      },
+      TEST_D1,
+    );
     expect(secondPage.entries).toHaveLength(1);
     expect(secondPage.hasMore).toBe(false);
     expect(expectWeightRecord(secondPage.entries[0]).catWeightKg).toBeCloseTo(
@@ -222,10 +254,16 @@ describe("listTimelineForMonth", () => {
     );
 
     // 総ページ数を超えるページは最終ページに丸める
-    const beyondLastPage = await listTimelineForMonth(cat.id, 2026, 6, {
-      pageSize: 2,
-      page: 5,
-    });
+    const beyondLastPage = await listTimelineForMonth(
+      cat.id,
+      2026,
+      6,
+      {
+        pageSize: 2,
+        page: 5,
+      },
+      TEST_D1,
+    );
     expect(beyondLastPage).toEqual(secondPage);
   });
 
@@ -248,9 +286,15 @@ describe("listTimelineForMonth", () => {
       catWeightKg: 3.6,
     });
 
-    const result = await listTimelineForMonth(cat.id, 2026, 7, {
-      date: "2026-07-10",
-    });
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      7,
+      {
+        date: "2026-07-10",
+      },
+      TEST_D1,
+    );
 
     expect(result.entries).toHaveLength(1);
     expect(expectWeightRecord(result.entries[0]).catWeightKg).toBeCloseTo(3.5);
@@ -276,10 +320,16 @@ describe("listTimelineForMonth", () => {
       consistency: "normal",
     });
 
-    const result = await listTimelineForMonth(cat.id, 2026, 8, {
-      pageSize: 2,
-      types: ["birthday", "adoption", "poop"],
-    });
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      8,
+      {
+        pageSize: 2,
+        types: ["birthday", "adoption", "poop"],
+      },
+      TEST_D1,
+    );
 
     expect(result.entries.map((entry) => entry.type)).toEqual([
       "poop",
@@ -287,9 +337,15 @@ describe("listTimelineForMonth", () => {
     ]);
     expect(result.hasMore).toBe(false);
 
-    const withoutAnniversaries = await listTimelineForMonth(cat.id, 2026, 8, {
-      types: ["weight"],
-    });
+    const withoutAnniversaries = await listTimelineForMonth(
+      cat.id,
+      2026,
+      8,
+      {
+        types: ["weight"],
+      },
+      TEST_D1,
+    );
     expect(withoutAnniversaries.entries.map((entry) => entry.type)).toEqual([
       "weight",
       "weight",
@@ -316,7 +372,13 @@ describe("listTimelineForMonth", () => {
       catWeightKg: 2.1,
     });
 
-    const result = await listTimelineForMonth(cat.id, 2026, 8);
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      8,
+      undefined,
+      TEST_D1,
+    );
 
     expect(
       result.entries.map((entry) => [
@@ -340,9 +402,15 @@ describe("listTimelineForMonth", () => {
     ]);
 
     // 日付で絞り込んでも記念日は残る
-    const filtered = await listTimelineForMonth(cat.id, 2026, 8, {
-      date: "2026-08-31",
-    });
+    const filtered = await listTimelineForMonth(
+      cat.id,
+      2026,
+      8,
+      {
+        date: "2026-08-31",
+      },
+      TEST_D1,
+    );
     expect(filtered.entries.map((entry) => entry.type)).toEqual(["birthday"]);
   });
 
@@ -372,7 +440,13 @@ describe("listTimelineForMonth", () => {
     ]);
 
     // 誕生日の 8/20 も含めない
-    const result = await listTimelineForMonth(cat.id, 2026, 8);
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      8,
+      undefined,
+      TEST_D1,
+    );
 
     expect(
       result.entries.map((entry) => [
@@ -385,7 +459,13 @@ describe("listTimelineForMonth", () => {
     ]);
     expect(result.entries[0].record).toEqual({ date: "2026-08-10" });
 
-    const nextMonth = await listTimelineForMonth(cat.id, 2026, 9);
+    const nextMonth = await listTimelineForMonth(
+      cat.id,
+      2026,
+      9,
+      undefined,
+      TEST_D1,
+    );
     expect(nextMonth.entries).toEqual([]);
   });
 
@@ -444,7 +524,13 @@ describe("listTimelineForMonth", () => {
       .insert(expenseRecordCats)
       .values({ expenseRecordId: "deleted-expense", catId: cat.id });
 
-    const result = await listTimelineForMonth(cat.id, 2026, 7);
+    const result = await listTimelineForMonth(
+      cat.id,
+      2026,
+      7,
+      undefined,
+      TEST_D1,
+    );
 
     expect(result.entries.map((entry) => entry.id)).toEqual([
       "deleted-poop-live",
@@ -502,9 +588,15 @@ describe("listTimelineForMonth", () => {
       },
     }) as unknown as ReturnType<typeof getDb>;
     try {
-      const result = await listTimelineForMonth(cat.id, 2026, 2, {
-        pageSize: 100,
-      });
+      const result = await listTimelineForMonth(
+        cat.id,
+        2026,
+        2,
+        {
+          pageSize: 100,
+        },
+        TEST_D1,
+      );
       const feedings = result.entries.filter(
         (entry) => entry.type === "feeding",
       );

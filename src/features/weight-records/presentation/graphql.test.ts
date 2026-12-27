@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chunkRowsForInsert } from "@/db/batch";
 import { type User, weightRecords } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
@@ -102,6 +102,7 @@ describe("体重の記録の書き込み", () => {
         bcs: "3",
       }),
       userActor(user),
+      TEST_D1,
     );
     expect(await contentOf(record.id)).toEqual(await contentOf(formId ?? ""));
   });

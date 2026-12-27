@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { feedingRecordItems, feedingRecords, foodProducts } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { listFeedingRecordItemsByRecordIds } from "./queries";
 
@@ -47,7 +47,7 @@ describe("listFeedingRecordItemsByRecordIds", () => {
     }
 
     // 上限を超えたクエリは、テスト用の DB が D1 と同じく失敗させる
-    const items = await listFeedingRecordItemsByRecordIds(ids);
+    const items = await listFeedingRecordItemsByRecordIds(ids, TEST_D1);
 
     expect(items.size).toBe(250);
     for (const id of ids) {

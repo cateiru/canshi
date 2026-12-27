@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -15,6 +16,7 @@ import {
   pushSubscriptions,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   listCatAccessesOfSubscribers,
   listHouseholdAccessesOfSubscribers,
@@ -71,7 +73,7 @@ beforeAll(async () => {
 
 describe("listPushSubscriptions", () => {
   it("ユーザーに紐付いた購読だけを返す", async () => {
-    const subscriptions = await listPushSubscriptions();
+    const subscriptions = await listPushSubscriptions(TEST_D1);
     expect(subscriptions.map((subscription) => subscription.id).sort()).toEqual(
       ["neighbor-phone", "owner-phone"],
     );
@@ -80,7 +82,7 @@ describe("listPushSubscriptions", () => {
 
 describe("listCatAccessesOfSubscribers", () => {
   it("購読しているユーザーと、その家の猫の組を返す", async () => {
-    const accesses = await listCatAccessesOfSubscribers();
+    const accesses = await listCatAccessesOfSubscribers(TEST_D1);
     expect(
       accesses.map(({ userId, catId }) => `${userId}:${catId}`).sort(),
     ).toEqual(["neighbor:kuro", "owner:tama"]);
@@ -89,7 +91,7 @@ describe("listCatAccessesOfSubscribers", () => {
 
 describe("listHouseholdAccessesOfSubscribers", () => {
   it("購読しているユーザーと、その家の組を返す", async () => {
-    const accesses = await listHouseholdAccessesOfSubscribers();
+    const accesses = await listHouseholdAccessesOfSubscribers(TEST_D1);
     expect(
       accesses
         .map(({ userId, householdId }) => `${userId}:${householdId}`)
@@ -150,7 +152,7 @@ describe("listUnpushedNotifications", () => {
       notification("done", { referenceId: "a-push", status: "done" }),
     ]);
 
-    const unpushed = await listUnpushedNotifications(NOW);
+    const unpushed = await listUnpushedNotifications(NOW, TEST_D1);
 
     expect(unpushed.map(({ id }) => id)).toEqual([
       "feeding",
@@ -176,17 +178,17 @@ describe("お知らせを全員に送るときの、上限を超える数の通�
       { notificationId: "many-149", subscriptionId: "owner-phone" },
     ]);
 
-    const deliveries = await listPushDeliveries(ids);
+    const deliveries = await listPushDeliveries(ids, TEST_D1);
 
     expect(deliveries.map(({ notificationId }) => notificationId)).toEqual([
       "many-0",
       "many-149",
     ]);
-    await expect(listPushDeliveries([])).resolves.toEqual([]);
+    await expect(listPushDeliveries([], TEST_D1)).resolves.toEqual([]);
   });
 
   it("markNotificationsPushed は、指定した通知だけを送信済みにする", async () => {
-    await markNotificationsPushed(ids.slice(0, 149), NOW);
+    await markNotificationsPushed(ids.slice(0, 149), NOW, TEST_D1);
 
     const rows = await db.select().from(notifications);
     expect(
