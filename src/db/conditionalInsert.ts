@@ -45,7 +45,7 @@ export function liveRowCondition(
 
 /**
  * 猫がメモリーへ移されていない（`cats.memorial_date IS NULL`）ときだけ真になる条件。
- * 猫の記録などを書き込む文に含め、画面・MCP での確認（`requireWritableCatAccess`・`resolveWritableCat`）の後、
+ * 猫の記録などを書き込む文に含め、GraphQL・外部接続での確認（`requireWritableCat`・`resolveWritableCat`）の後、
  * 書き込みの前に別の家族が猫をメモリーへ移した場合に、記録が追加・編集・削除されないようにする
  */
 export function writableCatCondition(catId: string): SQL {
