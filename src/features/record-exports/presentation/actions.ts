@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireHouseholdAccess } from "@/features/auth/presentation/session";
-import type { HouseholdMemberActionResult } from "@/features/households/presentation/actions";
+import type { HouseholdMemberActionResult } from "@/features/households/presentation/HouseholdMemberActionButton";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {

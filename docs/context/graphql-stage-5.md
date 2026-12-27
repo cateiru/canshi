@@ -118,6 +118,14 @@
   （`documents.test.ts`）
 - 月ごとに読む `listTimelineForMonth` は、公開した外部接続の API・MCP のツールが使うため残した
 
+### 家の設定・招待
+
+- 家から抜ける・家を削除する・招待で参加すると、読んだものをすべて読み直す（`cache.ts` の `refreshAll`）。そのままでは、次の画面へ
+  移り終わる前に、元の画面が 404 や「すでにメンバーです」に変わって見える。できた後は `useGraphqlQuery` の `enabled` を false にし、
+  元の画面を読み直さない（`HouseholdPage`・`InvitationPage`）
+- 家の名前の入力欄は、入力するまでは、読み直した名前に合わせて変える（`HouseholdNameForm`）。同じ画面にメンバーなどの読み直す
+  ものがあるため `forEditing` にはせず、前に読んだ古い名前でほかの人の変更を戻さないよう、欄だけで合わせる
+
 ### 写真を持つ記録
 
 - 写真は選んだときに `/api/media/uploads` へ送り、保存では ID だけを送る。記録は保存できて写真だけ失敗したとき（`mediaError`）は、
