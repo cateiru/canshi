@@ -11,7 +11,7 @@ import {
   type MemorialFormFieldErrors,
   memorialFormSchema,
 } from "../domain/memorial";
-import { parseProfileImageChange } from "../domain/profileImageForm";
+import { readProfileImageId } from "../domain/profileImageForm";
 import {
   BIRTH_DATE_PRECISIONS,
   type CatFormFieldErrors,
@@ -75,13 +75,10 @@ export async function saveCatProfile(
   if (!profile.success) {
     return withSubmittedValues(formData, profile);
   }
-  const image = parseProfileImageChange(formData);
   try {
     const { mediaError } = await update({
       ...toCatInput(profile.data),
-      // 画像を変えないときは省略する
-      ...(image.type === "set" && { profileImageId: image.assetId }),
-      ...(image.type === "remove" && { profileImageId: null }),
+      profileImageId: readProfileImageId(formData),
     });
     return mediaError
       ? withSubmittedValues(formData, { formError: mediaError.message })
