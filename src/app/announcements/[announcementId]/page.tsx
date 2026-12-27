@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { AnnouncementPage } from "@/features/announcements/presentation/AnnouncementPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "お知らせ" };
+export const meta = pageMeta({ title: "お知らせ" });
 
-type PageProps = { params: Promise<{ announcementId: string }> };
+type PageProps = { params: { announcementId: string } };
 
-export default async function Page({ params }: PageProps) {
-  const { announcementId } = await params;
+export default function Page({ params }: PageProps) {
+  const { announcementId } = params;
   return <AnnouncementPage key={announcementId} id={announcementId} />;
 }

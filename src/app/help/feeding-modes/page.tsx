@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { DEFAULT_APPROXIMATE_RATE } from "@/features/feeding-records/domain/approximateAmounts";
 import {
   FEEDING_MODE_LABEL,
@@ -13,13 +12,15 @@ import {
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpScreenshot } from "@/features/help/HelpScreenshot";
 import { getHelpTopic } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "feeding-modes";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 const givenAmountLevels = Object.values(GIVEN_AMOUNT_LEVEL_LABEL).join("・");
 const leftoverLevels = Object.values(LEFTOVER_LEVEL_LABEL).join("・");

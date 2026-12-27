@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { InquiryPage } from "@/features/inquiries/presentation/InquiryPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "お問い合わせ" };
+export const meta = pageMeta({ title: "お問い合わせ" });
 
-type PageProps = { params: Promise<{ inquiryId: string }> };
+type PageProps = { params: { inquiryId: string } };
 
-export default async function Page({ params }: PageProps) {
-  const { inquiryId } = await params;
+export default function Page({ params }: PageProps) {
+  const { inquiryId } = params;
   return <InquiryPage key={inquiryId} id={inquiryId} />;
 }

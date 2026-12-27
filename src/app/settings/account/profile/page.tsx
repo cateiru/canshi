@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { EditProfilePage } from "@/features/users/presentation/EditProfilePage";
 
-export const metadata: Metadata = { title: "プロフィールを編集する" };
+export const meta = pageMeta({ title: "プロフィールを編集する" });
 
 export default function Page() {
   return <EditProfilePage />;

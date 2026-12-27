@@ -4,15 +4,15 @@ import {
   CalendarFeedIcon,
   ExternalConnectionIcon,
 } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
 import { CALENDAR_FEED_SETTINGS_PATH } from "@/features/calendar-feeds/presentation/paths";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "外部接続",
-};
+});
 
 const connections = [
   {

@@ -1,20 +1,17 @@
-import type { Metadata } from "next";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { MedicationDosesPage } from "@/features/medications/presentation/MedicationDosesPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "投薬実績" };
+export const meta = pageMeta({ title: "投薬実績" });
 
 type PageProps = {
-  params: Promise<{ catId: string; medicationId: string }>;
-  searchParams: Promise<{
-    after?: string | string[];
-    before?: string | string[];
-  }>;
+  params: { catId: string; medicationId: string };
 };
 
-export default async function Page({ params, searchParams }: PageProps) {
-  const { catId, medicationId } = await params;
-  const page = parseCursorPage(await searchParams);
+export default function Page({ params }: PageProps) {
+  const { catId, medicationId } = params;
+  const page = parseCursorPage(useSearchParamsRecord());
   return (
     <MedicationDosesPage
       key={medicationId}

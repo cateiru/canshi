@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
 import { NewFoodProductPage } from "@/features/food-products/presentation/NewFoodProductPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはん商品を登録する" };
+export const meta = pageMeta({ title: "ごはん商品を登録する" });
 
-type PageProps = {
-  searchParams: Promise<{ householdId?: string | string[] }>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const { householdId } = await searchParams;
+export default function Page() {
+  const { householdId } = useSearchParamsRecord();
   return <NewFoodProductPage householdId={householdId} />;
 }

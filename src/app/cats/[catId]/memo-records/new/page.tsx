@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { NewMemoRecordPage } from "@/features/memo-records/presentation/NewMemoRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "メモを記録する" };
+export const meta = pageMeta({ title: "メモを記録する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <NewMemoRecordPage key={catId} catId={catId} />;
 }

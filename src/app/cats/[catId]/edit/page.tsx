@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { EditCatPage } from "@/features/cats/presentation/EditCatPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ねこを編集する" };
+export const meta = pageMeta({ title: "ねこを編集する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <EditCatPage key={catId} catId={catId} />;
 }

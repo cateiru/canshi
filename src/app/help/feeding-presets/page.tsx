@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import { TbList, TbPlus } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
 import {
@@ -12,23 +10,20 @@ import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpScreenshot } from "@/features/help/HelpScreenshot";
 import { getHelpTopic } from "@/features/help/topics";
+import { Link } from "@/features/navigation/Link";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "feeding-presets";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
-type FeedingPresetsHelpPageProps = {
-  // ごはん記録の画面から来たときは、その猫の家のプリセットの登録・一覧へ進めるようにする
-  searchParams: Promise<{ householdId?: string | string[] }>;
-};
-
-export default async function FeedingPresetsHelpPage({
-  searchParams,
-}: FeedingPresetsHelpPageProps) {
-  const { householdId } = await searchParams;
+export default function FeedingPresetsHelpPage() {
+  const { householdId } = useSearchParamsRecord();
   // 家の ID はそのまま登録・一覧の画面へ渡し、所属しているかどうかはそちらで判断する
   const householdQuery =
     typeof householdId === "string"

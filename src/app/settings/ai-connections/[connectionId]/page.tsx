@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { AiConnectionPage } from "@/features/mcp/presentation/AiConnectionPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-type PageProps = { params: Promise<{ connectionId: string }> };
+type PageProps = { params: { connectionId: string } };
 
-export const metadata: Metadata = { title: "AIとの接続" };
+export const meta = pageMeta({ title: "AIとの接続" });
 
-export default async function Page({ params }: PageProps) {
-  const { connectionId } = await params;
+export default function Page({ params }: PageProps) {
+  const { connectionId } = params;
   return <AiConnectionPage connectionId={connectionId} />;
 }

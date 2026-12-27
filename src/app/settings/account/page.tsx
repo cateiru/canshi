@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { AccountSettingsPage } from "@/features/auth/presentation/AccountSettingsPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "アカウント設定" };
+export const meta = pageMeta({ title: "アカウント設定" });
 
 export default function Page() {
   return <AccountSettingsPage />;

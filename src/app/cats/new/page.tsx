@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import { NewCatPage } from "@/features/cats/presentation/NewCatPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ねこを登録する" };
+export const meta = pageMeta({ title: "ねこを登録する" });
 
-type PageProps = {
-  // 猫一覧の家のまとまりから来たときに、その家を最初から選んでおく
-  searchParams: Promise<{ householdId?: string | string[] }>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const { householdId } = await searchParams;
+export default function Page() {
+  const { householdId } = useSearchParamsRecord();
   return (
     <NewCatPage
       householdId={typeof householdId === "string" ? householdId : undefined}

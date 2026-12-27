@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { NewVomitRecordPage } from "@/features/vomit-records/presentation/NewVomitRecordPage";
 
-export const metadata: Metadata = { title: "嘔吐を記録する" };
+export const meta = pageMeta({ title: "嘔吐を記録する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <NewVomitRecordPage key={catId} catId={catId} />;
 }

@@ -1,6 +1,4 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
@@ -8,16 +6,17 @@ import {
 import { PRIVACY_CHANGES_PATH, PRIVACY_PATH } from "@/features/legal/constants";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
+import { notFound, useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "プライバシーポリシーの差分",
   // 改定前の文が今のポリシーとして検索結果に出ないよう、検索の対象にしない（sitemap.xml にも載せない）
-  robots: { index: false },
-};
+  noindex: true,
+});
 
 type PrivacyChangesPageProps = {
-  params: Promise<{ date?: string[] }>;
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+  params: { date?: string };
 };
 
 /**
@@ -25,20 +24,18 @@ type PrivacyChangesPageProps = {
  * 付けた URL（`/privacy/changes/2026-12-28`）はその改定を表示する。プライバシーポリシーと同じく、
  * ログインしていなくても見られ、ログイン後の遷移先（`callbackUrl`）を引き継ぐ
  */
-export default async function PrivacyChangesPage({
+export default function PrivacyChangesPage({
   params,
-  searchParams,
 }: PrivacyChangesPageProps) {
-  const [{ date }, query] = await Promise.all([params, searchParams]);
+  const { date } = params;
+  const { callbackUrl: callbackUrlParam } = useSearchParamsRecord();
   const amendment = date
-    ? PRIVACY_AMENDMENTS.find(
-        ({ effectiveOn }) => effectiveOn === date.join("/"),
-      )
+    ? PRIVACY_AMENDMENTS.find(({ effectiveOn }) => effectiveOn === date)
     : PRIVACY_AMENDMENTS[0];
   if (!amendment) {
     notFound();
   }
-  const callbackUrl = sanitizeCallbackUrl(query.callbackUrl);
+  const callbackUrl = sanitizeCallbackUrl(callbackUrlParam);
 
   return (
     <LegalChangesView

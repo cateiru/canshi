@@ -1,16 +1,13 @@
-import type { Metadata } from "next";
 import { CATALOG_REQUEST_CONTACT_PARAM } from "@/features/catalog-food-products/domain/catalogRequest";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { InquiriesPage } from "@/features/inquiries/presentation/InquiriesPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "お問い合わせ" };
+export const meta = pageMeta({ title: "お問い合わせ" });
 
-type PageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const params = await searchParams;
+export default function Page() {
+  const params = useSearchParamsRecord();
   return (
     <InquiriesPage
       catalogRequestParam={params[CATALOG_REQUEST_CONTACT_PARAM]}

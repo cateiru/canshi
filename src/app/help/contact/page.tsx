@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
 import { HelpArticle } from "@/features/help/HelpArticle";
@@ -10,13 +8,16 @@ import { MAX_AWAITING_INQUIRIES } from "@/features/inquiries/domain/inquiry";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/features/inquiries/domain/schema";
 import { CONTACT_EMAIL, TERMS_PATH } from "@/features/legal/constants";
+import { Link } from "@/features/navigation/Link";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "contact";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function ContactHelpPage() {
   return (

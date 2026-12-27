@@ -1,15 +1,14 @@
+import { Outlet } from "react-router";
 import { CatPageScope } from "@/features/cats/presentation/CatPageScope";
 
 type CatLayoutProps = {
-  children: React.ReactNode;
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function CatLayout({ children, params }: CatLayoutProps) {
-  const { catId } = await params;
+export default function CatLayout({ params: { catId } }: CatLayoutProps) {
   return (
     <CatPageScope key={catId} catId={catId}>
-      {children}
+      <Outlet />
     </CatPageScope>
   );
 }

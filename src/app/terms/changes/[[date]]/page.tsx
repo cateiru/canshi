@@ -1,6 +1,4 @@
 import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
@@ -8,16 +6,17 @@ import {
 import { TERMS_CHANGES_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
+import { notFound, useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "利用規約の差分",
   // 改定前の文が今の規約として検索結果に出ないよう、検索の対象にしない（sitemap.xml にも載せない）
-  robots: { index: false },
-};
+  noindex: true,
+});
 
 type TermsChangesPageProps = {
-  params: Promise<{ date?: string[] }>;
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+  params: { date?: string };
 };
 
 /**
@@ -25,18 +24,16 @@ type TermsChangesPageProps = {
  * 付けた URL（`/terms/changes/2027-01-07`）はその改定を表示する。利用規約と同じく、
  * ログインしていなくても見られ、ログイン後の遷移先（`callbackUrl`）を引き継ぐ
  */
-export default async function TermsChangesPage({
-  params,
-  searchParams,
-}: TermsChangesPageProps) {
-  const [{ date }, query] = await Promise.all([params, searchParams]);
+export default function TermsChangesPage({ params }: TermsChangesPageProps) {
+  const { date } = params;
+  const { callbackUrl: callbackUrlParam } = useSearchParamsRecord();
   const amendment = date
-    ? TERMS_AMENDMENTS.find(({ effectiveOn }) => effectiveOn === date.join("/"))
+    ? TERMS_AMENDMENTS.find(({ effectiveOn }) => effectiveOn === date)
     : TERMS_AMENDMENTS[0];
   if (!amendment) {
     notFound();
   }
-  const callbackUrl = sanitizeCallbackUrl(query.callbackUrl);
+  const callbackUrl = sanitizeCallbackUrl(callbackUrlParam);
 
   return (
     <LegalChangesView

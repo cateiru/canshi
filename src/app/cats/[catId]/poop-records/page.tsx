@@ -1,19 +1,16 @@
-import type { Metadata } from "next";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
 import { PoopRecordsPage } from "@/features/poop-records/presentation/PoopRecordsPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "うんち記録" };
+export const meta = pageMeta({ title: "うんち記録" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
-  searchParams: Promise<{
-    after?: string | string[];
-    before?: string | string[];
-  }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params, searchParams }: PageProps) {
-  const { catId } = await params;
-  const page = parseCursorPage(await searchParams);
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  const page = parseCursorPage(useSearchParamsRecord());
   return <PoopRecordsPage key={catId} catId={catId} page={page} />;
 }

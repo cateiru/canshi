@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { NewHospitalVisitPage } from "@/features/hospital-visits/presentation/NewHospitalVisitPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "通院を記録する" };
+export const meta = pageMeta({ title: "通院を記録する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <NewHospitalVisitPage key={catId} catId={catId} />;
 }

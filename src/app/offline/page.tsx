@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/features/shared/pageMeta";
+import type { PageHandle } from "../root";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "オフライン",
-};
+});
 
+export const handle: PageHandle = { isScriptless: true };
+
+/** オフラインのときに、Service Worker（`public/sw.js`）がどのページの代わりにも返すページ */
 export default function OfflinePage() {
   return (
     <main className={styles.main}>

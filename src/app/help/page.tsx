@@ -1,14 +1,15 @@
 import { HelpIcon } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
 import { HELP_CATEGORIES, helpHref } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { TourStartCard } from "@/features/tour/presentation/TourStartCard";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "ヘルプ",
-};
+  canonical: true,
+});
 
 /** ヘルプの一覧。ログインしていなくても見られる（`src/features/auth/domain/publicPaths.ts`） */
 export default function HelpIndexPage() {

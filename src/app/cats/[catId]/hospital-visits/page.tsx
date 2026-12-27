@@ -1,22 +1,18 @@
-import type { Metadata } from "next";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { HospitalVisitsPage } from "@/features/hospital-visits/presentation/HospitalVisitsPage";
 import { NEUTER_CONFIRM_PARAM } from "@/features/hospital-visits/presentation/neuterConfirm";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "通院記録" };
+export const meta = pageMeta({ title: "通院記録" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
-  searchParams: Promise<{
-    after?: string | string[];
-    before?: string | string[];
-    [NEUTER_CONFIRM_PARAM]?: string | string[];
-  }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params, searchParams }: PageProps) {
-  const { catId } = await params;
-  const search = await searchParams;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  const search = useSearchParamsRecord();
   return (
     <HospitalVisitsPage
       key={catId}

@@ -10,14 +10,14 @@ import {
   ReleaseNotesIcon,
   TermsIcon,
 } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
+import { pageMeta } from "@/features/shared/pageMeta";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "設定",
-};
+});
 
 const settings = [
   {

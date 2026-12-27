@@ -1,22 +1,17 @@
-import type { Metadata } from "next";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { TimelinePage } from "@/features/timeline/presentation/TimelinePage";
 
-export const metadata: Metadata = { title: "タイムライン" };
+export const meta = pageMeta({ title: "タイムライン" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
-  searchParams: Promise<{
-    ym?: string | string[];
-    date?: string | string[];
-    after?: string | string[];
-    before?: string | string[];
-  }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params, searchParams }: PageProps) {
-  const { catId } = await params;
-  const { ym, date, ...position } = await searchParams;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  const { ym, date, ...position } = useSearchParamsRecord();
   return (
     <TimelinePage
       key={catId}

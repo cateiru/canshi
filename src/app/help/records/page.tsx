@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { NavCard } from "@/components/ui";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
@@ -6,13 +5,15 @@ import { HelpScreenshot } from "@/features/help/HelpScreenshot";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { RECORD_HELPS } from "@/features/help/recordHelps";
 import { getHelpTopic, helpHref, recordHelpSlug } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "records";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function RecordsHelpPage() {
   return (

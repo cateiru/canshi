@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
 import { parseCatalogSearchParams } from "@/features/catalog-food-products/domain/search";
 import { SearchFoodProductsPage } from "@/features/catalog-food-products/presentation/SearchFoodProductsPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "共通のごはん商品から探す" };
+export const meta = pageMeta({ title: "共通のごはん商品から探す" });
 
-type PageProps = {
-  // 検索条件（`parseCatalogSearchParams`）と、追加先の家（`householdId`）
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const params = await searchParams;
+export default function Page() {
+  const params = useSearchParamsRecord();
   return (
     <SearchFoodProductsPage
       criteria={parseCatalogSearchParams(params)}

@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { CleaningPage } from "@/features/cleaning/presentation/CleaningPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "掃除記録" };
+export const meta = pageMeta({ title: "掃除記録" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <CleaningPage key={catId} catId={catId} />;
 }

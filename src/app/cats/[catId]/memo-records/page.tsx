@@ -1,22 +1,17 @@
-import type { Metadata } from "next";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { MemoRecordsPage } from "@/features/memo-records/presentation/MemoRecordsPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "メモ" };
+export const meta = pageMeta({ title: "メモ" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
-  searchParams: Promise<{
-    /** 絞り込むラベルの ID */
-    label?: string | string[];
-    after?: string | string[];
-    before?: string | string[];
-  }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params, searchParams }: PageProps) {
-  const { catId } = await params;
-  const { label, ...position } = await searchParams;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  const { label, ...position } = useSearchParamsRecord();
   return (
     <MemoRecordsPage
       key={catId}

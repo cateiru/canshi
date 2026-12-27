@@ -21,7 +21,7 @@ type UploadLog = {
  * 記録に紐付けずに R2 へのアップロード・配信・削除を試せる。本番では表示しない（`src/app/dev/layout.tsx`）
  */
 export default function MediaDevPage() {
-  const [recordId, setRecordId] = useState(() => crypto.randomUUID());
+  const [recordId, setRecordId] = useState<string>(() => crypto.randomUUID());
   const [logs, setLogs] = useState<UploadLog[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const deleteMediaAsset = useGraphqlMutation(DeleteMediaAssetDocument);

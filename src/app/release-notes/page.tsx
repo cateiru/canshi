@@ -1,20 +1,15 @@
-import type { Metadata } from "next";
+import { useSearchParamsRecord } from "@/features/navigation/router";
 import { listReleaseNotes } from "@/features/release-notes/data";
 import { ReleaseNotesView } from "@/features/release-notes/ReleaseNotesView";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { parsePageParam } from "@/features/shared/pagination";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "更新情報",
-};
+});
 
-type ReleaseNotesPageProps = {
-  searchParams: Promise<{ page?: string | string[] }>;
-};
-
-export default async function ReleaseNotesPage({
-  searchParams,
-}: ReleaseNotesPageProps) {
-  const { page } = await searchParams;
+export default function ReleaseNotesPage() {
+  const { page } = useSearchParamsRecord();
   return (
     <ReleaseNotesView
       notes={listReleaseNotes()}

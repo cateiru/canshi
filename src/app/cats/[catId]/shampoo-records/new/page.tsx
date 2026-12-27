@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { NewShampooRecordPage } from "@/features/shampoo-records/presentation/NewShampooRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "シャンプーを記録する" };
+export const meta = pageMeta({ title: "シャンプーを記録する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <NewShampooRecordPage key={catId} catId={catId} />;
 }
