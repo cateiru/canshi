@@ -4,15 +4,12 @@ import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,
 } from "../../src/features/email-notifications/infrastructure/unsubscribeToken";
+import { DEFAULT_PERMISSIONS } from "../../src/features/external-access/domain/permissionRules";
 import {
   getHelpTopic,
   HELP_CATEGORIES,
   helpHref,
 } from "../../src/features/help/topics";
-import {
-  encodeMcpConsentRequest,
-  MCP_CONSENT_HEADER,
-} from "../../src/features/mcp/presentation/consent";
 import { createPng } from "../../src/features/media/testing/createPng";
 import type { TourPosition } from "../../src/features/tour/domain/tour";
 import {
@@ -27,6 +24,7 @@ import {
   showFixedText,
   skipWelcomeModal,
 } from "./helpers";
+import { openMcpConsentPage } from "./mcpConsent";
 import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 
 // ビジュアルリグレッションテスト (reg-suit)。
@@ -1056,21 +1054,14 @@ test("AIとの接続の読み取る範囲ページ（ねこの行にカーソル
 });
 
 test("MCP の同意画面の見た目", async ({ page }, testInfo) => {
-  // 同意画面は、Worker（src/features/mcp/presentation/authorize.ts）が認可リクエストを検証して付ける
-  // ヘッダーが無いと表示できない。VRT は Worker を通らない `next dev` に対して実行するため、
-  // ヘッダーを自分で付けて開く（本番では Worker が外部から付けられたこのヘッダーを取り除く）。
-  // はじめて接続するアプリとして、範囲を保存していないクライアント（e2e/fixtures/vrt-seed.sql の接続とは
-  // 別のもの）で開き、何も許可していない状態と案内を撮る
-  await page.setExtraHTTPHeaders({
-    [MCP_CONSENT_HEADER]: encodeMcpConsentRequest({
-      clientId: "vrt-client-new",
-      clientName: "ChatGPT",
-      redirectUri: "https://chatgpt.com/connector/oauth/callback",
-    }),
+  // 許可するボタンが画面より下にあると出る案内（下のテストで撮る）が、撮影で画面を伸ばすあいだに出たり消えたり
+  // するため、はじめから全体が入る高さにする
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  // はじめて接続するアプリとして、何も許可していない状態と案内を撮る
+  await openMcpConsentPage(page, {
+    householdName: "VRTの家",
+    catNames: ["VRTテスト猫", "VRTメディア猫"],
   });
-  await page.goto(
-    "/oauth/authorize?response_type=code&client_id=vrt-client-new&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=vrt",
-  );
   await expect(page.getByRole("button", { name: "許可する" })).toBeVisible();
   await expect(page.getByText(/まだ何も許可していません/)).toBeVisible();
   await takeSnapshot(page, testInfo);
@@ -1083,20 +1074,20 @@ test.describe("MCP の同意画面（許可するボタンが画面より下に�
   test("MCP の同意画面（許可するボタンへの案内）の見た目", async ({
     page,
   }, testInfo) => {
-    await page.setExtraHTTPHeaders({
-      [MCP_CONSENT_HEADER]: encodeMcpConsentRequest({
-        clientId: "vrt-client",
-        clientName: "ChatGPT",
-        redirectUri: "https://chatgpt.com/connector/oauth/callback",
-      }),
+    // 前に接続したアプリとして、一部を許可した状態で開く
+    await openMcpConsentPage(page, {
+      householdName: "VRTの家",
+      catNames: ["VRTテスト猫", "VRTメディア猫"],
+      permissions: {
+        ...DEFAULT_PERMISSIONS,
+        readableHouseholdIds: ["house"],
+        readableCatIds: ["cat-0"],
+        readableRecordTypes: { "cat-0": ["feeding", "weight"] },
+      },
     });
-    await page.goto(
-      "/oauth/authorize?response_type=code&client_id=vrt-client&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=vrt",
-    );
-    // 案内はハイドレーションの後に表示する。家・猫が多いと dev サーバーでは数秒かかるため長めに待つ
     await expect(
       page.getByRole("button", { name: "許可するボタンへ" }),
-    ).toBeVisible({ timeout: 20_000 });
+    ).toBeVisible();
     // 画面に見えている範囲だけを撮る（全体を撮ると許可するボタンが画面に入り、案内が消える）
     await takeSnapshot(page, testInfo, { fullPage: false });
   });

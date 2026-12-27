@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../../features/shared/PageLayout.module.css";
+  composes: page from "../../shared/PageLayout.module.css";
 }
 
 .header {
@@ -108,4 +108,11 @@
   .actions {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
 }
