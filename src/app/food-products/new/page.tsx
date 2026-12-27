@@ -8,6 +8,7 @@ import {
   updateFoodProductAction,
 } from "@/features/food-products/presentation/actions";
 import { FoodProductForm } from "@/features/food-products/presentation/FoodProductForm";
+import styles from "@/features/food-products/presentation/FoodProductsPage.module.css";
 import {
   foodProductsBreadcrumbItems,
   withHouseholdId,
@@ -17,7 +18,6 @@ import { findFilterHousehold } from "@/features/households/presentation/househol
 import { resolveMediaLimits } from "@/features/media/domain/limits";
 import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
 import { Surface } from "@/features/shared/Surface";
-import styles from "../page.module.css";
 
 export const dynamic = "force-dynamic";
 

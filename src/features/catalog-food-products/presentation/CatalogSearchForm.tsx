@@ -62,7 +62,7 @@ type CatalogSearchFormProps = {
 };
 
 /**
- * 共通のごはん商品の検索フォーム。条件は URL のクエリで持ち、ページ（サーバー）が検索する。
+ * 共通のごはん商品の検索フォーム。条件は URL のクエリで持ち、ページが読んで検索する。
  * 未入力・「指定しない」の条件は URL に含めない
  */
 export function CatalogSearchForm({

@@ -1,0 +1,46 @@
+# ごはん商品の画面が使うクエリ
+
+query FoodProductArchivePage {
+  households {
+    id
+    name
+    foodProducts(isArchived: true) {
+      ...FoodProductFields
+    }
+  }
+}
+
+# 登録の画面で、登録先の家を選ぶのに使う
+query FoodProductHouseholds {
+  households {
+    id
+    name
+  }
+}
+
+mutation RestoreFoodProduct($id: ID!) {
+  restoreFoodProduct(id: $id) {
+    foodProduct {
+      id
+      archivedAt
+    }
+  }
+}
+
+# `toFoodProductView` で、カードとフォームに渡す形にする
+fragment FoodProductFields on FoodProduct {
+  id
+  name
+  manufacturer
+  amountUnit
+  kcalPer100g
+  packageAmountG
+  packageUnit
+  nutritionType
+  textureType
+  lifeStages
+  targetBreed
+  image {
+    ...MediaAssetFields
+  }
+}

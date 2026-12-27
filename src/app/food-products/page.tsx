@@ -23,6 +23,7 @@ import {
 } from "@/features/food-products/presentation/actions";
 import { DeleteFoodProductButton } from "@/features/food-products/presentation/DeleteFoodProductButton";
 import { FoodProductCard } from "@/features/food-products/presentation/FoodProductCard";
+import styles from "@/features/food-products/presentation/FoodProductsPage.module.css";
 import { withHouseholdId } from "@/features/food-products/presentation/paths";
 import { listHouseholdsForUser } from "@/features/households/infrastructure/queries";
 import { groupByHousehold } from "@/features/households/presentation/groupCats";
@@ -33,7 +34,6 @@ import {
 } from "@/features/households/presentation/householdFilter";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 

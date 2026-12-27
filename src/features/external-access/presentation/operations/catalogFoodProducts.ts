@@ -18,7 +18,10 @@ import {
   MAX_CATALOG_SEARCH_KEYWORD_LENGTH,
   MAX_CATALOG_SEARCH_KEYWORDS,
 } from "@/features/catalog-food-products/domain/schema";
-import { parseCatalogSearchParams } from "@/features/catalog-food-products/domain/search";
+import {
+  CATALOG_SEARCH_LIMIT,
+  parseCatalogSearchParams,
+} from "@/features/catalog-food-products/domain/search";
 import {
   CATALOG_IMAGE_MAX_EDGE,
   CATALOG_IMAGE_MAX_PIXELS,
@@ -26,7 +29,6 @@ import {
   toCatalogImage,
 } from "@/features/catalog-food-products/infrastructure/image";
 import {
-  CATALOG_SEARCH_LIMIT,
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";

@@ -11,7 +11,19 @@ import styles from "./FoodProductCard.module.css";
 import { FoodProductImage } from "./FoodProductImage";
 
 type FoodProductCardProps = {
-  foodProduct: FoodProduct;
+  foodProduct: Pick<
+    FoodProduct,
+    | "name"
+    | "manufacturer"
+    | "amountUnit"
+    | "kcalPer100g"
+    | "packageAmountG"
+    | "packageUnit"
+    | "nutritionType"
+    | "textureType"
+    | "lifeStages"
+    | "targetBreed"
+  >;
   /** 商品画像（サムネイル）の URL。未登録なら省略する */
   thumbnailUrl?: string;
   /** カードの右上に並べるボタン（編集・削除など） */

@@ -11,7 +11,7 @@ const BUTTON_CONTENT = {
 
 type MedicationHistoryButtonProps = {
   /** 服薬歴へ移す・服薬予定に戻す処理。終わるまで、ボタンを押せなくする */
-  action: () => Promise<void>;
+  action: () => Promise<unknown>;
   kind: keyof typeof BUTTON_CONTENT;
 };
 

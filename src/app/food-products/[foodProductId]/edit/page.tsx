@@ -7,10 +7,10 @@ import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
 import { getFoodProductForUser } from "@/features/food-products/infrastructure/queries";
 import { updateFoodProductAction } from "@/features/food-products/presentation/actions";
 import { FoodProductForm } from "@/features/food-products/presentation/FoodProductForm";
+import styles from "@/features/food-products/presentation/FoodProductsPage.module.css";
 import { resolveMediaLimits } from "@/features/media/domain/limits";
 import { toMediaAssetView } from "@/features/media/domain/view";
 import { listMediaAssetsByRecord } from "@/features/media/infrastructure/queries";
-import styles from "../../page.module.css";
 
 export const dynamic = "force-dynamic";
 

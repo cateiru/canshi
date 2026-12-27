@@ -91,9 +91,12 @@ describe("ArchiveFoodProductButton", () => {
 
 describe("RestoreFoodProductButton", () => {
   it("押すと保管庫から戻し、戻したことを知らせる", async () => {
-    const action = vi.fn(async () => ({}));
+    const onRestore = vi.fn(async () => true);
     render(
-      <RestoreFoodProductButton action={action} foodProductName="キトン" />,
+      <RestoreFoodProductButton
+        onRestore={onRestore}
+        foodProductName="キトン"
+      />,
     );
 
     const button = screen.getByRole("button", {
@@ -102,11 +105,29 @@ describe("RestoreFoodProductButton", () => {
     expect(button).toHaveTextContent("戻す");
     fireEvent.click(button);
 
-    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
-    expect(action).toHaveBeenCalledTimes(1);
-    expect(addToast).toHaveBeenCalledWith({
-      title: "「キトン」を保管庫から戻しました",
-      color: "success",
-    });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith({
+        title: "「キトン」を保管庫から戻しました",
+        color: "success",
+      }),
+    );
+    expect(onRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it("戻せなかったときは、戻したと知らせない", async () => {
+    const onRestore = vi.fn(async () => false);
+    render(
+      <RestoreFoodProductButton
+        onRestore={onRestore}
+        foodProductName="キトン"
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+
+    await waitFor(() => expect(onRestore).toHaveBeenCalled());
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(addToast).not.toHaveBeenCalled();
   });
 });
