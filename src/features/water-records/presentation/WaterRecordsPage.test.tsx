@@ -74,7 +74,7 @@ const list = (...times: string[]) =>
 async function deleteFirstRecord(response: Response) {
   fetchMock.mockResolvedValueOnce(list("09:00", "08:00"));
   render(
-    <GraphqlProvider userId="user-1">
+    <GraphqlProvider>
       <WaterRecordsPage catId="cat-1" page={{}} />
     </GraphqlProvider>,
   );

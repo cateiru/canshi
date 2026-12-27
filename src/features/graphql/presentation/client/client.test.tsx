@@ -189,7 +189,7 @@ describe("useGraphqlQuery", () => {
     fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
 
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <Name />
       </GraphqlProvider>,
     );
@@ -209,7 +209,7 @@ describe("useGraphqlQuery", () => {
     fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
     const app = (
       <StrictMode>
-        <GraphqlProvider userId="user-1">
+        <GraphqlProvider>
           <Name />
         </GraphqlProvider>
       </StrictMode>
@@ -231,7 +231,7 @@ describe("useGraphqlQuery", () => {
   it("別のページを読むあいだは前の内容を出し、読めなければエラーにする", async () => {
     fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <Pages />
       </GraphqlProvider>,
     );
@@ -256,7 +256,7 @@ describe("useGraphqlQuery", () => {
   it("読み直しに失敗しても、表示を続ける", async () => {
     fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <Pages />
       </GraphqlProvider>,
     );
@@ -274,7 +274,7 @@ describe("useGraphqlQuery", () => {
       () => new Promise((done) => resolves.push(done)),
     );
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <Pages />
       </GraphqlProvider>,
     );
@@ -291,7 +291,7 @@ describe("useGraphqlQuery", () => {
   it("読めなければ文言とボタンを出し、押すと読み直す", async () => {
     fetchMock.mockImplementation(() => reply(failure("RATE_LIMITED")));
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <Name />
       </GraphqlProvider>,
     );
@@ -305,30 +305,10 @@ describe("useGraphqlQuery", () => {
     expect(await screen.findByText("名前：たま")).toBeVisible();
   });
 
-  it("利用者が変わったら、前の人のデータを表示しない", async () => {
-    fetchMock.mockImplementation(() => reply({ data: { name: "たま" } }));
-    const { rerender } = render(
-      <GraphqlProvider userId="user-1">
-        <Name />
-      </GraphqlProvider>,
-    );
-    await screen.findByText("名前：たま");
-
-    fetchMock.mockImplementation(() => new Promise(() => {}));
-    rerender(
-      <GraphqlProvider userId="user-2">
-        <Name />
-      </GraphqlProvider>,
-    );
-
-    expect(screen.queryByText("名前：たま")).toBeNull();
-    expect(screen.getByRole("status")).toBeInTheDocument();
-  });
-
   it("編集では、前に読んだ値を表示せず、読み直した値を待つ", async () => {
     fetchMock.mockImplementation(() => reply({ data: { name: "古い" } }));
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <ListAndEdit />
       </GraphqlProvider>,
     );
@@ -361,7 +341,7 @@ describe("useGraphqlQueryOnOpen", () => {
         }),
     );
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <NameOnOpen />
       </GraphqlProvider>,
     );
@@ -384,7 +364,7 @@ describe("useGraphqlMutation・submitGraphqlForm", () => {
     fetchMock.mockReset();
     fetchMock.mockImplementation(body);
     const { unmount } = render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <RenameForm />
       </GraphqlProvider>,
     );
@@ -501,7 +481,7 @@ describe("useGraphqlAction", () => {
       return new Promise((resolve) => reads.push(resolve));
     });
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <UnreadCount />
       </GraphqlProvider>,
     );
@@ -555,7 +535,7 @@ describe("useGraphqlDelete", () => {
         }),
     );
     render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <DeleteFromList reload={reload} />
       </GraphqlProvider>,
     );
@@ -576,7 +556,7 @@ describe("useGraphqlDeleteAndLeave", () => {
     fetchMock.mockReset();
     fetchMock.mockImplementation(() => reply(body));
     const { unmount } = render(
-      <GraphqlProvider userId="user-1">
+      <GraphqlProvider>
         <DeleteAndLeave />
       </GraphqlProvider>,
     );

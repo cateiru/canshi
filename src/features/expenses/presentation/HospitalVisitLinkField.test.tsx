@@ -40,9 +40,7 @@ const renderVisits = (date: string, enabled = true) =>
         enabled,
       }),
     {
-      wrapper: ({ children }) => (
-        <GraphqlProvider userId="user-1">{children}</GraphqlProvider>
-      ),
+      wrapper: ({ children }) => <GraphqlProvider>{children}</GraphqlProvider>,
     },
   );
 
