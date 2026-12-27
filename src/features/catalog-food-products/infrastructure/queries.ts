@@ -67,7 +67,7 @@ function searchConditions(criteria: CatalogSearchCriteria): SQL[] {
  */
 export async function searchCatalogFoodProducts(
   criteria: CatalogSearchCriteria,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const rows = await db
@@ -91,7 +91,7 @@ export async function searchCatalogFoodProducts(
 /** 共通のごはん商品を ID で 1 件読む。見つからなければ null */
 export async function getCatalogFoodProduct(
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CatalogFoodProduct | null> {
   const [product] = await getDb(d1)
     .select()
@@ -114,7 +114,7 @@ export type AddedCatalogFoodProduct = {
  */
 export async function listAddedCatalogFoodProducts(
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, AddedCatalogFoodProduct>> {
   const db = getDb(d1);
   const rows = await db

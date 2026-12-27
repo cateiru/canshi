@@ -10,7 +10,7 @@ import { createEmailSubscriptionRepository } from "../infrastructure/emailSubscr
 export async function setEmailNotificationEnabled(
   userId: string,
   isEnabled: boolean,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   const repository = createEmailSubscriptionRepository(d1);
   await (isEnabled
@@ -22,7 +22,7 @@ export async function setEmailNotificationEnabled(
 export function requestTestEmail(
   userId: string,
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RequestTestEmailResult> {
   return createEmailSubscriptionRepository(d1).requestTest(userId, now);
 }

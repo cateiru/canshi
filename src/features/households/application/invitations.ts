@@ -24,7 +24,7 @@ export type CreateHouseholdInvitationResult =
 export async function createHouseholdInvitation(
   householdId: string,
   ownerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CreateHouseholdInvitationResult> {
   const repository = createHouseholdInvitationRepository(d1);
   const token = generateSessionToken();
@@ -57,7 +57,7 @@ export async function revokeHouseholdInvitation(
   householdId: string,
   ownerUserId: string,
   invitationId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RevokeHouseholdInvitationResult> {
   if (
     !(await createHouseholdInvitationRepository(d1).removeAsOwner(
@@ -79,7 +79,7 @@ export async function revokeHouseholdInvitation(
 export async function getHouseholdInvitationPreview(
   token: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdInvitationPreview> {
   const invitation = await createHouseholdInvitationRepository(d1).findForUser(
     await hashSessionToken(token),
@@ -100,7 +100,7 @@ export type AcceptHouseholdInvitationResult =
 export async function acceptHouseholdInvitation(
   token: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AcceptHouseholdInvitationResult> {
   const householdId = await createHouseholdInvitationRepository(d1).accept(
     await hashSessionToken(token),

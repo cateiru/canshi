@@ -7,8 +7,7 @@ import { createSymptomRepository } from "../infrastructure/symptomRepository";
 
 /*
  * 症状の記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 export const SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR =
@@ -23,7 +22,7 @@ export type SaveSymptomResult =
 async function verifyHospitalVisitBelongsToCat(
   hospitalVisitId: string | undefined,
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (hospitalVisitId == null) {
     return true;
@@ -36,7 +35,7 @@ export async function createSymptom(
   catId: string,
   data: SymptomFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveSymptomResult> {
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
@@ -66,7 +65,7 @@ export async function updateSymptom(
   id: string,
   data: SymptomFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveSymptomResult> {
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
@@ -108,7 +107,7 @@ export async function deleteSymptom(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createSymptomRepository(d1);
   if (!(await repository.existsForCat(catId, id))) return false;

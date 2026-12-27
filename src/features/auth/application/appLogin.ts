@@ -21,7 +21,7 @@ export async function issueAppLoginCode(
   env: LoginEnv,
 ): Promise<string> {
   const { user } = await findOrCreateLoginUser(email, env);
-  return createAppLoginCode(user.id, request);
+  return createAppLoginCode(user.id, request, env.DB);
 }
 
 /**
@@ -32,7 +32,7 @@ export async function issueAppLoginCode(
 export async function exchangeAppLoginCode(
   { code, codeVerifier, redirectUri }: AppLoginTokenRequest,
   userAgent: string | null,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ token: string; expiresAt: Date } | null> {
   const issued = await takeAppLoginCode(code, d1);
   if (

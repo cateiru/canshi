@@ -13,7 +13,7 @@ import { type PoopRecord, poopRecords } from "@/db/schema";
 export async function getPoopRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PoopRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -36,7 +36,7 @@ export async function getPoopRecordForCat(
 export function listPoopRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(getDb(d1), poopRecords, catIds, page);
 }
@@ -44,7 +44,7 @@ export function listPoopRecordPages(
 /** 複数の猫のうんちの記録の件数 */
 export function countPoopRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), poopRecords, catIds);
 }
@@ -59,7 +59,7 @@ export type PoopChartRecord = Pick<
 export function listPoopChartRecords(
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, PoopChartRecord[]>> {
   return selectRecordsInRange(getDb(d1), poopRecords, catIds, range, [
     "id",

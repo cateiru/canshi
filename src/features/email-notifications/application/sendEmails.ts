@@ -38,7 +38,7 @@ export type SendEmailOutcome = "sent" | "skipped" | "failed" | "blocked";
 /** この回にメールを送るユーザーを選ぶ。1 日に送る上限（`MAX_EMAILS_PER_DAY`）の数より多くは選ばない */
 export async function listEmailRecipients(
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<EmailRecipients> {
   await createEmailDeliveryRepository(d1).deleteExpiredSends(now);
   return {
@@ -56,7 +56,7 @@ export async function sendNotificationEmail(
   userId: string,
   now: Date,
   config: EmailConfig,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SendEmailOutcome> {
   const unsent = await findUnsentEmail(userId, now, d1);
   if (!unsent) {
@@ -96,7 +96,7 @@ export async function sendTestEmail(
   userId: string,
   now: Date,
   config: EmailConfig,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SendEmailOutcome> {
   const request = await findTestRequest(userId, now, d1);
   if (!request) {

@@ -9,7 +9,7 @@ import {
 import { calculateNextDueAt, isCleaningOverdue } from "../domain/calculations";
 import type { CleaningTargetWithStatus } from "../domain/cleaningTarget";
 
-export async function listCleaningTargets(catId: string, d1?: D1Database) {
+export async function listCleaningTargets(catId: string, d1: D1Database) {
   const db = getDb(d1);
   return db
     .select()
@@ -21,7 +21,7 @@ export async function listCleaningTargets(catId: string, d1?: D1Database) {
 /** 複数の猫の掃除対象を、一覧の並び順で読む（猫を参照できるかは呼び出し元で確かめる） */
 export async function listCleaningTargetsByCatIds(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CleaningTarget[]> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -41,7 +41,7 @@ export async function listCleaningTargetsByCatIds(
  */
 export async function listCleaningTargetsByIds(
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, CleaningTarget>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -59,7 +59,7 @@ export async function listCleaningTargetsByIds(
 export async function getCleaningTargetForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CleaningTarget | null> {
   const [target] = await getDb(d1)
     .select()
@@ -77,7 +77,7 @@ export async function getCleaningTargetForCat(
 export async function listCleaningTargetsWithStatus(
   catId: string,
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CleaningTargetWithStatus[]> {
   const db = getDb(d1);
   const targets = await db

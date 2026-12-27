@@ -7,7 +7,7 @@ import { type InquiryMessage, inquiries, inquiryMessages } from "@/db/schema";
 export const INQUIRY_SUMMARY_LENGTH = 200;
 
 /** お問い合わせを、内容として最初のメッセージの先頭 `INQUIRY_SUMMARY_LENGTH` 文字を付けて読む文 */
-function selectInquirySummaries(d1?: D1Database) {
+function selectInquirySummaries(d1: D1Database) {
   // 1 つの表だけの SELECT では、選ぶ列の中の列名を表名で修飾しないため、相関サブクエリの列は
   // 表名を付けて書く（付けないと `id` が `inquiry_messages.id` を指す）
   const message = (column: string) =>
@@ -36,7 +36,7 @@ function selectInquirySummaries(d1?: D1Database) {
  * ユーザーのお問い合わせの一覧。最後のメッセージの新しい順にすべて返す（ページには、GraphQL の
  * `viewer.inquiries` で分ける）
  */
-export async function listInquiriesForUser(userId: string, d1?: D1Database) {
+export async function listInquiriesForUser(userId: string, d1: D1Database) {
   return selectInquirySummaries(d1)
     .where(eq(inquiries.userId, userId))
     .orderBy(desc(inquiries.lastMessageAt), desc(sql`${inquiries}.rowid`));
@@ -50,7 +50,7 @@ export type InquirySummary = Awaited<
 export async function getInquirySummaryForUser(
   inquiryId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<InquirySummary | null> {
   const [inquiry] = await selectInquirySummaries(d1)
     .where(and(eq(inquiries.id, inquiryId), eq(inquiries.userId, userId)))
@@ -66,7 +66,7 @@ export type InquiryMessageItem = Omit<InquiryMessage, "inquiryId">;
  */
 export async function listInquiryMessages(
   inquiryIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, InquiryMessageItem[]>> {
   const db = getDb(d1);
   const messages = new Map<string, InquiryMessageItem[]>();

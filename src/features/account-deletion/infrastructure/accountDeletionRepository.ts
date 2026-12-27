@@ -63,7 +63,7 @@ const idsOf = (
 
 /** D1 に保存する `AccountDeletionRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createAccountDeletionRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): AccountDeletionRepository {
   const db = getDb(d1);
   return {

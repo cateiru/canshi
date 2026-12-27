@@ -92,7 +92,7 @@ export async function loadRecordExportContents(
   householdId: string,
   types: readonly RecordExportType[],
   includeMedia: boolean,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RecordExportContents> {
   const db = getDb(d1);
   const csvFiles: CsvFile[] = [];

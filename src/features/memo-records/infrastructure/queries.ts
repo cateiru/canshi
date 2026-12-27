@@ -32,7 +32,7 @@ function sortedAtOf({
 export async function listMemoRecords(
   catId: string,
   { labelId }: { labelId?: string } = {},
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   return db
@@ -75,7 +75,7 @@ export function listMemoRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
   filter: MemoRecordFilter,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordPage<MemoRecord>>> {
   const db = getDb(d1);
   return selectRecordPages(
@@ -91,7 +91,7 @@ export function listMemoRecordPages(
 export function countMemoRecords(
   catIds: readonly string[],
   filter: MemoRecordFilter,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   const db = getDb(d1);
   return countRecords(db, memoRecords, catIds, pageColumns(db, filter));
@@ -108,7 +108,7 @@ function memoRecordIdsWithLabel(db: ReturnType<typeof getDb>, labelId: string) {
 export async function getMemoRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoRecord | null> {
   const [record] = await getDb(d1)
     .select()

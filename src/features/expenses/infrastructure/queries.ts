@@ -18,7 +18,7 @@ import { combineDateTimeUtc } from "@/features/shared/datetime";
  */
 export async function listCatIdsByExpenseRecords(
   expenseRecordIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>();
   if (expenseRecordIds.length === 0) {
@@ -50,7 +50,7 @@ export async function listCatIdsByExpenseRecords(
  */
 export async function listHospitalVisitIdsByExpenseRecords(
   expenseRecordIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>();
   if (expenseRecordIds.length === 0) {
@@ -91,7 +91,7 @@ export async function listHospitalVisitIdsByExpenseRecords(
 export async function getExpenseRecordForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ExpenseRecord | null> {
   const [row] = await getDb(d1)
     .select({ record: expenseRecords })
@@ -118,7 +118,7 @@ export async function getExpenseRecordForUser(
  */
 export async function listExpenseRecordsByHospitalVisitIds(
   hospitalVisitIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, ExpenseRecord>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -153,7 +153,7 @@ export async function listExpenseRecordsByHospitalVisitIds(
 export function listHospitalExpenseRecordsOnDate(
   householdId: string,
   date: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ExpenseRecord[]> {
   const start = combineDateTimeUtc(date, "00:00");
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
@@ -180,7 +180,7 @@ export function listHospitalExpenseRecordsOnDate(
 export async function getExpenseRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{
   record: ExpenseRecord;
   catIds: string[];

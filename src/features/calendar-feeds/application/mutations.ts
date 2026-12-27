@@ -15,7 +15,7 @@ import { createCalendarFeedRepository } from "../infrastructure/calendarFeedRepo
  */
 export async function issueCalendarFeed(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ token: string }> {
   const token = generateCalendarFeedToken();
   await createCalendarFeedRepository(d1).upsert(
@@ -29,7 +29,7 @@ export async function issueCalendarFeed(
 /** 購読 URL を削除する。次の読み取りから使えなくなる。発行していなければ false */
 export async function deleteCalendarFeed(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCalendarFeedRepository(d1).remove(userId);
 }
@@ -38,7 +38,7 @@ export async function deleteCalendarFeed(
 export async function recordCalendarFeedAccess(
   tokenHash: string,
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createCalendarFeedRepository(d1).recordAccess(
     tokenHash,

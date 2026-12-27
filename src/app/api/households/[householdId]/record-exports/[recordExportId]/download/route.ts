@@ -13,23 +13,25 @@ type RouteContext = {
 
 /** 出力した zip をダウンロードする。家のメンバーなら誰でもダウンロードできる */
 export async function GET(request: Request, { params }: RouteContext) {
-  const user = await getRequestUser(request);
+  const { env } = getCloudflareContext();
+  const user = await getRequestUser(request, env.DB);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }
   const { householdId, recordExportId } = await params;
   // 所属していない家の出力・作り終えていない出力は、存在を明かさないよう 404 にする
-  if (!(await getHouseholdForUser(user.id, householdId))) {
+  if (!(await getHouseholdForUser(user.id, householdId, env.DB))) {
     return new Response("Not Found", { status: 404 });
   }
-  const recordExport = await getRecordExport(householdId, recordExportId);
+  const recordExport = await getRecordExport(
+    householdId,
+    recordExportId,
+    env.DB,
+  );
   if (recordExport?.status !== "completed" || !recordExport.objectKey) {
     return new Response("Not Found", { status: 404 });
   }
-  const object = await getRecordExportObject(
-    recordExport.objectKey,
-    getCloudflareContext().env,
-  );
+  const object = await getRecordExportObject(recordExport.objectKey, env);
   if (!object) {
     return new Response("Not Found", { status: 404 });
   }

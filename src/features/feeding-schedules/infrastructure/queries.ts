@@ -14,7 +14,7 @@ import {
 /** 複数の家のごはんの時間。家の ID・時刻の順に並べる */
 export async function listFeedingSchedulesByHouseholdIds(
   householdIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingSchedule[]> {
   const db = getDb(d1);
   const schedules: FeedingSchedule[] = [];
@@ -36,7 +36,7 @@ export async function listFeedingSchedulesByHouseholdIds(
 /** ごはんの時間を ID で 1 件読む。見つからなければ null */
 export async function getFeedingSchedule(
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingSchedule | null> {
   const [schedule] = await getDb(d1)
     .select()
@@ -50,7 +50,7 @@ export async function getFeedingSchedule(
 export async function getFeedingScheduleForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingSchedule | null> {
   const [row] = await getDb(d1)
     .select({ schedule: feedingSchedules })
@@ -70,7 +70,7 @@ export async function getFeedingScheduleForUser(
 export async function getFeedingScheduleByTime(
   householdId: string,
   time: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingSchedule | null> {
   const [schedule] = await getDb(d1)
     .select()

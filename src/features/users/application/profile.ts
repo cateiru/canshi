@@ -4,7 +4,7 @@ import { createUserRepository } from "../infrastructure/userRepository";
 export async function renameUser(
   userId: string,
   name: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createUserRepository(d1).rename(userId, name);
 }

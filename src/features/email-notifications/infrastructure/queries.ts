@@ -33,7 +33,7 @@ const recipientCondition = and(
 export async function listRecipientIds(
   now: Date,
   limit: number,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string[]> {
   const db = getDb(d1);
   const rows = await db
@@ -51,7 +51,7 @@ export async function listRecipientIds(
 export async function listTestRecipientIds(
   now: Date,
   limit: number,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string[]> {
   const db = getDb(d1);
   const rows = await db
@@ -71,7 +71,7 @@ export async function listTestRecipientIds(
 export async function findUnsentEmail(
   userId: string,
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<UnsentEmail | null> {
   const db = getDb(d1);
   const rows = await db
@@ -107,7 +107,7 @@ export async function findUnsentEmail(
 export async function findTestRequest(
   userId: string,
   now: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<EmailTestRequest | null> {
   const db = getDb(d1);
   const [row] = await db
@@ -131,7 +131,7 @@ export async function findTestRequest(
 /** ユーザーが、お知らせをメールでも受け取っているか */
 export async function isSubscribedToEmail(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const rows = await getDb(d1)
     .select({ userId: emailSubscriptions.userId })

@@ -28,7 +28,7 @@ type AccessCheckedAsset = Pick<
 export async function canAccessMediaRecordOwner(
   userId: string,
   owner: MediaRecordOwner,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (owner.householdId !== undefined) {
     return (
@@ -49,7 +49,7 @@ export async function canAccessMediaRecordOwner(
 export async function canAttachToMediaRecordOwner(
   userId: string,
   owner: MediaRecordOwner,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (owner.householdId === undefined && owner.catId != null) {
     const cat = await getCatForUser(userId, owner.catId, d1);
@@ -71,7 +71,7 @@ export async function canAttachToMediaRecordOwner(
 export async function canAccessMediaAsset(
   userId: string,
   asset: AccessCheckedAsset,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (asset.recordType === PENDING_MEDIA_RECORD_TYPE) {
     return asset.uploadedByUserId === userId;
@@ -109,7 +109,7 @@ export async function canAccessMediaAsset(
 export async function canDeleteMediaAsset(
   userId: string,
   asset: AccessCheckedAsset,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (asset.recordType === CATALOG_FOOD_PRODUCT_MEDIA_TYPE) {
     return false;

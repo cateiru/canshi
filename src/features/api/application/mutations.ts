@@ -23,7 +23,7 @@ export async function createApiToken(
   userId: string,
   input: ApiTokenFormInput,
   permissions: AccessPermissions,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ id: string; token: string; expiresAt: Date | null }> {
   const token = generateApiToken();
   const expiresAt = apiTokenExpiresAt(input.expiration, new Date());
@@ -41,7 +41,7 @@ export async function updateApiTokenPermissions(
   userId: string,
   id: string,
   permissions: AccessPermissions,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createApiTokenRepository(d1).updatePermissions(
     userId,
@@ -57,7 +57,7 @@ export async function updateApiTokenPermissions(
 export async function deleteApiToken(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createApiTokenRepository(d1).remove(userId, id);
 }
@@ -67,7 +67,7 @@ export async function recordApiAccess(
   apiTokenId: string,
   access: ApiAccessLogContent,
   accessedAt: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createApiAccessLogRepository(d1).add(
     apiTokenId,

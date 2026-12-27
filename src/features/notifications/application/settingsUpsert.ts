@@ -13,7 +13,7 @@ export async function saveCatNotificationSettings(
   catId: string,
   cleaningTargets: CleaningTargetSetting[],
   data: CatNotificationSettingsFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationSettingsRepository(d1).saveForCat(
     catId,

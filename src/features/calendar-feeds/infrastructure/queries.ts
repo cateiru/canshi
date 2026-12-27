@@ -15,7 +15,7 @@ import {
 import type { CalendarFeedSources } from "../domain/feedEvents";
 
 /** ユーザーの購読 URL。発行していなければ null。トークンのハッシュは返さない */
-export async function getCalendarFeedForUser(userId: string, d1?: D1Database) {
+export async function getCalendarFeedForUser(userId: string, d1: D1Database) {
   const [feed] = await getDb(d1)
     .select({
       id: calendarFeeds.id,
@@ -32,7 +32,7 @@ export async function getCalendarFeedForUser(userId: string, d1?: D1Database) {
 /** トークンのハッシュから購読 URL を探す。見つからなければ null */
 export async function findCalendarFeedByTokenHash(
   tokenHash: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const [feed] = await getDb(d1)
     .select({ id: calendarFeeds.id, userId: calendarFeeds.userId })
@@ -49,7 +49,7 @@ export async function findCalendarFeedByTokenHash(
  */
 export async function listCalendarFeedSources(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CalendarFeedSources> {
   const db = getDb(d1);
   const cats = (await listCatsForUser(userId, d1)).filter(
