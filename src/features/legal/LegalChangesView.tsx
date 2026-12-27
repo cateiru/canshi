@@ -1,6 +1,7 @@
 import type { IconType } from "react-icons";
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb";
-import { Breadcrumb, ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
+import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {
@@ -14,7 +15,6 @@ import {
 import { InlineLink } from "./InlineLink";
 import styles from "./LegalChangesView.module.css";
 import { LegalDate } from "./LegalDate";
-import { legalBreadcrumbParents } from "./legalBreadcrumb";
 
 const SIDES = {
   before: { label: "改定前", sign: "−", Mark: "del" },
@@ -116,8 +116,8 @@ type LegalChangesViewProps = {
   amendment: LegalAmendment;
   /** 改定ごとの差分のページの URL を返す */
   getHref: (amendment: LegalAmendment) => string;
-  /** 未ログインで開いたときに、パンくずで戻るログイン画面の URL。ログイン中は省略する */
-  loginHref?: string;
+  /** ログイン画面から開いたときに引き継いだ、ログイン後の遷移先（`sanitizeCallbackUrl` で確かめたもの） */
+  callbackUrl: string;
 };
 
 /**
@@ -132,7 +132,7 @@ export function LegalChangesView({
   amendments,
   amendment,
   getHref,
-  loginHref,
+  callbackUrl,
 }: LegalChangesViewProps) {
   const { effectiveOn, summary, sections } = amendment;
   const index = amendments.indexOf(amendment);
@@ -140,9 +140,9 @@ export function LegalChangesView({
   const newer = amendments[index - 1];
   return (
     <main className={styles.main}>
-      <Breadcrumb
+      <PublicPageBreadcrumb
+        callbackUrl={callbackUrl}
         items={[
-          ...legalBreadcrumbParents(loginHref),
           { label: documentTitle, href: documentHref },
           { label: "差分" },
         ]}

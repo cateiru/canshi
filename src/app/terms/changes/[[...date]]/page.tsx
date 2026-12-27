@@ -6,7 +6,6 @@ import {
   withCallbackUrl,
 } from "@/features/auth/domain/callbackUrl";
 import { TERMS_CHANGES_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
 
@@ -50,7 +49,7 @@ export default async function TermsChangesPage({
       getHref={({ effectiveOn }) =>
         withCallbackUrl(`${TERMS_CHANGES_PATH}/${effectiveOn}`, callbackUrl)
       }
-      loginHref={await guestLoginHref(callbackUrl)}
+      callbackUrl={callbackUrl}
     />
   );
 }
