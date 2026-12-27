@@ -244,22 +244,9 @@ export async function listFoodProductsByIds(
 }
 
 /**
- * 商品 ID → 商品を使っているもの（ごはん記録・プリセット）。どちらにも使われていない商品は含まない。
- * 使われている商品は削除できない（明細から参照されたまま消すと外部キー制約で失敗する・壊れた参照が残る）ため、
- * 一覧で削除できるかを出し分けたり、削除の前に確かめたりするのに使う。
- * 両方に使われている商品は、ごはん記録に使われていることを返す
- */
-export async function listFoodProductUsages(
-  productIds: string[],
-  d1?: D1Database,
-): Promise<Map<string, FoodProductUsage>> {
-  const usedIn = await listFoodProductUsedIn(productIds, d1);
-  return new Map([...usedIn].map(([id, [usage]]) => [id, usage]));
-}
-
-/**
  * 商品 ID → 商品を使っているものすべて（ごはん記録が先）。どちらにも使われていない商品は含まない。
- * 使われている商品は削除できず、プリセットに使われている商品は保管庫にも移せない
+ * 使われている商品は削除できず（明細から参照されたまま消すと、外部キー制約で失敗する・壊れた参照が残る）、
+ * プリセットに使われている商品は保管庫にも移せない
  */
 export async function listFoodProductUsedIn(
   productIds: string[],
@@ -298,12 +285,8 @@ export async function listFoodProductUsedIn(
   return usedIn;
 }
 
-/**
- * 指定した商品のうち、プリセットに使われている商品の ID。使われている商品は保管庫に移せないため、
- * 一覧で移せるかを出し分けるのに使う（`listFoodProductUsages` は、ごはん記録にも使われている商品では
- * プリセットに使われていることを返さない）
- */
-export async function listFoodProductIdsInPresets(
+/** 指定した商品のうち、プリセットに使われている商品の ID */
+async function listFoodProductIdsInPresets(
   productIds: string[],
   d1?: D1Database,
 ): Promise<Set<string>> {

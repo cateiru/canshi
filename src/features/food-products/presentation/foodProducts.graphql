@@ -1,5 +1,19 @@
 # ごはん商品の画面が使うクエリ
 
+query FoodProductsPage {
+  households {
+    id
+    name
+    foodProducts {
+      ...FoodProductFields
+      usedIn
+    }
+    archivedFoodProducts: foodProducts(isArchived: true) {
+      id
+    }
+  }
+}
+
 query FoodProductArchivePage {
   households {
     id
@@ -15,6 +29,48 @@ query FoodProductHouseholds {
   households {
     id
     name
+  }
+}
+
+query EditFoodProductPage($id: ID!) {
+  foodProduct(id: $id) {
+    ...FoodProductFields
+    archivedAt
+  }
+}
+
+mutation CreateFoodProduct($input: CreateFoodProductInput!) {
+  createFoodProduct(input: $input) {
+    foodProduct {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateFoodProduct($id: ID!, $input: UpdateFoodProductInput!) {
+  updateFoodProduct(id: $id, input: $input) {
+    foodProduct {
+      ...FoodProductFields
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteFoodProduct($id: ID!) {
+  deleteFoodProduct(id: $id)
+}
+
+mutation ArchiveFoodProduct($id: ID!) {
+  archiveFoodProduct(id: $id) {
+    foodProduct {
+      id
+      archivedAt
+    }
   }
 }
 

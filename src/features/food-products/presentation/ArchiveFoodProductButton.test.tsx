@@ -9,10 +9,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ArchiveFoodProductButton } from "./ArchiveFoodProductButton";
 import { RestoreFoodProductButton } from "./RestoreFoodProductButton";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-}));
 const addToast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui")>()),
@@ -30,30 +26,36 @@ function openDialog() {
 
 describe("ArchiveFoodProductButton", () => {
   it("どうなるかを確認のうえ保管庫に移す", async () => {
-    const action = vi.fn(async () => ({}));
+    const onArchive = vi.fn(async () => true);
     render(
-      <ArchiveFoodProductButton action={action} foodProductName="キトン" />,
+      <ArchiveFoodProductButton
+        onArchive={onArchive}
+        foodProductName="キトン"
+      />,
     );
 
     const dialog = openDialog();
     expect(dialog).toHaveTextContent(
       "「キトン」を保管庫に移動しますか？一覧や、ごはんを記録するときの選択肢に表示されなくなります。",
     );
-    expect(action).not.toHaveBeenCalled();
+    expect(onArchive).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "移動する" }));
 
-    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
-    expect(action).toHaveBeenCalledTimes(1);
-    expect(addToast).toHaveBeenCalledWith({
-      title: "「キトン」を保管庫に移動しました",
-      color: "success",
-    });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith({
+        title: "「キトン」を保管庫に移動しました",
+        color: "success",
+      }),
+    );
+    expect(onArchive).toHaveBeenCalledTimes(1);
   });
 
-  it("移せなかったときは理由を知らせ、一覧を取り直す", async () => {
-    const action = vi.fn(async () => ({ error: "移動できません" }));
+  it("移せなかったときは、移したと知らせずにダイアログを閉じる", async () => {
     render(
-      <ArchiveFoodProductButton action={action} foodProductName="キトン" />,
+      <ArchiveFoodProductButton
+        onArchive={async () => false}
+        foodProductName="キトン"
+      />,
     );
 
     fireEvent.click(
@@ -61,19 +63,15 @@ describe("ArchiveFoodProductButton", () => {
     );
 
     await waitFor(() =>
-      expect(addToast).toHaveBeenCalledWith({
-        title: "移動できません",
-        color: "error",
-      }),
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(router.refresh).toHaveBeenCalled();
+    expect(addToast).not.toHaveBeenCalled();
   });
 
   it("プリセットに使われている商品は、移せない理由だけを表示する", () => {
-    const action = vi.fn(async () => ({}));
     render(
       <ArchiveFoodProductButton
-        action={action}
+        onArchive={async () => true}
         foodProductName="キトン"
         inPresetMessage="この商品を使ったプリセットがあるため保管庫に移動できません"
       />,

@@ -14,7 +14,7 @@ import type { FoodProductFormInput } from "../domain/schema";
 import { createFoodProductRepository } from "../infrastructure/foodProductRepository";
 import {
   getFoodProductForUser,
-  listFoodProductUsages,
+  listFoodProductUsedIn,
 } from "../infrastructure/queries";
 
 /*
@@ -107,7 +107,8 @@ export async function deleteFoodProduct(
   if (isArchivedFoodProduct(product)) {
     return { status: "archived" };
   }
-  const usage = (await listFoodProductUsages([id], env?.DB)).get(id);
+  // 両方に使われているときは、ごはん記録を理由にする（プリセットを消しても削除できないため）
+  const [usage] = (await listFoodProductUsedIn([id], env?.DB)).get(id) ?? [];
   if (usage) {
     return { status: "inUse", usage };
   }
