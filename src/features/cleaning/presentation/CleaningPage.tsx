@@ -211,7 +211,7 @@ export function CleaningPage({ catId }: { catId: string }) {
 }
 
 /** 今の日時で掃除を記録するボタン。一覧が新しくなるまで押せなくし、二重に記録しない */
-function CleanedNowButton({ action }: { action: () => Promise<void> }) {
+function CleanedNowButton({ action }: { action: () => Promise<unknown> }) {
   const [isPending, startTransition] = useTransition();
   return (
     <Button
