@@ -55,7 +55,7 @@ describe("inquiryClosure", () => {
       inquiryClosure({ status: "resolved", closedBy: "admin", closedAt }),
     ).toEqual({ status: "resolved", closedBy: "admin", closedAt });
     expect(
-      inquiryClosure({ status: "open", closedBy: null, closedAt: null }),
+      inquiryClosure({ status: "replied", closedBy: null, closedAt: null }),
     ).toBeNull();
   });
 });

@@ -33,8 +33,8 @@ function selectInquirySummaries(d1?: D1Database) {
 }
 
 /**
- * ユーザーのお問い合わせの一覧。最後のメッセージの新しい順にすべて返す（画面はほかの一覧と同じく
- * `paginate` でページに分ける）
+ * ユーザーのお問い合わせの一覧。最後のメッセージの新しい順にすべて返す（ページには、GraphQL の
+ * `viewer.inquiries` で分ける）
  */
 export async function listInquiriesForUser(userId: string, d1?: D1Database) {
   return selectInquirySummaries(d1)
@@ -85,29 +85,3 @@ export async function listInquiryMessages(
   }
   return messages;
 }
-
-/**
- * ユーザーのお問い合わせと、そのメッセージ（送った順）。見つからない、またはほかのユーザーの
- * お問い合わせなら null
- */
-export async function getInquiryForUser(
-  inquiryId: string,
-  userId: string,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  const [inquiry] = await db
-    .select()
-    .from(inquiries)
-    .where(and(eq(inquiries.id, inquiryId), eq(inquiries.userId, userId)))
-    .limit(1);
-  if (!inquiry) {
-    return null;
-  }
-  const messages = await listInquiryMessages([inquiryId], d1);
-  return { inquiry, messages: messages.get(inquiryId) ?? [] };
-}
-
-export type InquiryDetail = NonNullable<
-  Awaited<ReturnType<typeof getInquiryForUser>>
->;

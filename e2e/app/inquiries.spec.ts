@@ -111,6 +111,8 @@ async function replyFromNotification(
     notification.getByRole("button", { name: "無視する" }),
   ).toHaveCount(0);
 
+  // 低い画面でも、続きを送る欄まで送る
+  await page.setViewportSize({ width: 390, height: 400 });
   await notification.getByRole("link", { name: "返信する" }).click();
   // dev サーバーでは、はじめて開くページのコンパイルに時間がかかる
   await expect(page).toHaveURL(new RegExp(`/contact/${inquiryId}#reply$`), {
@@ -119,6 +121,9 @@ async function replyFromNotification(
   await expect(
     page.getByRole("article", { name: /^CANSHIが/ }).getByText(reply),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "続きを送る" }),
+  ).toBeInViewport();
 
   const body = page.getByRole("textbox", { name: "続きの内容" });
   await body.fill(`E2E の続き ${suffix}`);
@@ -206,7 +211,9 @@ test("お問い合わせを解決済みにすると、続きを送れなくな�
 });
 
 // 本人のお問い合わせでなければ、見つからないものと同じく 404 にする（持ち主の確認は単体テストで確かめる）
-test("見つからないお問い合わせの会話は 404 にする", async ({ page }) => {
-  const response = await page.goto("/contact/e2e-inquiry-not-found");
-  expect(response?.status()).toBe(404);
+test("見つからないお問い合わせの会話は 404 のページにする", async ({ page }) => {
+  await page.goto("/contact/e2e-inquiry-not-found");
+  await expect(
+    page.getByRole("heading", { name: "ページが見つかりません" }),
+  ).toBeVisible();
 });

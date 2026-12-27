@@ -5,19 +5,16 @@ import { TbSend } from "react-icons/tb";
 import { Alert, addToast, Button, Textarea } from "@/components/ui";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "../domain/schema";
-import type { CreateInquiryFormState } from "./actions";
 import styles from "./InquiryForm.module.css";
+import type { InquiryFormState } from "./submitInquiryMessage";
 
 type InquiryCreateFormProps = {
-  action: (
-    state: CreateInquiryFormState,
-    formData: FormData,
-  ) => Promise<CreateInquiryFormState>;
+  action: (formData: FormData) => Promise<InquiryFormState>;
   /** 最初から入れておく内容（共通のごはん商品のリクエストなど）。ユーザーはそのまま送るか、書き換えて送る */
   defaultBody?: string;
 };
 
-const initialState: CreateInquiryFormState = {};
+const initialState: InquiryFormState = {};
 
 /**
  * お問い合わせを新しく送るフォーム。内容を書く欄だけを置き、メールアドレスなどは聞かない
@@ -29,8 +26,8 @@ export function InquiryCreateForm({
 }: InquiryCreateFormProps) {
   const [body, setBody] = useState(defaultBody);
   const [state, formAction, isPending] = useSubmitActionState(
-    async (prevState: CreateInquiryFormState, formData: FormData) => {
-      const result = await action(prevState, formData);
+    async (_prevState: InquiryFormState, formData: FormData) => {
+      const result = await action(formData);
       if (result.redirectTo) {
         addToast({ title: "お問い合わせを送信しました", color: "success" });
       }

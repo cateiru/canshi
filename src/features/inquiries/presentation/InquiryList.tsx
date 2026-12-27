@@ -1,12 +1,13 @@
 import { NavCard } from "@/components/ui";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { formatTimestampJst } from "@/features/shared/datetime";
 import { inquiryPath } from "../domain/inquiryNotification";
-import type { InquirySummary } from "../infrastructure/queries";
 import styles from "./InquiryList.module.css";
 import { InquiryStatusBadge } from "./InquiryStatusBadge";
+import type { InquirySummaryFieldsFragment } from "./inquiries.generated";
 
 type InquiryListProps = {
-  inquiries: InquirySummary[];
+  inquiries: InquirySummaryFieldsFragment[];
 };
 
 /**
@@ -25,11 +26,11 @@ export function InquiryList({ inquiries }: InquiryListProps) {
             titleAs="h3"
             description={
               <span className={styles.meta}>
-                <InquiryStatusBadge inquiry={inquiry} />
+                <InquiryStatusBadge status={fromGraphqlEnum(inquiry.status)} />
                 <span>
                   最後のやりとり：
-                  <time dateTime={inquiry.lastMessageAt.toISOString()}>
-                    {formatTimestampJst(inquiry.lastMessageAt)}
+                  <time dateTime={inquiry.lastMessageAt}>
+                    {formatTimestampJst(new Date(inquiry.lastMessageAt))}
                   </time>
                 </span>
               </span>
