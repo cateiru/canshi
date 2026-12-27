@@ -35,8 +35,8 @@ test("タイムラインで、日と月を選んで記録を見返せる", async
     [`${lastMonth}-15`, "先月のシャンプー"],
   ]) {
     await page.goto(`${catPath}/shampoo-records/new`);
-    await page.getByLabel("記録日").fill(date);
-    await page.getByLabel("記録時刻").fill("08:00");
+    await page.getByLabel("実施日").fill(date);
+    await page.getByLabel("実施時刻").fill("08:00");
     await page.getByLabel("備考").fill(memo);
     await page.getByRole("button", { name: "記録する" }).click();
     await expect(page).toHaveURL(/shampoo-records$/);
