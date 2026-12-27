@@ -6,7 +6,6 @@ import {
 } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { requireUser } from "@/features/auth/presentation/session";
 import { CALENDAR_FEED_SETTINGS_PATH } from "@/features/calendar-feeds/presentation/paths";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "./page.module.css";
@@ -14,8 +13,6 @@ import styles from "./page.module.css";
 export const metadata: Metadata = {
   title: "外部接続",
 };
-
-export const dynamic = "force-dynamic";
 
 const connections = [
   {
@@ -42,9 +39,7 @@ const connections = [
 ];
 
 /** 外部接続（AI との接続・API トークン・カレンダー連携）の設定への導線 */
-export default async function ExternalConnectionsPage() {
-  await requireUser();
-
+export default function ExternalConnectionsPage() {
   return (
     <main className={styles.main}>
       <Breadcrumb
