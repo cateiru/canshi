@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -25,6 +26,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
 import type { EmailConfig } from "../infrastructure/emailSender";
 import { verifyUnsubscribeToken } from "../infrastructure/unsubscribeToken";
@@ -180,7 +182,9 @@ describe("listEmailRecipients", () => {
     // father は家のメンバーだが、メールをオンにしていない
     await notify("cat-notification");
 
-    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
+      "mother",
+    ]);
   });
 
   it("メールでの通知を使えない権限のユーザーは、オンにしていても選ばない", async () => {
@@ -188,7 +192,7 @@ describe("listEmailRecipients", () => {
     await subscribe("member", { testRequestedAt: before(MINUTE_MS) });
     await notify("cat-notification");
 
-    expect(await listEmailRecipients(NOW)).toEqual({
+    expect(await listEmailRecipients(NOW, TEST_D1)).toEqual({
       userIds: ["mother"],
       testUserIds: [],
     });
@@ -199,14 +203,16 @@ describe("listEmailRecipients", () => {
     await subscribe("father");
     await subscribe("neighbor");
     await notify("for-home", { householdId: "home" });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual([
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
       "father",
       "mother",
     ]);
 
     await db.delete(notifications);
     await notify("for-father", { userId: "father" });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual(["father"]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
+      "father",
+    ]);
   });
 
   it("メールをオンにする前・24 時間より前のお知らせと、対応済みのお知らせは送らない", async () => {
@@ -220,7 +226,7 @@ describe("listEmailRecipients", () => {
       .insert(emailDeliveries)
       .values({ notificationId: "before-subscription", userId: "father" });
 
-    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([]);
   });
 
   it("延期したお知らせは、期日が来てから送る", async () => {
@@ -230,10 +236,12 @@ describe("listEmailRecipients", () => {
       createdAt: before(48 * HOUR_MS),
       snoozedUntil: new Date(NOW.getTime() + MINUTE_MS),
     });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([]);
 
     await db.update(notifications).set({ snoozedUntil: before(0) });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
+      "mother",
+    ]);
   });
 
   it("運営からのお知らせは、メールで送ると選んだものだけを送る", async () => {
@@ -247,15 +255,19 @@ describe("listEmailRecipients", () => {
       kind: "announcement",
       referenceId: "a-push",
     });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual([]);
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([]);
 
     await notify("by-mail", {
       userId: "mother",
       kind: "announcement",
       referenceId: "a-mail",
     });
-    expect((await listEmailRecipients(NOW)).userIds).toEqual(["mother"]);
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+    expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
+      "mother",
+    ]);
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "sent",
+    );
     expect(await deliveredIds("mother")).toEqual(["by-mail"]);
   });
 
@@ -263,7 +275,7 @@ describe("listEmailRecipients", () => {
     await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
     await subscribe("father", { testRequestedAt: before(25 * HOUR_MS) });
 
-    expect(await listEmailRecipients(NOW)).toEqual({
+    expect(await listEmailRecipients(NOW, TEST_D1)).toEqual({
       userIds: [],
       testUserIds: ["mother"],
     });
@@ -276,7 +288,9 @@ describe("sendNotificationEmail", () => {
     await notify("first", { dueAt: before(2 * MINUTE_MS) });
     await notify("second");
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "sent",
+    );
 
     expect(send).toHaveBeenCalledTimes(1);
     const [message] = send.mock.calls[0];
@@ -298,7 +312,9 @@ describe("sendNotificationEmail", () => {
     expect(await unsubscribableUserId(message)).toBe("mother");
     expect(await deliveredIds("mother")).toEqual(["first", "second"]);
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("skipped");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "skipped",
+    );
     expect(send).toHaveBeenCalledTimes(1);
   });
 
@@ -307,8 +323,8 @@ describe("sendNotificationEmail", () => {
     await notify("first");
 
     const outcomes = await Promise.all([
-      sendNotificationEmail("mother", NOW, config),
-      sendNotificationEmail("mother", NOW, config),
+      sendNotificationEmail("mother", NOW, config, TEST_D1),
+      sendNotificationEmail("mother", NOW, config, TEST_D1),
     ]);
 
     expect(outcomes.sort()).toEqual(["sent", "skipped"]);
@@ -328,8 +344,12 @@ describe("sendNotificationEmail", () => {
     );
     await db.delete(householdMembers).where(isFatherAtHome);
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("skipped");
-    expect(await sendNotificationEmail("father", NOW, config)).toBe("skipped");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "skipped",
+    );
+    expect(await sendNotificationEmail("father", NOW, config, TEST_D1)).toBe(
+      "skipped",
+    );
 
     expect(send).not.toHaveBeenCalled();
     await db
@@ -342,10 +362,14 @@ describe("sendNotificationEmail", () => {
     await notify("first");
     send.mockRejectedValueOnce(emailError("E_INTERNAL_SERVER_ERROR"));
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "failed",
+    );
     expect(await deliveredIds("mother")).toEqual([]);
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "sent",
+    );
   });
 
   it("送信の上限に達したら、残りのユーザーに送らないよう blocked を返す", async () => {
@@ -353,7 +377,9 @@ describe("sendNotificationEmail", () => {
     await notify("first");
     send.mockRejectedValueOnce(emailError("E_DAILY_LIMIT_EXCEEDED"));
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("blocked");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "blocked",
+    );
     expect(await deliveredIds("mother")).toEqual([]);
   });
 
@@ -362,7 +388,9 @@ describe("sendNotificationEmail", () => {
     await notify("first");
     send.mockRejectedValueOnce(emailError("E_RECIPIENT_SUPPRESSED"));
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "failed",
+    );
 
     expect(await deliveredIds("mother")).toEqual(["first"]);
   });
@@ -372,9 +400,9 @@ describe("sendNotificationEmail", () => {
     await notify("first");
     send.mockRejectedValueOnce(new Error("Network connection lost"));
 
-    await expect(sendNotificationEmail("mother", NOW, config)).rejects.toThrow(
-      "Network connection lost",
-    );
+    await expect(
+      sendNotificationEmail("mother", NOW, config, TEST_D1),
+    ).rejects.toThrow("Network connection lost");
 
     expect(await deliveredIds("mother")).toEqual(["first"]);
   });
@@ -384,7 +412,7 @@ describe("sendNotificationEmail", () => {
     await notify("first");
     send.mockRejectedValueOnce(emailError("E_VALIDATION_ERROR"));
 
-    await sendNotificationEmail("mother", NOW, config);
+    await sendNotificationEmail("mother", NOW, config, TEST_D1);
 
     const logged = JSON.stringify([
       vi.mocked(console.error).mock.calls,
@@ -407,8 +435,8 @@ describe("sendTestEmail", () => {
   it("予約されたテストメールを 1 回だけ送る", async () => {
     await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
 
-    expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
-    expect(await sendTestEmail("mother", NOW, config)).toBe("skipped");
+    expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("sent");
+    expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("skipped");
 
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({
@@ -425,7 +453,7 @@ describe("sendTestEmail", () => {
     await subscribe("mother", { testRequestedAt: requestedAt });
     send.mockRejectedValueOnce(emailError("E_RATE_LIMIT_EXCEEDED"));
 
-    expect(await sendTestEmail("mother", NOW, config)).toBe("blocked");
+    expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("blocked");
 
     expect(await testRequestedAt("mother")).toEqual(requestedAt);
   });
@@ -434,7 +462,7 @@ describe("sendTestEmail", () => {
     await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
     send.mockRejectedValueOnce(emailError("E_RECIPIENT_SUPPRESSED"));
 
-    expect(await sendTestEmail("mother", NOW, config)).toBe("failed");
+    expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("failed");
 
     expect(await testRequestedAt("mother")).toBeNull();
   });
@@ -454,8 +482,10 @@ describe("1 日に送る上限", () => {
     await fillSends(MAX_EMAILS_PER_DAY - 1, before(HOUR_MS));
 
     // 最後の 1 通の枠をテストメールが使う
-    expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("blocked");
+    expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("sent");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "blocked",
+    );
 
     expect(send).toHaveBeenCalledTimes(1);
     expect(await deliveredIds("mother")).toEqual([]);
@@ -464,7 +494,7 @@ describe("1 日に送る上限", () => {
   it("送った後に通知を延期しても、送った数は減らない", async () => {
     await subscribe("mother");
     await notify("first");
-    await sendNotificationEmail("mother", NOW, config);
+    await sendNotificationEmail("mother", NOW, config, TEST_D1);
 
     await db.delete(emailDeliveries);
 
@@ -477,10 +507,12 @@ describe("1 日に送る上限", () => {
     await fillSends(MAX_EMAILS_PER_DAY, before(25 * HOUR_MS));
     send.mockRejectedValueOnce(emailError("E_INTERNAL_SERVER_ERROR"));
 
-    expect(await sendNotificationEmail("mother", NOW, config)).toBe("failed");
+    expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+      "failed",
+    );
     expect(await db.$count(emailSends)).toBe(MAX_EMAILS_PER_DAY);
 
-    await listEmailRecipients(NOW);
+    await listEmailRecipients(NOW, TEST_D1);
     expect(await db.$count(emailSends)).toBe(0);
   });
 });
@@ -507,7 +539,7 @@ describe("送る前の D1 の失敗", () => {
       await failOn(event);
 
       await expect(
-        sendNotificationEmail("mother", NOW, config),
+        sendNotificationEmail("mother", NOW, config, TEST_D1),
       ).rejects.toThrow();
 
       expect(send).not.toHaveBeenCalled();
@@ -515,7 +547,9 @@ describe("送る前の D1 の失敗", () => {
       expect(await db.$count(emailSends)).toBe(0);
 
       await db.run(sql`DROP TRIGGER fail`);
-      expect(await sendNotificationEmail("mother", NOW, config)).toBe("sent");
+      expect(await sendNotificationEmail("mother", NOW, config, TEST_D1)).toBe(
+        "sent",
+      );
     },
   );
 
@@ -525,13 +559,15 @@ describe("送る前の D1 の失敗", () => {
       await subscribe("mother", { testRequestedAt: before(MINUTE_MS) });
       await failOn(event);
 
-      await expect(sendTestEmail("mother", NOW, config)).rejects.toThrow();
+      await expect(
+        sendTestEmail("mother", NOW, config, TEST_D1),
+      ).rejects.toThrow();
 
       expect(send).not.toHaveBeenCalled();
       expect(await db.$count(emailSends)).toBe(0);
 
       await db.run(sql`DROP TRIGGER fail`);
-      expect(await sendTestEmail("mother", NOW, config)).toBe("sent");
+      expect(await sendTestEmail("mother", NOW, config, TEST_D1)).toBe("sent");
     },
   );
 });

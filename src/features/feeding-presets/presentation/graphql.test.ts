@@ -7,7 +7,7 @@ import {
   foodProducts,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -266,9 +266,9 @@ describe("ごはんのプリセットの認可", () => {
       mode: "strict",
       items: [{ foodProductId: "others", givenAmountG: 5 }],
     });
-    expect(await createFeedingPreset(user.id, "house-2", data)).toHaveProperty(
-      "householdError",
-    );
+    expect(
+      await createFeedingPreset(user.id, "house-2", data, TEST_D1),
+    ).toHaveProperty("householdError");
     expect(await names()).toEqual(before);
   });
 });

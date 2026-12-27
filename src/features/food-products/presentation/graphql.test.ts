@@ -10,7 +10,7 @@ import {
   mediaAssets,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -207,6 +207,7 @@ describe("ごはん商品の登録・編集", () => {
         lifeStages: ["senior", "kitten"],
         targetBreed: "ペルシャ",
       }),
+      TEST_D1,
     );
     const ignored = { id: null, createdAt: null, updatedAt: null };
     expect({ ...(await findProduct(foodProduct.id)), ...ignored }).toEqual({

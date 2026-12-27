@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/db/schema";
-import { createTestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -24,7 +24,7 @@ let user: User;
 beforeEach(async () => {
   const { db } = await createTestDb();
   ({ user } = await insertHouseholds(db));
-  await issueCalendarFeed("user-2");
+  await issueCalendarFeed("user-2", TEST_D1);
 });
 
 const FEED = "id issuedAt lastAccessedAt";
@@ -48,7 +48,7 @@ async function ownerOf(url: string) {
   const tokenHash = await hashCalendarFeedToken(token ?? "");
   return {
     tokenHash,
-    userId: (await findCalendarFeedByTokenHash(tokenHash))?.userId,
+    userId: (await findCalendarFeedByTokenHash(tokenHash, TEST_D1))?.userId,
   };
 }
 
@@ -68,7 +68,11 @@ describe("カレンダーの購読 URL", () => {
 
     const { tokenHash, userId } = await ownerOf(url);
     expect(userId).toBe("user-1");
-    await recordCalendarFeedAccess(tokenHash, new Date("2026-12-24T00:00:00Z"));
+    await recordCalendarFeedAccess(
+      tokenHash,
+      new Date("2026-12-24T00:00:00Z"),
+      TEST_D1,
+    );
     expect((await read()).lastAccessedAt).toBe("2026-12-24T00:00:00.000Z");
   });
 

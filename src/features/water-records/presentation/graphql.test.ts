@@ -2,7 +2,7 @@
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cats, recordChangeLogs, type User, waterRecords } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -125,6 +125,7 @@ describe("飲水の記録の書き込み", () => {
       "cat-1",
       waterRecordFormSchema.parse(INPUT_AS_FORM),
       userActor(user),
+      TEST_D1,
     );
     const {
       id: _a,
@@ -340,11 +341,16 @@ describe("飲水の記録の一覧", () => {
 
   it("別々の AI の接続で保存した記録が増えても、D1 への往復は増えない", async () => {
     const createByAi = (clientId: string) =>
-      createWaterRecord("cat-1", waterRecordFormSchema.parse(INPUT_AS_FORM), {
-        userId: user.id,
-        mcpClientId: clientId,
-        apiTokenId: null,
-      });
+      createWaterRecord(
+        "cat-1",
+        waterRecordFormSchema.parse(INPUT_AS_FORM),
+        {
+          userId: user.id,
+          mcpClientId: clientId,
+          apiTokenId: null,
+        },
+        TEST_D1,
+      );
     await createByAi("client-0");
     queries.length = 0;
     await executeGraphql(user, LIST);

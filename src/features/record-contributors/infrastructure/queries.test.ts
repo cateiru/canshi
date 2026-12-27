@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -12,6 +13,7 @@ import {
   recordChangeLogs,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { D1KvStore } from "@/features/mcp/infrastructure/d1KvStore";
 import {
   formatRecordContributorLabel,
@@ -23,8 +25,6 @@ let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
-
-const d1 = {} as D1Database;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -88,7 +88,7 @@ describe("listRecordContributors", () => {
         { recordType: "poop_record", recordId: "record-without-logs" },
       ],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(result).toEqual(
@@ -164,7 +164,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     const { contributors } = result.get(
@@ -202,7 +202,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -225,7 +225,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     const contributions = result.get(
@@ -245,7 +245,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -254,7 +254,7 @@ describe("listRecordContributors", () => {
   });
 
   it("AI との接続からの操作は、接続ごとにアプリとして返し、画面からの操作とは分ける", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     await store.put(
       "client:client-chatgpt",
       JSON.stringify({
@@ -282,7 +282,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -300,6 +300,8 @@ describe("listRecordContributors", () => {
   });
 
   it("記録を指定しなければ問い合わせずに空を返す", async () => {
-    expect(await listRecordContributors([], "viewer", d1)).toEqual(new Map());
+    expect(await listRecordContributors([], "viewer", TEST_D1)).toEqual(
+      new Map(),
+    );
   });
 });

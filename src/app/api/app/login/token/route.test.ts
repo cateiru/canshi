@@ -1,9 +1,15 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 const exchangeAppLoginCode = vi.fn();
 vi.mock("@/features/auth/application/appLogin", () => ({
   exchangeAppLoginCode: (...args: unknown[]) => exchangeAppLoginCode(...args),
+}));
+
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: () => ({ env: { DB: TEST_D1 } }),
 }));
 
 const { POST } = await import("./route");
@@ -51,6 +57,7 @@ describe("POST /api/app/login/token", () => {
         redirectUri: VALID.redirect_uri,
       },
       "CANSHI/1.0.0 (iPhone; iOS 26.1)",
+      TEST_D1,
     );
   });
 

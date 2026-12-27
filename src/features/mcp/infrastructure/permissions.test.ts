@@ -13,6 +13,7 @@ import {
   mcpPermissions,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   DEFAULT_PERMISSIONS,
   isCatAllowed,
@@ -118,7 +119,7 @@ function form(value: unknown) {
 
 describe("getMcpPermissions", () => {
   it("保存していない接続は、何も許可していない状態を返す", async () => {
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual(
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });
@@ -128,7 +129,7 @@ describe("getMcpPermissions", () => {
       .insert(mcpPermissions)
       .values({ userId: "user-1", clientId: "client-1" });
 
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual(
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });
@@ -147,7 +148,7 @@ describe("getMcpPermissions", () => {
       catalogOperations: ["catalogFoodProduct:read", "removed-operation"],
     });
 
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual({
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual({
       readableHouseholdIds: ["house-1"],
       readableCatIds: ["cat-1"],
       readableRecordTypes: { "cat-1": ["poop"] },
@@ -178,9 +179,10 @@ describe("saveMcpPermissionsFromForm", () => {
             "house-2": ["foodProduct:read"],
           },
         }),
+        TEST_D1,
       ),
     ).toBe(true);
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual({
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual({
       readableHouseholdIds: ["house-1"],
       readableCatIds: ["cat-1"],
       readableRecordTypes: { "cat-1": ["feeding", "water"] },
@@ -198,23 +200,24 @@ describe("saveMcpPermissionsFromForm", () => {
           readableCatIds: [],
           readableRecordTypes: {},
         }),
+        TEST_D1,
       ),
     ).toBe(true);
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual({
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual({
       ...DEFAULT_PERMISSIONS,
       readableHouseholdIds: ["house-1"],
     });
     // ほかのユーザーの範囲・同じユーザーのほかの接続の範囲には影響しない
-    expect(await getMcpPermissions("user-2", "client-1")).toEqual(
+    expect(await getMcpPermissions("user-2", "client-1", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
-    expect(await getMcpPermissions("user-1", "client-2")).toEqual(
+    expect(await getMcpPermissions("user-1", "client-2", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
   });
 
   it("猫の一覧を読んだあとにメモリーへ移された猫には、書き込みの許可を保存しない", async () => {
-    staleCats = await listCatsForUser("user-1");
+    staleCats = await listCatsForUser("user-1", TEST_D1);
     await db
       .update(cats)
       .set({ memorialDate: "2026-07-10" })
@@ -229,10 +232,12 @@ describe("saveMcpPermissionsFromForm", () => {
         readableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["memo"] },
         writableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["memo"] },
       }),
+      TEST_D1,
     );
 
     expect(
-      (await getMcpPermissions("user-1", "client-1")).writableRecordTypes,
+      (await getMcpPermissions("user-1", "client-1", TEST_D1))
+        .writableRecordTypes,
     ).toEqual({ "cat-2": ["memo"] });
   });
 
@@ -245,6 +250,7 @@ describe("saveMcpPermissionsFromForm", () => {
         readableCatIds: ["cat-1", "cat-2"],
         readableRecordTypes: { "cat-1": ["feeding"], "cat-2": ["feeding"] },
       }),
+      TEST_D1,
     );
 
     await db.insert(cats).values({
@@ -257,7 +263,7 @@ describe("saveMcpPermissionsFromForm", () => {
       .insert(householdMembers)
       .values({ householdId: "house-2", userId: "user-1", role: "member" });
 
-    const permissions = await getMcpPermissions("user-1", "client-1");
+    const permissions = await getMcpPermissions("user-1", "client-1", TEST_D1);
     expect(
       isCatAllowed(permissions, { id: "cat-1", householdId: "house-1" }),
     ).toBe(true);
@@ -269,7 +275,11 @@ describe("saveMcpPermissionsFromForm", () => {
       isCatAllowed(permissions, { id: "cat-3", householdId: "house-2" }),
     ).toBe(false);
 
-    const { households } = await getMcpPermissionTree("user-1", "client-1");
+    const { households } = await getMcpPermissionTree(
+      "user-1",
+      "client-1",
+      TEST_D1,
+    );
     expect(
       households.map(({ id, checked, cats }) => ({
         id,
@@ -301,15 +311,27 @@ describe("saveMcpPermissionsFromForm", () => {
       readableRecordTypes: {},
       catalogOperations: ["catalogFoodProduct:read"],
     };
-    await saveMcpPermissionsFromForm("user-1", "client-1", form(value));
+    await saveMcpPermissionsFromForm(
+      "user-1",
+      "client-1",
+      form(value),
+      TEST_D1,
+    );
     expect(
-      (await getMcpPermissions("user-1", "client-1")).catalogOperations,
+      (await getMcpPermissions("user-1", "client-1", TEST_D1))
+        .catalogOperations,
     ).toEqual([]);
 
     await db.update(users).set({ role: "admin" }).where(eq(users.id, "user-1"));
-    await saveMcpPermissionsFromForm("user-1", "client-1", form(value));
+    await saveMcpPermissionsFromForm(
+      "user-1",
+      "client-1",
+      form(value),
+      TEST_D1,
+    );
     expect(
-      (await getMcpPermissions("user-1", "client-1")).catalogOperations,
+      (await getMcpPermissions("user-1", "client-1", TEST_D1))
+        .catalogOperations,
     ).toEqual(["catalogFoodProduct:read"]);
   });
 
@@ -318,7 +340,7 @@ describe("saveMcpPermissionsFromForm", () => {
     formData.set("mcpPermissions", "{");
 
     expect(
-      await saveMcpPermissionsFromForm("user-1", "client-1", formData),
+      await saveMcpPermissionsFromForm("user-1", "client-1", formData, TEST_D1),
     ).toBe(false);
     expect(await db.select().from(mcpPermissions)).toEqual([]);
   });
@@ -331,13 +353,13 @@ describe("deleteMcpPermissions", () => {
       { userId: "user-1", clientId: "client-2", readableCatIds: ["cat-2"] },
     ]);
 
-    await deleteMcpPermissions("user-1", "client-1");
+    await deleteMcpPermissions("user-1", "client-1", TEST_D1);
 
-    expect(await getMcpPermissions("user-1", "client-1")).toEqual(
+    expect(await getMcpPermissions("user-1", "client-1", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
     expect(
-      (await getMcpPermissions("user-1", "client-2")).readableCatIds,
+      (await getMcpPermissions("user-1", "client-2", TEST_D1)).readableCatIds,
     ).toEqual(["cat-2"]);
   });
 });
@@ -352,9 +374,14 @@ describe("getMcpPermissionTree", () => {
         readableCatIds: ["cat-1"],
         readableRecordTypes: {},
       }),
+      TEST_D1,
     );
 
-    const { households } = await getMcpPermissionTree("user-1", "client-1");
+    const { households } = await getMcpPermissionTree(
+      "user-1",
+      "client-1",
+      TEST_D1,
+    );
 
     expect(households).toHaveLength(1);
     expect(households[0]).toMatchObject({
@@ -378,12 +405,14 @@ describe("getMcpPermissionTree", () => {
     });
 
     expect(
-      (await getMcpPermissionTree("user-1", "client-1")).catalogOperations,
+      (await getMcpPermissionTree("user-1", "client-1", TEST_D1))
+        .catalogOperations,
     ).toBeNull();
 
     await db.update(users).set({ role: "admin" }).where(eq(users.id, "user-1"));
     expect(
-      (await getMcpPermissionTree("user-1", "client-1")).catalogOperations,
+      (await getMcpPermissionTree("user-1", "client-1", TEST_D1))
+        .catalogOperations,
     ).toEqual(["catalogFoodProduct:create"]);
   });
 });

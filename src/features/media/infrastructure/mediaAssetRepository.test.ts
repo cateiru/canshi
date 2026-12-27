@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -15,6 +16,7 @@ import {
   poopRecords,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { createMediaAssetRepository } from "./mediaAssetRepository";
 import { liveMediaRecordCondition } from "./recordOwner";
@@ -117,7 +119,7 @@ describe("createMediaAssetRepository().assign", () => {
   it("削除されていない記録には下書きを紐付ける", async () => {
     await insertPending("draft");
 
-    const assigned = await createMediaAssetRepository().assign(
+    const assigned = await createMediaAssetRepository(TEST_D1).assign(
       "poop_record",
       "live-poop",
       "tama",
@@ -136,7 +138,7 @@ describe("createMediaAssetRepository().assign", () => {
   it("論理削除された記録には下書きを紐付けず、下書きのまま残す", async () => {
     await insertPending("draft");
 
-    const assigned = await createMediaAssetRepository().assign(
+    const assigned = await createMediaAssetRepository(TEST_D1).assign(
       "poop_record",
       "deleted-poop",
       "tama",
@@ -158,7 +160,7 @@ describe("createMediaAssetRepository().assign", () => {
       sortOrder: 3,
     });
 
-    const assigned = await createMediaAssetRepository().assign(
+    const assigned = await createMediaAssetRepository(TEST_D1).assign(
       "poop_record",
       "deleted-poop",
       "tama",
@@ -173,7 +175,7 @@ describe("createMediaAssetRepository().assign", () => {
   it("猫に紐付かない支出も、論理削除されていなければ紐付け、されていれば紐付けない", async () => {
     await insertPending("draft-live");
     await insertPending("draft-deleted");
-    const repository = createMediaAssetRepository();
+    const repository = createMediaAssetRepository(TEST_D1);
 
     expect(
       await repository.assign(
@@ -202,7 +204,7 @@ describe("createMediaAssetRepository().assign", () => {
     await insertPending("draft");
 
     expect(
-      await createMediaAssetRepository().assign(
+      await createMediaAssetRepository(TEST_D1).assign(
         "food_product",
         "archived-food",
         null,
@@ -218,7 +220,7 @@ describe("createMediaAssetRepository().assign", () => {
   it("論理削除のないごはん商品は、実在すれば紐付け、なければ紐付けない", async () => {
     await insertPending("draft-food");
     await insertPending("draft-missing");
-    const repository = createMediaAssetRepository();
+    const repository = createMediaAssetRepository(TEST_D1);
 
     expect(
       await repository.assign(

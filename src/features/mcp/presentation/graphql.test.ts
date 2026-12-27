@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/db/schema";
-import { createTestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { DEFAULT_PERMISSIONS } from "@/features/external-access/domain/permissionRules";
 import {
   errorCodeOf,
@@ -25,7 +25,7 @@ async function insertConnection(
   id: string,
   { userId = "user-1", clientId = `client-${id}`, createdAt = 0, ...grant },
 ) {
-  await new D1KvStore().put(
+  await new D1KvStore(TEST_D1).put(
     `grant:${userId}:${id}`,
     JSON.stringify({
       id,
@@ -109,7 +109,7 @@ describe("AI のアプリとの接続", () => {
     await recordMcpConnectionUsage(
       "user-1",
       "chatgpt",
-      undefined,
+      TEST_D1,
       new Date("2026-12-21T00:00:00Z"),
     );
     const { data } = await executeGraphql(
@@ -157,7 +157,9 @@ describe("AI のアプリとの接続", () => {
       ...CHATGPT,
       permissions: { households: [HOUSE], catalogOperations: [] },
     });
-    expect(await getMcpPermissions("user-1", "client-chatgpt")).toEqual({
+    expect(
+      await getMcpPermissions("user-1", "client-chatgpt", TEST_D1),
+    ).toEqual({
       ...DEFAULT_PERMISSIONS,
       readableHouseholdIds: ["house-1"],
       readableCatIds: ["cat-1"],
@@ -171,12 +173,17 @@ describe("AI のアプリとの接続", () => {
   });
 
   it("所属しなくなった家の範囲は、保存したままでも返さない", async () => {
-    await saveMcpPermissions("user-1", "client-chatgpt", {
-      ...DEFAULT_PERMISSIONS,
-      readableHouseholdIds: ["house-2"],
-      readableCatIds: ["other"],
-      catalogOperations: ["catalogFoodProduct:read"],
-    });
+    await saveMcpPermissions(
+      "user-1",
+      "client-chatgpt",
+      {
+        ...DEFAULT_PERMISSIONS,
+        readableHouseholdIds: ["house-2"],
+        readableCatIds: ["other"],
+        catalogOperations: ["catalogFoodProduct:read"],
+      },
+      TEST_D1,
+    );
     expect((await read("chatgpt")).data.aiConnection.permissions).toEqual(
       NOTHING,
     );
@@ -186,9 +193,9 @@ describe("AI のアプリとの接続", () => {
     await update("chatgpt", { households: [HOUSE] });
     expect((await revoke("chatgpt")).data.revokeAiConnection).toBe("chatgpt");
     expect(errorCodeOf(await read("chatgpt"))).toBe("NOT_FOUND");
-    expect(await getMcpPermissions("user-1", "client-chatgpt")).toEqual(
-      DEFAULT_PERMISSIONS,
-    );
+    expect(
+      await getMcpPermissions("user-1", "client-chatgpt", TEST_D1),
+    ).toEqual(DEFAULT_PERMISSIONS);
   });
 
   it("ほかのユーザーの接続は、変えることも解除することもできない", async () => {
@@ -196,9 +203,11 @@ describe("AI のアプリとの接続", () => {
       "NOT_FOUND",
     );
     expect(errorCodeOf(await revoke("others"))).toBe("NOT_FOUND");
-    expect(await getMcpPermissions("user-2", "client-others")).toEqual(
+    expect(await getMcpPermissions("user-2", "client-others", TEST_D1)).toEqual(
       DEFAULT_PERMISSIONS,
     );
-    expect(await new D1KvStore().get("grant:user-2:others")).not.toBeNull();
+    expect(
+      await new D1KvStore(TEST_D1).get("grant:user-2:others"),
+    ).not.toBeNull();
   });
 });

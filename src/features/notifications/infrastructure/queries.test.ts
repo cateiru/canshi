@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -11,6 +12,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   countUnreadNotifications,
   listNotificationPage,
@@ -28,7 +30,9 @@ vi.mock("@/db/client", () => ({
 const FIRST_PAGE = { direction: "next", cursor: null, size: 50 } as const;
 
 async function listPending(now: Date, filter: NotificationFilter) {
-  return (await listNotificationPage("pending", now, filter, FIRST_PAGE)).items;
+  return (
+    await listNotificationPage("pending", now, filter, FIRST_PAGE, TEST_D1)
+  ).items;
 }
 
 /**
@@ -96,7 +100,7 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const pending = await listPending(after, { userId });
     expect(pending.some((n) => n.id === notification.id)).toBe(true);
 
-    const unreadCount = await countUnreadNotifications(after, userId);
+    const unreadCount = await countUnreadNotifications(after, userId, TEST_D1);
     expect(unreadCount).toBeGreaterThanOrEqual(1);
   });
 
@@ -109,6 +113,7 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
       new Date("2026-09-21T00:00:00.000Z"),
       { userId },
       FIRST_PAGE,
+      TEST_D1,
     );
     expect(resolved.some((n) => n.id === notification.id)).toBe(false);
   });
@@ -172,7 +177,7 @@ describe("通知の家による絞り込み", () => {
       "dedupe-cat-a",
       "dedupe-household-a",
     ]);
-    expect(await countUnreadNotifications(now, "user-a")).toBe(2);
+    expect(await countUnreadNotifications(now, "user-a", TEST_D1)).toBe(2);
   });
 
   it("猫で絞り込むと、家についての通知は含めない", async () => {

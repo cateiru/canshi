@@ -11,7 +11,7 @@ import {
   recordChangeLogs,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -136,6 +136,7 @@ describe("支出の記録の書き込み", () => {
         catIds: ["cat-1"],
       }),
       userActor(user),
+      TEST_D1,
     );
     const contentOf = async (id: string) => {
       const {
@@ -143,8 +144,9 @@ describe("支出の記録の書き込み", () => {
         createdAt: _c,
         updatedAt: _u,
         ...content
-      } = (await getExpenseRecordForUser(user.id, id)) ?? ({} as never);
-      const catIds = await listCatIdsByExpenseRecords([id]);
+      } = (await getExpenseRecordForUser(user.id, id, TEST_D1)) ??
+      ({} as never);
+      const catIds = await listCatIdsByExpenseRecords([id], TEST_D1);
       return { ...content, catIds: catIds.get(id) };
     };
     expect(await contentOf(record.id)).toEqual(

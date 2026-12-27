@@ -1,19 +1,22 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { createSession } from "@/features/auth/infrastructure/sessions";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import middleware from "./middleware";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: () => ({ env: { DB: TEST_D1 } }),
+}));
 
 let token: string;
 
 beforeEach(async () => {
   await insertHouseholds((await createTestDb()).db);
-  ({ token } = await createSession("user-1"));
+  ({ token } = await createSession("user-1", undefined, TEST_D1));
 });
 
 const open = (path: string, headers: Record<string, string> = {}) =>

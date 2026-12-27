@@ -23,6 +23,7 @@ import {
   recordExports,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { RECORD_EXPORT_STALE_AFTER_MS } from "../domain/recordExport";
 import { listRecordExportsByHouseholds } from "../infrastructure/queries";
 import type { RecordExportEnv } from "../infrastructure/storage";
@@ -135,7 +136,7 @@ beforeEach(async () => {
   };
   bucket = new FakeBucket();
   env = {
-    DB: {} as D1Database,
+    DB: TEST_D1,
     MEDIA_BUCKET: bucket as unknown as R2Bucket,
   };
 
@@ -348,10 +349,16 @@ async function requestExport(
   recordTypes: Parameters<typeof requestRecordExport>[2]["recordTypes"],
   includeMedia = false,
 ) {
-  const result = await requestRecordExport("home", "member", {
-    recordTypes,
-    includeMedia,
-  });
+  const result = await requestRecordExport(
+    "home",
+    "member",
+    {
+      recordTypes,
+      includeMedia,
+    },
+    undefined,
+    TEST_D1,
+  );
   if (!result.ok) {
     throw new Error(result.error);
   }
@@ -399,10 +406,16 @@ describe("requestRecordExport", () => {
     await requestExport(["poop"]);
 
     expect(
-      await requestRecordExport("home", "member", {
-        recordTypes: ["memo"],
-        includeMedia: false,
-      }),
+      await requestRecordExport(
+        "home",
+        "member",
+        {
+          recordTypes: ["memo"],
+          includeMedia: false,
+        },
+        undefined,
+        TEST_D1,
+      ),
     ).toEqual({ ok: false, error: RECORD_EXPORT_RUNNING_ERROR });
     expect(await db.select().from(recordExports)).toHaveLength(1);
   });
@@ -416,10 +429,16 @@ describe("requestRecordExport", () => {
 
     expect(
       (
-        await requestRecordExport("home", "member", {
-          recordTypes: ["poop"],
-          includeMedia: false,
-        })
+        await requestRecordExport(
+          "home",
+          "member",
+          {
+            recordTypes: ["poop"],
+            includeMedia: false,
+          },
+          undefined,
+          TEST_D1,
+        )
       ).ok,
     ).toBe(true);
   });
@@ -427,10 +446,16 @@ describe("requestRecordExport", () => {
   it("家のメンバーでなければ依頼できない", async () => {
     expect(
       (
-        await requestRecordExport("home", "outsider", {
-          recordTypes: ["poop"],
-          includeMedia: false,
-        })
+        await requestRecordExport(
+          "home",
+          "outsider",
+          {
+            recordTypes: ["poop"],
+            includeMedia: false,
+          },
+          undefined,
+          TEST_D1,
+        )
       ).ok,
     ).toBe(false);
     expect(await db.select().from(recordExports)).toEqual([]);
@@ -452,6 +477,7 @@ describe("requestRecordExport", () => {
       "member",
       { recordTypes: ["poop"], includeMedia: false },
       now,
+      TEST_D1,
     );
 
     expect(result.ok).toBe(true);
@@ -746,7 +772,7 @@ describe("listRecordExportsByHouseholds", () => {
       },
     ]);
 
-    const rows = await listRecordExportsByHouseholds(["home"]);
+    const rows = await listRecordExportsByHouseholds(["home"], TEST_D1);
 
     expect(
       rows.get("home")?.map(({ id, requestedByName }) => [id, requestedByName]),

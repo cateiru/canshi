@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -20,6 +21,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { createCatRepository } from "./catRepository";
 
 // `src/features/households/application/management.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
@@ -95,7 +97,7 @@ beforeEach(async () => {
 
 describe("removeForUser", () => {
   it("ごはん記録（論理削除したものも含む）を明細ごと物理削除して、猫を削除する", async () => {
-    await createCatRepository().removeForUser("owner", "tama");
+    await createCatRepository(TEST_D1).removeForUser("owner", "tama");
 
     expect(await db.select().from(cats).where(eq(cats.id, "tama"))).toEqual([]);
     expect(
@@ -130,7 +132,7 @@ describe("removeForUser", () => {
       })),
     );
 
-    await createCatRepository().removeForUser("owner", "tama");
+    await createCatRepository(TEST_D1).removeForUser("owner", "tama");
 
     expect(
       (await db.select().from(memoRecords)).map((record) => record.id),
@@ -166,7 +168,7 @@ describe("memorializeForMember", () => {
     await insertNotification("kuro", { catId: "kuro" });
 
     expect(
-      await createCatRepository().memorializeForMember(
+      await createCatRepository(TEST_D1).memorializeForMember(
         "owner",
         "tama",
         "2026-07-10",
@@ -206,7 +208,7 @@ describe("memorializeForMember", () => {
       },
     ]);
 
-    await createCatRepository().memorializeForMember(
+    await createCatRepository(TEST_D1).memorializeForMember(
       "owner",
       "tama",
       "2026-07-10",
@@ -237,7 +239,7 @@ describe("memorializeForMember", () => {
       writableRecordTypes: { tama: ["feeding"], kuro: ["weight"] },
     });
 
-    await createCatRepository().memorializeForMember(
+    await createCatRepository(TEST_D1).memorializeForMember(
       "owner",
       "tama",
       "2026-07-10",
@@ -254,7 +256,7 @@ describe("memorializeForMember", () => {
       householdId: "home",
       kind: "feeding_time",
     });
-    const repository = createCatRepository();
+    const repository = createCatRepository(TEST_D1);
 
     await repository.memorializeForMember("owner", "tama", "2026-07-10");
     // くろがまだ記録できるため、閉じない
@@ -274,7 +276,7 @@ describe("memorializeForMember", () => {
     });
 
     expect(
-      await createCatRepository().memorializeForMember(
+      await createCatRepository(TEST_D1).memorializeForMember(
         "stranger",
         "tama",
         "2026-07-10",
@@ -290,7 +292,7 @@ describe("memorializeForMember", () => {
   });
 
   it("すでにメモリーへ移した猫なら false を返し、日付を変えない", async () => {
-    const repository = createCatRepository();
+    const repository = createCatRepository(TEST_D1);
     await repository.memorializeForMember("owner", "tama", "2026-07-10");
 
     expect(
@@ -303,7 +305,7 @@ describe("memorializeForMember", () => {
 
 describe("メモリーへ移した猫のプロフィール", () => {
   it("プロフィール・避妊去勢の状況を書き換えない", async () => {
-    const repository = createCatRepository();
+    const repository = createCatRepository(TEST_D1);
     await repository.memorializeForMember("owner", "tama", "2026-07-10");
 
     expect(
@@ -327,7 +329,7 @@ describe("メモリーへ移した猫のプロフィール", () => {
 
 describe("restoreFromMemorialForMember", () => {
   it("メモリーから戻すと、プロフィールを書き換えられるようになる", async () => {
-    const repository = createCatRepository();
+    const repository = createCatRepository(TEST_D1);
     await repository.memorializeForMember("owner", "tama", "2026-07-10");
 
     expect(await repository.restoreFromMemorialForMember("owner", "tama")).toBe(
@@ -340,7 +342,7 @@ describe("restoreFromMemorialForMember", () => {
 
   it("メモリーへ移していない猫・家のメンバーでなければ false を返す", async () => {
     await db.insert(users).values({ id: "stranger", name: "よその人" });
-    const repository = createCatRepository();
+    const repository = createCatRepository(TEST_D1);
 
     expect(await repository.restoreFromMemorialForMember("owner", "tama")).toBe(
       false,

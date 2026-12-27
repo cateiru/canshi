@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessions, type User } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -28,9 +28,13 @@ const end = vi.fn();
 beforeEach(async () => {
   ({ db } = await createTestDb());
   ({ user } = await insertHouseholds(db));
-  ({ token: current } = await createSession("user-1", { userAgent: IPHONE }));
-  ({ token: other } = await createSession("user-1"));
-  await createSession("user-2");
+  ({ token: current } = await createSession(
+    "user-1",
+    { userAgent: IPHONE },
+    TEST_D1,
+  ));
+  ({ token: other } = await createSession("user-1", undefined, TEST_D1));
+  await createSession("user-2", undefined, TEST_D1);
   end.mockReset();
 });
 
@@ -56,7 +60,7 @@ const LOGOUT_SESSION =
   "mutation ($id: ID!) { logoutSession(id: $id) { isCurrent redirectTo } }";
 
 const isLoggedIn = async (token: string) =>
-  (await getSessionUser(token)) !== null;
+  (await getSessionUser(token, TEST_D1)) !== null;
 
 describe("ログインしている端末", () => {
   it("自分の端末だけを、このリクエストを送った端末を先頭にして返す", async () => {
