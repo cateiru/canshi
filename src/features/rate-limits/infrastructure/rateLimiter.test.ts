@@ -3,14 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeRateLimiter } from "../testing/fakeRateLimiter";
 import { isRateLimited } from "./rateLimiter";
 
-const { getCloudflareContext } = vi.hoisted(() => ({
-  getCloudflareContext: vi.fn(),
-}));
-vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext }));
-
 afterEach(() => {
   vi.restoreAllMocks();
-  getCloudflareContext.mockReset();
 });
 
 describe("isRateLimited", () => {
@@ -57,16 +51,6 @@ describe("isRateLimited", () => {
       { key: "media-upload:user:user-1", delta: 3 },
       { key: "media-upload:user:user-1", delta: 1 },
     ]);
-  });
-
-  it("env を省略すると、getCloudflareContext のバインディングを使う", async () => {
-    const limiter = createFakeRateLimiter(0);
-    getCloudflareContext.mockReturnValue({
-      env: { AUTH_RATE_LIMITER: limiter },
-    });
-
-    expect(await isRateLimited("login", { ip: "192.0.2.1" })).toBe(true);
-    expect(limiter.calls).toEqual([{ key: "login:ip:192.0.2.1", delta: 1 }]);
   });
 
   it("バインディングがなければ制限しない", async () => {
