@@ -4,7 +4,9 @@ import {
   readSavedAppearance,
 } from "../domain/cookies";
 import type { Appearance } from "../domain/preferences";
-import { saveAppearance } from "./saveAppearance";
+import { appearanceChangeCount, saveAppearance } from "./saveAppearance";
+
+const KEYS = ["theme", "accent", "contrast", "fontSize"] as const;
 
 function readCookie(name: string): string | undefined {
   return document.cookie
@@ -22,20 +24,21 @@ export async function renewCookies(): Promise<boolean> {
   if (!needsCookieRenewal(readCookie)) {
     return false;
   }
-  const { dataset } = document.documentElement;
-  const before = { ...dataset };
+  const countsBefore = new Map(
+    KEYS.map((key) => [key, appearanceChangeCount(key)]),
+  );
   const response = await fetch(COOKIE_RENEWAL_PATH, { method: "POST" });
   if (!response.ok) {
     return false;
   }
-  for (const [name, value] of Object.entries(readSavedAppearance(readCookie))) {
-    const key = name as keyof Appearance;
-    const current = dataset[key] as Appearance[typeof key];
-    if (current !== before[key]) {
+  const { dataset } = document.documentElement;
+  const saved = readSavedAppearance(readCookie);
+  for (const key of KEYS) {
+    if (appearanceChangeCount(key) !== countsBefore.get(key)) {
       // 待つあいだに変えた設定は、頼んだときの値の Cookie で上書きされているため、書き直す
-      saveAppearance(key, current);
-    } else {
-      dataset[key] = value;
+      saveAppearance(key, dataset[key] as Appearance[typeof key]);
+    } else if (saved[key] !== undefined) {
+      dataset[key] = saved[key];
     }
   }
   return true;
