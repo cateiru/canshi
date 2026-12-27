@@ -1,11 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
-import { reissuedAppearanceCookies } from "@/features/appearance/domain/cookies";
 import { isPublicPath } from "@/features/auth/domain/publicPaths";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
-import { migratedTourCookies } from "@/features/tour/domain/tourCookie";
 import { isServerOnlyPath } from "@/server/paths";
 
 // Next.js 16 では `proxy.ts`（Node.js ランタイム固定）が推奨だが、OpenNext の
@@ -14,23 +12,9 @@ import { isServerOnlyPath } from "@/server/paths";
 //
 // ここでは、画面を開いたブラウザがログインしているかだけを確かめ、していなければログイン画面へ送る。
 // 画面のデータの認可は GraphQL で、API・写真の配信などの認証は `src/server/app.ts` の処理の中で行う
-export default async function middleware(request: NextRequest) {
-  const response = await checkSession(request);
-  // ページを開いたときだけ、見た目の設定・ガイドの Cookie を付け直す。ほかの通信でも付けると、応答を待つあいだに
-  // ブラウザで変えたものを、古い値に戻すことがある
-  if (request.headers.get("Accept")?.includes("text/html")) {
-    const read = (name: string) => request.cookies.get(name)?.value;
-    for (const cookie of [
-      ...reissuedAppearanceCookies(read),
-      ...migratedTourCookies(read),
-    ]) {
-      response.headers.append("Set-Cookie", cookie);
-    }
-  }
-  return response;
-}
-
-async function checkSession(request: NextRequest): Promise<NextResponse> {
+export default async function middleware(
+  request: NextRequest,
+): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   // `isServerOnlyPath` は `next dev` でだけ届く。ログインは `src/server/app.ts` の処理の中で確かめる
   if (isServerOnlyPath(pathname) || isPublicPath(pathname)) {

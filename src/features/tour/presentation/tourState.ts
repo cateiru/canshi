@@ -43,15 +43,20 @@ export function useTourCookie(): string | null {
   return useSyncExternalStore(subscribe, readTourCookie, () => null);
 }
 
+/** ガイドの Cookie が変わったかもしれないことを、使っている画面に知らせる */
+export function notifyTourCookieChange() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
 /** ユーザーのガイドの状態を書く。null ならガイドをやめる */
 export function writeTourState(userId: string, state: TourCookieState | null) {
   // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は、対応していないブラウザがある
   document.cookie = serializeTourCookie(
     state && encodeTourCookie(userId, state),
   );
-  for (const listener of listeners) {
-    listener();
-  }
+  notifyTourCookieChange();
 }
 
 /** ユーザーが所属する家に、各ステップで登録するものがあるか */

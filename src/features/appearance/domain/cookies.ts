@@ -50,14 +50,42 @@ const APPEARANCE_COOKIES: {
 ];
 
 /**
- * 今の見た目の Cookie を、サーバーが付けたことを表す Cookie。サーバーは、これがないときだけ付け直す。
+ * 今の見た目の Cookie を、サーバーが付けたことを表す Cookie。ブラウザは、これがないときだけ付け直しを頼む
+ * （`presentation/renewCookies.ts`）。
  *
  * - 前の版が付けた `HttpOnly` の Cookie は、ブラウザの JavaScript から読めず、上書きもできない。`Cookie` ヘッダーからは
  *   `HttpOnly` かどうかがわからないため、この印で見分ける
  * - Safari は、JavaScript で書いた Cookie を 7 日で消す。ブラウザで設定を変えるときはこの印を消し、次に
  *   ページを開いたときに、サーバーから長い期限で付け直してもらう
  */
-export const APPEARANCE_ISSUED_COOKIE_NAME = "canshi-appearance-issued";
+const APPEARANCE_ISSUED_COOKIE_NAME = "canshi-appearance-issued";
+
+/** 印の値。付け直す Cookie を増やしたときに変えると、もう付け直した端末でももう一度付け直す */
+const APPEARANCE_ISSUED_VERSION = "2";
+
+/** Cookie を付け直す URL。`POST` すると、今の Cookie を長い期限で付け直す */
+export const COOKIE_RENEWAL_PATH = "/api/cookies/renewal";
+
+/** Cookie（`read` で名前から値を読む）を、サーバーから付け直してもらう必要があるか */
+export function needsCookieRenewal(
+  read: (name: string) => string | undefined,
+): boolean {
+  return read(APPEARANCE_ISSUED_COOKIE_NAME) !== APPEARANCE_ISSUED_VERSION;
+}
+
+/** 保存してある見た目の設定。ないもの・知らない値は入れない */
+export function readSavedAppearance(
+  read: (name: string) => string | undefined,
+): Partial<Appearance> {
+  return Object.fromEntries(
+    APPEARANCE_COOKIES.flatMap(({ key, name, values }) => {
+      const value = read(name);
+      return value !== undefined && isOneOf(values, value)
+        ? [[key, value]]
+        : [];
+    }),
+  );
+}
 
 function serializeCookie(name: string, value: string, maxAge: number): string {
   return `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
@@ -79,30 +107,25 @@ export function changedAppearanceCookies<Key extends keyof Appearance>(
 
 /**
  * リクエストの Cookie（`read` で名前から値を読む）を見て、サーバーが付け直すときの `Set-Cookie` の値を返す。
- * 設定がないときと、もう付け直してあるときは空
+ * 設定がなくても、もう一度頼まれないよう印は付ける
  */
 export function reissuedAppearanceCookies(
   read: (name: string) => string | undefined,
 ): string[] {
-  if (read(APPEARANCE_ISSUED_COOKIE_NAME) !== undefined) {
-    return [];
-  }
-  const cookies = APPEARANCE_COOKIES.flatMap(({ name, values }) => {
-    const value = read(name);
-    return value !== undefined && isOneOf(values, value)
-      ? [serializeCookie(name, value, APPEARANCE_COOKIE_MAX_AGE_SECONDS)]
-      : [];
-  });
-  return cookies.length === 0
-    ? []
-    : [
-        ...cookies,
-        serializeCookie(
-          APPEARANCE_ISSUED_COOKIE_NAME,
-          "1",
-          APPEARANCE_COOKIE_MAX_AGE_SECONDS,
-        ),
-      ];
+  const saved = readSavedAppearance(read);
+  return [
+    ...APPEARANCE_COOKIES.flatMap(({ key, name }) => {
+      const value = saved[key];
+      return value === undefined
+        ? []
+        : [serializeCookie(name, value, APPEARANCE_COOKIE_MAX_AGE_SECONDS)];
+    }),
+    serializeCookie(
+      APPEARANCE_ISSUED_COOKIE_NAME,
+      APPEARANCE_ISSUED_VERSION,
+      APPEARANCE_COOKIE_MAX_AGE_SECONDS,
+    ),
+  ];
 }
 
 /**

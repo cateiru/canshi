@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { handleApiRequest } from "@/features/api/presentation/app";
+import { defineAppearanceRoutes } from "@/features/appearance/presentation/routes";
 import { defineAuthRoutes } from "@/features/auth/presentation/routes";
 import { defineCalendarFeedRoutes } from "@/features/calendar-feeds/presentation/routes";
 import { defineEmailNotificationRoutes } from "@/features/email-notifications/presentation/routes";
@@ -49,6 +50,7 @@ export function createServer(pages: PageHandler): ServerApp {
   });
 
   defineAuthRoutes(app);
+  defineAppearanceRoutes(app);
   defineMediaRoutes(app);
   defineRecordExportRoutes(app);
   defineHouseholdRoutes(app);
