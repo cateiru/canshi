@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
+import { requestOrigin } from "@/app/requestOrigin";
 import { HELP_INDEX_HREF } from "@/features/help/constants";
 import { HELP_CATEGORIES, helpHref } from "@/features/help/topics";
-import { requestOrigin } from "@/features/shared/requestOrigin";
 
 /** クローラーに伝えるページ（`src/app/robots.ts` でクロールさせるページだけ） */
 function sitemapPaths() {

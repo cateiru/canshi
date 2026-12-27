@@ -4,10 +4,23 @@ import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { createSession } from "@/features/auth/infrastructure/sessions";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createServer } from "@/server/app";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
+// Next.js を 1 つでも読み込むと、画面のハンドラーより先に Next.js の一部が動き出し、本番ではすべての画面が 500 になる
+// （`AsyncLocalStorage accessed in runtime where it is not available`）。間接的に読み込んでも、ここで失敗させる
+for (const name of [
+  "next/cache",
+  "next/headers",
+  "next/link",
+  "next/navigation",
+  "next/server",
+  "@opennextjs/cloudflare",
+]) {
+  vi.doMock(name, () => {
+    throw new Error(`Worker から ${name} を読み込まないでください`);
+  });
+}
 // Workers のランタイムにしかないモジュールと、ビルドで作るものを置き換える
 vi.mock("cloudflare:workers", () => ({ WorkflowEntrypoint: class {} }));
 vi.mock("@/features/mcp/presentation/agent", () => ({
@@ -38,6 +51,7 @@ const pages = vi.hoisted(() => ({
 vi.mock("../.open-next/worker.js", () => ({ default: pages }));
 
 const { default: worker } = await import("./worker");
+const { createServer } = await import("@/server/app");
 
 const limiter = { limit: vi.fn(async () => ({ success: true })) };
 const env = {
