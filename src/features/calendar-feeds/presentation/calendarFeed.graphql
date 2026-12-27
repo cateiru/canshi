@@ -1,0 +1,23 @@
+query CalendarFeedSettingsPage {
+  viewer {
+    id
+    calendarFeed {
+      id
+      issuedAt
+      lastAccessedAt
+    }
+  }
+}
+
+mutation IssueCalendarFeed {
+  issueCalendarFeed {
+    calendarFeed {
+      id
+    }
+    url
+  }
+}
+
+mutation DeleteCalendarFeed {
+  deleteCalendarFeed
+}
