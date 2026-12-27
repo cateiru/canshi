@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { type ComponentProps, Suspense } from "react";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
 } from "@/features/auth/domain/callbackUrl";
+import { Link } from "@/features/navigation/Link";
+import { useSearchParams } from "@/features/navigation/router";
 import styles from "./LegalDocumentView.module.css";
 
 type LegalDocumentLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {

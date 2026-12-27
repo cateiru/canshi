@@ -4,7 +4,9 @@ import type { CatsPageQuery } from "./cats.generated";
 import { TopPage } from "./TopPage";
 
 const replace = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("@/features/navigation/router", () => ({
+  useRouter: () => ({ replace }),
+}));
 
 const query = vi.hoisted(() => ({ households: [] as unknown[] }));
 vi.mock("@/features/graphql/presentation/client/useGraphqlQuery", () => ({

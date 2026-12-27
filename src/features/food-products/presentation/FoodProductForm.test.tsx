@@ -10,7 +10,7 @@ const router = vi.hoisted(() => ({
   back: vi.fn(),
   refresh: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   useRouter: () => router,
 }));
 const discardPendingMedia = vi.hoisted(() => vi.fn());

@@ -1,6 +1,5 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
 import { TbPencil } from "react-icons/tb";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import {
   calculateAge,

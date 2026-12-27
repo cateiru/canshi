@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { type ReactNode, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import {
   buildPoopChartWindow,
   POOP_CHART_PERIOD_LABEL,
@@ -11,10 +11,10 @@ import {
 } from "./chart";
 import styles from "./PoopRecordChart.module.css";
 
-const PoopRecordChartCanvas = dynamic(() => import("./PoopRecordChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const PoopRecordChartCanvas = lazyComponent(
+  () => import("./PoopRecordChartCanvas"),
+  <div className={styles.placeholder} aria-hidden="true" />,
+);
 
 const PERIOD_ORDER: PoopChartPeriod[] = ["1w", "3m", "6m"];
 

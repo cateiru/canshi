@@ -1,12 +1,12 @@
 "use client";
 
 import { SettingsIcon } from "@canshi/shared/ui/RecordIcons";
-import { usePathname } from "next/navigation";
 import { IconButtonLink } from "@/components/ui";
 import { isPublicPath } from "@/features/auth/domain/publicPaths";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { NotificationBadge } from "@/features/notifications/presentation/NotificationBadge";
 import styles from "./AppHeader.module.css";
+import { usePathname } from "./router";
 
 /**
  * すべてのページの上に出すヘッダー。通知と設定へのリンクは、ログインしていないと開けないため、ログイン中だけ出す。

@@ -15,7 +15,7 @@ const discardPendingMedia = vi.hoisted(() => vi.fn());
 vi.mock("@/features/media/presentation/useDiscardPendingMedia", () => ({
   useDiscardPendingMedia: () => discardPendingMedia,
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   useRouter: () => ({ replace: vi.fn(), back: vi.fn(), push: vi.fn() }),
 }));
 

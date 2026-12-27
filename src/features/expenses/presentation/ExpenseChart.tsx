@@ -1,9 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { type ReactNode, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import {
   EXPENSE_CATEGORY_COLOR,
   EXPENSE_CATEGORY_LABEL,
@@ -17,10 +17,10 @@ import {
 } from "./chart";
 import styles from "./ExpenseChart.module.css";
 
-const ExpenseChartCanvas = dynamic(() => import("./ExpenseChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const ExpenseChartCanvas = lazyComponent(
+  () => import("./ExpenseChartCanvas"),
+  <div className={styles.placeholder} aria-hidden="true" />,
+);
 
 const PERIOD_ORDER: ExpenseChartPeriod[] = ["6m", "12m", "year"];
 

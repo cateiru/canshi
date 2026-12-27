@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { useSearchParams } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useSearchParams } from "@/features/navigation/router";
 import { LegalDocumentLink } from "./LegalDocumentLink";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   useSearchParams: vi.fn(),
 }));
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   type MouseEvent,
   type PointerEvent,
@@ -12,6 +11,7 @@ import {
   useTransition,
   ViewTransition,
 } from "react";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./CalendarSwipeArea.module.css";
 import { CALENDAR_TRANSITION_TYPE } from "./calendarTransition";
 

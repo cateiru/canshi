@@ -1,18 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { Collapsible } from "@/components/ui";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import { CALENDAR_COLORS } from "../domain/labels";
 import type { CalendarDateRange, HospitalVisitCalendarDatum } from "./chart";
 import styles from "./HospitalVisitChart.module.css";
 
-const HospitalVisitChartCanvas = dynamic(
+const HospitalVisitChartCanvas = lazyComponent(
   () => import("./HospitalVisitChartCanvas"),
-  {
-    ssr: false,
-    loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-  },
+  <div className={styles.placeholder} aria-hidden="true" />,
 );
 
 type HospitalVisitChartProps = {

@@ -6,7 +6,7 @@ import { clearInstallPrompt } from "./installPromptStore";
 
 const pathname = { current: "/cats" };
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   usePathname: () => pathname.current,
 }));
 

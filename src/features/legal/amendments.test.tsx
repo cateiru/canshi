@@ -16,7 +16,9 @@ import { PRIVACY_AMENDMENTS } from "./privacyAmendments";
 import { TERMS_ARTICLES } from "./terms";
 import { TERMS_AMENDMENTS } from "./termsAmendments";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => null }));
+vi.mock("@/features/navigation/router", () => ({
+  useSearchParams: () => null,
+}));
 
 type Side = "before" | "after";
 

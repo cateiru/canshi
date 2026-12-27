@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CursorPagination } from "@/components/ui";
+import { useRouter } from "@/features/navigation/router";
 import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
 import type { CursorPage } from "./cursorPage";
 

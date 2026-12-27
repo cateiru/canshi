@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import {
   currentLocation,
@@ -11,6 +10,7 @@ import {
   writePendingNavigation,
   writeTrackedEntry,
 } from "./history";
+import { usePathname, useRouter, useSearchParams } from "./router";
 
 type Router = ReturnType<typeof useRouter>;
 
