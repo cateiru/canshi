@@ -149,6 +149,17 @@
   自分で送る（`useScrollToReplyForm`）。`#` の付いた URL を持つ画面を切り替えるときは、同じ手当てが要る
 - 続きを送れなかったのが、運営が先に終えていたためなら（`CONFLICT`）、読み直して「続きは送れません」に変える
 
+### 外部接続
+
+- 許可する範囲は、GraphQL では許可したものだけを返す。画面では、許可していない家・ねこ・操作も並べて選べるようにするため、
+  所属する家とねこ（`PermissionSubjectFields`）も同じクエリで読み、サーバーと同じ `buildPermissionTree` で
+  チェックの状態を作る（`permissionTree.ts`）
+- 操作の名前（`foodProduct:read`）は、GraphQL では `:` も `_` になる（`FOOD_PRODUCT_READ`）ので、文字の置き換えでは
+  元に戻せない。名前の一覧から、`toGraphqlNameEnum` が同じになるものを探す
+- 同意画面（`/oauth/authorize`）は、`OAuthProvider` の認可の処理と組になっているため、サーバーで描画するフォームのまま残した。
+  範囲を選ぶ欄（`PermissionTreeField`）は同じものを使い、こちらは隠し項目の JSON をそのまま送る
+- 許可する範囲のページは `forEditing` にし、開いた後は読み直さない。欄の状態は開いたときに決まり、読み直しても変わらないため
+
 ### 写真を持つ記録
 
 - 写真は選んだときに `/api/media/uploads` へ送り、保存では ID だけを送る。記録は保存できて写真だけ失敗したとき（`mediaError`）は、
