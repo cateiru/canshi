@@ -1,67 +1,13 @@
-import { MedicationIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { listHospitalVisits } from "@/features/hospital-visits/infrastructure/queries";
-import { resolveMediaLimits } from "@/features/media/domain/limits";
-import {
-  createMedicationAction,
-  updateMedicationAction,
-} from "@/features/medications/presentation/actions";
-import { MedicationForm } from "@/features/medications/presentation/MedicationForm";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { listSymptoms } from "@/features/symptoms/infrastructure/queries";
-import styles from "../page.module.css";
+import type { Metadata } from "next";
+import { NewMedicationPage } from "@/features/medications/presentation/NewMedicationPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "服薬予定を登録する" };
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}の服薬予定を登録する`,
-);
-
-type NewMedicationPageProps = {
+type PageProps = {
   params: Promise<{ catId: string }>;
 };
 
-export default async function NewMedicationPage({
-  params,
-}: NewMedicationPageProps) {
+export default async function Page({ params }: PageProps) {
   const { catId } = await params;
-  const cat = await getWritableCat(catId);
-
-  if (!cat) {
-    notFound();
-  }
-
-  const [symptomList, hospitalVisitList] = await Promise.all([
-    listSymptoms(catId),
-    listHospitalVisits(catId),
-  ]);
-
-  return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "服薬予定", href: `/cats/${catId}/medications` },
-          { label: "登録する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={MedicationIcon}>
-        {cat.name}の服薬予定を登録する
-      </RecordPageHeading>
-      <MedicationForm
-        catId={catId}
-        action={createMedicationAction.bind(null, catId)}
-        updateAction={updateMedicationAction.bind(null, catId)}
-        symptoms={symptomList}
-        hospitalVisits={hospitalVisitList}
-        mediaLimits={resolveMediaLimits()}
-        submitLabel="登録する"
-      />
-    </main>
-  );
+  return <NewMedicationPage key={catId} catId={catId} />;
 }

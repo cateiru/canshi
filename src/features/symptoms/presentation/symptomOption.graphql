@@ -1,0 +1,5 @@
+# 関連する症状の記録の表示と、選択肢に使う項目
+fragment SymptomOption on Symptom {
+  id
+  symptomType
+}

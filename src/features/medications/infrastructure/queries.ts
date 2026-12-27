@@ -49,16 +49,6 @@ export async function listMedicationsByHospitalVisitIds(
   return byVisitId;
 }
 
-export async function getMedicationById(id: string) {
-  const db = getDb();
-  const [medication] = await db
-    .select()
-    .from(medications)
-    .where(and(eq(medications.id, id), isNull(medications.deletedAt)))
-    .limit(1);
-  return medication ?? null;
-}
-
 /** 猫の服薬予定を ID で 1 件読む。別の猫のもの・見つからなければ null */
 export async function getMedicationForCat(
   catId: string,

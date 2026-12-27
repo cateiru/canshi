@@ -1,0 +1,153 @@
+# 服薬予定の 3 画面（一覧・追加・編集）が使うクエリ
+
+query MedicationsPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    current: medications(isInHistory: false) {
+      ...MedicationCard
+    }
+    history: medications(isInHistory: true) {
+      ...MedicationCard
+    }
+  }
+}
+
+fragment MedicationCard on Medication {
+  id
+  name
+  doseAmount
+  dosesPerDay
+  startDate
+  endDate
+  symptomId
+  symptom {
+    ...SymptomOption
+  }
+  hospitalVisitId
+  hospitalVisit {
+    ...HospitalVisitOption
+  }
+  media {
+    ...MediaAssetFields
+  }
+  archivedDate
+  isEnded
+  contributions {
+    ...RecordContributionsFields
+  }
+}
+
+query NewMedicationPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    symptoms(first: 100) {
+      edges {
+        node {
+          ...SymptomOption
+        }
+      }
+    }
+    hospitalVisits(first: 100) {
+      edges {
+        node {
+          ...HospitalVisitOption
+        }
+      }
+    }
+  }
+}
+
+query EditMedicationPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    symptoms(first: 100) {
+      edges {
+        node {
+          ...SymptomOption
+        }
+      }
+    }
+    hospitalVisits(first: 100) {
+      edges {
+        node {
+          ...HospitalVisitOption
+        }
+      }
+    }
+  }
+  medication(catId: $catId, id: $id) {
+    ...MedicationFormValues
+  }
+}
+
+fragment MedicationFormValues on Medication {
+  id
+  name
+  doseAmount
+  dosesPerDay
+  startDate
+  endDate
+  symptomId
+  symptom {
+    ...SymptomOption
+  }
+  hospitalVisitId
+  hospitalVisit {
+    ...HospitalVisitOption
+  }
+  media {
+    ...MediaAssetFields
+  }
+}
+
+mutation CreateMedication($catId: ID!, $input: CreateMedicationInput!) {
+  createMedication(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateMedication(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateMedicationInput!
+) {
+  updateMedication(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteMedication($catId: ID!, $id: ID!) {
+  deleteMedication(catId: $catId, id: $id)
+}
+
+mutation ArchiveMedication($catId: ID!, $id: ID!) {
+  archiveMedication(catId: $catId, id: $id) {
+    record {
+      id
+    }
+  }
+}
+
+mutation RestoreMedication($catId: ID!, $id: ID!) {
+  restoreMedication(catId: $catId, id: $id) {
+    record {
+      id
+    }
+  }
+}
