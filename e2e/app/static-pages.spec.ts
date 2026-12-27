@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SITE_ORIGIN } from "../../src/features/shared/siteOrigin";
 
 // CRUD 操作を持たない静的なページの表示内容を確認する
 test("更新情報ページに見出しとリリースノートが表示される", async ({ page }) => {
@@ -121,7 +122,7 @@ test.describe("ログインしていないとき", () => {
     ).toHaveCount(0);
   });
 
-  // クロールさせるページ（src/app/robots.ts）は、クエリ付きの URL で開いても、クエリを除いた
+  // クロールさせるページ（public/robots.txt）は、クエリ付きの URL で開いても、クエリを除いた
   // そのページの URL を canonical にする。検索エンジンがクエリ付きの URL を重複と判定しないようにする
   for (const [url, canonicalPath] of [
     ["/help", "/help"],
@@ -132,12 +133,11 @@ test.describe("ログインしていないとき", () => {
   ]) {
     test(`${url} はクエリを除いた URL を canonical にする`, async ({
       page,
-      baseURL,
     }) => {
       await page.goto(url);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
-        new URL(canonicalPath, baseURL).toString(),
+        `${SITE_ORIGIN}${canonicalPath}`,
       );
     });
   }
