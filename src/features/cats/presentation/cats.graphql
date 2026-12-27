@@ -32,11 +32,14 @@ query EditCatPage($id: ID!) {
   }
 }
 
-# ねこのページの共通の枠。アイコンの毛色に使う
+# ねこのページの共通の枠。アイコンの毛色に使う。タイムラインも、どの月を出すかを決めるのに同じクエリを読む
+# （同じ画面で読むため、通信は 1 回で済む）
 query CatPageScope($id: ID!) {
   cat(id: $id) {
     id
+    name
     coatColor
+    memorialDate
   }
 }
 

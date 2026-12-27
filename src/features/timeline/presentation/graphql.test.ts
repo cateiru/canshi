@@ -204,7 +204,7 @@ async function read(variables: Record<string, unknown> = {}) {
 }
 
 describe("猫のタイムライン", () => {
-  it("今の画面の読み取りと、同じ記録・記念日を同じ順に返す", async () => {
+  it("外部接続の読み取りと、同じ記録・記念日を同じ順に返す", async () => {
     await db
       .update(cats)
       .set({ birthDate: "2020-12-10", adoptedAt: "2021-12-10" })
@@ -216,7 +216,6 @@ describe("猫のタイムライン", () => {
 
     const month = await listTimelineForMonth("cat-1", 2026, 12, {
       pageSize: 100,
-      includeAdjacentMonths: true,
     });
     const result = await read({ from: "2026-12-01", to: "2026-12-31" });
 
@@ -243,11 +242,26 @@ describe("猫のタイムライン", () => {
     });
 
     const { calendar } = await read({ from: "2026-11-01", to: "2027-01-31" });
-    expect(calendar).toEqual(
-      [...month.datesByDay]
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([date, types]) => ({ date, types: types.map(enumOf) })),
-    );
+    const recordTypes = [
+      "FEEDING",
+      "POOP",
+      "WEIGHT",
+      "VOMIT",
+      "WATER",
+      "SHAMPOO",
+      "BRUSHING",
+      "CLEANING",
+      "SYMPTOM",
+      "MEDICATION_DOSE",
+      "HOSPITAL_VISIT",
+      "EXPENSE",
+      "MEMO",
+    ];
+    expect(calendar).toEqual([
+      { date: "2026-12-10", types: ["BIRTHDAY", "ADOPTION", ...recordTypes] },
+      { date: "2026-12-31", types: recordTypes },
+      { date: "2027-01-01", types: recordTypes },
+    ]);
   });
 
   it("種別をまたいで、カーソルで前後のページを読める", async () => {

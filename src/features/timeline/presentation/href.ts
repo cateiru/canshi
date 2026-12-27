@@ -1,19 +1,14 @@
 export type TimelineHrefParams = {
-  page: number;
   ym: string;
   /** 指定すると、その日付（YYYY-MM-DD）に絞り込むリンクになる */
   date?: string;
 };
 
+/** 月（と日）を選んだタイムラインの、先頭のページの URL */
 export function buildTimelineHref(
   catId: string,
-  params: TimelineHrefParams,
+  { ym, date }: TimelineHrefParams,
 ): string {
-  const searchParams = new URLSearchParams();
-  searchParams.set("page", String(params.page));
-  searchParams.set("ym", params.ym);
-  if (params.date) {
-    searchParams.set("date", params.date);
-  }
-  return `/cats/${catId}/timeline?${searchParams.toString()}`;
+  const searchParams = new URLSearchParams({ ym, ...(date && { date }) });
+  return `/cats/${catId}/timeline?${searchParams}`;
 }
