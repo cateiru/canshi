@@ -70,6 +70,10 @@ test.describe("メモのメディアギャラリー", () => {
         ),
       )
       .toBe(true);
+    // 再生の位置を表すバーは、先頭に戻した後もブラウザが遅れて描き直すため、操作の部品ごと外して撮る
+    await video.evaluate((element: HTMLVideoElement) => {
+      element.controls = false;
+    });
     await takeSnapshot(page, testInfo, { fullPage: false });
   });
 });
