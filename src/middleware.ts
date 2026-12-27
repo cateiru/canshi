@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { reissuedAppearanceCookies } from "@/features/appearance/domain/cookies";
 import { isPublicPath } from "@/features/auth/domain/publicPaths";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
@@ -13,6 +14,20 @@ import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 // 家に関係しないページ（ごはん商品など）はページ側でユーザーを確認しないため、
 // Cookie があるかどうかだけで通さず、必ず DB のセッションと照合する
 export default async function middleware(request: NextRequest) {
+  const response = await checkSession(request);
+  // ページを開いたときだけ、見た目の設定の Cookie を付け直す。ほかの通信でも付けると、応答を待つあいだに
+  // ブラウザで変えた設定を、古い値に戻すことがある
+  if (request.headers.get("Accept")?.includes("text/html")) {
+    for (const cookie of reissuedAppearanceCookies(
+      (name) => request.cookies.get(name)?.value,
+    )) {
+      response.headers.append("Set-Cookie", cookie);
+    }
+  }
+  return response;
+}
+
+async function checkSession(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   if (isPublicPath(pathname)) {
     return NextResponse.next();

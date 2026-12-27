@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { Footer, IconButtonLink, ToastRegionRoot } from "@/components/ui";
+import { applyAppearanceScript } from "@/features/appearance/domain/cookies";
 import { getAppearance } from "@/features/appearance/infrastructure/queries";
 import { getCurrentUser } from "@/features/auth/presentation/session";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
@@ -82,7 +83,7 @@ export default async function RootLayout({
   ]);
 
   return (
-    // <head> のスクリプトが style に --scrollbar-width を入れるため、style の違いは警告しない
+    // <head> のスクリプトが見た目設定の data 属性と、style の --scrollbar-width を入れるため、違いは警告しない
     <html
       lang="ja"
       data-theme={theme}
@@ -92,6 +93,11 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* 見た目設定を、サーバーが data 属性を付けていない HTML でも、最初の描画の前に反映する */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない
+          dangerouslySetInnerHTML={{ __html: applyAppearanceScript }}
+        />
         {/* スクロールバーの分だけページの中身を広げる幅（layout.module.css の .page）を、最初の描画の前に測る */}
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない

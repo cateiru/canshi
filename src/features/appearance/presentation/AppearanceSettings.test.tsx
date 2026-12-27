@@ -1,32 +1,20 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { AppearanceSettings } from "./AppearanceSettings";
 
-const {
-  saveThemeAction,
-  saveAccentAction,
-  saveContrastAction,
-  saveFontSizeAction,
-} = vi.hoisted(() => ({
-  saveThemeAction: vi.fn().mockResolvedValue(undefined),
-  saveAccentAction: vi.fn().mockResolvedValue(undefined),
-  saveContrastAction: vi.fn().mockResolvedValue(undefined),
-  saveFontSizeAction: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock("./actions", () => ({
-  saveThemeAction,
-  saveAccentAction,
-  saveContrastAction,
-  saveFontSizeAction,
-}));
+const COOKIE_NAMES = [
+  "canshi-theme",
+  "canshi-accent",
+  "canshi-contrast",
+  "canshi-font-size",
+];
 
 describe("AppearanceSettings", () => {
   afterEach(() => {
-    saveThemeAction.mockClear();
-    saveAccentAction.mockClear();
-    saveContrastAction.mockClear();
-    saveFontSizeAction.mockClear();
+    for (const name of COOKIE_NAMES) {
+      // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は jsdom にない
+      document.cookie = `${name}=; Max-Age=0; Path=/`;
+    }
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.accent;
     delete document.documentElement.dataset.contrast;
@@ -74,7 +62,7 @@ describe("AppearanceSettings", () => {
     fireEvent.click(screen.getByRole("radio", { name: "ダーク" }));
 
     expect(screen.getByRole("radio", { name: "ダーク" })).toBeChecked();
-    expect(saveThemeAction).toHaveBeenCalledWith("dark");
+    expect(document.cookie).toBe("canshi-theme=dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(screen.getByText("暗い背景で表示します。")).toBeInTheDocument();
   });
@@ -94,9 +82,8 @@ describe("AppearanceSettings", () => {
     fireEvent.click(screen.getByRole("radio", { name: "パープル" }));
 
     expect(screen.getByRole("radio", { name: "パープル" })).toBeChecked();
-    expect(saveAccentAction).toHaveBeenCalledWith("purple");
+    expect(document.cookie).toBe("canshi-accent=purple");
     expect(document.documentElement.dataset.accent).toBe("purple");
-    expect(saveThemeAction).not.toHaveBeenCalled();
   });
 
   it("コントラストを選ぶと保存し、表示中のページにもすぐ反映する", () => {
@@ -113,10 +100,9 @@ describe("AppearanceSettings", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "上げる" }));
 
-    expect(saveContrastAction).toHaveBeenCalledWith("more");
+    expect(document.cookie).toBe("canshi-contrast=more");
     expect(document.documentElement.dataset.contrast).toBe("more");
     expect(document.documentElement.dataset.theme).toBeUndefined();
-    expect(saveThemeAction).not.toHaveBeenCalled();
   });
 
   it("文字サイズを選ぶと保存し、表示中のページにもすぐ反映する", () => {
@@ -134,12 +120,10 @@ describe("AppearanceSettings", () => {
     fireEvent.click(screen.getByRole("radio", { name: "特大" }));
 
     expect(screen.getByRole("radio", { name: "特大" })).toBeChecked();
-    expect(saveFontSizeAction).toHaveBeenCalledWith("xlarge");
+    expect(document.cookie).toBe("canshi-font-size=xlarge");
     expect(document.documentElement.dataset.fontSize).toBe("xlarge");
     expect(
       screen.getByText("文字をさらに大きくして、はっきり読めるようにします。"),
     ).toBeInTheDocument();
-    expect(saveThemeAction).not.toHaveBeenCalled();
-    expect(saveContrastAction).not.toHaveBeenCalled();
   });
 });
