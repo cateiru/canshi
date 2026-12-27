@@ -37,6 +37,8 @@ type GraphqlQueryOptions = {
    * 開いた後は、入力の途中で値が変わらないよう読み直さない
    */
   forEditing?: boolean;
+  /** false のあいだは読まない（`loading` のままにする）。開いてから読むときは `useGraphqlQueryOnOpen` を使う */
+  enabled?: boolean;
 };
 
 /**
@@ -47,7 +49,7 @@ type GraphqlQueryOptions = {
 export function useGraphqlQuery<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   variables: Variables,
-  { forEditing = false }: GraphqlQueryOptions = {},
+  { forEditing = false, enabled = true }: GraphqlQueryOptions = {},
 ): GraphqlQueryResult<Data> {
   const request = toUrqlRequest(document, variables);
   const { key } = request;
@@ -59,7 +61,7 @@ export function useGraphqlQuery<Data, Variables>(
     variables: request.variables,
     requestPolicy: forEditing ? "network-only" : "cache-and-network",
     // urql はサーバーの描画でも通信を始めるため、ブラウザで動き出すまで止める
-    pause: !isBrowser || (forEditing && latest?.key === key),
+    pause: !isBrowser || !enabled || (forEditing && latest?.key === key),
   });
 
   // 引数を変えた直後は、前の引数の結果が残っている
