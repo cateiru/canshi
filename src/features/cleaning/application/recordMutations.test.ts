@@ -12,6 +12,12 @@ import {
   type NotificationStatus,
   notifications,
 } from "@/db/schema";
+import { createCleaningRecordRepository } from "../infrastructure/cleaningRecordRepository";
+import {
+  createCleaningRecord,
+  createCleaningRecordNow,
+  updateCleaningRecord,
+} from "./recordMutations";
 
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
 const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
@@ -22,30 +28,6 @@ let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
-// Next.js の redirect と同じく例外を投げ、以降の処理を止める
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`REDIRECT:${url}`);
-  },
-}));
-// 猫の家による認可はこのテストの対象外のため、常に許可する
-vi.mock("@/features/auth/presentation/session", () => {
-  const requireCatAccess = async (catId: string) => {
-    const [cat] = await db.select().from(cats).where(eq(cats.id, catId));
-    return { user: { id: "user-1" }, cat };
-  };
-  return { requireCatAccess, requireWritableCatAccess: requireCatAccess };
-});
-
-const { createCleaningRecordRepository } = await import(
-  "../infrastructure/cleaningRecordRepository"
-);
-const {
-  createCleaningRecordAction,
-  quickCreateCleaningRecordAction,
-  updateCleaningRecordAction,
-} = await import("./recordActions");
-
 beforeEach(async () => {
   const SQL = await initSqlJs();
   const raw = drizzle(new SQL.Database());
@@ -112,15 +94,7 @@ async function statusOf(id: string) {
   return row.status;
 }
 
-function recordForm(performedDate: string, performedTime: string) {
-  const formData = new FormData();
-  formData.set("performedDate", performedDate);
-  formData.set("performedTime", performedTime);
-  formData.set("memo", "");
-  return formData;
-}
-
-describe("createCleaningRecordAction の掃除の通知", () => {
+describe("createCleaningRecord の掃除の通知", () => {
   it("記録した掃除対象の未対応の通知だけを完了にする", async () => {
     await addNotification("toilet", "tama", "toilet");
     await addNotification("toilet-snoozed", "tama", "toilet", {
@@ -137,15 +111,13 @@ describe("createCleaningRecordAction の掃除の通知", () => {
       kind: "shampoo_elapsed",
     });
 
-    const result = await createCleaningRecordAction(
+    const result = await createCleaningRecord(
       "tama",
       "toilet",
-      {},
-      recordForm("2026-09-21", "07:30"),
+      { performedDate: "2026-09-21", performedTime: "07:30" },
+      actor,
     );
-    expect(result).toEqual({
-      redirectTo: "/cats/tama/cleaning/targets/toilet/records",
-    });
+    expect(result).toEqual(expect.any(String));
 
     expect(await statusOf("toilet")).toBe("done");
     expect(await statusOf("toilet-snoozed")).toBe("done");
@@ -160,11 +132,11 @@ describe("createCleaningRecordAction の掃除の通知", () => {
     await addNotification("toilet", "tama", "toilet");
 
     // 前日に掃除したことを記録すると、次回予定日は 2026-09-27 になる
-    await createCleaningRecordAction(
+    await createCleaningRecord(
       "tama",
       "toilet",
-      {},
-      recordForm("2026-09-20", "20:00"),
+      { performedDate: "2026-09-20", performedTime: "20:00" },
+      actor,
     );
 
     expect(await statusOf("toilet")).toBe("done");
@@ -174,11 +146,11 @@ describe("createCleaningRecordAction の掃除の通知", () => {
     await addNotification("toilet", "tama", "toilet");
 
     // 2026-09-14 の記録から数えた次回予定日は、通知と同じ 2026-09-21
-    await createCleaningRecordAction(
+    await createCleaningRecord(
       "tama",
       "toilet",
-      {},
-      recordForm("2026-09-14", "09:00"),
+      { performedDate: "2026-09-14", performedTime: "09:00" },
+      actor,
     );
 
     expect(await statusOf("toilet")).toBe("pending");
@@ -188,11 +160,11 @@ describe("createCleaningRecordAction の掃除の通知", () => {
     await addNotification("toilet", "tama", "toilet");
 
     // 日本時間 07:30 に、08:00 の記録を入力する
-    await createCleaningRecordAction(
+    await createCleaningRecord(
       "tama",
       "toilet",
-      {},
-      recordForm("2026-09-21", "08:00"),
+      { performedDate: "2026-09-21", performedTime: "08:00" },
+      actor,
     );
 
     expect(await statusOf("toilet")).toBe("pending");
@@ -205,26 +177,24 @@ describe("createCleaningRecordAction の掃除の通知", () => {
       .where(eq(cleaningTargets.id, "toilet"));
     await addNotification("toilet", "tama", "toilet");
 
-    const result = await createCleaningRecordAction(
+    const result = await createCleaningRecord(
       "tama",
       "toilet",
-      {},
-      recordForm("2026-09-21", "07:30"),
+      { performedDate: "2026-09-21", performedTime: "07:30" },
+      actor,
     );
-    expect(result).toEqual({ formError: "掃除対象が見つかりませんでした" });
+    expect(result).toBeNull();
 
     expect(await db.select().from(cleaningRecords)).toEqual([]);
     expect(await statusOf("toilet")).toBe("pending");
   });
 });
 
-describe("quickCreateCleaningRecordAction の掃除の通知", () => {
+describe("createCleaningRecordNow の掃除の通知", () => {
   it("今すぐ掃除したと記録したら通知を完了にする", async () => {
     await addNotification("toilet", "tama", "toilet");
 
-    await expect(
-      quickCreateCleaningRecordAction("tama", "toilet", new FormData()),
-    ).rejects.toThrow("REDIRECT:/cats/tama/cleaning");
+    await createCleaningRecordNow("tama", "toilet", actor);
 
     const records = await db.select().from(cleaningRecords);
     expect(records).toHaveLength(1);
@@ -240,15 +210,13 @@ describe("quickCreateCleaningRecordAction の掃除の通知", () => {
     vi.setSystemTime(new Date("2026-09-20T22:30:45.500Z"));
     await addNotification("toilet", "tama", "toilet");
 
-    await expect(
-      quickCreateCleaningRecordAction("tama", "toilet", new FormData()),
-    ).rejects.toThrow("REDIRECT:/cats/tama/cleaning");
+    await createCleaningRecordNow("tama", "toilet", actor);
 
     expect(await statusOf("toilet")).toBe("done");
   });
 });
 
-describe("updateCleaningRecordAction の掃除の通知", () => {
+describe("updateCleaningRecord の掃除の通知", () => {
   beforeEach(async () => {
     await addNotification("toilet", "tama", "toilet");
   });
@@ -261,16 +229,14 @@ describe("updateCleaningRecordAction の掃除の通知", () => {
       performedAt: new Date("2026-09-21T08:00:00.000Z"),
     });
 
-    const result = await updateCleaningRecordAction(
+    const result = await updateCleaningRecord(
       "tama",
       "toilet",
       "record",
-      {},
-      recordForm("2026-09-21", "07:30"),
+      { performedDate: "2026-09-21", performedTime: "07:30" },
+      actor,
     );
-    expect(result).toEqual({
-      redirectTo: "/cats/tama/cleaning/targets/toilet/records",
-    });
+    expect(result).toBe(true);
 
     expect(await statusOf("toilet")).toBe("done");
   });
@@ -306,9 +272,13 @@ describe("updateCleaningRecordAction の掃除の通知", () => {
       performedAt: new Date("2026-09-21T07:00:00.000Z"),
     });
 
-    const formData = recordForm("2026-09-21", "07:00");
-    formData.set("memo", "念入りに");
-    await updateCleaningRecordAction("tama", "toilet", "record", {}, formData);
+    await updateCleaningRecord(
+      "tama",
+      "toilet",
+      "record",
+      { performedDate: "2026-09-21", performedTime: "07:00", memo: "念入りに" },
+      actor,
+    );
 
     expect(await statusOf("toilet")).toBe("pending");
   });
@@ -321,14 +291,14 @@ describe("updateCleaningRecordAction の掃除の通知", () => {
       performedAt: new Date("2026-09-21T08:00:00.000Z"),
     });
 
-    const result = await updateCleaningRecordAction(
+    const result = await updateCleaningRecord(
       "tama",
       "toilet",
       "kuro-record",
-      {},
-      recordForm("2026-09-21", "07:30"),
+      { performedDate: "2026-09-21", performedTime: "07:30" },
+      actor,
     );
-    expect(result).toEqual({ formError: "記録が見つかりませんでした" });
+    expect(result).toBe(false);
 
     expect(await statusOf("toilet")).toBe("pending");
   });
