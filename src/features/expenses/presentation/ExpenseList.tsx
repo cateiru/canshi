@@ -46,7 +46,7 @@ export function ExpenseList({
           (id) => {
             const visit = hospitalVisitById.get(id);
             return visit
-              ? `${hospitalVisitOptionLabel(visit)}（${catNameById.get(visit.catId) ?? "不明なねこ"}）`
+              ? `${hospitalVisitOptionLabel({ visitedDate: splitDateTimeUtc(visit.visitedAt).date, reason: visit.reason })}（${catNameById.get(visit.catId) ?? "不明なねこ"}）`
               : "不明な通院記録";
           },
         );

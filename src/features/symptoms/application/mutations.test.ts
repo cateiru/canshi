@@ -6,16 +6,12 @@ import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, notifications, recordChangeLogs, symptoms } from "@/db/schema";
+import type { SymptomFormInput } from "../domain/schema";
 
-// `src/features/notifications/actions.test.ts` と同様に、`getDb` をテスト用の sql.js に差し替え、
-// D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う。写真・動画の同期（R2）と
-// リダイレクトはこのテストの対象外のため何もしないものに差し替える
+// `getDb` をテスト用の sql.js に差し替え、D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,
-}));
-vi.mock("@/features/media/presentation/attach", () => ({
-  syncRecordMediaFromForm: async () => undefined,
 }));
 const { deleteMediaAssetsByRecord } = vi.hoisted(() => ({
   deleteMediaAssetsByRecord: vi.fn(async () => {}),
@@ -23,18 +19,10 @@ const { deleteMediaAssetsByRecord } = vi.hoisted(() => ({
 vi.mock("@/features/media/infrastructure/storage", () => ({
   deleteMediaAssetsByRecord,
 }));
-// Next.js の redirect と同じく例外を投げ、以降の処理を止める
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => {
-    throw new Error(`REDIRECT:${url}`);
-  },
-}));
-// 猫の家による認可はこのテストの対象外のため、常に許可する
-vi.mock("@/features/auth/presentation/session", () => ({
-  requireWritableCatAccess: async () => ({ user: { id: "user-1" } }),
-}));
+const { deleteSymptom, updateSymptom } = await import("./mutations");
 
-const { deleteSymptomAction, updateSymptomAction } = await import("./actions");
+/** 記録を操作した人 */
+const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
 
 beforeAll(async () => {
   const SQL = await initSqlJs();
@@ -81,13 +69,13 @@ async function setup() {
   return { cat, symptom, notification };
 }
 
-function makeFormData(status: string) {
-  const formData = new FormData();
-  formData.set("symptomType", "くしゃみ");
-  formData.set("onsetDate", "2026-08-01");
-  formData.set("onsetTime", "09:00");
-  formData.set("status", status);
-  return formData;
+function makeInput(status: SymptomFormInput["status"]): SymptomFormInput {
+  return {
+    symptomType: "くしゃみ",
+    onsetDate: "2026-08-01",
+    onsetTime: "09:00",
+    status,
+  };
 }
 
 async function findNotification(id: string) {
@@ -98,42 +86,29 @@ async function findNotification(id: string) {
   return notification;
 }
 
-describe("updateSymptomAction", () => {
+describe("updateSymptom", () => {
   it("解消にすると、未対応の確認通知を完了にする", async () => {
     const { cat, symptom, notification } = await setup();
 
-    const result = await updateSymptomAction(
-      cat.id,
-      symptom.id,
-      {},
-      makeFormData("resolved"),
-    );
+    await updateSymptom(cat.id, symptom.id, makeInput("resolved"), actor);
 
-    expect(result.savedRecordId).toBe(symptom.id);
     expect((await findNotification(notification.id)).status).toBe("done");
   });
 
   it("解消以外の状態で保存しても、確認通知はそのまま残す", async () => {
     const { cat, symptom, notification } = await setup();
 
-    await updateSymptomAction(
-      cat.id,
-      symptom.id,
-      {},
-      makeFormData("improving"),
-    );
+    await updateSymptom(cat.id, symptom.id, makeInput("improving"), actor);
 
     expect((await findNotification(notification.id)).status).toBe("pending");
   });
 });
 
-describe("deleteSymptomAction", () => {
+describe("deleteSymptom", () => {
   it("症状を論理削除し、その症状の確認通知は削除する。添付は残す", async () => {
     const { cat, symptom, notification } = await setup();
 
-    await expect(deleteSymptomAction(cat.id, symptom.id)).rejects.toThrow(
-      `REDIRECT:/cats/${cat.id}/symptoms`,
-    );
+    await deleteSymptom(cat.id, symptom.id, actor);
 
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
     expect(await findNotification(notification.id)).toBeUndefined();
@@ -144,12 +119,10 @@ describe("deleteSymptomAction", () => {
     expect(deleted.deletedAt).toBeInstanceOf(Date);
   });
 
-  it("履歴に、ログイン中のユーザーを画面からの操作として残す", async () => {
+  it("履歴に、削除した人を残す", async () => {
     const { cat, symptom } = await setup();
 
-    await expect(deleteSymptomAction(cat.id, symptom.id)).rejects.toThrow(
-      `REDIRECT:/cats/${cat.id}/symptoms`,
-    );
+    await deleteSymptom(cat.id, symptom.id, actor);
 
     const logs = await db
       .select()
@@ -167,16 +140,13 @@ describe("deleteSymptomAction", () => {
 
   it("別の猫の症状 ID を渡しても、添付も症状も削除しない", async () => {
     const { symptom } = await setup();
-    // 認可を通過する自分の猫（`requireCatAccess` はこのテストでは常に許可する）
     const [ownCat] = await db
       .insert(cats)
       .values({ name: "ミケ", sex: "female" })
       .returning();
     deleteMediaAssetsByRecord.mockClear();
 
-    await expect(deleteSymptomAction(ownCat.id, symptom.id)).rejects.toThrow(
-      `REDIRECT:/cats/${ownCat.id}/symptoms`,
-    );
+    await deleteSymptom(ownCat.id, symptom.id, actor);
 
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
     const [kept] = await db

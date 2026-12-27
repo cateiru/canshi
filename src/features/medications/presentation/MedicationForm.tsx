@@ -9,6 +9,7 @@ import type { MediaAssetView } from "@/features/media/domain/view";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
+import { splitDateTimeUtc } from "@/features/shared/datetime";
 import type { MedicationFormState } from "./actions";
 import styles from "./MedicationForm.module.css";
 
@@ -76,7 +77,10 @@ export function MedicationForm({
     { value: "", label: "関連付けない" },
     ...hospitalVisits.map((hospitalVisit) => ({
       value: hospitalVisit.id,
-      label: hospitalVisitOptionLabel(hospitalVisit),
+      label: hospitalVisitOptionLabel({
+        visitedDate: splitDateTimeUtc(hospitalVisit.visitedAt).date,
+        reason: hospitalVisit.reason,
+      }),
     })),
   ];
 

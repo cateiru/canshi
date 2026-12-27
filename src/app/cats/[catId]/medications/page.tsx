@@ -34,6 +34,7 @@ import { MedicationHistoryButton } from "@/features/medications/presentation/Med
 import { loadRecordContributors } from "@/features/record-contributors/presentation/load";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
+import { splitDateTimeUtc } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { listSymptoms } from "@/features/symptoms/infrastructure/queries";
 import styles from "./page.module.css";
@@ -76,7 +77,10 @@ export default async function MedicationsPage({
   const hospitalVisitLabelById = new Map(
     hospitalVisitList.map((visit) => [
       visit.id,
-      hospitalVisitOptionLabel(visit),
+      hospitalVisitOptionLabel({
+        visitedDate: splitDateTimeUtc(visit.visitedAt).date,
+        reason: visit.reason,
+      }),
     ]),
   );
   const today = getMedicationToday();
