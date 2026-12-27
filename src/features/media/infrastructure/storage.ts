@@ -20,9 +20,13 @@ import {
   resolveMediaLimits,
 } from "../domain/limits";
 import {
+  HEIC_MIME_TYPE,
   SNIFF_HEAD_BYTES,
+  type SniffedImageMimeType,
   type SniffedMediaType,
   type SupportedImageMimeType,
+  type SupportedMimeType,
+  type SupportedVideoMimeType,
   sniffMediaType,
 } from "../domain/mimeSniff";
 import {
@@ -33,6 +37,8 @@ import {
 } from "../domain/objectKey";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { MediaUploadError } from "../domain/uploadError";
+import type { ImageProcessorEnv } from "./imageProcessor";
+import { processUploadedImage } from "./processUpload";
 import {
   listMediaAssetsByRecords,
   nextMediaSortOrder,
@@ -65,11 +71,11 @@ export type StoreMediaAssetInput = StoreMediaFileInput & {
 };
 
 /**
- * R2 と D1 のバインディング。省略すると `getCloudflareContext()` から取る。
+ * R2 と D1 と画像処理の Worker のバインディング。省略すると `getCloudflareContext()` から取る。
  * Next.js（OpenNext）の外で動く AI との接続（MCP）からは、`getCloudflareContext()` を
  * 使えないため明示的に渡す
  */
-export type MediaEnv = Pick<Env, "DB" | "MEDIA_BUCKET">;
+export type MediaEnv = Pick<Env, "DB" | "MEDIA_BUCKET"> & ImageProcessorEnv;
 
 function getBucket(env?: MediaEnv): R2Bucket {
   return (env ?? getCloudflareContext().env).MEDIA_BUCKET;
@@ -85,6 +91,8 @@ async function sniffBlob(blob: Blob): Promise<SniffedMediaType | null> {
 
 type PreparedOriginal = {
   body: Uint8Array | Blob;
+  /** 保存する形式。HEIC の写真では、変換した後の形式になる */
+  mimeType: SupportedMimeType;
   sizeBytes: number;
   /** 動画の 1 場面。サムネイルの元にする */
   frame: { bytes: Uint8Array; mimeType: string } | null;
@@ -92,27 +100,49 @@ type PreparedOriginal = {
   height: number;
 };
 
-/** 画像のメタデータを除き、寸法を読む。画像全体はデコードしない（Workers のメモリに収まらないため） */
-async function readImage(file: Blob, mimeType: SupportedImageMimeType) {
-  const { bytes, orientation } = sanitizeImage(
-    new Uint8Array(await file.arrayBuffer()),
-    mimeType,
-  );
+/**
+ * 画像のメタデータを除き、寸法を読む。画像全体はデコードしない（Workers のメモリに収まらないため）。
+ * HEIC は、どのブラウザでも表示できるよう、画像処理の Worker で JPEG に変換する
+ */
+async function readImage(
+  file: Blob,
+  sniffedMimeType: SniffedImageMimeType,
+  env?: MediaEnv,
+) {
+  let source = new Uint8Array(await file.arrayBuffer());
+  let mimeType: SupportedImageMimeType;
+  if (sniffedMimeType === HEIC_MIME_TYPE) {
+    source = await processUploadedImage(
+      "jpeg",
+      { bytes: source },
+      env ?? getCloudflareContext().env,
+    );
+    mimeType = "image/jpeg";
+  } else {
+    mimeType = sniffedMimeType;
+  }
+  const { bytes, orientation } = sanitizeImage(source, mimeType);
   const dimensions = parseImageDimensions(bytes, mimeType);
   if (!dimensions) {
     throw new MediaUploadError("画像を読み込めませんでした");
   }
   // Orientation による 90 度の回転を反映する
-  return { bytes, ...orientedDimensions(dimensions, orientation) };
+  return { bytes, mimeType, ...orientedDimensions(dimensions, orientation) };
 }
 
 async function prepareImage(
   file: Blob,
-  mimeType: SupportedImageMimeType,
+  sniffedMimeType: SniffedImageMimeType,
+  env?: MediaEnv,
 ): Promise<PreparedOriginal> {
-  const { bytes, width, height } = await readImage(file, mimeType);
+  const { bytes, mimeType, width, height } = await readImage(
+    file,
+    sniffedMimeType,
+    env,
+  );
   return {
     body: bytes,
+    mimeType,
     sizeBytes: bytes.byteLength,
     frame: null,
     width,
@@ -122,8 +152,10 @@ async function prepareImage(
 
 async function prepareVideo(
   file: Blob,
+  mimeType: SupportedVideoMimeType,
   frame: Blob | null | undefined,
   limits: MediaLimits,
+  env?: MediaEnv,
 ): Promise<PreparedOriginal> {
   if (!frame || frame.size === 0) {
     throw new MediaUploadError("動画にはサムネイル画像を添えてください");
@@ -135,12 +167,18 @@ async function prepareVideo(
   if (!isWithinFileLimit("image", frame.size, limits)) {
     throw new MediaUploadError("サムネイル画像が大きすぎます", 413);
   }
-  const { bytes, width, height } = await readImage(frame, sniffed.mimeType);
+  const {
+    bytes,
+    mimeType: frameMimeType,
+    width,
+    height,
+  } = await readImage(frame, sniffed.mimeType, env);
   return {
     // 動画はメモリ上にコピーを作らず Blob のまま R2 に渡す
     body: file,
+    mimeType,
     sizeBytes: file.size,
-    frame: { bytes, mimeType: sniffed.mimeType },
+    frame: { bytes, mimeType: frameMimeType },
     // 動画の寸法は記録できないため、切り出した場面の寸法を表示レイアウト用に使う
     width,
     height,
@@ -221,7 +259,7 @@ async function storeMediaFile(
   const sniffed = await sniffBlob(file);
   if (!sniffed) {
     throw new MediaUploadError(
-      "対応していない形式です（画像は JPEG／PNG／WebP／GIF、動画は MP4／WebM／MOV）",
+      "対応していない形式です（画像は JPEG／PNG／WebP／GIF／HEIC、動画は MP4／WebM／MOV）",
       415,
     );
   }
@@ -236,8 +274,14 @@ async function storeMediaFile(
 
   const prepared =
     sniffed.kind === "image"
-      ? await prepareImage(file, sniffed.mimeType)
-      : await prepareVideo(file, input.thumbnail, limits);
+      ? await prepareImage(file, sniffed.mimeType, env)
+      : await prepareVideo(
+          file,
+          sniffed.mimeType,
+          input.thumbnail,
+          limits,
+          env,
+        );
   const frameBytes = prepared.frame?.bytes.byteLength ?? 0;
 
   const usedBytes = await sumMediaStorageBytes(env?.DB);
@@ -257,7 +301,7 @@ async function storeMediaFile(
     // （Promise.all だと先に失敗した時点で抜けてしまい、進行中の put が後から残る）
     const putResults = await Promise.allSettled([
       bucket.put(objectKey, prepared.body, {
-        httpMetadata: { contentType: sniffed.mimeType },
+        httpMetadata: { contentType: prepared.mimeType },
       }),
       ...(prepared.frame
         ? [
@@ -289,7 +333,7 @@ async function storeMediaFile(
         recordType,
         recordId,
         objectKey,
-        mimeType: sniffed.mimeType,
+        mimeType: prepared.mimeType,
         sizeBytes: prepared.sizeBytes,
         thumbnailSizeBytes: frameBytes,
         thumbnailAttempts: 0,

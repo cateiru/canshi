@@ -5,15 +5,17 @@ import {
   resolveMediaLimits,
 } from "@/features/media/domain/limits";
 import {
+  HEIC_MIME_TYPE,
   SNIFF_HEAD_BYTES,
+  type SupportedImageMimeType,
   sniffMediaType,
 } from "@/features/media/domain/mimeSniff";
 import { MediaUploadError } from "@/features/media/domain/uploadError";
-import {
-  type ImageProcessorEnv,
-  processImage,
+import type {
+  ImageProcessorEnv,
+  ImageToProcess,
 } from "@/features/media/infrastructure/imageProcessor";
-import { logError } from "@/features/shared/logError";
+import { processUploadedImage } from "@/features/media/infrastructure/processUpload";
 import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
 
 /**
@@ -32,12 +34,6 @@ export const CATALOG_IMAGE_MAX_EDGE = 800;
 /** 受け付ける画素数の上限。画像処理の Worker の `maxPixels`（`packages/image/container/decode.go`）と同じ値 */
 export const CATALOG_IMAGE_MAX_PIXELS = 50_000_000;
 
-/**
- * 処理を待つ時間。コンテナの起動から始まっても、ふつうの写真は終わる長さにする。呼び出し側（AI など）が先に諦めて、
- * 結果を受け取れなくなるのを避けるため、画像処理の Worker の期限の合計より短くする
- */
-const PROCESS_TIMEOUT_MS = 45_000;
-
 /** 切り抜いた画像（`CatalogFoodProductImageFile`） */
 export type CatalogImage = CatalogFoodProductImageFile;
 
@@ -53,7 +49,7 @@ export async function toCatalogImage(
   const sniffed = sniffMediaType(input.subarray(0, SNIFF_HEAD_BYTES));
   if (sniffed?.kind !== "image") {
     throw new MediaUploadError(
-      "対応していない形式です（画像は JPEG／PNG／WebP／GIF）",
+      "対応していない形式です（画像は JPEG／PNG／WebP／GIF／HEIC）",
       415,
     );
   }
@@ -64,8 +60,28 @@ export async function toCatalogImage(
       413,
     );
   }
-  const { bytes, orientation } = sanitizeImage(input, sniffed.mimeType);
-  const dimensions = parseImageDimensions(bytes, sniffed.mimeType);
+  const bytes = await processUploadedImage(
+    "square",
+    // HEIC の画素数は、画像処理の Worker が確かめる
+    sniffed.mimeType === HEIC_MIME_TYPE
+      ? { bytes: new Uint8Array(input) }
+      : sanitize(input, sniffed.mimeType),
+    env,
+  );
+  const size = parseImageDimensions(bytes, "image/jpeg")?.width;
+  if (!size) {
+    throw new Error("画像処理の Worker が JPEG でないものを返しました");
+  }
+  return { bytes, size };
+}
+
+/** 渡す前に、画素数の上限を確かめ、EXIF から向きを読む */
+function sanitize(
+  input: Uint8Array,
+  mimeType: SupportedImageMimeType,
+): ImageToProcess {
+  const { bytes, orientation } = sanitizeImage(input, mimeType);
+  const dimensions = parseImageDimensions(bytes, mimeType);
   if (!dimensions) {
     throw new MediaUploadError("画像を読み込めませんでした");
   }
@@ -74,28 +90,5 @@ export async function toCatalogImage(
       `画像が大きすぎます。画素数を ${CATALOG_IMAGE_MAX_PIXELS / 1_000_000} 百万画素以下にしてください`,
     );
   }
-
-  const result = await processImage(
-    "square",
-    { bytes: new Uint8Array(bytes), orientation },
-    env,
-    AbortSignal.timeout(PROCESS_TIMEOUT_MS),
-  );
-  if (!result.ok) {
-    if (result.reason === "rejected") {
-      throw new MediaUploadError("画像を読み込めませんでした");
-    }
-    logError("共通のごはん商品の画像を加工できませんでした", undefined, {
-      cause: String(result.cause),
-    });
-    throw new MediaUploadError(
-      "画像の処理が混み合っているか、一時的に使えません。時間をおいてもう一度お試しください",
-      503,
-    );
-  }
-  const size = parseImageDimensions(result.bytes, "image/jpeg")?.width;
-  if (!size) {
-    throw new Error("画像処理の Worker が JPEG でないものを返しました");
-  }
-  return { bytes: result.bytes, size };
+  return { bytes: new Uint8Array(bytes), orientation };
 }

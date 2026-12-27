@@ -74,6 +74,13 @@ describe("toCatalogImage", () => {
     expect(processor.mock.calls[0][0]).toMatch(/\?orientation=6$/);
   });
 
+  it("HEIC は、向きや画素数を確かめずにそのまま渡す", async () => {
+    const heic = new TextEncoder().encode("\0\0\0\x18ftypheic\0\0\0\0mif1heic");
+    await toCatalogImage(heic, env);
+    expect(processor.mock.calls[0][0]).toMatch(/\/square\?orientation=1$/);
+    expect(processor.mock.calls[0][1].body).toEqual(heic);
+  });
+
   it("画像でない・画素数が多すぎる画像は、渡す前に断る", async () => {
     await expect(
       toCatalogImage(new TextEncoder().encode("not an image"), env),

@@ -6,15 +6,22 @@
 export type MediaKind = "image" | "video";
 
 export type SniffedMediaType =
-  | { kind: "image"; mimeType: SupportedImageMimeType }
+  | { kind: "image"; mimeType: SniffedImageMimeType }
   | { kind: "video"; mimeType: SupportedVideoMimeType };
 
+/** 保存する画像の形式 */
 export const SUPPORTED_IMAGE_MIME_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
 ] as const;
+
+/**
+ * iPhone の写真の既定の形式。表示できないブラウザが多いため、受け付けたら JPEG に変換し、このままでは保存しない
+ * （`../infrastructure/processUpload.ts`）
+ */
+export const HEIC_MIME_TYPE = "image/heic";
 
 export const SUPPORTED_VIDEO_MIME_TYPES = [
   "video/mp4",
@@ -24,6 +31,9 @@ export const SUPPORTED_VIDEO_MIME_TYPES = [
 
 export type SupportedImageMimeType =
   (typeof SUPPORTED_IMAGE_MIME_TYPES)[number];
+/** 受け付ける画像の形式 */
+export type SniffedImageMimeType =
+  SupportedImageMimeType | typeof HEIC_MIME_TYPE;
 export type SupportedVideoMimeType =
   (typeof SUPPORTED_VIDEO_MIME_TYPES)[number];
 export type SupportedMimeType = SupportedImageMimeType | SupportedVideoMimeType;
@@ -34,8 +44,8 @@ export const THUMBNAIL_MIME_TYPE = "image/webp";
 /** 判定に必要な先頭バイト数。呼び出し側はこの長さだけ読めばよい */
 export const SNIFF_HEAD_BYTES = 64;
 
-// ISO BMFF（MP4）の ftyp ボックスで許容するブランド。HEIF／AVIF なども同じ
-// コンテナ構造（ftyp）を持つため、既知の動画ブランドに限定して誤判定を防ぐ
+// ISO BMFF（MP4）の ftyp ボックスで許容するブランド。HEIC／AVIF なども同じ
+// コンテナ構造（ftyp）を持つため、既知のブランドに限定して誤判定を防ぐ
 const MP4_BRANDS = new Set([
   "isom",
   "iso2",
@@ -50,6 +60,8 @@ const MP4_BRANDS = new Set([
   "dash",
 ]);
 const QUICKTIME_BRAND = "qt  ";
+// 判定は画像処理のコンテナ（`packages/image/container/heic.go`）と揃える
+const HEIC_BRANDS = new Set(["heic", "heix"]);
 
 function ascii(bytes: Uint8Array, start: number, length: number): string {
   let result = "";
@@ -66,7 +78,7 @@ function startsWith(bytes: Uint8Array, signature: number[], offset = 0) {
   return signature.every((value, i) => bytes[offset + i] === value);
 }
 
-function sniffIsoBmff(bytes: Uint8Array): SupportedVideoMimeType | null {
+function sniffIsoBmff(bytes: Uint8Array): SniffedMediaType | null {
   if (bytes.length < 12 || ascii(bytes, 4, 4) !== "ftyp") {
     return null;
   }
@@ -80,13 +92,16 @@ function sniffIsoBmff(bytes: Uint8Array): SupportedVideoMimeType | null {
     brands.push(ascii(bytes, offset, 4));
   }
   if (brands[0] === QUICKTIME_BRAND) {
-    return "video/quicktime";
+    return { kind: "video", mimeType: "video/quicktime" };
+  }
+  if (brands.some((brand) => HEIC_BRANDS.has(brand))) {
+    return { kind: "image", mimeType: HEIC_MIME_TYPE };
   }
   if (brands.some((brand) => MP4_BRANDS.has(brand))) {
-    return "video/mp4";
+    return { kind: "video", mimeType: "video/mp4" };
   }
   if (brands.includes(QUICKTIME_BRAND)) {
-    return "video/quicktime";
+    return { kind: "video", mimeType: "video/quicktime" };
   }
   return null;
 }
@@ -119,7 +134,7 @@ export function sniffMediaType(bytes: Uint8Array): SniffedMediaType | null {
   }
   const isoBmff = sniffIsoBmff(bytes);
   if (isoBmff) {
-    return { mimeType: isoBmff, kind: "video" };
+    return isoBmff;
   }
   const ebml = sniffEbml(bytes);
   if (ebml) {
