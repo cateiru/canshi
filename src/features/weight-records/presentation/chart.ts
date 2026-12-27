@@ -20,7 +20,7 @@ const PERIOD_DAYS: Record<Exclude<WeightChartPeriod, "all">, number> = {
 };
 
 /**
- * listWeightRecords()（occurredAt 降順）の結果を、Nivo の折れ線グラフ用に
+ * 体重の記録を、Nivo の折れ線グラフ用に
  * 昇順・シリアライズ可能な形式へ変換する。
  */
 export function toWeightChartPoints(
