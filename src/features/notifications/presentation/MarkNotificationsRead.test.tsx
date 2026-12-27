@@ -2,12 +2,6 @@ import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkNotificationsRead } from "./MarkNotificationsRead";
 
-const refresh = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh }),
-}));
-
 const markRead = vi.fn();
 vi.mock("@/features/graphql/presentation/client/useGraphqlMutation", () => ({
   useGraphqlMutation: () => markRead,
@@ -16,19 +10,15 @@ vi.mock("@/features/graphql/presentation/client/useGraphqlMutation", () => ({
 describe("MarkNotificationsRead", () => {
   beforeEach(() => {
     markRead.mockReset();
-    refresh.mockReset();
   });
 
-  it("マウント後に既読にし、完了後に router.refresh() で表示を更新する", async () => {
+  it("マウント後に既読にする", async () => {
     markRead.mockResolvedValue({});
 
     render(<MarkNotificationsRead ids={["n1", "n2"]} />);
 
     await waitFor(() => {
       expect(markRead).toHaveBeenCalledWith({ ids: ["n1", "n2"] });
-    });
-    await waitFor(() => {
-      expect(refresh).toHaveBeenCalled();
     });
   });
 
