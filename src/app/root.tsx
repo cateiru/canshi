@@ -60,11 +60,6 @@ export function Layout({ children }: { children: ReactNode }) {
           // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない
           dangerouslySetInnerHTML={{ __html: applyAppearanceScript }}
         />
-        {/* スクロールバーの分だけページの中身を広げる幅（layout.module.css の .page）を、最初の描画の前に測る */}
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない
-          dangerouslySetInnerHTML={{ __html: watchScrollbarWidthScript }}
-        />
         <Meta />
         <meta name="description" content={DESCRIPTION} />
         <meta name="theme-color" content="#ec995a" />
@@ -89,6 +84,12 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <Links />
+        {/* スクロールバーの分だけページの中身を広げる幅（layout.module.css の .page）を、最初の描画の前に測る。
+            CSS の scrollbar-gutter が効いてから測るため、<Links /> より後に置く */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない
+          dangerouslySetInnerHTML={{ __html: watchScrollbarWidthScript }}
+        />
       </head>
       <body>
         <AppErrorBoundary>
