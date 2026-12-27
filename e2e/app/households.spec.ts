@@ -471,7 +471,7 @@ test("家に所属していないユーザーは、猫一覧から家を作成�
   browser,
 }) => {
   // e2e のユーザーはすでに家に所属しているため、家のない新しいユーザーでログインし直す。
-  // e2e は `next dev` に対して実行するため、`/login` は入力したメールアドレスでログインする
+  // e2e では Auth0 を設定しないため、`/login` は入力したメールアドレスでログインする
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
   });
