@@ -1,5 +1,3 @@
-"use client";
-
 import { type FormEvent, useState } from "react";
 import { TbArrowRight } from "react-icons/tb";
 import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";

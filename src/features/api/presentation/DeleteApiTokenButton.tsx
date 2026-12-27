@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";

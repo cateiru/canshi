@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { isHeicFile, loadImage } from "./imageFile";
 import { uploadPendingMedia } from "./upload";

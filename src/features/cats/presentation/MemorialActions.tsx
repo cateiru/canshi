@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { TbFlower } from "react-icons/tb";
 import { Button, FormField, Modal } from "@/components/ui";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Alert, Button, Card, FormField } from "@/components/ui";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

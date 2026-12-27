@@ -1,5 +1,3 @@
-"use client";
-
 import { AccountSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbDevices, TbLogout, TbPencil } from "react-icons/tb";

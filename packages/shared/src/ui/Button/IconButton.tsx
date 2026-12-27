@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,

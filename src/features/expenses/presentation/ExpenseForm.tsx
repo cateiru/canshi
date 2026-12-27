@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {

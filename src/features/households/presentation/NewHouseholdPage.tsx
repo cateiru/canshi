@@ -1,5 +1,3 @@
-"use client";
-
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

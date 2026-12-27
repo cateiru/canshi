@@ -1,5 +1,3 @@
-"use client";
-
 import { useActionState, useState } from "react";
 import { TbFileExport } from "react-icons/tb";
 import { Alert, addToast, Button, Checkbox, FormGroup } from "@/components/ui";

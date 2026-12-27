@@ -1,5 +1,3 @@
-"use client";
-
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbPlus } from "react-icons/tb";
 import { DropdownMenu } from "@/components/ui";

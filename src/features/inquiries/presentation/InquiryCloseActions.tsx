@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { TbCircleCheck, TbCircleX } from "react-icons/tb";
 import { addToast, Button, Modal } from "@/components/ui";

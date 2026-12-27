@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarFeedIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, Heading, Table } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

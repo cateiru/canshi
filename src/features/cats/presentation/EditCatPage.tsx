@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbBell } from "react-icons/tb";
 import { Breadcrumb, ButtonLink } from "@/components/ui";

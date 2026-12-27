@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
 import styles from "./CleaningRecordChart.module.css";

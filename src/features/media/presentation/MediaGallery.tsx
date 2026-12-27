@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useState } from "react";
 import { TbChevronLeft, TbChevronRight, TbVideo } from "react-icons/tb";
 import {

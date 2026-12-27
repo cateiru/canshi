@@ -1,5 +1,3 @@
-"use client";
-
 import { MedicationIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbActivity, TbPencil, TbPlus } from "react-icons/tb";
 import {

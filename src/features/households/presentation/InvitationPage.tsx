@@ -1,5 +1,3 @@
-"use client";
-
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { useState } from "react";
 import { ButtonLink } from "@/components/ui";

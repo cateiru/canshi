@@ -1,5 +1,3 @@
-"use client";
-
 import { getButtonClassName } from "@canshi/shared/ui/buttonStyles";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { type ReactNode, useEffect, useId, useState } from "react";

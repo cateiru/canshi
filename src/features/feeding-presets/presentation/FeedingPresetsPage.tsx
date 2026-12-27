@@ -1,5 +1,3 @@
-"use client";
-
 import { FeedingPresetIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPencil, TbPlus } from "react-icons/tb";

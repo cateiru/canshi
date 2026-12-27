@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComponentProps } from "react";
 import { Breadcrumb } from "@/components/ui";
 import { withCallbackUrl } from "../domain/callbackUrl";

@@ -1,5 +1,3 @@
-"use client";
-
 import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbMailOff } from "react-icons/tb";
 import { Alert, Breadcrumb, Heading, RecordEmptyState } from "@/components/ui";

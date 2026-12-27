@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { Breadcrumb, ButtonLink } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

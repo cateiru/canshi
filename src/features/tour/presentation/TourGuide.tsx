@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbArrowRight, TbCheck, TbChevronRight, TbX } from "react-icons/tb";
 import { addToast, Button, ButtonLink, IconButton } from "@/components/ui";

@@ -1,5 +1,3 @@
-"use client";
-
 import { ResponsiveTimeRange } from "@nivo/calendar";
 import styles from "./CleaningRecordChart.module.css";
 import {

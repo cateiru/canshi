@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import {
   Disclosure as AriaDisclosure,

@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useState, useTransition } from "react";
 import { TbTrash } from "react-icons/tb";
 import {

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { TbArrowDown } from "react-icons/tb";
 import { Button } from "@/components/ui";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { LOGIN_OPTIONS_PATH, type LoginOptions } from "../domain/loginOptions";
 import { LoginView } from "./LoginView";

@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {

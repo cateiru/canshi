@@ -1,5 +1,3 @@
-"use client";
-
 import { TbPlus } from "react-icons/tb";
 import { Alert, Button, FormField } from "@/components/ui";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";

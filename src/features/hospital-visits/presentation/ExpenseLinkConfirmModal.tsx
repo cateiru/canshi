@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button, Modal, Radio, RadioGroup } from "@/components/ui";
 import { formatYen } from "@/features/expenses/domain/labels";

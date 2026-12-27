@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { TbCheck, TbCopy } from "react-icons/tb";
 import { addToast, IconButton } from "@/components/ui";

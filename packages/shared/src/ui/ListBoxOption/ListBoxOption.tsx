@@ -1,5 +1,3 @@
-"use client";
-
 import { ListBoxItem } from "react-aria-components";
 import { TbCheck } from "react-icons/tb";
 import styles from "./ListBoxOption.module.css";

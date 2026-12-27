@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { LogoutDocument } from "./account.generated";

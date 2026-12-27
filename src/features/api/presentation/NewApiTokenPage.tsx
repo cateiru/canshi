@@ -1,5 +1,3 @@
-"use client";
-
 import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
 import { toPermissionTree } from "@/features/external-access/presentation/permissionTree";

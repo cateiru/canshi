@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import {

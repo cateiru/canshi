@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";

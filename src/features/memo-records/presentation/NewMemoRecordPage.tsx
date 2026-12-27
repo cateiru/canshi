@@ -1,5 +1,3 @@
-"use client";
-
 import { MemoIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
 import { isMemorialCat } from "@/features/cats/domain/memorial";

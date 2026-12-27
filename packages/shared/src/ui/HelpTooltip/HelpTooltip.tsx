@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, OverlayArrow, Popover } from "react-aria-components";
 import { TbHelpCircle } from "react-icons/tb";

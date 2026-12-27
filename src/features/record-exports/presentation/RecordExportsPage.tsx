@@ -1,5 +1,3 @@
-"use client";
-
 import { RecordExportIcon } from "@canshi/shared/ui/RecordIcons";
 import { Alert, Breadcrumb, Heading, RecordEmptyState } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

@@ -1,5 +1,3 @@
-"use client";
-
 import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
 import { useEffect } from "react";
 import { TbPencil } from "react-icons/tb";

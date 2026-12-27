@@ -1,5 +1,3 @@
-"use client";
-
 import { cacheExchange } from "@urql/exchange-graphcache";
 import { retryExchange } from "@urql/exchange-retry";
 import { type ReactNode, useState } from "react";

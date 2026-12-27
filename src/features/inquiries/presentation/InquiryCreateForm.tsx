@@ -1,5 +1,3 @@
-"use client";
-
 import { type FormEvent, startTransition, useState } from "react";
 import { TbSend } from "react-icons/tb";
 import { Alert, addToast, Button, Textarea } from "@/components/ui";

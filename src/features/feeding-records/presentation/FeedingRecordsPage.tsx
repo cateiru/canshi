@@ -1,5 +1,3 @@
-"use client";
-
 import { CalorieIcon, FeedingIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { type ReactNode, useState } from "react";

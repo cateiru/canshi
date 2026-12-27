@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { DiscardPendingMediaDocument } from "./mediaAsset.generated";

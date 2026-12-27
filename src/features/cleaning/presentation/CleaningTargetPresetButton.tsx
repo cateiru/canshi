@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { addToast, Button } from "@/components/ui";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";

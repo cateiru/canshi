@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui";
 import styles from "./CropSourceStatus.module.css";
 import type { CropSource } from "./useCropSource";

@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useState } from "react";
 import { Modal } from "../Modal/Modal";
 import styles from "./ImagePreview.module.css";

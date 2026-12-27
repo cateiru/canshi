@@ -1,5 +1,3 @@
-"use client";
-
 import { MonthNav } from "@/components/ui";
 import { Link } from "@/features/navigation/Link";
 import { shiftYm } from "@/features/shared/yearMonth";

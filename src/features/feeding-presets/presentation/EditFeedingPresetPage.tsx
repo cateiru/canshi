@@ -1,5 +1,3 @@
-"use client";
-
 import { Breadcrumb } from "@/components/ui";
 import { toFoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbFlag } from "react-icons/tb";
 import { Button } from "@/components/ui";
