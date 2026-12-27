@@ -18,7 +18,7 @@ import {
   UnsubscribeFromPushDocument,
 } from "./push.generated";
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+const VAPID_PUBLIC_KEY = import.meta.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
 type SupportState =
   "checking" | "unsupported" | "ios-not-installed" | "unconfigured" | "ready";
