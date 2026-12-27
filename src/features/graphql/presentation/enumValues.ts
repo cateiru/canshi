@@ -44,6 +44,23 @@ export function fromGraphqlEnum<Value extends string>(value: Value) {
   return value.toLowerCase() as Lowercase<Value>;
 }
 
+type CamelCase<Value extends string> =
+  Value extends `${infer Head}_${infer Rest}`
+    ? `${Lowercase<Head>}${Capitalize<CamelCase<Rest>>}`
+    : Lowercase<Value>;
+
+/**
+ * 画面で、コードの中の名前から作った enum の値（`MEDICATION_DOSE`。`graphqlNameEnumValues`）を、元の名前
+ * （`medicationDose`）に戻す。`:` を含む名前には使えない（`_` になっていて、区別できないため）
+ */
+export function fromGraphqlNameEnum<Value extends string>(value: Value) {
+  return value
+    .toLowerCase()
+    .replace(/_([a-z])/g, (_, letter: string) =>
+      letter.toUpperCase(),
+    ) as CamelCase<Value>;
+}
+
 /** 画面で、DB の値（`dark_brown`）を、GraphQL に送る enum の値（`DARK_BROWN`）にする */
 export function toGraphqlEnum<Value extends string>(value: Value) {
   return value.toUpperCase() as Uppercase<Value>;
