@@ -23,6 +23,16 @@ query DeleteAccountPage {
   }
 }
 
+# アカウントの削除を使えるか。使えないユーザーでは、accountDeletion が NOT_FOUND になる
+query AccountDeletionAvailability {
+  viewer {
+    id
+    accountDeletion {
+      version
+    }
+  }
+}
+
 mutation DeleteAccount($input: DeleteAccountInput!) {
   deleteAccount(input: $input) {
     redirectTo

@@ -1,19 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useFormStatus } from "react-dom";
 import { Button, Modal } from "@/components/ui";
-import { logoutAllDevicesAction } from "./actions";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import { LogoutAllDevicesDocument } from "./account.generated";
 import styles from "./LogoutAllDevicesButton.module.css";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" variant="danger" isDisabled={pending}>
-      {pending ? "処理中..." : "すべての端末からログアウト"}
-    </Button>
-  );
-}
+import { useLogout } from "./useLogout";
 
 /**
  * 「すべての端末からログアウト」のボタン。この端末を含むすべての端末のセッションを
@@ -21,6 +13,10 @@ function SubmitButton() {
  */
 export function LogoutAllDevicesButton() {
   const [open, setOpen] = useState(false);
+  const logout = useGraphqlMutation(LogoutAllDevicesDocument);
+  const { isPending, handleSubmit } = useLogout(
+    async () => (await logout({})).logoutAllDevices,
+  );
 
   return (
     <>
@@ -39,8 +35,10 @@ export function LogoutAllDevicesButton() {
         <p>
           この端末を含め、ログインしているすべての端末（スマートフォン・パソコンなど）からログアウトします。続けて使うには、それぞれの端末でもう一度ログインしてください。
         </p>
-        <form action={logoutAllDevicesAction} className={styles.actions}>
-          <SubmitButton />
+        <form onSubmit={handleSubmit} className={styles.actions}>
+          <Button type="submit" variant="danger" isDisabled={isPending}>
+            {isPending ? "処理中..." : "すべての端末からログアウト"}
+          </Button>
           <Button variant="secondary" onPress={() => setOpen(false)}>
             キャンセル
           </Button>
