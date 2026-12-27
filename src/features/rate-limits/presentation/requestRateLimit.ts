@@ -5,6 +5,7 @@ import {
 import { OIDC_CALLBACK_PATH } from "@/features/auth/infrastructure/oidc";
 import {
   OAUTH_AUTHORIZE_PATH,
+  OAUTH_CONSENT_PATH,
   OAUTH_REGISTER_PATH,
   OAUTH_TOKEN_PATH,
 } from "@/features/mcp/presentation/paths";
@@ -39,6 +40,8 @@ function scopeForRequest(
       return { scope: "oauth-token", format: "oauth" };
     case OAUTH_AUTHORIZE_PATH:
       return { scope: "oauth-authorize", format: "text" };
+    case OAUTH_CONSENT_PATH:
+      return { scope: "oauth-consent", format: "text" };
     case LOGIN_START_PATH:
     case APP_LOGIN_PATH:
     case OIDC_CALLBACK_PATH:

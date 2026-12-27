@@ -4,14 +4,19 @@ import {
   CimdFetchError,
   type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
+import { withCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
 import { PERMISSIONS_FIELD_NAME } from "@/features/external-access/domain/permissionRules";
 import type { McpProps } from "../domain/props";
-import { saveMcpPermissionsFromForm } from "../infrastructure/permissions";
-import { encodeMcpConsentRequest, MCP_CONSENT_HEADER } from "./consent";
+import {
+  getMcpPermissionTree,
+  saveMcpPermissionsFromForm,
+} from "../infrastructure/permissions";
+import type { McpConsent } from "./consent";
 import {
   OAUTH_AUTHORIZE_PATH,
+  OAUTH_CONSENT_PATH,
   OAUTH_REGISTER_PATH,
   OAUTH_TOKEN_PATH,
 } from "./paths";
@@ -31,10 +36,10 @@ type EnvWithOAuth = Env & { OAUTH_PROVIDER: OAuthHelpers };
 
 /**
  * `OAuthProvider` の `defaultHandler`（MCP・OAuth のエンドポイント以外のリクエスト）を、
- * `/oauth/authorize` の処理を足して Next.js のハンドラへ渡すようにする。
+ * `/oauth/authorize` の処理を足して、次のハンドラー（`src/server/app.ts`）へ渡すようにする。
  *
- * - `GET /oauth/authorize`: 認可リクエストを検証し、同意画面（Next.js のページ）を表示する。
- *   未ログインなら、ページの middleware がログイン画面へリダイレクトする
+ * - `GET /oauth/authorize`: 認可リクエストを検証し、同意画面を表示する。未ログインならログイン画面へ送る
+ * - `GET /oauth/consent`: 同意画面が、検証済みの内容を読む
  * - `POST /oauth/authorize`: 同意画面のボタンの送信先。ログイン中のユーザーで、同意画面で
  *   選んだ読み取り・書き込みを許可する範囲を保存してから認可を完了する
  */
@@ -46,45 +51,37 @@ export function withMcpAuthorize(nextHandler: {
   ): Response | Promise<Response>;
 }): ExportedHandler<Env> {
   return {
-    async fetch(rawRequest, rawEnv, ctx) {
+    async fetch(request, rawEnv, ctx) {
       const env = rawEnv as EnvWithOAuth;
-      const request = withoutConsentHeader(rawRequest);
       const url = new URL(request.url);
-      const next = (nextRequest: Request) =>
-        nextHandler.fetch(nextRequest, env, ctx);
 
       if (url.pathname === OAUTH_AUTHORIZE_PATH) {
         if (request.method === "GET") {
-          return handleAuthorizeGet(request, env.OAUTH_PROVIDER, next);
+          return handleAuthorizeGet(request, env, () =>
+            nextHandler.fetch(request, env, ctx),
+          );
         }
         if (request.method === "POST") {
-          return handleAuthorizePost(request, env, env.OAUTH_PROVIDER);
+          return handleAuthorizePost(request, env);
         }
+      }
+      if (url.pathname === OAUTH_CONSENT_PATH && request.method === "GET") {
+        return handleConsentGet(request, env);
       }
       if (url.pathname === "/.well-known/openid-configuration") {
         return openIdConfiguration(url);
       }
       // OAuth クライアントは `/.well-known/oauth-authorization-server/mcp` のように
-      // 複数の場所を順に試して設定を探す（ChatGPT もこのパスを要求する）。Next.js に渡すと
+      // 複数の場所を順に試して設定を探す（ChatGPT もこのパスを要求する）。画面に渡すと
       // ログイン画面（HTML）へリダイレクトされ、クライアントは設定が壊れているとみなして
       // 次の場所を試さずに失敗するため、`OAuthProvider` が処理しない `/.well-known/` 配下は
       // 404 にして、次の場所を試してもらう
       if (url.pathname.startsWith("/.well-known/")) {
         return new Response("Not Found", { status: 404 });
       }
-      return next(request);
+      return nextHandler.fetch(request, env, ctx);
     },
   };
-}
-
-/** 外部から付けられた同意画面用のヘッダーを取り除く（`consent.ts` 参照） */
-function withoutConsentHeader(request: Request) {
-  if (!request.headers.has(MCP_CONSENT_HEADER)) {
-    return request;
-  }
-  const headers = new Headers(request.headers);
-  headers.delete(MCP_CONSENT_HEADER);
-  return new Request(request, { headers });
 }
 
 /**
@@ -118,52 +115,71 @@ async function parseAuthorizeRequest(
 
 async function handleAuthorizeGet(
   request: Request,
-  helpers: OAuthHelpers,
-  next: (request: Request) => Response | Promise<Response>,
+  env: EnvWithOAuth,
+  openPage: () => Response | Promise<Response>,
 ): Promise<Response> {
-  const authRequest = await parseAuthorizeRequest(request, helpers);
+  const authRequest = await parseAuthorizeRequest(request, env.OAUTH_PROVIDER);
   if (authRequest instanceof Response) {
     return authRequest;
   }
-  const client = await helpers.lookupClient(authRequest.clientId);
+  if (!(await getCookieUser(request, env))) {
+    return redirectToLogin(request);
+  }
 
-  const headers = new Headers(request.headers);
-  headers.set(
-    MCP_CONSENT_HEADER,
-    encodeMcpConsentRequest({
-      clientId: authRequest.clientId,
-      clientName: client?.clientName ?? null,
-      redirectUri: authRequest.redirectUri,
-    }),
-  );
-  const response = await next(new Request(request, { headers }));
-
+  const page = await openPage();
+  const response = new Response(page.body, page);
   // 同意ボタンを別サイトに埋め込んで押させる（クリックジャッキング）のを防ぐ
-  const framed = new Response(response.body, response);
-  framed.headers.set("X-Frame-Options", "DENY");
-  framed.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
-  return framed;
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+  // 認可リクエストの URL（state など）を外部の遷移先へ送らない。`no-referrer` にすると
+  // 同意ボタンの POST に `Origin: null` が付き、下の Origin の確認で拒否してしまう
+  response.headers.set("Referrer-Policy", "same-origin");
+  return response;
+}
+
+/**
+ * 同意画面に表示する内容を返す。画面を開いたとき（`handleAuthorizeGet`）とは別のリクエストなので、
+ * クエリの検証もログインの確認も、もう一度行う
+ */
+async function handleConsentGet(
+  request: Request,
+  env: EnvWithOAuth,
+): Promise<Response> {
+  const user = await getCookieUser(request, env);
+  if (!user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const authRequest = await parseAuthorizeRequest(request, env.OAUTH_PROVIDER);
+  if (authRequest instanceof Response) {
+    return Response.json({ error: "Bad Request" }, { status: 400 });
+  }
+  const [client, permissionTree] = await Promise.all([
+    env.OAUTH_PROVIDER.lookupClient(authRequest.clientId),
+    getMcpPermissionTree(user.id, authRequest.clientId, env.DB),
+  ]);
+  return Response.json({
+    clientName: client?.clientName || null,
+    redirectUri: authRequest.redirectUri,
+    userName: user.name,
+    permissionTree,
+  } satisfies McpConsent);
 }
 
 async function handleAuthorizePost(
   request: Request,
-  env: Env,
-  helpers: OAuthHelpers,
+  env: EnvWithOAuth,
 ): Promise<Response> {
-  const url = new URL(request.url);
+  const helpers = env.OAUTH_PROVIDER;
 
   // 別サイトのフォームから送らせて同意させる（CSRF）のを防ぐ。セッションの Cookie も
   // SameSite=Lax のため別サイトからの POST には付かないが、念のため Origin も確かめる
-  if (request.headers.get("Origin") !== url.origin) {
+  if (request.headers.get("Origin") !== new URL(request.url).origin) {
     return new Response("Forbidden", { status: 403 });
   }
 
-  const token = getCookie(request, SESSION_COOKIE_NAME);
-  const user = token ? await getSessionUser(token, env.DB) : null;
+  const user = await getCookieUser(request, env);
   if (!user) {
-    const login = new URL("/login", url.origin);
-    login.searchParams.set("callbackUrl", `${url.pathname}${url.search}`);
-    return Response.redirect(login.toString(), 303);
+    return redirectToLogin(request);
   }
 
   // フォームには認可リクエストの内容を載せず、同意画面の URL のクエリ（GET と同じもの）を
@@ -220,6 +236,21 @@ function accessDeniedUrl(authRequest: AuthRequest) {
   return redirect.toString();
 }
 
+/** ブラウザでログイン中のユーザー */
+async function getCookieUser(request: Request, env: Env) {
+  const token = getCookie(request, SESSION_COOKIE_NAME);
+  return token ? getSessionUser(token, env.DB) : null;
+}
+
+/** ログイン画面へ送り、ログインした後に同意画面へ戻す */
+function redirectToLogin(request: Request) {
+  const { origin, pathname, search } = new URL(request.url);
+  return Response.redirect(
+    new URL(withCallbackUrl("/login", `${pathname}${search}`), origin).href,
+    303,
+  );
+}
+
 function getCookie(request: Request, name: string) {
   for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
     const index = part.indexOf("=");
@@ -234,7 +265,7 @@ function getCookie(request: Request, name: string) {
  * MCP 仕様（RFC 8414 = `/.well-known/oauth-authorization-server` のみを要求）には
  * 無い経路だが、OAuth クライアント実装によっては OIDC discovery を汎用的な
  * フォールバックとして試すことがあるため、`OAuthProvider` の設定と同じ
- * エンドポイントをここでも返す。Next.js に渡すとログイン画面へリダイレクトされてしまう
+ * エンドポイントをここでも返す。画面に渡すとログイン画面へリダイレクトされてしまう
  */
 function openIdConfiguration(url: URL) {
   return Response.json({
