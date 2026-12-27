@@ -1,0 +1,97 @@
+# ごはんの記録の画面（登録・編集・家の通知から開く画面）が使うクエリ
+
+query NewFeedingRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    recentFoodProducts {
+      id
+    }
+    household {
+      ...FeedingRecordFormChoices
+    }
+  }
+}
+
+query EditFeedingRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    household {
+      ...FeedingRecordFormChoices
+    }
+  }
+  feedingRecord(catId: $catId, id: $id) {
+    ...FeedingRecordFormValues
+  }
+}
+
+# 家についてのごはんの通知から開く画面で、記録するねこを決める
+query HouseholdFeedingRecordPage {
+  cats {
+    id
+    memorialDate
+    household {
+      id
+    }
+  }
+}
+
+mutation CreateFeedingRecord($catId: ID!, $input: CreateFeedingRecordInput!) {
+  createFeedingRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateFeedingRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateFeedingRecordInput!
+) {
+  updateFeedingRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      ...FeedingRecordFormValues
+    }
+  }
+}
+
+# フォームで選べる商品とプリセット
+fragment FeedingRecordFormChoices on Household {
+  id
+  foodProducts {
+    ...FoodProductOptionFields
+  }
+  feedingPresets {
+    ...FeedingPresetFields
+  }
+}
+
+# `toFeedingRecordFormValues` で、フォームに渡す形にする
+fragment FeedingRecordFormValues on FeedingRecord {
+  id
+  occurredDate
+  occurredTime
+  mode
+  givenAmountRate
+  leftoverRate
+  memo
+  items {
+    id
+    foodProductId
+    givenAmountG
+    leftoverAmountG
+    givenAmountLevel
+    leftoverLevel
+    baseAmount
+    foodProduct {
+      ...FoodProductOptionFields
+      household {
+        id
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ import { listFeedingRecords } from "@/features/feeding-records/infrastructure/qu
 import { deleteFeedingRecordAction } from "@/features/feeding-records/presentation/actions";
 import { toFeedingChartPoints } from "@/features/feeding-records/presentation/chart";
 import { FeedingChart } from "@/features/feeding-records/presentation/FeedingChart";
+import styles from "@/features/feeding-records/presentation/FeedingRecordsPage.module.css";
 import { groupRecordsByDate } from "@/features/feeding-records/presentation/groupByDate";
 import { FEEDING_INTAKE_ICON } from "@/features/feeding-records/presentation/intakeIcons";
 import { listFoodProductImageUrls } from "@/features/food-products/infrastructure/queries";
@@ -48,7 +49,6 @@ import {
   parsePageParam,
 } from "@/features/shared/pagination";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 

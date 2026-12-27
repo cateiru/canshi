@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { FoodProduct } from "@/db/schema";
-import type { FeedingPresetWithItems } from "@/features/feeding-presets/infrastructure/queries";
-import type { FeedingRecordFormState } from "./actions";
+import type { FeedingPresetView } from "@/features/feeding-presets/presentation/feedingPresetView";
+import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
+import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { FeedingRecordForm } from "./FeedingRecordForm";
 
 // useSubmitActionState が使う App Router のフックをテスト用に差し替える
@@ -10,29 +10,22 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
-function createFoodProduct(overrides: Partial<FoodProduct>): FoodProduct {
+function createFoodProduct(
+  overrides: Partial<FoodProductOption>,
+): FoodProductOption {
   return {
     id: "food-1",
-    householdId: "household-1",
     name: "ちゃおちゅーる",
-    manufacturer: null,
     amountUnit: "g",
-    kcalPer100g: 40,
     packageAmountG: 14,
     packageUnit: "本",
-    nutritionType: "general",
-    textureType: "wet",
-    lifeStages: [],
-    targetBreed: null,
-    catalogFoodProductId: null,
-    createdAt: new Date("2026-09-30T00:00:00Z"),
-    updatedAt: new Date("2026-09-30T00:00:00Z"),
-    archivedAt: null,
+    isArchived: false,
+    thumbnailUrl: undefined,
     ...overrides,
   };
 }
 
-const action = vi.fn(async (): Promise<FeedingRecordFormState> => ({}));
+const action = vi.fn(async (): Promise<GraphqlFormState> => ({}));
 
 /** 折りたたまれている「記録方法」を開く */
 function openFeedingMode() {
@@ -56,8 +49,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -74,17 +65,15 @@ describe("FeedingRecordForm", () => {
           createFoodProduct({
             id: "food-archived",
             name: "キトン",
-            archivedAt: new Date("2026-10-05T00:00:00Z"),
+            isArchived: true,
           }),
           createFoodProduct({}),
         ]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         feedingRecord={{
           id: "record-1",
-          catId: "tama",
-          occurredAt: new Date("2026-10-01T08:00:00Z"),
+          occurredDate: "2026-10-01",
+          occurredTime: "08:00",
           mode: "strict",
           givenAmountRate: null,
           leftoverRate: null,
@@ -93,12 +82,8 @@ describe("FeedingRecordForm", () => {
             {
               id: "item-1",
               foodProductId: "food-archived",
-              foodProductName: "キトン",
-              amountUnit: "g",
               givenAmountG: 20,
               leftoverAmountG: 0,
-              estimatedIntakeG: 20,
-              estimatedKcal: 80,
               givenAmountLevel: null,
               leftoverLevel: null,
               baseAmount: null,
@@ -130,8 +115,6 @@ describe("FeedingRecordForm", () => {
             packageUnit: null,
           }),
         ]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -145,8 +128,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -171,8 +152,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -197,8 +176,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         presetHouseholdId="household-1"
         submitLabel="記録する"
@@ -222,8 +199,6 @@ describe("FeedingRecordForm", () => {
             packageUnit: null,
           }),
         ]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -239,8 +214,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -260,19 +233,18 @@ describe("FeedingRecordForm", () => {
   });
 
   it("あいまいモードのプリセットを選ぶと、折りたたんだままの記録方法と、与えた量の段階を反映する", () => {
-    const preset: FeedingPresetWithItems = {
+    const preset: FeedingPresetView = {
       id: "preset-1",
-      householdId: "household-1",
       name: "おやつ",
       mode: "approximate",
       givenAmountRate: 10,
       leftoverRate: 20,
       items: [
         {
-          id: "preset-item-1",
+          key: "0",
           foodProductId: "food-1",
           foodProductName: "ちゃおちゅーる",
-          foodProductImageUrl: null,
+          thumbnailUrl: undefined,
           amountUnit: "g",
           givenAmountG: null,
           givenAmountLevel: "more",
@@ -284,8 +256,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[preset]}
         submitLabel="記録する"
       />,
@@ -317,8 +287,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -355,8 +323,7 @@ describe("FeedingRecordForm", () => {
           createFoodProduct({}),
           createFoodProduct({ id: "food-2", name: "スープ", amountUnit: "ml" }),
         ]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={["food-2"]}
+        recentFoodProductId="food-2"
         presets={[]}
         submitLabel="記録する"
       />,
@@ -379,8 +346,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -398,18 +363,17 @@ describe("FeedingRecordForm", () => {
   });
 
   describe("プリセットを選んだとき", () => {
-    const preset: FeedingPresetWithItems = {
+    const preset: FeedingPresetView = {
       id: "preset-1",
-      householdId: "household-1",
       name: "朝ごはん",
       mode: "strict",
       givenAmountRate: null,
       leftoverRate: null,
       items: ["food-1", "food-2"].map((foodProductId, index) => ({
-        id: `preset-item-${index}`,
+        key: String(index),
         foodProductId,
         foodProductName: foodProductId,
-        foodProductImageUrl: null,
+        thumbnailUrl: undefined,
         amountUnit: "g",
         givenAmountG: 30 + index,
         givenAmountLevel: null,
@@ -425,8 +389,6 @@ describe("FeedingRecordForm", () => {
             createFoodProduct({}),
             createFoodProduct({ id: "food-2", name: "カリカリ" }),
           ]}
-          foodProductImageUrls={{}}
-          recentlyUsedFoodProductIds={[]}
           presets={[preset]}
           submitLabel="記録する"
         />,
@@ -463,13 +425,63 @@ describe("FeedingRecordForm", () => {
     });
   });
 
+  it("商品の行のエラーを、その行の入力欄に出し、閉じた記録方法の中のエラーは開いて見せる", async () => {
+    const errors = (fieldErrors: GraphqlFormState["fieldErrors"]) =>
+      vi.fn(async (): Promise<GraphqlFormState> => ({ fieldErrors }));
+    const props = {
+      foodProducts: [createFoodProduct({})],
+      presets: [],
+      submitLabel: "記録する",
+    };
+    const { container, unmount } = render(
+      <FeedingRecordForm
+        {...props}
+        action={errors({
+          "items.0.leftoverAmountG": ["残した量は与えた量以下にしてください"],
+          items: ["選択された商品は保管庫にあります"],
+        })}
+      />,
+    );
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(
+      await screen.findByText("残した量は与えた量以下にしてください"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/残した量（g）/)).toBeInvalid();
+    expect(
+      screen.getByText("選択された商品は保管庫にあります"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "記録方法" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    unmount();
+
+    const second = render(
+      <FeedingRecordForm
+        {...props}
+        action={errors({
+          "items.0.baseAmount": ["基準量を入力してください"],
+        })}
+      />,
+    );
+    openFeedingMode();
+    fireEvent.click(screen.getByRole("radio", { name: "あいまいモード" }));
+    openFeedingMode();
+    fireEvent.submit(second.container.querySelector("form") as HTMLFormElement);
+    expect(
+      await screen.findByText("基準量を入力してください"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "記録方法" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
   it("「商品を追加する」で足した商品だけを、広げながら出す", () => {
     const { container } = render(
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
@@ -486,9 +498,8 @@ describe("FeedingRecordForm", () => {
   });
 
   it("家の ID を渡すと、プリセットの「?」からヘルプを開ける", () => {
-    const preset: FeedingPresetWithItems = {
+    const preset: FeedingPresetView = {
       id: "preset-1",
-      householdId: "household-1",
       name: "朝ごはん",
       mode: "strict",
       givenAmountRate: null,
@@ -499,8 +510,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[preset]}
         presetHouseholdId="household-1"
         submitLabel="記録する"
@@ -522,8 +531,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         presetHouseholdId="household-1"
         submitLabel="記録する"
@@ -552,8 +559,6 @@ describe("FeedingRecordForm", () => {
       <FeedingRecordForm
         action={action}
         foodProducts={[createFoodProduct({})]}
-        foodProductImageUrls={{}}
-        recentlyUsedFoodProductIds={[]}
         presets={[]}
         submitLabel="記録する"
       />,
