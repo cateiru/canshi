@@ -108,7 +108,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
 
 - `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、Server Action（`actions.ts`・`*Actions.ts`）、
   外部接続（MCP のツール・API）の操作（`src/features/external-access/presentation/operations/**`）。ログイン・猫や家を参照できるかの確認、
-  フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/components/**` もこの層として扱う。
+  フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/server/**`・`src/components/**` もこの層として扱う。
   application・infrastructure・domain を使ってよい。
 - `application/`：ユースケース（`mutations.ts` など）。見つからない・無効などの判断をし、domain で中身を作って
   infrastructure のリポジトリで保存する。domain・infrastructure を使ってよい。
@@ -161,6 +161,19 @@ PR のレビューコメント（インラインコメント・レビュー本�
   - Push の送信（`push/infrastructure/sendPush.ts`・`sendTestPush.ts`）
   - R2 への保存・配信（`media/infrastructure/storage.ts`・`serve.ts`）と、共通のごはん商品の画像の加工（`image.ts`）
   - プロフィール画像の付け替え（`cats/infrastructure/applyProfileImage.ts`・`users/infrastructure/applyUserIcon.ts`）
+
+## 画面以外の応答（`src/server`）
+
+API・GraphQL・写真の配信・ログインなど、画面以外の応答は、Next.js の Route Handler ではなく `src/server/app.ts`（Hono）で返す。
+`src/worker.ts` が、送信元ごとの数の確認・OAuth の後、画面（Next.js）に渡す前に呼ぶ。
+
+- 経路は `src/features/<機能>/presentation/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
+- ログインの要る経路には `requireSession`（`src/features/auth/presentation/requireSession.ts`）を付け、`c.get("user")` で読む。
+  middleware はこれらの経路を確かめない
+- D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/features/shared/defer.ts`）で登録する
+- 残してよい応答には `Cache-Control` を付ける。付けなければ `private, no-store` になる（`src/server/cacheControl.ts`）
+- `/api`・`/media`・`/calendar` の外に経路を足すときは、`next.config.ts` の `SERVER_PATHS` にも足す（開発サーバーで動かすため）
+- `src/server` と経路のファイルでは、Next.js の機能を使わない
 
 ## 外部接続（AI との接続・API）
 
