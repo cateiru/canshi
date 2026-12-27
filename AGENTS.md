@@ -251,6 +251,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
    ボタンを押すだけのほかの操作（服薬歴に移すなど）は、同じ形の `useGraphqlAction` を使う
 7. enum の値は GraphQL では大文字なので、表示名・フォームに使うときは `fromGraphqlEnum`、送るときは `toGraphqlEnum`
    （`src/features/graphql/presentation/enumValues.ts`）で変える
+8. ログインしていなくても見られる画面（ヘルプ・規約など）で、ログイン中だけ出すものは `useViewer`
+   （`src/features/auth/presentation/ViewerProvider.tsx`）で決める。ログインの要る画面では使わず、自分のデータを読む
 
 読んだデータは型と `id` ごとに 1 つにまとまり、画面をまたいで使われる（`client/cache.ts`）。次は `cache.test.ts` で確かめている。
 
