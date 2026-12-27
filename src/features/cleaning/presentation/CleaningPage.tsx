@@ -2,7 +2,7 @@
 
 import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
 import { notFound } from "next/navigation";
-import { useTransition } from "react";
+import { useActionState } from "react";
 import { TbPencil, TbPlus } from "react-icons/tb";
 import {
   Badge,
@@ -212,18 +212,14 @@ export function CleaningPage({ catId }: { catId: string }) {
 
 /** 今の日時で掃除を記録するボタン。一覧が新しくなるまで押せなくし、二重に記録しない */
 function CleanedNowButton({ action }: { action: () => Promise<unknown> }) {
-  const [isPending, startTransition] = useTransition();
+  const [, formAction, isPending] = useActionState(async () => {
+    await action();
+  }, undefined);
   return (
-    <Button
-      variant="primary"
-      isDisabled={isPending}
-      onPress={() => {
-        startTransition(async () => {
-          await action();
-        });
-      }}
-    >
-      今すぐ掃除した
-    </Button>
+    <form action={formAction}>
+      <Button type="submit" variant="primary" isDisabled={isPending}>
+        今すぐ掃除した
+      </Button>
+    </form>
   );
 }
