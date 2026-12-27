@@ -1,0 +1,96 @@
+fragment NotificationCardFields on Notification {
+  id
+  kind
+  title
+  body
+  url
+  dueDate
+  status
+  isRead
+}
+
+query NotificationsPage($catId: ID, $after: String, $before: String) {
+  viewer {
+    id
+    pendingNotifications(catId: $catId, after: $after, before: $before) {
+      totalCount
+      edges {
+        node {
+          ...NotificationCardFields
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+    }
+    # 直近に対応した 50 件だけを出す
+    resolvedNotifications(catId: $catId, first: 50) {
+      edges {
+        node {
+          ...NotificationCardFields
+        }
+      }
+    }
+  }
+  cats {
+    id
+    name
+  }
+}
+
+mutation MarkNotificationsRead($ids: [ID!]!) {
+  markNotificationsRead(ids: $ids) {
+    notifications {
+      id
+      isRead
+    }
+  }
+}
+
+mutation MarkNotificationDone($id: ID!) {
+  markNotificationDone(id: $id) {
+    notification {
+      id
+      status
+    }
+  }
+}
+
+mutation MarkCleaningNotificationDone($id: ID!) {
+  markCleaningNotificationDone(id: $id) {
+    notification {
+      id
+      status
+    }
+  }
+}
+
+mutation ResolveSymptomNotification($id: ID!) {
+  resolveSymptomNotification(id: $id) {
+    notification {
+      id
+      status
+    }
+  }
+}
+
+mutation DismissNotification($id: ID!) {
+  dismissNotification(id: $id) {
+    notification {
+      id
+      status
+    }
+  }
+}
+
+mutation SnoozeNotification($id: ID!, $days: Int!) {
+  snoozeNotification(id: $id, days: $days) {
+    notification {
+      id
+      status
+    }
+  }
+}

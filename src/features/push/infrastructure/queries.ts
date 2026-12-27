@@ -124,7 +124,7 @@ export async function markNotificationsPushed(
 
 /**
  * まだ Push 送信していない（`pushed_at` が NULL）未対応の通知一覧。
- * `src/features/notifications/infrastructure/queries.ts` の `listPendingNotifications` と同じ
+ * `src/features/notifications/infrastructure/queries.ts` の `listNotificationPage`（`pending`）と同じ
  * 未対応判定に、送信済みかどうかの条件を加えたもの。Push で送らないと選んだ運営からのお知らせは含めない。
  * お知らせはユーザーの数だけ同時にできるため、ごはんの時間などの通知が遅れないよう最後に並べる
  */
