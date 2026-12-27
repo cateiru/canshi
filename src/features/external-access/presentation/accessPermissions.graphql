@@ -1,0 +1,30 @@
+# 外部接続（AIとの接続・APIトークン）に許可した範囲
+fragment AccessPermissionFields on AccessPermissions {
+  households {
+    householdId
+    operations
+    cats {
+      catId
+      readableRecordTypes
+      writableRecordTypes
+    }
+  }
+  catalogOperations
+}
+
+# 範囲を選べる家・ねこ
+fragment PermissionSubjectFields on Query {
+  viewer {
+    id
+    canAllowCatalogOperations
+  }
+  households {
+    id
+    name
+    cats {
+      id
+      name
+      memorialDate
+    }
+  }
+}
