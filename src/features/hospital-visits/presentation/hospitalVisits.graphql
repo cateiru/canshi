@@ -1,0 +1,181 @@
+# 通院の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query HospitalVisitsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    sex
+    neuterStatus
+    memorialDate
+    hospitalVisits(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          visitedDate
+          visitedTime
+          reason
+          symptomId
+          symptom {
+            ...SymptomOption
+          }
+          diagnosis
+          examinationResults
+          treatment
+          nextVisitDate
+          nextVisitTime
+          memo
+          medications {
+            id
+            name
+          }
+          expense {
+            id
+            amountYen
+          }
+          media {
+            ...MediaAssetFields
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 一覧とは別に、カレンダーを開いたときに読む
+query HospitalVisitCalendar($catId: ID!, $from: LocalDate!, $to: LocalDate!) {
+  cat(id: $catId) {
+    id
+    hospitalVisitCalendar(from: $from, to: $to) {
+      date
+      count
+    }
+  }
+}
+
+# 追加するときに、受診日と同じ日の病院代と紐付けるかを聞くために読む
+query LinkableExpenses($householdId: ID!, $date: LocalDate!) {
+  linkableExpenses(householdId: $householdId, date: $date) {
+    ...LinkableExpense
+  }
+}
+
+fragment LinkableExpense on Expense {
+  id
+  amountYen
+  memo
+  cats {
+    id
+    name
+  }
+}
+
+mutation MarkCatNeutered($id: ID!) {
+  markCatNeutered(id: $id) {
+    cat {
+      id
+      neuterStatus
+    }
+  }
+}
+
+query NewHospitalVisitPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    household {
+      id
+    }
+    symptoms(first: 100) {
+      edges {
+        node {
+          ...SymptomOption
+        }
+      }
+    }
+  }
+}
+
+query EditHospitalVisitPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    symptoms(first: 100) {
+      edges {
+        node {
+          ...SymptomOption
+        }
+      }
+    }
+  }
+  hospitalVisit(catId: $catId, id: $id) {
+    ...HospitalVisitFormValues
+  }
+}
+
+fragment HospitalVisitFormValues on HospitalVisit {
+  id
+  visitedDate
+  visitedTime
+  reason
+  symptomId
+  symptom {
+    ...SymptomOption
+  }
+  diagnosis
+  examinationResults
+  treatment
+  nextVisitDate
+  nextVisitTime
+  memo
+  expense {
+    id
+    amountYen
+    hospitalVisits {
+      id
+    }
+  }
+  media {
+    ...MediaAssetFields
+  }
+}
+
+mutation CreateHospitalVisit($catId: ID!, $input: CreateHospitalVisitInput!) {
+  createHospitalVisit(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateHospitalVisit(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateHospitalVisitInput!
+) {
+  updateHospitalVisit(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteHospitalVisit($catId: ID!, $id: ID!) {
+  deleteHospitalVisit(catId: $catId, id: $id)
+}

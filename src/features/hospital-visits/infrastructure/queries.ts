@@ -30,16 +30,6 @@ export async function listHospitalVisits(catId: string) {
     .orderBy(desc(hospitalVisits.visitedAt));
 }
 
-export async function getHospitalVisitById(id: string) {
-  const db = getDb();
-  const [hospitalVisit] = await db
-    .select()
-    .from(hospitalVisits)
-    .where(and(eq(hospitalVisits.id, id), isNull(hospitalVisits.deletedAt)))
-    .limit(1);
-  return hospitalVisit ?? null;
-}
-
 /**
  * 通院記録 ID の一覧から、まとめて通院記録を取得する。
  * 他の記録一覧で関連する通院記録を表示するときに N+1 クエリにならないようにするためのもの。

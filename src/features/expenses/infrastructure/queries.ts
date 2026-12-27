@@ -260,14 +260,6 @@ export async function getExpenseRecordForUser(
   return row?.record ?? null;
 }
 
-/** 通院記録に紐付く病院代の支出記録を取得する */
-export async function getExpenseByHospitalVisitId(
-  hospitalVisitId: string,
-): Promise<ExpenseWithCats | null> {
-  const byVisitId = await listExpensesByHospitalVisitIds([hospitalVisitId]);
-  return byVisitId.get(hospitalVisitId) ?? null;
-}
-
 /**
  * 通院記録 ID ごとの病院代（支出記録）を取得する。複数の通院記録で 1 件の支出を
  * 共有している場合は、それぞれの通院記録 ID に同じ支出記録を対応させる。
@@ -303,33 +295,6 @@ export async function listExpenseRecordsByHospitalVisitIds(
   );
 }
 
-/** `listExpenseRecordsByHospitalVisitIds` に、紐付く猫・通院記録の ID を添える */
-export async function listExpensesByHospitalVisitIds(
-  hospitalVisitIds: string[],
-): Promise<Map<string, ExpenseWithCats>> {
-  const records = await listExpenseRecordsByHospitalVisitIds(hospitalVisitIds);
-  const uniqueRecords = [
-    ...new Map([...records.values()].map((row) => [row.id, row])).values(),
-  ];
-  const withCatsById = new Map(
-    (await attachCatIds(uniqueRecords)).map((record) => [record.id, record]),
-  );
-  return new Map(
-    [...records].map(([visitId, { id }]) => [
-      visitId,
-      withCatsById.get(id) as ExpenseWithCats,
-    ]),
-  );
-}
-
-/** 通院記録の作成時に、紐付けるかを確認する候補として表示する支出記録 */
-export type HospitalExpenseCandidate = Pick<
-  ExpenseRecord,
-  "id" | "amountYen" | "memo"
-> & {
-  catNames: string[];
-};
-
 /**
  * 指定した家の、指定した日（`YYYY-MM-DD`）のカテゴリ「病院」の支出記録を返す。
  * 通院記録を作成するときに、同じ日の病院代と紐付けるかを確認するために使う
@@ -354,37 +319,6 @@ export function listHospitalExpenseRecordsOnDate(
       ),
     )
     .orderBy(asc(expenseRecords.createdAt), asc(expenseRecords.id));
-}
-
-/** `listHospitalExpenseRecordsOnDate` に、関連する猫の名前を添える */
-export async function listHospitalExpensesOnDate(
-  householdId: string,
-  date: string,
-): Promise<HospitalExpenseCandidate[]> {
-  const db = getDb();
-  const records = await listHospitalExpenseRecordsOnDate(householdId, date);
-  if (records.length === 0) {
-    return [];
-  }
-  const catIdsByRecord = await listCatIdsByExpenseRecords(
-    records.map((record) => record.id),
-  );
-  const catNameById = new Map(
-    (
-      await db
-        .select({ id: cats.id, name: cats.name })
-        .from(cats)
-        .where(eq(cats.householdId, householdId))
-    ).map((cat) => [cat.id, cat.name]),
-  );
-  return records.map((record) => ({
-    id: record.id,
-    amountYen: record.amountYen,
-    memo: record.memo,
-    catNames: (catIdsByRecord.get(record.id) ?? []).map(
-      (catId) => catNameById.get(catId) ?? "不明なねこ",
-    ),
-  }));
 }
 
 /**

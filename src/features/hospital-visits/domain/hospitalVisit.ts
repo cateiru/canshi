@@ -29,8 +29,6 @@ export type HospitalVisitExpenseChange = {
   amountYen: number | null;
   /** 病院代を入力せずに、既存の支出記録へ紐付けるときの支出記録 ID */
   linkExpenseRecordId?: string | null;
-  /** 病院代が空欄でも、この支出記録に紐付いていれば紐付けをそのまま維持する */
-  keepLinkedExpenseRecordId?: string | null;
 };
 
 /** 入力から通院記録の中身を作る */

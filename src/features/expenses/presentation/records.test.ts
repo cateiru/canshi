@@ -24,6 +24,7 @@ import {
   households,
   users,
 } from "@/db/schema";
+import { hospitalVisitFormSchema } from "@/features/hospital-visits/domain/schema";
 
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
 const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
@@ -73,19 +74,16 @@ const {
   updateExpenseAction,
   deleteExpenseAction,
   listLinkableHospitalVisitsAction,
-  listSameDayHospitalExpensesAction,
 } = await import("./actions");
 const {
   getExpenseById,
   listExpensesForMonth,
   listExpenseAmountsForMonthRange,
-  getExpenseByHospitalVisitId,
+  listExpenseRecordsByHospitalVisitIds,
+  listHospitalExpenseRecordsOnDate,
 } = await import("../infrastructure/queries");
-const {
-  createHospitalVisitAction,
-  updateHospitalVisitAction,
-  deleteHospitalVisitAction,
-} = await import("@/features/hospital-visits/presentation/actions");
+const { createHospitalVisit, updateHospitalVisit, deleteHospitalVisit } =
+  await import("@/features/hospital-visits/application/mutations");
 const { listHospitalVisitsByIds } = await import(
   "@/features/hospital-visits/infrastructure/queries"
 );
@@ -109,14 +107,43 @@ function expenseForm(values: Record<string, string | string[]> = {}) {
     ...values,
   });
 }
-function visitForm(values: Record<string, string> = {}) {
-  return form({
+function visitInput(values: Record<string, string> = {}) {
+  return hospitalVisitFormSchema.parse({
     visitedDate: "2026-09-15",
     visitedTime: "10:00",
     reason: "健診",
     expenseAmountYen: "5500",
     ...values,
   });
+}
+/** 通院した猫と、その家 */
+async function visitedCat(id: string) {
+  const [cat] = await db.select().from(cats).where(eq(cats.id, id));
+  return { id, householdId: cat.householdId as string };
+}
+async function createVisit(catId: string, values?: Record<string, string>) {
+  return createHospitalVisit(
+    await visitedCat(catId),
+    visitInput(values),
+    actor,
+  );
+}
+async function updateVisit(
+  catId: string,
+  id: string,
+  values?: Record<string, string>,
+) {
+  return updateHospitalVisit(
+    await visitedCat(catId),
+    id,
+    visitInput(values),
+    actor,
+  );
+}
+/** 通院記録の病院代として紐付く支出記録 */
+async function getExpenseByHospitalVisitId(visitId: string) {
+  const byVisitId = await listExpenseRecordsByHospitalVisitIds([visitId]);
+  return byVisitId.get(visitId) ?? null;
 }
 async function addCat(id: string, householdId = "household-1") {
   await db.insert(cats).values({ id, name: id, sex: "unknown", householdId });
@@ -437,9 +464,6 @@ describe("家ごとの支出", () => {
     await expect(
       listLinkableHospitalVisitsAction("kuro", "2026-09-15"),
     ).rejects.toThrow("notFound");
-    await expect(
-      listSameDayHospitalExpensesAction("kuro", "2026-09-15"),
-    ).rejects.toThrow("notFound");
     expect(await db.select().from(expenseRecords)).toEqual([]);
   });
 
@@ -457,12 +481,8 @@ describe("家ごとの支出", () => {
 
 describe("通院記録と病院代の連携", () => {
   it("通院記録と支出を作成し、再編集でも支出を増やさない", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm(),
-    );
-    const expense = await getExpenseByHospitalVisitId(id as string);
+    const id = await addVisit("tama", { expenseAmountYen: "5500" });
+    const expense = await getExpenseByHospitalVisitId(id);
     expect(expense).toMatchObject({
       amountYen: 5500,
       category: "hospital",
@@ -476,15 +496,13 @@ describe("通院記録と病院代の連携", () => {
         category: "hospital",
         memo: "処方薬",
         catIds: ["mike"],
-        hospitalVisitIds: [id as string],
+        hospitalVisitIds: [id],
       }),
     );
-    await updateHospitalVisitAction(
-      "tama",
-      id as string,
-      {},
-      visitForm({ expenseAmountYen: "6200", visitedDate: "2026-09-16" }),
-    );
+    await updateVisit("tama", id, {
+      expenseAmountYen: "6200",
+      visitedDate: "2026-09-16",
+    });
     expect(
       await getExpenseById("household-1", expense?.id as string),
     ).toMatchObject({
@@ -500,20 +518,11 @@ describe("通院記録と病院代の連携", () => {
   });
 
   it("0円の病院代は保存し、空欄にした場合は支出だけ論理削除する", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm({ expenseAmountYen: "0" }),
-    );
-    const expense = await getExpenseByHospitalVisitId(id as string);
+    const id = await addVisit("tama", { expenseAmountYen: "0" });
+    const expense = await getExpenseByHospitalVisitId(id);
     expect(expense?.amountYen).toBe(0);
-    await updateHospitalVisitAction(
-      "tama",
-      id as string,
-      {},
-      visitForm({ expenseAmountYen: "" }),
-    );
-    expect(await getExpenseByHospitalVisitId(id as string)).toBeNull();
+    await updateVisit("tama", id, { expenseAmountYen: "" });
+    expect(await getExpenseByHospitalVisitId(id)).toBeNull();
     expect(
       await getExpenseById("household-1", expense?.id as string),
     ).toBeNull();
@@ -524,15 +533,9 @@ describe("通院記録と病院代の連携", () => {
   });
 
   it("通院記録を削除しても支出と関連する猫は残る", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm(),
-    );
-    const expense = await getExpenseByHospitalVisitId(id as string);
-    await expect(
-      deleteHospitalVisitAction("tama", id as string),
-    ).rejects.toThrow("redirect:");
+    const id = await addVisit("tama", { expenseAmountYen: "5500" });
+    const expense = await getExpenseByHospitalVisitId(id);
+    await deleteHospitalVisit("tama", id, actor);
     expect(
       await getExpenseById("household-1", expense?.id as string),
     ).toMatchObject({
@@ -542,20 +545,10 @@ describe("通院記録と病院代の連携", () => {
   });
 
   it("別の猫の通院記録に対して連携支出を変更しない", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm(),
-    );
-    expect(
-      await updateHospitalVisitAction("mike", id as string, {}, visitForm()),
-    ).toHaveProperty("formError");
-    await expect(
-      deleteHospitalVisitAction("mike", id as string),
-    ).rejects.toThrow("redirect:");
-    expect((await getExpenseByHospitalVisitId(id as string))?.amountYen).toBe(
-      5500,
-    );
+    const id = await addVisit("tama", { expenseAmountYen: "5500" });
+    expect(await updateVisit("mike", id)).toHaveProperty("error");
+    await deleteHospitalVisit("mike", id, actor);
+    expect((await getExpenseByHospitalVisitId(id))?.amountYen).toBe(5500);
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
   });
 
@@ -563,46 +556,29 @@ describe("通院記録と病院代の連携", () => {
     sqlite.run(
       "CREATE TRIGGER reject_expense BEFORE INSERT ON expense_records BEGIN SELECT RAISE(ABORT, 'expense failure'); END",
     );
-    await expect(
-      createHospitalVisitAction("tama", {}, visitForm()),
-    ).rejects.toThrow();
+    await expect(createVisit("tama")).rejects.toThrow();
     expect(await db.select().from(hospitalVisits)).toEqual([]);
     expect(await db.select().from(expenseRecords)).toEqual([]);
   });
 
   it("病院代の更新に失敗した場合、通院記録の変更も戻す", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm(),
-    );
+    const id = await addVisit("tama", { expenseAmountYen: "5500" });
     sqlite.run(
       "CREATE TRIGGER reject_expense_update BEFORE UPDATE ON expense_records BEGIN SELECT RAISE(ABORT, 'expense failure'); END",
     );
     await expect(
-      updateHospitalVisitAction(
-        "tama",
-        id as string,
-        {},
-        visitForm({ reason: "再診", expenseAmountYen: "6000" }),
-      ),
+      updateVisit("tama", id, { reason: "再診", expenseAmountYen: "6000" }),
     ).rejects.toThrow();
     const [visit] = await db
       .select()
       .from(hospitalVisits)
-      .where(eq(hospitalVisits.id, id as string));
+      .where(eq(hospitalVisits.id, id));
     expect(visit.reason).toBe("健診");
-    expect((await getExpenseByHospitalVisitId(id as string))?.amountYen).toBe(
-      5500,
-    );
+    expect((await getExpenseByHospitalVisitId(id))?.amountYen).toBe(5500);
   });
 
   it("同じ通院記録への支出の重複をDBでも拒否する", async () => {
-    const { savedRecordId: id } = await createHospitalVisitAction(
-      "tama",
-      {},
-      visitForm(),
-    );
+    const id = await addVisit("tama", { expenseAmountYen: "5500" });
     const [other] = await db
       .insert(expenseRecords)
       .values({ spentAt: new Date(), amountYen: 100, category: "hospital" })
@@ -610,21 +586,18 @@ describe("通院記録と病院代の連携", () => {
     await expect(
       db
         .insert(expenseRecordHospitalVisits)
-        .values({ expenseRecordId: other.id, hospitalVisitId: id as string }),
+        .values({ expenseRecordId: other.id, hospitalVisitId: id }),
     ).rejects.toThrow();
   });
 });
 
 async function addVisit(
   catId: string,
-  values: Record<string, string> = {},
+  values?: Record<string, string>,
 ): Promise<string> {
-  const { savedRecordId } = await createHospitalVisitAction(
-    catId,
-    {},
-    visitForm({ expenseAmountYen: "", ...values }),
-  );
-  return savedRecordId as string;
+  const saved = await createVisit(catId, { expenseAmountYen: "", ...values });
+  if (!("id" in saved)) throw new Error(saved.error);
+  return saved.id;
 }
 
 describe("支出記録から通院記録への紐付け", () => {
@@ -774,12 +747,7 @@ describe("複数の通院記録で共有している病院代", () => {
 
   it("病院代を空にしても支出は削除せず、その通院記録との紐付けだけ外す", async () => {
     const { tamaVisit, mikeVisit, expenseId } = await createSharedExpense();
-    await updateHospitalVisitAction(
-      "tama",
-      tamaVisit,
-      {},
-      visitForm({ expenseAmountYen: "" }),
-    );
+    await updateVisit("tama", tamaVisit, { expenseAmountYen: "" });
     expect(await getExpenseById("household-1", expenseId)).toMatchObject({
       amountYen: 11000,
       hospitalVisitIds: [mikeVisit],
@@ -790,12 +758,10 @@ describe("複数の通院記録で共有している病院代", () => {
 
   it("受診日がずれた通院記録も、支出記録の再保存で紐付けが外れない", async () => {
     const { tamaVisit, mikeVisit, expenseId } = await createSharedExpense();
-    await updateHospitalVisitAction(
-      "tama",
-      tamaVisit,
-      {},
-      visitForm({ expenseAmountYen: "11000", visitedDate: "2026-09-16" }),
-    );
+    await updateVisit("tama", tamaVisit, {
+      expenseAmountYen: "11000",
+      visitedDate: "2026-09-16",
+    });
     // 支出フォームは支出日の通院記録に加えて、すでに紐付いている通院記録も候補に出す
     const linkable = await listLinkableHospitalVisitsAction(
       "tama",
@@ -827,12 +793,10 @@ describe("複数の通院記録で共有している病院代", () => {
 
   it("金額の変更は反映し、受診日を変えても支出日は変えない", async () => {
     const { tamaVisit, expenseId } = await createSharedExpense();
-    await updateHospitalVisitAction(
-      "tama",
-      tamaVisit,
-      {},
-      visitForm({ expenseAmountYen: "12000", visitedDate: "2026-09-16" }),
-    );
+    await updateVisit("tama", tamaVisit, {
+      expenseAmountYen: "12000",
+      visitedDate: "2026-09-16",
+    });
     expect(await getExpenseById("household-1", expenseId)).toMatchObject({
       amountYen: 12000,
       spentAt: new Date("2026-09-15T00:00:00Z"),
@@ -863,13 +827,14 @@ describe("通院記録の作成時に同じ日の支出記録へ紐付ける", (
     await createHospitalExpense({ spentDate: "2026-09-14" });
     await createExpenseAction("tama", {}, expenseForm({ category: "food" }));
     expect(
-      await listSameDayHospitalExpensesAction("tama", "2026-09-15"),
+      await listHospitalExpenseRecordsOnDate("household-1", "2026-09-15"),
     ).toEqual([
-      { id: hospitalId, amountYen: 11000, memo: "2匹分", catNames: ["mike"] },
+      expect.objectContaining({
+        id: hospitalId,
+        amountYen: 11000,
+        memo: "2匹分",
+      }),
     ]);
-    expect(await listSameDayHospitalExpensesAction("tama", "invalid")).toEqual(
-      [],
-    );
   });
 
   it("別の家の病院代は候補に含めず、紐付けられない", async () => {
@@ -883,18 +848,14 @@ describe("通院記録の作成時に同じ日の支出記録へ紐付ける", (
     );
 
     expect(
-      await listSameDayHospitalExpensesAction("tama", "2026-09-15"),
+      await listHospitalExpenseRecordsOnDate("household-1", "2026-09-15"),
     ).toEqual([]);
     expect(
-      await createHospitalVisitAction(
-        "tama",
-        {},
-        visitForm({
-          expenseAmountYen: "",
-          linkExpenseRecordId: savedRecordId as string,
-        }),
-      ),
-    ).toHaveProperty("formError");
+      await createVisit("tama", {
+        expenseAmountYen: "",
+        linkExpenseRecordId: savedRecordId as string,
+      }),
+    ).toHaveProperty("error");
     expect(await db.select().from(hospitalVisits)).toEqual([]);
   });
 
@@ -912,38 +873,6 @@ describe("通院記録の作成時に同じ日の支出記録へ紐付ける", (
       hospitalVisitIds: expect.arrayContaining([tamaVisit, mikeVisit]),
     });
     expect(await db.select().from(expenseRecords)).toHaveLength(1);
-  });
-
-  it("作成後の再送信（添付の保存の再試行）では、紐付けた支出記録を削除しない", async () => {
-    const expenseId = await createHospitalExpense();
-    const visit = await addVisit("tama", { linkExpenseRecordId: expenseId });
-    // 添付の保存だけ失敗すると、再送信は病院代が空欄のまま更新 Action で行われる
-    expect(
-      await updateHospitalVisitAction(
-        "tama",
-        visit,
-        {},
-        visitForm({ expenseAmountYen: "", linkExpenseRecordId: expenseId }),
-      ),
-    ).toEqual({ savedRecordId: visit, formError: undefined });
-    expect(await getExpenseById("household-1", expenseId)).toMatchObject({
-      amountYen: 11000,
-      hospitalVisitIds: [visit],
-    });
-    expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
-
-    // 紐付けていない支出記録の ID が送られても、空欄なら通常どおり紐付けた支出記録を扱う
-    const otherId = await createHospitalExpense();
-    await updateHospitalVisitAction(
-      "tama",
-      visit,
-      {},
-      visitForm({ expenseAmountYen: "", linkExpenseRecordId: otherId }),
-    );
-    expect(await getExpenseById("household-1", expenseId)).toBeNull();
-    expect(
-      (await getExpenseById("household-1", otherId))?.hospitalVisitIds,
-    ).toEqual([]);
   });
 
   it("病院代を入力した場合は既存の支出記録に紐付けず、新しく作る", async () => {
@@ -971,12 +900,11 @@ describe("通院記録の作成時に同じ日の支出記録へ紐付ける", (
       "missing",
     ]) {
       expect(
-        await createHospitalVisitAction(
-          "tama",
-          {},
-          visitForm({ expenseAmountYen: "", linkExpenseRecordId }),
-        ),
-      ).toHaveProperty("formError");
+        await createVisit("tama", {
+          expenseAmountYen: "",
+          linkExpenseRecordId,
+        }),
+      ).toHaveProperty("error");
     }
     expect(await db.select().from(hospitalVisits)).toEqual([]);
   });
@@ -1039,9 +967,7 @@ describe("確認の後に記録が論理削除された場合", () => {
 
   it("通院記録の更新で、病院代の支出を追加しない", async () => {
     const tamaVisit = await addVisit("tama");
-    await expect(deleteHospitalVisitAction("tama", tamaVisit)).rejects.toThrow(
-      "redirect:",
-    );
+    await deleteHospitalVisit("tama", tamaVisit, actor);
     const { createHospitalVisitRepository } = await import(
       "@/features/hospital-visits/infrastructure/hospitalVisitRepository"
     );
