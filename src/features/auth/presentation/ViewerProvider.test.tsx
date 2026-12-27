@@ -145,7 +145,7 @@ describe("ViewerProvider・AppHeader", () => {
     await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1));
   });
 
-  it("別のタブでログアウトしていたら、ページごと読み直す", async () => {
+  it("別のタブでログアウトしていたら、前の人のデータを残さないよう、ページごと移る", async () => {
     replyViewer("user-1");
     renderHeader();
     await waitFor(() =>
@@ -154,7 +154,34 @@ describe("ViewerProvider・AppHeader", () => {
 
     replyGuest();
     await returnToTab();
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("/login?callbackUrl=%2Fcats"),
+    );
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
+
+  it("ログインしていなくても見られるページで、別のタブでログアウトしていたら、ページを読み直す", async () => {
+    usePathname.mockReturnValue("/help");
+    replyViewer("user-1");
+    renderHeader();
+    await waitFor(() => expect(linkNames()).toEqual(["通知", "設定"]));
+
+    replyGuest();
+    await returnToTab();
     await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1));
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("何も読まないページでも、ログインしていなければログイン画面へ移す", async () => {
+    usePathname.mockReturnValue("/settings");
+    vi.stubGlobal("location", { ...window.location, pathname: "/settings" });
+    replyGuest();
+    renderHeader();
+
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith("/login?callbackUrl=%2Fsettings"),
+    );
+    expect(reloadPage).not.toHaveBeenCalled();
   });
 
   it("読み直しに通信で失敗しても、表示を続ける", async () => {

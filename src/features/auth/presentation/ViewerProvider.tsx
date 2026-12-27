@@ -7,8 +7,10 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { goToLogin } from "@/features/graphql/presentation/client/login";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { usePathname } from "@/features/navigation/router";
+import { isPublicPath } from "../domain/publicPaths";
 import {
   LayoutViewerDocument,
   type LayoutViewerQuery,
@@ -42,7 +44,8 @@ export function useViewer(): ViewerState {
  */
 export function ViewerProvider({ children }: { children: ReactNode }) {
   // ログイン画面はログインしていないときにだけ開くため、読んでも必ず失敗する
-  const isEnabled = usePathname() !== "/login";
+  const pathname = usePathname();
+  const isEnabled = pathname !== "/login";
   const query = useGraphqlQuery(
     LayoutViewerDocument,
     {},
@@ -52,8 +55,14 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
   const viewer = query.status === "success" ? query.data.viewer : null;
   const isGuest = query.status === "error" && query.code === "UNAUTHENTICATED";
 
+  // ログインの要る画面は、自分のデータを読んだときにもログイン画面へ移すが、設定の一覧のように何も読まない画面もある
+  const needsLogin = isGuest && !isPublicPath(pathname);
   const knownUserId = useRef<string>(undefined);
   useEffect(() => {
+    if (needsLogin) {
+      goToLogin();
+      return;
+    }
     if (!viewer && !isGuest) {
       return;
     }
@@ -62,7 +71,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       return;
     }
     knownUserId.current = viewer?.id;
-  }, [viewer, isGuest]);
+  }, [viewer, isGuest, needsLogin]);
 
   useEffect(() => {
     if (!isEnabled) {
