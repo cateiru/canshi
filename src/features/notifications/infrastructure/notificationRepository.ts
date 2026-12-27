@@ -32,7 +32,7 @@ function notMemorialCat(db: Db, catId: SQLiteColumn) {
 
 /** D1 に保存する `NotificationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createNotificationRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): NotificationRepository {
   const db = getDb(d1);
   /**

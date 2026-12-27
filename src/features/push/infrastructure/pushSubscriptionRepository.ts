@@ -6,7 +6,7 @@ import { requestTestPush } from "./sendTestPush";
 
 /** D1 に保存する `PushSubscriptionRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createPushSubscriptionRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): PushSubscriptionRepository {
   const db = getDb(d1);
   return {

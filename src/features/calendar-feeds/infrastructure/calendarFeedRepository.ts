@@ -5,7 +5,7 @@ import type { CalendarFeedRepository } from "../domain/calendarFeedRepository";
 
 /** D1 に保存する `CalendarFeedRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createCalendarFeedRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): CalendarFeedRepository {
   const db = getDb(d1);
   return {

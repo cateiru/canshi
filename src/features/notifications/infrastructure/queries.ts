@@ -31,7 +31,7 @@ type Db = ReturnType<typeof getDb>;
 export async function getResolvedSettingsForCat(
   catId: string,
   cleaningTargetIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ResolvedNotificationSettings> {
   const rows = await listNotificationSettingsByCatIds([catId], d1);
   return resolveNotificationSettings(rows, cleaningTargetIds);
@@ -40,7 +40,7 @@ export async function getResolvedSettingsForCat(
 /** 猫たちの `notification_settings` の行。猫を参照できるかは、呼び出し側で確かめる */
 export async function listNotificationSettingsByCatIds(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<NotificationSettings[]> {
   const db = getDb(d1);
   const chunks: NotificationSettings[][] = [];
@@ -163,7 +163,7 @@ export async function listNotificationPage(
   now: Date,
   filter: NotificationFilter,
   { direction, cursor, size }: Omit<RecordPageRequest, "range">,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RecordPage<Notification>> {
   const db = getDb(d1);
   const isNext = direction === "next";
@@ -207,7 +207,7 @@ export function countNotifications(
   state: NotificationState,
   now: Date,
   filter: NotificationFilter,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<number> {
   const db = getDb(d1);
   return db.$count(notifications, listCondition(db, state, now, filter));
@@ -217,7 +217,7 @@ export function countNotifications(
 export async function listNotificationsForUser(
   userId: string,
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Notification[]> {
   const db = getDb(d1);
   const found = new Map<string, Notification>();
@@ -247,7 +247,7 @@ export async function listNotificationsForUser(
 export async function countUnreadNotifications(
   now: Date,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<number> {
   const db = getDb(d1);
   const rows = await db

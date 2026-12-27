@@ -12,7 +12,7 @@ import { type MedicationDose, medicationDoses } from "@/db/schema";
 export async function getMedicationDoseForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MedicationDose | null> {
   const [record] = await getDb(d1)
     .select()
@@ -40,7 +40,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof medicationDoses> = {
 export function listMedicationDosePages(
   medicationIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -54,7 +54,7 @@ export function listMedicationDosePages(
 /** 複数の服薬予定の、投薬実績の件数 */
 export function countMedicationDoses(
   medicationIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), medicationDoses, medicationIds, PAGE_COLUMNS);
 }

@@ -42,8 +42,7 @@ export interface OperationCaller {
 }
 
 /**
- * 操作の実装に渡す環境。MCP は Next.js（OpenNext）の外で動くため、D1・R2・レート制限の
- * バインディングは `getCloudflareContext()` ではなく `env` から明示的に渡す
+ * 操作の実装に渡す環境。D1・R2・レート制限のバインディングは `env` から渡す
  */
 export interface OperationContext {
   env: ThumbnailEnv & RateLimitEnv;

@@ -64,7 +64,7 @@ type ContributionRow = {
 export async function listRecordContributors(
   refs: readonly RecordContributorRef[],
   viewerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordContributions>> {
   const result = new Map<string, RecordContributions>();
   const idsByType = new Map<RecordChangeLogRecordType, Set<string>>();
@@ -191,7 +191,7 @@ function toRecordContributor(
 /** 履歴に現れる接続ごとに、AI のアプリの名前とアイコンを求める */
 async function loadMcpClientSummaries(
   rows: readonly ContributionRow[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, McpClientSummary>> {
   const refs = new Map<string, McpClientRef>();
   for (const { userId, mcpClientId } of rows) {

@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { redirect } from "next/navigation";
 import { unsubscribePagePath } from "@/features/email-notifications/domain/unsubscribe";
 import { unsubscribeByToken } from "@/features/email-notifications/presentation/unsubscribe";
@@ -22,7 +23,7 @@ const HEADERS = {
  */
 export async function POST(_request: Request, { params }: RouteContext) {
   const { token } = await params;
-  return (await unsubscribeByToken(token))
+  return (await unsubscribeByToken(token, getCloudflareContext().env))
     ? new Response("メールでの通知を止めました", { headers: HEADERS })
     : new Response("このリンクではメールを止められません", {
         status: 400,

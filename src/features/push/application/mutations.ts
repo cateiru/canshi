@@ -14,7 +14,7 @@ import { createPushSubscriptionRepository } from "../infrastructure/pushSubscrip
 export async function subscribeToPush(
   userId: string,
   input: PushSubscribeInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createPushSubscriptionRepository(d1).saveForUser(
     userId,
@@ -26,7 +26,7 @@ export async function subscribeToPush(
 export async function unsubscribeFromPush(
   userId: string,
   endpoint: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createPushSubscriptionRepository(d1).removeForUser(userId, endpoint);
 }
@@ -35,7 +35,7 @@ export async function unsubscribeFromPush(
 export function requestTestPushForUser(
   userId: string,
   endpoint: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RequestTestPushResult> {
   return createPushSubscriptionRepository(d1).requestTestPush(userId, endpoint);
 }

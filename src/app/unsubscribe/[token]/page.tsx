@@ -1,4 +1,5 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui";
 import { NOTIFICATION_SETTINGS_PATH } from "@/features/email-notifications/domain/defaults";
@@ -31,7 +32,8 @@ export default async function UnsubscribePage({
   params,
 }: UnsubscribePageProps) {
   const { token } = await params;
-  const userId = await readUnsubscribeToken(token);
+  const { env } = getCloudflareContext();
+  const userId = await readUnsubscribeToken(token, env);
 
   return (
     <main className={styles.main}>
@@ -54,7 +56,7 @@ export default async function UnsubscribePage({
             </ButtonLink>
           </div>
         </Surface>
-      ) : (await isSubscribedToEmail(userId)) ? (
+      ) : (await isSubscribedToEmail(userId, env.DB)) ? (
         <Surface className={styles.content}>
           <p>
             このリンクが書かれたメールの宛先に、CANSHI

@@ -16,23 +16,20 @@ type RouteContext = {
  * まだ家に参加していないため、まだ使える招待の URL を持っていることを確かめて見せる
  */
 export async function GET(request: Request, { params }: RouteContext) {
-  const user = await getRequestUser(request);
+  const { env } = getCloudflareContext();
+  const user = await getRequestUser(request, env.DB);
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }
   const { token } = await params;
-  const preview = await getHouseholdInvitationPreview(token, user.id);
+  const preview = await getHouseholdInvitationPreview(token, user.id, env.DB);
   const assetId =
     preview.status === "valid" ? preview.createdByIconMediaAssetId : null;
-  const asset = assetId ? await getMediaAssetById(assetId) : null;
+  const asset = assetId ? await getMediaAssetById(assetId, env.DB) : null;
   if (!asset) {
     return new Response("Not Found", { status: 404 });
   }
-  const response = await serveThumbnail(
-    request,
-    asset,
-    getCloudflareContext().env,
-  );
+  const response = await serveThumbnail(request, asset, env);
   // 招待の URL にはトークンが含まれるため、ほかのページへ URL を送らない
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;

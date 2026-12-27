@@ -12,8 +12,7 @@ import { createFeedingPresetRepository } from "../infrastructure/feedingPresetRe
 
 /*
  * ごはんプリセットの保存・削除（ユースケース）。画面（GraphQL）と AI との接続（MCP）の両方から使う。
- * 家のメンバーであることはリポジトリの文の中で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 家のメンバーであることはリポジトリの文の中で確かめる
  */
 
 const FEEDING_PRESET_NOT_FOUND_ERROR = "プリセットが見つかりませんでした";
@@ -36,7 +35,7 @@ export type SaveFeedingPresetResult =
 async function findProductsError(
   householdId: string,
   content: FeedingPresetContent,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   const foodProductIds = feedingPresetFoodProductIds(content);
   const products = await listFoodProductsByIds(householdId, foodProductIds, d1);
@@ -53,7 +52,7 @@ export async function createFeedingPreset(
   userId: string,
   householdId: string,
   data: FeedingPresetFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveFeedingPresetResult> {
   const content = toFeedingPresetContent(data);
   const productsError = await findProductsError(householdId, content, d1);
@@ -84,7 +83,7 @@ export async function updateFeedingPreset(
   userId: string,
   id: string,
   data: FeedingPresetFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveFeedingPresetResult> {
   const repository = createFeedingPresetRepository(d1);
   const householdId = await repository.findHouseholdIdForMember(userId, id);
@@ -114,7 +113,7 @@ export async function updateFeedingPreset(
 export async function deleteFeedingPreset(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createFeedingPresetRepository(d1);
   const householdId = await repository.findHouseholdIdForMember(userId, id);

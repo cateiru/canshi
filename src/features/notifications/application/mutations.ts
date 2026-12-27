@@ -13,7 +13,7 @@ import { createNotificationRepository } from "../infrastructure/notificationRepo
 export async function markNotificationDone(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).setStatusIfAccessible(
     userId,
@@ -34,7 +34,7 @@ export type MarkCleaningNotificationDoneResult =
 export async function markCleaningNotificationDone(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MarkCleaningNotificationDoneResult> {
   const repository = createNotificationRepository(d1);
   const notification = await repository.findAccessible(userId, id);
@@ -80,7 +80,7 @@ export type ResolveSymptomNotificationResult =
 export async function resolveSymptomNotification(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ResolveSymptomNotificationResult> {
   const repository = createNotificationRepository(d1);
   const notification = await repository.findAccessible(userId, id);
@@ -115,7 +115,7 @@ export async function resolveSymptomNotification(
 export async function dismissNotification(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).setStatusIfAccessible(
     userId,
@@ -134,7 +134,7 @@ export async function snoozeNotification(
   userId: string,
   id: string,
   snoozedUntil: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createNotificationRepository(d1);
   if (!(await repository.findAccessible(userId, id))) {
@@ -148,7 +148,7 @@ export async function snoozeNotification(
 export async function markNotificationsRead(
   userId: string,
   ids: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).markReadIfAccessible(
     userId,

@@ -35,7 +35,7 @@ export type RecordExportListItem = Awaited<
  */
 export async function listRecordExportsByHouseholds(
   householdIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordExportListItem[]>> {
   const db = getDb(d1);
   // created_at は秒単位のため、同じ秒に作られたものは rowid（作った順）で並べる
@@ -67,7 +67,7 @@ export async function listRecordExportsByHouseholds(
 export async function getRecordExportListItem(
   householdId: string,
   recordExportId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RecordExportListItem | null> {
   const [row] = await selectRecordExportListItems(getDb(d1))
     .where(
@@ -84,7 +84,7 @@ export async function getRecordExportListItem(
 export async function getRecordExport(
   householdId: string,
   recordExportId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db

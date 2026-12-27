@@ -30,10 +30,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   // 開発用のログインの環境（`next dev`・Worker Previews）では Auth0 を通せないため、
   // Web の開発用のログインを済ませたユーザーでコードを渡す
-  if (isDevelopmentLoginEnabled(getCloudflareContext().env)) {
+  const { env } = getCloudflareContext();
+  if (isDevelopmentLoginEnabled(env)) {
     const user = await getCurrentUser();
     return user
-      ? redirectToApp(app, { code: await createAppLoginCode(user.id, app) })
+      ? redirectToApp(app, {
+          code: await createAppLoginCode(user.id, app, env.DB),
+        })
       : NextResponse.redirect(
           new URL(withCallbackUrl("/login", `${pathname}${search}`), origin),
         );

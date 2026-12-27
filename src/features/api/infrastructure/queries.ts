@@ -30,7 +30,7 @@ const summaryColumns = {
   )`,
 };
 
-function selectApiTokens(d1?: D1Database) {
+function selectApiTokens(d1: D1Database) {
   return getDb(d1)
     .select({ summary: summaryColumns, token: apiTokens })
     .from(apiTokens);
@@ -50,7 +50,7 @@ function toSummary({
 /** ユーザーが発行したトークンの一覧（期限が切れたものを含む）を、新しい順に返す */
 export async function listApiTokensForUser(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ApiTokenSummary[]> {
   const rows = await selectApiTokens(d1)
     .where(eq(apiTokens.userId, userId))
@@ -63,7 +63,7 @@ export async function listApiTokensForUser(
 export async function getApiTokenForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ApiTokenSummary | null> {
   const [row] = await selectApiTokens(d1)
     .where(and(eq(apiTokens.id, id), eq(apiTokens.userId, userId)))
@@ -85,7 +85,7 @@ export interface ApiTokenAccess {
  */
 export async function findApiTokenAccess(
   token: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ApiTokenAccess | null> {
   const [row] = await getDb(d1)
     .select({ token: apiTokens })

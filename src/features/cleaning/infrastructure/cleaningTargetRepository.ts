@@ -12,7 +12,7 @@ import type { CleaningTargetRepository } from "../domain/cleaningTargetRepositor
 
 /** D1 に保存する `CleaningTargetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createCleaningTargetRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): CleaningTargetRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

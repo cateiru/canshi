@@ -29,7 +29,7 @@ function completeRepliedNotifications(
 }
 
 /** D1 に保存する `InquiryRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
-export function createInquiryRepository(d1?: D1Database): InquiryRepository {
+export function createInquiryRepository(d1: D1Database): InquiryRepository {
   const db = getDb(d1);
   return {
     async createWithinLimit(userId, body, maxAwaiting) {

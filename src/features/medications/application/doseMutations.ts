@@ -5,8 +5,7 @@ import { createMedicationDoseRepository } from "../infrastructure/medicationDose
 
 /*
  * 投薬実績の保存（ユースケース）。画面（`../presentation/doseActions.ts`）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 /**
@@ -20,7 +19,7 @@ export async function createMedicationDose(
   medicationId: string,
   data: MedicationDoseFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createMedicationDoseRepository(d1).add(
     catId,
@@ -37,7 +36,7 @@ export async function updateMedicationDose(
   id: string,
   data: MedicationDoseFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createMedicationDoseRepository(d1).update(
     catId,
@@ -54,7 +53,7 @@ export async function deleteMedicationDose(
   medicationId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createMedicationDoseRepository(d1).remove(
     catId,

@@ -15,7 +15,7 @@ export async function createCleaningTarget(
   catId: string,
   data: Omit<CleaningTargetContent, "notifyTime"> &
     Partial<Pick<CleaningTargetContent, "notifyTime">>,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createCleaningTargetRepository(d1).add(
     catId,
@@ -28,7 +28,7 @@ export async function updateCleaningTarget(
   catId: string,
   id: string,
   data: CleaningTargetFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCleaningTargetRepository(d1).update(
     catId,
@@ -41,7 +41,7 @@ export async function updateCleaningTarget(
 export async function deleteCleaningTarget(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createCleaningTargetRepository(d1).remove(catId, id);
 }

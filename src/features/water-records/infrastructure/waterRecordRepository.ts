@@ -11,7 +11,7 @@ import type { WaterRecordRepository } from "../domain/waterRecordRepository";
 
 /** D1 に保存する `WaterRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createWaterRecordRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): WaterRecordRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

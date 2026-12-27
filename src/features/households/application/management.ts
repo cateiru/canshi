@@ -23,7 +23,7 @@ export type HouseholdManagementResult =
 export async function createHousehold(
   userId: string,
   name: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ householdId: string }> {
   const householdId = await createHouseholdRepository(d1).addWithOwner(
     userId,
@@ -37,7 +37,7 @@ export async function renameHousehold(
   householdId: string,
   ownerUserId: string,
   name: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdManagementResult> {
   if (
     !(await createHouseholdRepository(d1).renameAsOwner(
@@ -60,7 +60,7 @@ export async function removeHouseholdMember(
   householdId: string,
   ownerUserId: string,
   memberUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdManagementResult> {
   if (
     !(await createHouseholdRepository(d1).removeMemberAsOwner(
@@ -85,7 +85,7 @@ export async function removeHouseholdMember(
 export async function leaveHousehold(
   householdId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdManagementResult> {
   if (
     !(await createHouseholdRepository(d1).removeSelfAsMember(

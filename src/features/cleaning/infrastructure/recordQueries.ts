@@ -16,7 +16,7 @@ import { type CleaningRecord, cleaningRecords } from "@/db/schema";
 export async function getCleaningRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CleaningRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -44,7 +44,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof cleaningRecords> = {
 export function listCleaningRecordPages(
   cleaningTargetIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(
     getDb(d1),
@@ -58,7 +58,7 @@ export function listCleaningRecordPages(
 /** 複数の掃除対象の、記録の件数 */
 export function countCleaningRecords(
   cleaningTargetIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(
     getDb(d1),
@@ -72,7 +72,7 @@ export function countCleaningRecords(
 export function listCleaningTimes(
   cleaningTargetIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Pick<CleaningRecord, "performedAt">[]>> {
   return selectRecordsInRange(
     getDb(d1),
@@ -87,7 +87,7 @@ export function listCleaningTimes(
 /** 掃除対象の ID → 前回の実施日時。記録のない掃除対象は含まない */
 export async function listLastCleanedAt(
   cleaningTargetIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Date>> {
   const cleaningTargetId = sql<string>`cat_ids.value`;
   const rows = await getDb(d1)

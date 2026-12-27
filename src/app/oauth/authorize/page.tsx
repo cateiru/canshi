@@ -1,5 +1,6 @@
 import { AiConnectionIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { TbEye, TbUser } from "react-icons/tb";
@@ -47,7 +48,11 @@ export default async function AuthorizePage({
   );
   // 同じアプリに前回同意したときの範囲があれば、それを初期の状態にする
   const permissionTree = consent
-    ? await getMcpPermissionTree(user.id, consent.clientId)
+    ? await getMcpPermissionTree(
+        user.id,
+        consent.clientId,
+        getCloudflareContext().env.DB,
+      )
     : null;
   const ClientIcon = getMcpClientIcon(consent?.redirectUri ?? null);
 

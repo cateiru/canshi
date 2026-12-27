@@ -5,8 +5,7 @@ import { createBrushingRecordRepository } from "../infrastructure/brushingRecord
 
 /*
  * 記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の両方から使う。
- * 猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 猫を参照できるかは呼び出し側で確かめる
  */
 
 /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */
@@ -14,7 +13,7 @@ export async function createBrushingRecord(
   catId: string,
   data: BrushingRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createBrushingRecordRepository(d1).add(
     catId,
@@ -29,7 +28,7 @@ export async function updateBrushingRecord(
   id: string,
   data: BrushingRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createBrushingRecordRepository(d1).update(
     catId,
@@ -44,7 +43,7 @@ export async function deleteBrushingRecord(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createBrushingRecordRepository(d1).remove(catId, id, actor);
 }

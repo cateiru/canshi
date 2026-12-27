@@ -16,7 +16,7 @@ import { createCatRepository } from "../infrastructure/catRepository";
 export async function createCatForUser(
   userId: string,
   values: NewCatValues,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createCatRepository(d1).addForMember(userId, values);
 }
@@ -29,7 +29,7 @@ export async function updateCatForUser(
   catId: string,
   userId: string,
   values: CatValues,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).updateForMember(userId, catId, values);
 }
@@ -43,7 +43,7 @@ export async function memorializeCatForUser(
   catId: string,
   userId: string,
   memorialDate: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).memorializeForMember(
     userId,
@@ -59,7 +59,7 @@ export async function memorializeCatForUser(
 export async function restoreCatFromMemorialForUser(
   catId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).restoreFromMemorialForMember(userId, catId);
 }
@@ -71,7 +71,7 @@ export async function restoreCatFromMemorialForUser(
 export async function markCatNeuteredForUser(
   catId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).markNeuteredForMember(userId, catId);
 }

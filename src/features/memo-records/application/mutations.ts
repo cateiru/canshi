@@ -9,8 +9,7 @@ import { createMemoRecordRepository } from "../infrastructure/memoRecordReposito
 
 /*
  * 記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の両方から使う。
- * 猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 猫を参照できるかは呼び出し側で確かめる
  */
 
 /** メモの猫。ユーザーがアクセスできる猫は、家に所属している（`getCatForUser` 参照） */
@@ -26,7 +25,7 @@ export type SaveMemoRecordResult =
 async function toContent(
   householdId: string,
   data: MemoRecordFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoRecordContent | null> {
   const usesIds =
     data.labelIds.length > 0 || data.labels.some(({ id }) => id != null);
@@ -43,7 +42,7 @@ export async function createMemoRecord(
   cat: MemoRecordCat,
   data: MemoRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMemoRecordResult> {
   const content = await toContent(cat.householdId, data, d1);
   if (!content) {
@@ -59,7 +58,7 @@ export async function updateMemoRecord(
   id: string,
   data: MemoRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMemoRecordResult> {
   const content = await toContent(cat.householdId, data, d1);
   if (!content) {
@@ -82,7 +81,7 @@ export async function deleteMemoRecord(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createMemoRecordRepository(d1).remove(catId, id, actor);
 }

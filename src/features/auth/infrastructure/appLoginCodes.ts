@@ -11,7 +11,7 @@ import { generateSessionToken, hashSessionToken } from "../domain/sessionToken";
 export async function createAppLoginCode(
   userId: string,
   { codeChallenge, redirectUri }: AppLoginRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string> {
   const db = getDb(d1);
   const code = generateSessionToken();
@@ -38,7 +38,7 @@ export async function createAppLoginCode(
  */
 export async function takeAppLoginCode(
   code: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AppLoginCode | null> {
   const [row] = await getDb(d1)
     .delete(appLoginCodes)
