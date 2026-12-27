@@ -228,3 +228,14 @@ test("生年月日を年のみ・年月のみでも登録・編集できる", as
     page.getByRole("radio", { name: "茶", exact: true }),
   ).toBeChecked();
 });
+
+// 参照できない猫（存在しない・ほかの家の猫）は区別しない。ページごとの確認は graphql.test.ts で行い、
+// ここでは、猫のページの共通の枠の中でも 404 のページが出ることを確かめる
+test("見つからない猫のページは 404 にする", async ({ page }) => {
+  for (const path of ["", "/edit", "/timeline"]) {
+    await page.goto(`/cats/no-such-cat${path}`);
+    await expect(
+      page.getByRole("heading", { name: "ページが見つかりません" }),
+    ).toBeVisible();
+  }
+});

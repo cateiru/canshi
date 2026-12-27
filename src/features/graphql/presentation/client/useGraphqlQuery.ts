@@ -39,6 +39,11 @@ type GraphqlQueryOptions = {
    * 開いた後は、入力の途中で値が変わらないよう読み直さない
    */
   forEditing?: boolean;
+  /**
+   * 見つからなくても 404 のページにせず、`error` にする（読めていたものがあれば、それを残す）。ページの中身ではない、
+   * 共通の枠が読むときに true にする
+   */
+  ignoresNotFound?: boolean;
   /** false のあいだは読まない（`loading` のままにする）。開いてから読むときは `useGraphqlQueryOnOpen` を使う */
   enabled?: boolean;
 };
@@ -51,7 +56,11 @@ type GraphqlQueryOptions = {
 export function useGraphqlQuery<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   variables: Variables,
-  { forEditing = false, enabled = true }: GraphqlQueryOptions = {},
+  {
+    forEditing = false,
+    ignoresNotFound = false,
+    enabled = true,
+  }: GraphqlQueryOptions = {},
 ): GraphqlQueryResult<Data, Variables> {
   const request = toUrqlRequest(document, variables);
   const { key } = request;
@@ -92,7 +101,7 @@ export function useGraphqlQuery<Data, Variables>(
     }
   }, [needsLogin]);
 
-  if (error?.code === "NOT_FOUND") {
+  if (error?.code === "NOT_FOUND" && !ignoresNotFound) {
     notFound();
   }
   if (needsLogin) {
