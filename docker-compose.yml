@@ -6,9 +6,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
       - CI=true
-      - NEXT_TELEMETRY_DISABLED=1
     volumes:
       - .:/app
       - app_node_modules:/app/node_modules
