@@ -235,8 +235,10 @@
     見つからなかった JavaScript の 404 を、ブラウザが 1 年覚えてしまうため
 - 開発サーバーの API は、自分で書いた Vite のプラグイン（`scripts/viteServerApp.mts`）で動かす。`@cloudflare/vite-plugin` は、
   React Router の SPA モードに対応していないため
-- CSS は 1 つのファイルにまとめる（gzip 後 27KB）。分けると、React Router は画面の CSS を部品の CSS より先に読み込み、画面からの上書き
-  （部品に渡す `className`）が負けることがある。ごはんのプリセットの商品の画像の大きさが、本番のビルドでだけ変わって気づいた
+- CSS は 1 つのファイルにまとめ（gzip 後 27KB）、CSS のモジュールも 1 つのまとまりにする（`vite.config.mts`）。画面からの上書き（部品に渡す
+  `className`）は CSS の順番で決まる。画面ごとに分けると、React Router は画面の CSS を部品の CSS より先に読み込む。1 つにまとめるだけでも、
+  JavaScript のファイルの分け方で順番が入れ替わる。ごはんのプリセットの画像の大きさと、メモのラベルの余白が、本番のビルドでだけ変わって
+  気づいた。共通で読む JavaScript は gzip で 9KB 増える
 - 共通の HTML は「/」として描いたものなので、ほかの URL で属性（`aria-busy` など）が違っても、React は直さず、本番では警告も出さない。
   開発サーバーは URL ごとに描くため、同じにならない
 - ページのエラーは、ルートではなく、すべてのページの親（`src/app/PageBoundary.tsx`）で受ける。ルートで受けると `<html>` から作り直され、

@@ -12,9 +12,17 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   // 画面に埋め込んでよい環境変数の名前
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
-  // CSS は 1 つのファイルにまとめる。分けると、画面の CSS が部品の CSS より先に読み込まれ、画面からの上書き
-  // （部品に渡す `className`）が効かないことがある。開発サーバーでは順番が違い、気づけない
-  build: { cssCodeSplit: false },
+  build: {
+    // CSS は 1 つのファイルにまとめ、開発サーバーと同じ、読み込む順（部品 → 画面）に並べる。画面からの上書き（部品に渡す
+    // `className`）は順番で決まるため、画面ごとに分けると、本番でだけ効かないことがある
+    cssCodeSplit: false,
+    rolldownOptions: {
+      output: {
+        // まとめるだけでは、JavaScript のファイルの分け方によって順番が入れ替わるため、CSS のモジュールも 1 つにする
+        codeSplitting: { groups: [{ name: "css", test: /\.css$/ }] },
+      },
+    },
+  },
   server: { port: 3000, strictPort: true, host: true },
   // 開発サーバーは、使っているパッケージを見つけるたびにまとめ直し、開いているページを読み直させる。
   // 画面を操作している途中（E2E など）に読み直されないよう、起動したときにすべての画面から探しておく
