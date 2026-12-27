@@ -8,12 +8,10 @@ import {
   DEV_MEDIA_RECORD_TYPE,
   isMediaRecordType,
 } from "@/features/media/domain/recordTypes";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import { toMediaAssetView } from "@/features/media/domain/view";
 import { resolveMediaRecordOwner } from "@/features/media/infrastructure/recordOwner";
-import {
-  MediaUploadError,
-  storeMediaAsset,
-} from "@/features/media/infrastructure/storage";
+import { storeMediaAsset } from "@/features/media/infrastructure/storage";
 import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,

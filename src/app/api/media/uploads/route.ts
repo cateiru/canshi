@@ -2,10 +2,10 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { after } from "next/server";
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { createThumbnails } from "@/features/media/application/thumbnails";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import { toMediaAssetView } from "@/features/media/domain/view";
 import {
   deleteStalePendingMediaAssets,
-  MediaUploadError,
   storePendingMediaAsset,
 } from "@/features/media/infrastructure/storage";
 import {

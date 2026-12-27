@@ -30,9 +30,9 @@ import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import type { ImageProcessorEnv } from "@/features/media/infrastructure/imageProcessor";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
-import { MediaUploadError } from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
 import {
   type CatalogOperation,

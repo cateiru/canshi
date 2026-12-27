@@ -55,10 +55,8 @@ import {
 } from "@/features/households/infrastructure/queries";
 import { createThumbnails } from "@/features/media/application/thumbnails";
 import type { MediaRecordType } from "@/features/media/domain/recordTypes";
-import {
-  MediaUploadError,
-  storeMediaAsset,
-} from "@/features/media/infrastructure/storage";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
+import { storeMediaAsset } from "@/features/media/infrastructure/storage";
 import {
   createMedicationDose,
   updateMedicationDose,

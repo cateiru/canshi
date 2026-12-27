@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -33,6 +34,7 @@ import {
   vomitRecords,
   weightRecords,
 } from "@/db/schema";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import {
   type HouseholdOperation,
@@ -70,7 +72,6 @@ const { storeMediaAsset, deleteMediaAssetRows } = vi.hoisted(() => ({
 vi.mock("@/features/media/infrastructure/storage", () => ({
   storeMediaAsset,
   deleteMediaAssetRows,
-  MediaUploadError: class extends Error {},
 }));
 const { replaceCatalogFoodProductImage } = vi.hoisted(() => ({
   replaceCatalogFoodProductImage: vi.fn(async () => true),
@@ -1661,9 +1662,6 @@ describe("共通のごはん商品", () => {
       expect.anything(),
     );
 
-    const { MediaUploadError } = await import(
-      "@/features/media/infrastructure/storage"
-    );
     replaceCatalogFoodProductImage.mockRejectedValueOnce(
       new MediaUploadError("保存容量の上限を超えるためアップロードできません"),
     );

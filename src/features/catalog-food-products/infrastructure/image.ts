@@ -8,11 +8,11 @@ import {
   SNIFF_HEAD_BYTES,
   sniffMediaType,
 } from "@/features/media/domain/mimeSniff";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   type ImageProcessorEnv,
   processImage,
 } from "@/features/media/infrastructure/imageProcessor";
-import { MediaUploadError } from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
 import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
 

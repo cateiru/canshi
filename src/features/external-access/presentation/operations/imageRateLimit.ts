@@ -1,4 +1,4 @@
-import { MediaUploadError } from "@/features/media/infrastructure/storage";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,

@@ -16,7 +16,6 @@ const { storePendingMediaAsset, deleteStalePendingMediaAssets } = vi.hoisted(
 vi.mock("@/features/media/infrastructure/storage", () => ({
   storePendingMediaAsset,
   deleteStalePendingMediaAssets,
-  MediaUploadError: class extends Error {},
 }));
 
 const { createThumbnails } = vi.hoisted(() => ({ createThumbnails: vi.fn() }));

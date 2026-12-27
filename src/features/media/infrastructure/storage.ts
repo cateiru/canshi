@@ -32,6 +32,7 @@ import {
   videoFrameObjectKeyOf,
 } from "../domain/objectKey";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
+import { MediaUploadError } from "../domain/uploadError";
 import {
   listMediaAssetsByRecords,
   nextMediaSortOrder,
@@ -46,16 +47,6 @@ import { liveMediaRecordCondition } from "./recordOwner";
 
 /** R2 の 1 回の delete で渡せるキー数の上限 */
 const R2_MAX_DELETE_KEYS = 1000;
-
-export class MediaUploadError extends Error {
-  readonly status: number;
-
-  constructor(message: string, status = 400) {
-    super(message);
-    this.name = "MediaUploadError";
-    this.status = status;
-  }
-}
 
 type StoreMediaFileInput = {
   /** アップロードされたファイル本体 */

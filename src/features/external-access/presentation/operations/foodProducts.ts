@@ -18,13 +18,13 @@ import {
 } from "@/features/food-products/infrastructure/queries";
 import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
 import { createThumbnails } from "@/features/media/application/thumbnails";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   listMediaAssetsByRecord,
   listRecordIdsWithMedia,
 } from "@/features/media/infrastructure/queries";
 import {
   deleteMediaAssetRows,
-  MediaUploadError,
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
 import { isHouseholdAllowed } from "../../domain/permissionRules";

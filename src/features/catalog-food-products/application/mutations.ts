@@ -8,13 +8,13 @@ import {
   resolveMediaLimits,
 } from "@/features/media/domain/limits";
 import type { MediaSaveError } from "@/features/media/domain/saveError";
+import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   listMediaAssetsByRecord,
   sumMediaStorageBytes,
 } from "@/features/media/infrastructure/queries";
 import {
   type MediaEnv,
-  MediaUploadError,
   readMediaObject,
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
