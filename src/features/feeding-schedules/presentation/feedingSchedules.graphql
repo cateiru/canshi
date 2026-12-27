@@ -1,0 +1,38 @@
+# 家のごはんの時間の画面が使うクエリ
+
+query FeedingSchedulesPage($householdId: ID!) {
+  household(id: $householdId) {
+    id
+    name
+    feedingSchedules {
+      ...FeedingScheduleFields
+    }
+  }
+}
+
+mutation CreateFeedingSchedule($input: CreateFeedingScheduleInput!) {
+  createFeedingSchedule(input: $input) {
+    feedingSchedule {
+      id
+    }
+  }
+}
+
+mutation UpdateFeedingSchedule($id: ID!, $input: UpdateFeedingScheduleInput!) {
+  updateFeedingSchedule(id: $id, input: $input) {
+    feedingSchedule {
+      ...FeedingScheduleFields
+    }
+  }
+}
+
+mutation DeleteFeedingSchedule($id: ID!) {
+  deleteFeedingSchedule(id: $id)
+}
+
+fragment FeedingScheduleFields on FeedingSchedule {
+  id
+  time
+  notifyAtTime
+  remindIfNotRecorded
+}

@@ -137,6 +137,8 @@ export type RestoreFoodProductMutationVariables = Exact<{
 
 export type RestoreFoodProductMutation = { restoreFoodProduct: { foodProduct: { id: string, archivedAt: string | null } } };
 
+export type FoodProductOptionFieldsFragment = { id: string, name: string, amountUnit: FoodAmountUnit, image: { id: string, thumbnailUrl: string | null } | null };
+
 export type FoodProductFieldsFragment = { id: string, name: string, manufacturer: string | null, amountUnit: FoodAmountUnit, kcalPer100g: number, packageAmountG: number, packageUnit: string | null, nutritionType: FoodNutritionType, textureType: FoodTextureType, lifeStages: Array<FoodLifeStage>, targetBreed: string | null, image: { id: string, kind: MediaKind, mimeType: string, url: string, thumbnailUrl: string | null, width: number | null, height: number | null } | null };
 
 export class TypedDocumentString<TResult, TVariables>
@@ -157,6 +159,17 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const FoodProductOptionFieldsFragmentDoc = new TypedDocumentString(`
+    fragment FoodProductOptionFields on FoodProduct {
+  id
+  name
+  amountUnit
+  image {
+    id
+    thumbnailUrl
+  }
+}
+    `, {"fragmentName":"FoodProductOptionFields"}) as unknown as TypedDocumentString<FoodProductOptionFieldsFragment, unknown>;
 export const FoodProductFieldsFragmentDoc = new TypedDocumentString(`
     fragment FoodProductFields on FoodProduct {
   id

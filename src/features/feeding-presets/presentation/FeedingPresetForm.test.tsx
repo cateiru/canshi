@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { FoodProduct } from "@/db/schema";
-import type { FeedingPresetFormState } from "./actions";
+import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
+import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { FeedingPresetForm } from "./FeedingPresetForm";
 
 // useSubmitActionState が使う App Router のフックをテスト用に差し替える
@@ -9,32 +9,20 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
-const foodProduct: FoodProduct = {
+const foodProduct: FoodProductOption = {
   id: "food-1",
-  householdId: "household-1",
   name: "カリカリ",
-  manufacturer: null,
   amountUnit: "g",
-  kcalPer100g: 380,
-  packageAmountG: 1500,
-  packageUnit: null,
-  nutritionType: "general",
-  textureType: "dry",
-  lifeStages: [],
-  targetBreed: null,
-  catalogFoodProductId: null,
-  createdAt: new Date("2026-09-30T00:00:00Z"),
-  updatedAt: new Date("2026-09-30T00:00:00Z"),
-  archivedAt: null,
+  thumbnailUrl: undefined,
 };
 
-function renderForm() {
+function renderForm(state: GraphqlFormState = {}) {
   return render(
     <FeedingPresetForm
-      action={vi.fn(async (): Promise<FeedingPresetFormState> => ({}))}
-      foodProducts={[foodProduct]}
-      foodProductImageUrls={{}}
-      households={[{ id: "household-1", name: "うち" }]}
+      action={vi.fn(async () => state)}
+      households={[
+        { id: "household-1", name: "うち", foodProducts: [foodProduct] },
+      ]}
       submitLabel="登録する"
     />,
   );
@@ -76,5 +64,31 @@ describe("FeedingPresetForm", () => {
     fireEvent.click(screen.getByRole("radio", { name: "多め" }));
 
     expect(screen.getByText("推定: 与える量 52.5g")).toBeInTheDocument();
+  });
+
+  it("商品ごとのエラーを、その商品の入力欄に出す", async () => {
+    renderForm({
+      fieldErrors: {
+        "items.1.givenAmountG": ["与える量を入力してください"],
+        items: ["選択された商品は保管庫にあります"],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "商品を追加する" }));
+    fireEvent.submit(
+      screen
+        .getByRole("button", { name: "登録する" })
+        .closest("form") as Element,
+    );
+
+    const second = screen.getByRole("group", { name: "商品 2" });
+    expect(
+      await within(second).findByText("与える量を入力してください"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "商品 1" })).queryByText(
+        "与える量を入力してください",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("選択された商品は保管庫にあります")).toBeVisible();
   });
 });

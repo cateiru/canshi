@@ -156,34 +156,6 @@ export async function listFeedingPresetsForUser(
   return attachItems(withHousehold(presets));
 }
 
-/** ユーザーが所属する家のごはんプリセットであれば返す。存在しない・別の家のプリセットなら null */
-export async function getFeedingPresetForUser(
-  userId: string,
-  id: string,
-): Promise<FeedingPresetWithItems | null> {
-  const db = getDb();
-  const [preset] = withHousehold(
-    await db
-      .select(presetColumns)
-      .from(feedingPresets)
-      .innerJoin(
-        householdMembers,
-        eq(feedingPresets.householdId, householdMembers.householdId),
-      )
-      .where(
-        and(eq(feedingPresets.id, id), eq(householdMembers.userId, userId)),
-      )
-      .limit(1),
-  );
-
-  if (!preset) {
-    return null;
-  }
-
-  const [withItems] = await attachItems([preset]);
-  return withItems;
-}
-
 /**
  * 複数の家のプリセット（明細を含まない行）。新しく登録した順
  * （ユーザーが家に所属していることは呼び出し元で確認する）

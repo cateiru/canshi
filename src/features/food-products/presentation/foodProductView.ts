@@ -1,6 +1,9 @@
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
-import type { FoodProductFieldsFragment } from "./foodProducts.generated";
+import type {
+  FoodProductFieldsFragment,
+  FoodProductOptionFieldsFragment,
+} from "./foodProducts.generated";
 
 export type FoodProductView = ReturnType<typeof toFoodProductView>;
 
@@ -17,5 +20,19 @@ export function toFoodProductView({
     lifeStages: product.lifeStages.map((stage) => fromGraphqlEnum(stage)),
     /** 商品画像。1 枚までで、なければ空 */
     images: toMediaAssetViews(image ? [image] : []),
+  };
+}
+
+export type FoodProductOption = ReturnType<typeof toFoodProductOption>;
+
+/** GraphQL で読んだごはん商品を、プリセットなどのフォームで選ぶ形にする */
+export function toFoodProductOption({
+  image,
+  ...product
+}: FoodProductOptionFieldsFragment) {
+  return {
+    ...product,
+    amountUnit: fromGraphqlEnum(product.amountUnit),
+    thumbnailUrl: image?.thumbnailUrl,
   };
 }

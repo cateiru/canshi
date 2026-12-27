@@ -1,12 +1,17 @@
 "use client";
 
-import { type FormEvent, startTransition, useActionState } from "react";
+import {
+  type FormEvent,
+  startTransition,
+  useActionState,
+  useState,
+} from "react";
 import { TbDeviceFloppy, TbPlus } from "react-icons/tb";
 import { Alert, addToast, Button, Checkbox, Select } from "@/components/ui";
 import type { FeedingSchedule } from "@/db/schema";
 import { NOTIFY_TIME_OPTIONS } from "@/features/cleaning/domain/targetSchema";
-import type { FeedingScheduleFormState } from "./actions";
 import styles from "./FeedingScheduleForm.module.css";
+import type { FeedingScheduleFormState } from "./saveFeedingSchedule";
 
 type FeedingScheduleFormProps = {
   action: (
@@ -22,6 +27,9 @@ type FeedingScheduleFormProps = {
 
 const initialState: FeedingScheduleFormState = {};
 
+/** 追加のフォームで、はじめに選んでおく時刻 */
+const DEFAULT_TIME = "07:00";
+
 const timeOptions = NOTIFY_TIME_OPTIONS.map((time) => ({
   value: time,
   label: time,
@@ -36,23 +44,32 @@ export function FeedingScheduleForm({
   action,
   schedule,
 }: FeedingScheduleFormProps) {
+  const isNew = schedule == null;
+  const [time, setTime] = useState(DEFAULT_TIME);
+  // 触るまでは、読み直して変わった設定をそのまま表示する
+  const [notifyAtTime, setNotifyAtTime] = useState<boolean>();
+  const [remindIfNotRecorded, setRemindIfNotRecorded] = useState<boolean>();
   const [state, formAction, isPending] = useActionState(
     async (prevState: FeedingScheduleFormState, formData: FormData) => {
       const result = await action(prevState, formData);
       if (result.message) {
         addToast({ title: result.message, color: "success" });
+        if (isNew) {
+          // 続けて追加できるよう、入力を初期の値に戻す
+          setTime(DEFAULT_TIME);
+          setNotifyAtTime(undefined);
+          setRemindIfNotRecorded(undefined);
+        }
       }
       return result;
     },
     initialState,
   );
-  const isNew = schedule == null;
 
-  // `<form action>` で送ると、React は送信後にフォームを reset する。react-aria の Checkbox は
-  // reset でマウント時の値に戻そうとするため、保存したチェックがページを開いたときの状態に
-  // 戻って見える（Issue #527）。編集では reset されないよう、送信は onSubmit で受けて
-  // action を自分で呼ぶ
-  const handleEditSubmit = (event: FormEvent<HTMLFormElement>) => {
+  // `<form action>` で送ると、React は画面の読み直しまで終わった後にフォームを reset する。保存した
+  // チェックがページを開いたときの状態に戻って見えたり（Issue #527）、追加した後に続けて選んだ時刻が
+  // 初期の値に戻ったりするため、reset されないよう、送信は onSubmit で受けて action を自分で呼ぶ
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(() => {
@@ -61,18 +78,15 @@ export function FeedingScheduleForm({
   };
 
   return (
-    <form
-      action={isNew ? formAction : undefined}
-      onSubmit={isNew ? undefined : handleEditSubmit}
-      className={styles.form}
-    >
+    <form onSubmit={handleSubmit} className={styles.form}>
       {state.formError ? <Alert color="error">{state.formError}</Alert> : null}
       {isNew ? (
         <Select
           name="time"
           label="時刻（日本時間）"
           options={timeOptions}
-          defaultSelectedKey="07:00"
+          selectedKey={time}
+          onSelectionChange={(key) => setTime(String(key))}
           errorMessage={state.fieldErrors?.time?.[0]}
           isRequired
         />
@@ -81,13 +95,17 @@ export function FeedingScheduleForm({
         <legend className={styles.legend}>お知らせの設定</legend>
         <Checkbox
           name="notifyAtTime"
-          defaultSelected={schedule?.notifyAtTime ?? true}
+          isSelected={notifyAtTime ?? schedule?.notifyAtTime ?? true}
+          onChange={setNotifyAtTime}
         >
           時間になったら通知する
         </Checkbox>
         <Checkbox
           name="remindIfNotRecorded"
-          defaultSelected={schedule?.remindIfNotRecorded ?? true}
+          isSelected={
+            remindIfNotRecorded ?? schedule?.remindIfNotRecorded ?? true
+          }
+          onChange={setRemindIfNotRecorded}
         >
           記録がないときに確認の通知をする
         </Checkbox>

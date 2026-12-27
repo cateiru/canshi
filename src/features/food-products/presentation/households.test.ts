@@ -15,8 +15,6 @@ import {
 import type { getDb } from "@/db/client";
 import {
   cats,
-  feedingPresetItems,
-  feedingPresets,
   feedingRecordItems,
   feedingRecords,
   foodProducts,
@@ -26,8 +24,7 @@ import {
   users,
 } from "@/db/schema";
 
-// ごはん商品・プリセットを家に属させたことによる絞り込みと認可を、プリセット・ごはん記録の
-// Server Action とクエリを通して確かめる（ごはん商品だけの操作は `application/mutations.test.ts`）
+// ごはん商品を家に属させたことによる絞り込みと認可を、ごはん記録の Server Action とクエリを通して確かめる
 let db: ReturnType<typeof getDb>;
 let sqlite: Database;
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
@@ -44,9 +41,9 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${url}`);
   },
 }));
-// ログイン中のユーザーは既定で user-1（household-1 のメンバー）とし、`asUser` で切り替える。
+// ログイン中のユーザーは既定で user-1（household-1 のメンバー）とする。
 // 猫単位の認可（requireCatAccess）は、実際と同じくユーザーの家の猫だけを許可する
-let currentUserId = "user-1";
+const currentUserId = "user-1";
 vi.mock("@/features/auth/presentation/session", async () => {
   const { getCatForUser } = await import(
     "@/features/households/infrastructure/queries"
@@ -63,25 +60,8 @@ vi.mock("@/features/auth/presentation/session", async () => {
   };
 });
 
-async function asUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
-  currentUserId = userId;
-  try {
-    return await fn();
-  } finally {
-    currentUserId = "user-1";
-  }
-}
-
 const { listFoodProductsForRecordEdit } = await import(
   "../infrastructure/queries"
-);
-const {
-  createFeedingPresetAction,
-  updateFeedingPresetAction,
-  deleteFeedingPresetAction,
-} = await import("@/features/feeding-presets/presentation/actions");
-const { listFeedingPresetsForUser, getFeedingPresetForUser } = await import(
-  "@/features/feeding-presets/infrastructure/queries"
 );
 const { createFeedingRecordAction, updateFeedingRecordAction } = await import(
   "@/features/feeding-records/presentation/actions"
@@ -96,18 +76,6 @@ function form(values: Record<string, string>) {
     data.append(key, value);
   }
   return data;
-}
-function presetForm(
-  foodProductId: string,
-  values: Record<string, string> = {},
-) {
-  return form({
-    name: "朝ごはん",
-    mode: "strict",
-    "items.0.foodProductId": foodProductId,
-    "items.0.givenAmountG": "30",
-    ...values,
-  });
 }
 function recordForm(
   foodProductId: string,
@@ -324,184 +292,6 @@ describe("保管庫", () => {
     expect(
       (await listRecentlyUsedFoodProductIds(["tama"])).get("tama"),
     ).toEqual(["food-active"]);
-  });
-
-  it("プリセットには選べず、確認の後に移された場合も明細を欠けさせない", async () => {
-    await addProduct("food-kitten", "household-1");
-    await db
-      .insert(feedingPresets)
-      .values({ id: "preset-1", householdId: "household-1", name: "朝" });
-    await db.insert(feedingPresetItems).values({
-      presetId: "preset-1",
-      foodProductId: "food-1",
-      givenAmountG: 20,
-    });
-    const formError =
-      "選択された商品は保管庫にあります。保管庫から戻すか、別の商品を選んでください";
-    const values = {
-      householdId: "household-1",
-      "items.1.foodProductId": "food-kitten",
-      "items.1.givenAmountG": "10",
-    };
-    const expectUnchanged = async () => {
-      expect(await db.select().from(feedingPresets)).toMatchObject([
-        { id: "preset-1", name: "朝" },
-      ]);
-      expect(await db.select().from(feedingPresetItems)).toMatchObject([
-        { presetId: "preset-1", foodProductId: "food-1", givenAmountG: 20 },
-      ]);
-    };
-
-    // 確認の後、保存の直前に保管庫へ移された場合
-    beforeBatch = () => archive("food-kitten");
-    expect(
-      await createFeedingPresetAction({}, presetForm("food-1", values)),
-    ).toEqual({ formError });
-    await expectUnchanged();
-    await db.update(foodProducts).set({ archivedAt: null });
-    expect(
-      await updateFeedingPresetAction(
-        "preset-1",
-        {},
-        presetForm("food-1", values),
-      ),
-    ).toEqual({ formError });
-    await expectUnchanged();
-
-    // はじめから保管庫にある場合
-    beforeBatch = undefined;
-    expect(
-      await createFeedingPresetAction({}, presetForm("food-1", values)),
-    ).toEqual({ formError });
-    expect(
-      await updateFeedingPresetAction(
-        "preset-1",
-        {},
-        presetForm("food-1", values),
-      ),
-    ).toEqual({ formError });
-    await expectUnchanged();
-  });
-});
-
-describe("ごはんプリセット", () => {
-  it("選んだ家にプリセットを登録し、その家のメンバーにだけ見せる", async () => {
-    await expect(
-      createFeedingPresetAction(
-        {},
-        presetForm("food-1", { householdId: "household-1" }),
-      ),
-    ).resolves.toEqual({ redirectTo: "/feeding-presets" });
-
-    const [preset] = await listFeedingPresetsForUser("user-1");
-    expect(preset).toMatchObject({
-      householdId: "household-1",
-      items: [{ foodProductId: "food-1" }],
-    });
-    expect(await listFeedingPresetsForUser("user-2")).toEqual([]);
-    expect(await getFeedingPresetForUser("user-2", preset.id)).toBeNull();
-  });
-
-  it("明細に別の家の商品は使えない", async () => {
-    const result = await createFeedingPresetAction(
-      {},
-      presetForm("food-2", { householdId: "household-1" }),
-    );
-
-    expect(result).toEqual({
-      formError: "選択された商品が見つかりませんでした",
-    });
-    expect(await db.select().from(feedingPresets)).toEqual([]);
-  });
-
-  it("所属していない家には登録できない", async () => {
-    const result = await createFeedingPresetAction(
-      {},
-      presetForm("food-2", { householdId: "household-2" }),
-    );
-
-    expect(result.fieldErrors?.householdId).toEqual([
-      "所属している家を選択してください",
-    ]);
-    expect(await db.select().from(feedingPresets)).toEqual([]);
-  });
-
-  it("別の家のプリセットは編集・削除できず、編集でも別の家の商品は使えない", async () => {
-    await db
-      .insert(feedingPresets)
-      .values({ id: "preset-2", householdId: "household-2", name: "夜" });
-    await db.insert(feedingPresetItems).values({
-      presetId: "preset-2",
-      foodProductId: "food-2",
-      givenAmountG: 20,
-    });
-
-    expect(
-      await updateFeedingPresetAction("preset-2", {}, presetForm("food-1")),
-    ).toEqual({ formError: "プリセットが見つかりませんでした" });
-    expect(await deleteFeedingPresetAction("preset-2")).toEqual({
-      error: "プリセットが見つかりませんでした",
-    });
-    expect(
-      await asUser("user-2", () =>
-        updateFeedingPresetAction("preset-2", {}, presetForm("food-1")),
-      ),
-    ).toEqual({ formError: "選択された商品が見つかりませんでした" });
-    expect(await db.select().from(feedingPresetItems)).toMatchObject([
-      { presetId: "preset-2", foodProductId: "food-2" },
-    ]);
-  });
-});
-
-describe("確認の後に家から外された場合", () => {
-  async function leaveHousehold() {
-    await db
-      .delete(householdMembers)
-      .where(eq(householdMembers.userId, "user-1"));
-  }
-
-  it("プリセットの登録・更新・削除は通らない", async () => {
-    await db
-      .insert(feedingPresets)
-      .values({ id: "preset-1", householdId: "household-1", name: "朝" });
-    await db.insert(feedingPresetItems).values({
-      presetId: "preset-1",
-      foodProductId: "food-1",
-      givenAmountG: 20,
-    });
-    beforeBatch = leaveHousehold;
-
-    expect(
-      await createFeedingPresetAction(
-        {},
-        presetForm("food-1", { householdId: "household-1" }),
-      ),
-    ).toEqual({
-      fieldErrors: { householdId: ["所属している家を選択してください"] },
-    });
-    await db.insert(householdMembers).values({
-      householdId: "household-1",
-      userId: "user-1",
-    });
-    expect(
-      await updateFeedingPresetAction(
-        "preset-1",
-        {},
-        presetForm("food-1", { name: "改", "items.0.givenAmountG": "50" }),
-      ),
-    ).toEqual({ formError: "プリセットが見つかりませんでした" });
-    await db.insert(householdMembers).values({
-      householdId: "household-1",
-      userId: "user-1",
-    });
-    expect(await deleteFeedingPresetAction("preset-1")).toEqual({});
-
-    expect(await db.select().from(feedingPresets)).toMatchObject([
-      { id: "preset-1", name: "朝" },
-    ]);
-    expect(await db.select().from(feedingPresetItems)).toMatchObject([
-      { presetId: "preset-1", givenAmountG: 20 },
-    ]);
   });
 });
 

@@ -83,6 +83,17 @@ mutation RestoreFoodProduct($id: ID!) {
   }
 }
 
+# ごはんのプリセットなどで選ぶ商品。`toFoodProductOption` で、フォームに渡す形にする
+fragment FoodProductOptionFields on FoodProduct {
+  id
+  name
+  amountUnit
+  image {
+    id
+    thumbnailUrl
+  }
+}
+
 # `toFoodProductView` で、カードとフォームに渡す形にする
 fragment FoodProductFields on FoodProduct {
   id
