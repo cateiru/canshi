@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requestOrigin } from "@/app/requestOrigin";
 import { Heading } from "@/components/ui";
 import {
   API_BASE_PATH,
@@ -10,7 +11,6 @@ import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
-import { requestOrigin } from "@/features/shared/requestOrigin";
 import { Surface } from "@/features/shared/Surface";
 import styles from "./page.module.css";
 
