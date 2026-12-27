@@ -69,20 +69,3 @@ export const feedingPresetScreenFormSchema =
   feedingPresetFormSchema.superRefine(requireBaseAmounts);
 
 export type FeedingPresetFormInput = z.infer<typeof feedingPresetFormSchema>;
-
-export type FeedingPresetItemFieldName =
-  | keyof z.infer<typeof strictFeedingPresetItemFormSchema>
-  | keyof z.infer<typeof approximateFeedingPresetItemFormSchema>;
-
-export type FeedingPresetItemFieldErrors = Partial<
-  Record<FeedingPresetItemFieldName, string[]>
->;
-
-export type FeedingPresetFormFieldErrors = Partial<
-  Record<
-    "name" | "mode" | "givenAmountRate" | "leftoverRate" | "items",
-    string[]
-  >
-> & {
-  itemErrors?: FeedingPresetItemFieldErrors[];
-};

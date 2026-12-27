@@ -10,7 +10,6 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
-import type { FoodProduct } from "@/db/schema";
 import {
   type FeedingMode,
   GIVEN_AMOUNT_LEVELS,
@@ -26,11 +25,12 @@ import {
 } from "@/features/feeding-records/presentation/FeedingItemList";
 import { FeedingModeField } from "@/features/feeding-records/presentation/FeedingModeField";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
+import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
+import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { HouseholdField } from "@/features/households/presentation/HouseholdField";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import type { FeedingPresetWithItems } from "../infrastructure/queries";
-import type { FeedingPresetFormState } from "./actions";
 import styles from "./FeedingPresetForm.module.css";
+import type { FeedingPresetView } from "./feedingPresetView";
 
 // モードを切り替えても入力済みの値を失わないよう、両モードの値を行ごとに持つ
 type ItemRow = {
@@ -45,25 +45,23 @@ type ItemRow = {
 
 type FeedingPresetFormProps = {
   action: (
-    state: FeedingPresetFormState,
+    state: GraphqlFormState,
     formData: FormData,
-  ) => Promise<FeedingPresetFormState>;
-  /** 選べる商品。明細にはプリセットと同じ家の商品だけを出す */
-  foodProducts: FoodProduct[];
-  /** 商品 ID → 商品画像の URL（画像のない商品は含まない） */
-  foodProductImageUrls: Record<string, string>;
-  preset?: FeedingPresetWithItems;
+  ) => Promise<GraphqlFormState>;
   /**
-   * 登録先として選べる家（ユーザーが所属する家）。新規登録でだけ渡す。
-   * 登録後は家を変えられない（明細の商品がプリセットと別の家の商品にならないようにするため）
+   * プリセットの家と、選べる商品。新規登録では、登録先として選べる家（ユーザーが所属する家）をすべて渡す。
+   * 編集では、プリセットの家だけを渡す。登録後は家を変えられない（明細の商品がプリセットと別の家の商品に
+   * ならないようにするため）
    */
-  households?: { id: string; name: string }[];
+  households: { id: string; name: string; foodProducts: FoodProductOption[] }[];
+  /** 編集するプリセット。省略すると新規登録になり、家を選べる */
+  preset?: FeedingPresetView;
   /** 新規登録で最初から選んでおく家 */
   defaultHouseholdId?: string;
   submitLabel: string;
 };
 
-const initialState: FeedingPresetFormState = {};
+const initialState: GraphqlFormState = {};
 
 function createEmptyRow(foodProductId: string): ItemRow {
   return {
@@ -77,10 +75,8 @@ function createEmptyRow(foodProductId: string): ItemRow {
 
 export function FeedingPresetForm({
   action,
-  foodProducts,
-  foodProductImageUrls,
-  preset,
   households,
+  preset,
   defaultHouseholdId,
   submitLabel,
 }: FeedingPresetFormProps) {
@@ -90,27 +86,27 @@ export function FeedingPresetForm({
   );
 
   const [householdId, setHouseholdId] = useState(
-    preset?.householdId ?? defaultHouseholdId ?? households?.[0]?.id ?? "",
+    defaultHouseholdId ?? households[0]?.id ?? "",
   );
-  const householdFoodProducts = foodProducts.filter(
-    (foodProduct) => foodProduct.householdId === householdId,
-  );
+  const foodProductsOf = (id: string) =>
+    households.find((household) => household.id === id)?.foodProducts ?? [];
+  const foodProducts = foodProductsOf(householdId);
 
   const [mode, setMode] = useState<FeedingMode>(preset?.mode ?? "strict");
   const [rates, setRates] = useState(() => toRateValues(preset));
   const [items, setItems] = useState<ItemRow[]>(() =>
     preset && preset.items.length > 0
       ? preset.items.map((item) => ({
-          key: item.id,
+          key: item.key,
           foodProductId: item.foodProductId,
           givenAmountG: item.givenAmountG?.toString() ?? "",
           givenAmountLevel: item.givenAmountLevel ?? "normal",
           baseAmount: item.baseAmount?.toString() ?? "",
         }))
-      : [createEmptyRow(householdFoodProducts[0]?.id ?? "")],
+      : [createEmptyRow(foodProducts[0]?.id ?? "")],
   );
 
-  const foodProductOptions = householdFoodProducts.map((foodProduct) => ({
+  const foodProductOptions = foodProducts.map((foodProduct) => ({
     value: foodProduct.id,
     label: foodProduct.name,
   }));
@@ -128,7 +124,7 @@ export function FeedingPresetForm({
     setItems((current) => [
       ...current,
       {
-        ...createEmptyRow(householdFoodProducts[0]?.id ?? ""),
+        ...createEmptyRow(foodProducts[0]?.id ?? ""),
         isAdded: true,
       },
     ]);
@@ -137,10 +133,7 @@ export function FeedingPresetForm({
   // 家を変えると選べる商品が変わるため、明細をその家の最初の商品 1 件に戻す
   const changeHousehold = (nextHouseholdId: string) => {
     setHouseholdId(nextHouseholdId);
-    const firstProduct = foodProducts.find(
-      (foodProduct) => foodProduct.householdId === nextHouseholdId,
-    );
-    setItems([createEmptyRow(firstProduct?.id ?? "")]);
+    setItems([createEmptyRow(foodProductsOf(nextHouseholdId)[0]?.id ?? "")]);
   };
 
   const removeItem = (index: number) => {
@@ -149,7 +142,7 @@ export function FeedingPresetForm({
 
   return (
     <form action={formAction} className={styles.form}>
-      {households ? (
+      {preset ? null : (
         <HouseholdField
           households={households}
           value={householdId}
@@ -157,8 +150,8 @@ export function FeedingPresetForm({
           description="選んだ家のメンバーと、このプリセットを共有します。商品はこの家の商品から選びます。登録後は変えられません。"
           errorMessage={state.fieldErrors?.householdId?.[0]}
         />
-      ) : null}
-      {householdFoodProducts.length === 0 ? (
+      )}
+      {foodProducts.length === 0 ? (
         <p className={styles.errorMessage}>
           この家には選べるごはん商品がありません。先に商品を登録するか、保管庫から戻してください。
         </p>
@@ -188,7 +181,7 @@ export function FeedingPresetForm({
                   amountUnit: foodProduct?.amountUnit ?? "g",
                   baseAmount: item.baseAmount,
                   errorMessage:
-                    state.fieldErrors?.itemErrors?.[index]?.baseAmount?.[0],
+                    state.fieldErrors?.[`items.${index}.baseAmount`]?.[0],
                 };
               })}
               onChangeBaseAmount={(index, baseAmount) =>
@@ -205,7 +198,8 @@ export function FeedingPresetForm({
 
       <FeedingItemList>
         {items.map((item, index) => {
-          const itemErrors = state.fieldErrors?.itemErrors?.[index];
+          const errorOf = (name: keyof ItemRow) =>
+            state.fieldErrors?.[`items.${index}.${name}`]?.[0];
           const selectedFoodProduct = findFoodProduct(item.foodProductId);
           // 量は商品の単位（g・ml）で入力する。商品が見つからないときは g にする
           const amountUnit = selectedFoodProduct?.amountUnit ?? "g";
@@ -219,7 +213,7 @@ export function FeedingPresetForm({
                   <div className={styles.productImage}>
                     <FoodProductImage
                       name={selectedFoodProduct?.name ?? "商品"}
-                      thumbnailUrl={foodProductImageUrls[item.foodProductId]}
+                      thumbnailUrl={selectedFoodProduct?.thumbnailUrl}
                     />
                   </div>
                   <div className={styles.productSelect}>
@@ -231,7 +225,7 @@ export function FeedingPresetForm({
                       onSelectionChange={(key) =>
                         updateItem(index, { foodProductId: String(key) })
                       }
-                      errorMessage={itemErrors?.foodProductId?.[0]}
+                      errorMessage={errorOf("foodProductId")}
                     />
                   </div>
                   {items.length > 1 ? (
@@ -259,7 +253,7 @@ export function FeedingPresetForm({
                     onChange={(value) =>
                       updateItem(index, { givenAmountG: value })
                     }
-                    errorMessage={itemErrors?.givenAmountG?.[0]}
+                    errorMessage={errorOf("givenAmountG")}
                     isRequired
                   />
                 ) : (
@@ -273,7 +267,7 @@ export function FeedingPresetForm({
                           givenAmountLevel: value as GivenAmountLevel,
                         })
                       }
-                      isInvalid={itemErrors?.givenAmountLevel != null}
+                      isInvalid={errorOf("givenAmountLevel") != null}
                     >
                       {GIVEN_AMOUNT_LEVELS.map((level) => (
                         <Radio key={level} value={level}>
@@ -281,9 +275,9 @@ export function FeedingPresetForm({
                         </Radio>
                       ))}
                     </RadioGroup>
-                    {itemErrors?.givenAmountLevel?.[0] ? (
+                    {errorOf("givenAmountLevel") ? (
                       <p className={styles.errorMessage}>
-                        {itemErrors.givenAmountLevel[0]}
+                        {errorOf("givenAmountLevel")}
                       </p>
                     ) : null}
                     <ApproximateEstimate

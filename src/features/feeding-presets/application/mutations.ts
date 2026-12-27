@@ -11,13 +11,12 @@ import type { FeedingPresetFormInput } from "../domain/schema";
 import { createFeedingPresetRepository } from "../infrastructure/feedingPresetRepository";
 
 /*
- * ごはんプリセットの保存・削除（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。家のメンバーであることはリポジトリの文の中で確かめる。MCP は Next.js（OpenNext）の外で動き
+ * ごはんプリセットの保存・削除（ユースケース）。画面（GraphQL）と AI との接続（MCP）の両方から使う。
+ * 家のメンバーであることはリポジトリの文の中で確かめる。MCP は Next.js（OpenNext）の外で動き
  * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
  */
 
-export const FEEDING_PRESET_NOT_FOUND_ERROR =
-  "プリセットが見つかりませんでした";
+const FEEDING_PRESET_NOT_FOUND_ERROR = "プリセットが見つかりませんでした";
 
 const PRODUCT_NOT_FOUND_ERROR = "選択された商品が見つかりませんでした";
 
