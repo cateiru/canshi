@@ -3,18 +3,18 @@
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Button, FormField, FormRow, Textarea } from "@/components/ui";
-import type { ShampooRecord } from "@/db/schema";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { ShampooRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./ShampooRecordForm.module.css";
+import type { ShampooRecordFormState } from "./saveShampooRecord";
+import type { ShampooRecordFormValuesFragment } from "./shampooRecords.generated";
 
 type ShampooRecordFormProps = {
   action: (
     state: ShampooRecordFormState,
     formData: FormData,
   ) => Promise<ShampooRecordFormState>;
-  shampooRecord?: ShampooRecord;
+  shampooRecord?: ShampooRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -30,8 +30,8 @@ export function ShampooRecordForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = shampooRecord?.performedAt
-    ? splitDateTimeUtc(shampooRecord.performedAt)
+  const { date: defaultDate, time: defaultTime } = shampooRecord
+    ? { date: shampooRecord.performedDate, time: shampooRecord.performedTime }
     : getLocalNowParts(now);
 
   return (

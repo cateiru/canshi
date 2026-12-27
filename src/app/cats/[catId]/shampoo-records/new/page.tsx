@@ -1,51 +1,13 @@
-import { ShampooIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { createShampooRecordAction } from "@/features/shampoo-records/presentation/actions";
-import { ShampooRecordForm } from "@/features/shampoo-records/presentation/ShampooRecordForm";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "../page.module.css";
+import type { Metadata } from "next";
+import { NewShampooRecordPage } from "@/features/shampoo-records/presentation/NewShampooRecordPage";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "シャンプーを記録する" };
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}のシャンプーを記録する`,
-);
-
-type NewShampooRecordPageProps = {
+type PageProps = {
   params: Promise<{ catId: string }>;
 };
 
-export default async function NewShampooRecordPage({
-  params,
-}: NewShampooRecordPageProps) {
+export default async function Page({ params }: PageProps) {
   const { catId } = await params;
-  const cat = await getWritableCat(catId);
-
-  if (!cat) {
-    notFound();
-  }
-
-  return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "シャンプー記録", href: `/cats/${catId}/shampoo-records` },
-          { label: "記録する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={ShampooIcon}>
-        {cat.name}のシャンプーを記録する
-      </RecordPageHeading>
-      <ShampooRecordForm
-        action={createShampooRecordAction.bind(null, catId)}
-        submitLabel="記録する"
-      />
-    </main>
-  );
+  return <NewShampooRecordPage key={catId} catId={catId} />;
 }
