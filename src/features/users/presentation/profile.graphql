@@ -1,0 +1,26 @@
+# プロフィールの編集の画面が使うクエリ
+
+fragment ViewerProfileFields on Viewer {
+  id
+  name
+  iconImage {
+    id
+  }
+}
+
+query EditProfilePage {
+  viewer {
+    ...ViewerProfileFields
+  }
+}
+
+mutation UpdateViewer($input: UpdateViewerInput!) {
+  updateViewer(input: $input) {
+    viewer {
+      ...ViewerProfileFields
+    }
+    mediaError {
+      message
+    }
+  }
+}
