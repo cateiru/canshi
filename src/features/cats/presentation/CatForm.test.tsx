@@ -6,10 +6,10 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Cat } from "@/db/schema";
 import { readSubmittedCatChoices } from "../domain/submittedChoices";
-import type { CatFormState } from "./actions";
 import { CatForm } from "./CatForm";
+import type { CatView } from "./catView";
+import type { CatFormState } from "./saveCat";
 
 const discardPendingMedia = vi.hoisted(() => vi.fn());
 vi.mock("@/features/media/presentation/useDiscardPendingMedia", () => ({
@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
 
 const NAME_ERROR = "名前を入力してください";
 
-/** 入力エラーで戻すときの createCatAction・updateCatAction と同じ値を返す */
+/** 入力エラーで戻すときの saveNewCat・saveCatProfile と同じ値を返す */
 const rejectWithSubmittedChoices = vi.fn(
   async (_state: CatFormState, formData: FormData): Promise<CatFormState> => ({
     fieldErrors: { name: [NAME_ERROR] },
@@ -34,12 +34,12 @@ function renderForm(
     state: CatFormState,
     formData: FormData,
   ) => Promise<CatFormState> = rejectWithSubmittedChoices,
-  cat?: Partial<Cat>,
+  cat?: Partial<CatView>,
 ) {
   const { container } = render(
     <CatForm
       action={action}
-      cat={cat as Cat | undefined}
+      cat={cat as CatView | undefined}
       households={[{ id: "household-1", name: "うちの家" }]}
       submitLabel="保存する"
     />,
@@ -61,12 +61,11 @@ async function submitAndWaitForError(form: HTMLFormElement) {
   });
 }
 
-const savedCat: Partial<Cat> = {
+const savedCat: Partial<CatView> = {
   id: "cat-1",
   name: "たま",
   sex: "female",
   birthDatePrecision: "day",
-  householdId: "household-1",
   neuterStatus: "intact",
   coatColor: "black",
 };

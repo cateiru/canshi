@@ -1,7 +1,7 @@
 /**
  * 猫の編集フォーム・アカウント設定のプロフィールが送る画像（猫のプロフィール画像・ユーザーのアイコン画像）の
- * フィールド。クライアント（`ProfileImageField`）とサーバー（`updateCatAction`・
- * `updateUserProfileAction`）の両方から参照する
+ * フィールド。入力欄（`ProfileImageField`）と、保存する処理（`saveCatProfile`・`updateUserProfileAction`）の
+ * 両方から参照する
  */
 
 /** プロフィール画像をどうするか（`ProfileImageChange["type"]`） */

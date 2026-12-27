@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { TbFlower } from "react-icons/tb";
 import { Button, FormField, Modal } from "@/components/ui";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import type { MemorialFormState } from "./actions";
 import styles from "./MemorialActions.module.css";
+import type { MemorialFormState } from "./saveCat";
 
 type MemorializeCatButtonProps = {
   action: (

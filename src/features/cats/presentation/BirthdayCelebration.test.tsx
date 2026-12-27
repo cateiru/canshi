@@ -105,4 +105,13 @@ describe("BirthdayCelebration", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("お祝いを出している間に猫を読み直しても、閉じない", async () => {
+    const { rerender } = render(<BirthdayCelebration cats={[buildCat()]} />);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    rerender(<BirthdayCelebration cats={[buildCat({ name: "たまこ" })]} />);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });
