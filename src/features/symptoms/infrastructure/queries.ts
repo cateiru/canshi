@@ -18,16 +18,6 @@ export async function listSymptoms(catId: string) {
     .orderBy(desc(symptoms.onsetAt));
 }
 
-export async function getSymptomById(id: string) {
-  const db = getDb();
-  const [symptom] = await db
-    .select()
-    .from(symptoms)
-    .where(and(eq(symptoms.id, id), isNull(symptoms.deletedAt)))
-    .limit(1);
-  return symptom ?? null;
-}
-
 /** 猫の症状の記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
 export async function getSymptomForCat(
   catId: string,
