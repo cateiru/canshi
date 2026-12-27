@@ -1,9 +1,89 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   parseConditionalHeaders,
   parseRangeHeader,
   resolveRange,
+  serveThumbnail,
 } from "./serve";
+
+/** R2 にあるファイル（キーと中身） */
+const objects = new Map<string, string>();
+
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: () => ({
+    env: {
+      MEDIA_BUCKET: {
+        get: async (key: string) => {
+          const body = objects.get(key);
+          return body === undefined
+            ? null
+            : {
+                body,
+                size: body.length,
+                httpEtag: `"${key}"`,
+                httpMetadata: { contentType: "image/jpeg" },
+              };
+        },
+      },
+    },
+  }),
+}));
+
+describe("serveThumbnail", () => {
+  const request = new Request("https://example.com/media/a/thumbnail");
+  const video = {
+    objectKey: "pending/a",
+    thumbnailObjectKey: null,
+    mimeType: "video/mp4",
+  };
+
+  function store(entries: Record<string, string>) {
+    objects.clear();
+    for (const [key, body] of Object.entries(entries)) {
+      objects.set(key, body);
+    }
+  }
+
+  it("サムネイルがあれば、長くキャッシュできる形で返す", async () => {
+    store({ "pending/a": "元", "pending/a.thumb.webp": "小" });
+    const response = await serveThumbnail(request, {
+      ...video,
+      mimeType: "image/png",
+      thumbnailObjectKey: "pending/a.thumb.webp",
+    });
+    expect(await response.text()).toBe("小");
+    expect(response.headers.get("Content-Type")).toBe("image/webp");
+    expect(response.headers.get("Cache-Control")).toContain("immutable");
+  });
+
+  it("まだなければ、元の画像・動画の 1 場面を、長くキャッシュさせずに返す", async () => {
+    store({ "pending/a": "元", "pending/a.frame": "場面" });
+    const image = await serveThumbnail(request, {
+      ...video,
+      mimeType: "image/png",
+    });
+    expect(await image.text()).toBe("元");
+    expect(image.headers.get("Cache-Control")).toBe("private, no-cache");
+
+    const frame = await serveThumbnail(request, video);
+    expect(await frame.text()).toBe("場面");
+    expect(frame.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(frame.headers.get("Cache-Control")).toBe("private, no-cache");
+  });
+
+  it("行を読んだ後にサムネイルができて 1 場面が消えていたら、サムネイルを返す", async () => {
+    store({ "pending/a": "動画", "pending/a.thumb.webp": "小" });
+    const response = await serveThumbnail(request, video);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("小");
+    expect(response.headers.get("Content-Type")).toBe("image/webp");
+  });
+
+  it("動画の 1 場面もサムネイルもなければ 404", async () => {
+    store({ "pending/a": "動画" });
+    expect((await serveThumbnail(request, video)).status).toBe(404);
+  });
+});
 
 describe("parseRangeHeader", () => {
   it("start-end / start- / -suffix を R2Range に変換する", () => {
