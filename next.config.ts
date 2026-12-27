@@ -1,6 +1,18 @@
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
+const isDevelopment = process.env.NODE_ENV === "development";
+
+/** `src/server/app.ts` が応答するパス。本番では `src/worker.ts` が、画面（Next.js）に渡す前に処理する */
+const SERVER_PATHS = [
+  "/api/:path*",
+  "/media/:path*",
+  "/calendar/:path*",
+  "/login/:path(start|app|callback)",
+  "/invitations/:token/inviter-icon",
+  "/unsubscribe/:token/one-click",
+];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   // next dev の DevTools インジケーター（画面左下の丸いバッジ）を無効化する。
@@ -15,11 +27,22 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/home", destination: "/cats", permanent: false }];
   },
+  // `next dev` は `src/worker.ts` を通らないため、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送る
+  pageExtensions: ["tsx", "ts", ...(isDevelopment ? ["dev.ts"] : [])],
+  async rewrites() {
+    return {
+      beforeFiles: isDevelopment
+        ? SERVER_PATHS.map((source) => ({ source, destination: "/dev/server" }))
+        : [],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
 };
 
 export default nextConfig;
 
 // next build（本番ビルド）では実行せず、next dev 時のみ Cloudflare bindings を初期化する
-if (process.env.NODE_ENV === "development") {
+if (isDevelopment) {
   initOpenNextCloudflareForDev();
 }

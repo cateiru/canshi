@@ -4,6 +4,7 @@ import {
   type RateLimitEnv,
 } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { recordCalendarFeedAccess } from "../application/mutations";
 import {
@@ -22,9 +23,6 @@ import {
 } from "../infrastructure/queries";
 
 type CalendarFeedEnv = Pick<Env, "DB"> & RateLimitEnv;
-
-/** 予定を外の環境（カレンダーアプリ）へ返すときの、待たずに済ませたい処理を渡す関数（`after`） */
-type Defer = (task: () => Promise<void>) => void;
 
 function notFound(): Response {
   return new Response("Not Found", {

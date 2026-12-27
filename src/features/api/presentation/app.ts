@@ -10,6 +10,7 @@ import type { OperationErrorCode } from "@/features/external-access/presentation
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { recordApiAccess } from "../application/mutations";
 import {
@@ -60,7 +61,7 @@ const MAX_BODY_BYTES = MAX_IMAGE_BASE64_LENGTH + 1024 * 1024;
 export interface ApiBindings {
   env: OperationContext["env"];
   /** 応答を返した後に行う処理（アクセス履歴の記録・サムネイルの作成）を登録する */
-  defer(task: () => Promise<void>): void;
+  defer: Defer;
 }
 
 type ApiAppEnv = {
