@@ -53,6 +53,32 @@ function openChart() {
 }
 
 describe("FeedingChart", () => {
+  it("読み終わるまでは、グラフの代わりに渡されたものを出し、食べた量とカロリーを選べるようにしておく", async () => {
+    const onOpen = vi.fn();
+    render(
+      <FeedingChart
+        points={[]}
+        now={NOW}
+        onOpen={onOpen}
+        fallback={<p>読み込んでいます</p>}
+      />,
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+
+    openChart();
+
+    await vi.waitFor(() => expect(onOpen).toHaveBeenCalled());
+    expect(screen.getByText("読み込んでいます")).toBeInTheDocument();
+    expect(
+      screen.queryByText("この期間の記録はありません。"),
+    ).not.toBeInTheDocument();
+    const metrics = within(
+      screen.getByRole("radiogroup", { name: "グラフの種類" }),
+    );
+    expect(metrics.getAllByRole("radio")).toHaveLength(2);
+    expect(metrics.getByRole("radio", { name: "食べた量" })).toBeChecked();
+  });
+
   it("初期表示ではグラフが折りたたまれている", () => {
     render(<FeedingChart points={POINTS} now={NOW} />);
 

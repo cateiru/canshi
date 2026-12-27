@@ -53,6 +53,24 @@ export type LeftoverLevel =
   | 'MOST'
   | 'NONE';
 
+export type RecordChangeAction =
+  | 'CREATE'
+  | 'UPDATE';
+
+/** アイコンを見分けられる AI のアプリ */
+export type RecordContributorApp =
+  | 'CLAUDE'
+  | 'GEMINI'
+  | 'META'
+  | 'OPENAI'
+  | 'PERPLEXITY';
+
+/** USER=画面から、AI=AI との接続から、API=API から */
+export type RecordContributorKind =
+  | 'AI'
+  | 'API'
+  | 'USER';
+
 /** 省略した項目は変えない。null を指定すると空にする（空にできる項目だけ） */
 export type UpdateFeedingRecordInput = {
   /** あいまいモードの、与えた量の増減率（%）。LESS は基準量からこの割合だけ少なく、MORE は多くする。0〜100 */
@@ -68,6 +86,22 @@ export type UpdateFeedingRecordInput = {
   occurredDate?: string | null | undefined;
   occurredTime?: string | null | undefined;
 };
+
+export type FeedingRecordsPageQueryVariables = Exact<{
+  catId: string;
+  after?: string | null | undefined;
+  before?: string | null | undefined;
+}>;
+
+
+export type FeedingRecordsPageQuery = { cat: { id: string, name: string, memorialDate: string | null, feedingRecords: { pageInfo: { hasNextPage: boolean, hasPreviousPage: boolean, startCursor: string | null, endCursor: string | null }, edges: Array<{ node: { id: string, occurredDate: string, occurredTime: string, mode: FeedingMode, memo: string | null, totals: { intakeG: number | null, intakeMl: number | null, kcal: number } | null, items: Array<{ id: string, foodProductName: string, amountUnit: FoodAmountUnit, givenAmountG: number | null, leftoverAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, leftoverLevel: LeftoverLevel | null, foodProduct: { id: string, image: { id: string, thumbnailUrl: string | null } | null } | null }>, contributions: { contributors: Array<{ kind: RecordContributorKind, userName: string, iconMediaAssetId: string | null, clientName: string | null, app: RecordContributorApp | null, tokenName: string | null }>, history: Array<{ action: RecordChangeAction, contributorIndex: number, changedAt: string }> } } }> } } | null };
+
+export type FeedingChartQueryVariables = Exact<{
+  catId: string;
+}>;
+
+
+export type FeedingChartQuery = { cat: { id: string, feedingChart: Array<{ date: string, totals: { intakeG: number | null, intakeMl: number | null, kcal: number } }> } | null };
 
 export type NewFeedingRecordPageQueryVariables = Exact<{
   catId: string;
@@ -96,6 +130,14 @@ export type CreateFeedingRecordMutationVariables = Exact<{
 
 
 export type CreateFeedingRecordMutation = { createFeedingRecord: { record: { id: string } } | null };
+
+export type DeleteFeedingRecordMutationVariables = Exact<{
+  catId: string;
+  id: string;
+}>;
+
+
+export type DeleteFeedingRecordMutation = { deleteFeedingRecord: string };
 
 export type UpdateFeedingRecordMutationVariables = Exact<{
   catId: string;
@@ -209,6 +251,85 @@ export const FeedingRecordFormValuesFragmentDoc = new TypedDocumentString(`
     thumbnailUrl
   }
 }`, {"fragmentName":"FeedingRecordFormValues"}) as unknown as TypedDocumentString<FeedingRecordFormValuesFragment, unknown>;
+export const FeedingRecordsPageDocument = new TypedDocumentString(`
+    query FeedingRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    feedingRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          mode
+          memo
+          totals {
+            intakeG
+            intakeMl
+            kcal
+          }
+          items {
+            id
+            foodProductName
+            amountUnit
+            givenAmountG
+            leftoverAmountG
+            givenAmountLevel
+            leftoverLevel
+            foodProduct {
+              id
+              image {
+                id
+                thumbnailUrl
+              }
+            }
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+    fragment RecordContributionsFields on RecordContributions {
+  contributors {
+    kind
+    userName
+    iconMediaAssetId
+    clientName
+    app
+    tokenName
+  }
+  history {
+    action
+    contributorIndex
+    changedAt
+  }
+}`) as unknown as TypedDocumentString<FeedingRecordsPageQuery, FeedingRecordsPageQueryVariables>;
+export const FeedingChartDocument = new TypedDocumentString(`
+    query FeedingChart($catId: ID!) {
+  cat(id: $catId) {
+    id
+    feedingChart {
+      date
+      totals {
+        intakeG
+        intakeMl
+        kcal
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<FeedingChartQuery, FeedingChartQueryVariables>;
 export const NewFeedingRecordPageDocument = new TypedDocumentString(`
     query NewFeedingRecordPage($catId: ID!) {
   cat(id: $catId) {
@@ -367,6 +488,11 @@ export const CreateFeedingRecordDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CreateFeedingRecordMutation, CreateFeedingRecordMutationVariables>;
+export const DeleteFeedingRecordDocument = new TypedDocumentString(`
+    mutation DeleteFeedingRecord($catId: ID!, $id: ID!) {
+  deleteFeedingRecord(catId: $catId, id: $id)
+}
+    `) as unknown as TypedDocumentString<DeleteFeedingRecordMutation, DeleteFeedingRecordMutationVariables>;
 export const UpdateFeedingRecordDocument = new TypedDocumentString(`
     mutation UpdateFeedingRecord($catId: ID!, $id: ID!, $input: UpdateFeedingRecordInput!) {
   updateFeedingRecord(catId: $catId, id: $id, input: $input) {

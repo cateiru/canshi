@@ -48,7 +48,8 @@ export function feedingChartValue(
 
 /**
  * 切り替えて表示できる値。食べた量・飲んだ量は、どれかの日にその単位の商品があるときだけ選べる
- * （ml の商品を記録していなければ、今までどおり食べた量とカロリーだけを出す）
+ * （ml の商品を記録していなければ、今までどおり食べた量とカロリーだけを出す）。
+ * 点を読むまでは、読み終わったときに選択肢が増えないよう、食べた量とカロリーにしておく
  */
 export function availableFeedingChartMetrics(
   points: FeedingChartPoint[],
@@ -56,6 +57,7 @@ export function availableFeedingChartMetrics(
   return FEEDING_CHART_METRIC_ORDER.filter(
     (metric) =>
       metric === "kcal" ||
+      (metric === "intake" && points.length === 0) ||
       points.some((point) => feedingChartValue(point, metric) != null),
   );
 }
@@ -89,7 +91,7 @@ type FeedingChartRecord = {
 };
 
 /**
- * listFeedingRecords() の結果を、Nivo の折れ線グラフ用に日付単位で集計する。
+ * ごはんの記録を、Nivo の折れ線グラフ用に日付単位で集計する。
  * 同じ日に複数回食事した記録があっても、その日の合計を1点として扱う
  * （一覧の日付区切りと表示単位を揃える）。
  * カロリーは小数第二位で四捨五入する。
