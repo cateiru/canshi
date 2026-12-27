@@ -277,7 +277,7 @@ D1 の読み書きは、メインアプリの Drizzle スキーマ（リポジ�
 メインアプリの端末一覧と同じ `src/features/auth/domain/deviceName.ts` の `formatDeviceName` で端末名にする。
 AI のアプリの見分け方・表示名・アイコンは、メインアプリの `src/features/mcp/domain/clientApp.ts`・
 `labels.ts`・`src/features/mcp/presentation/clientIcons.ts` を使う（上の「AIとの接続」）。
-どれも `drizzle-orm`・`react-icons` と相対パスだけを import する（または何も import しない）ため、Next.js 向けの
+どれも `drizzle-orm`・`react-icons` と相対パスだけを import する（または何も import しない）ため、メインアプリ向けの
 tsconfig・パスエイリアスには依存しない。
 メインアプリでテーブル・列を変更したときは、管理画面のクエリもスキーマに合わせて型が変わるので、
 `pnpm --filter @canshi/admin typecheck`・`test` で確かめること。ごはん商品の入力の規則を変えたときは

@@ -23,7 +23,7 @@ MCP サーバーの構成は [`docs/deploy.md`](../deploy.md) の「MCP サー�
 
 ## 接続と同意
 
-- `@cloudflare/workers-oauth-provider` は Next.js の側から import できないため、接続の一覧と解除は、ライブラリと同じキーの形で
+- `@cloudflare/workers-oauth-provider` は Workers でしか読み込めないため、接続の一覧と解除は、ライブラリと同じキーの形で
   `oauth_kv_entries` を直接読み書きしている。**ライブラリを上げるときは、キーの形と、書き込みの経路が変わっていないかを確かめる**（#302）
 - 解除とトークンの更新が重なると接続が復活するため、解除のときに目印の行を置き、`D1KvStore` がその接続への書き込みを断る（#302）
 - 同じアプリでも接続（grant）は複数残ることがある。最終接続日時は、クライアントではなく接続ごとに持つ（#345）
@@ -51,5 +51,5 @@ MCP サーバーの構成は [`docs/deploy.md`](../deploy.md) の「MCP サー�
 
 ## レート制限
 
-- 上限は `wrangler.toml` の本番と `[previews]` の両方をそろえて変える（#704）。`next dev` は `src/worker.ts` を通らないため、IP ごとの制限は
+- 上限は `wrangler.toml` の本番と `[previews]` の両方をそろえて変える（#704）。開発サーバーは `src/worker.ts` を通らないため、IP ごとの制限は
   手元の E2E には効かない

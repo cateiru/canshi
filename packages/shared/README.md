@@ -5,16 +5,16 @@
 
 ## 置くもの・置かないもの
 
-どのアプリからも使えるよう、特定のフレームワーク（Next.js・Hono）やアプリの実装に依存しないものだけを置く。
+どのアプリからも使えるよう、特定のフレームワーク（React Router・Hono）やアプリの実装に依存しないものだけを置く。
 
 - 置く：CSS、React のコンポーネント（React Aria・CSS Modules を使ってよい）、純粋な関数・定数
-- 置かない：Next.js（`next/*`）・Hono・`@opennextjs/cloudflare` に依存するもの、D1・R2 を読み書きするもの、
+- 置かない：React Router・Hono に依存するもの、D1・R2 を読み書きするもの、
   アプリの実装（`@/*`）を import するもの、業務の規則（各機能の `domain/` に置く）
 
-Next.js などへの依存は Biome の `noRestrictedImports`（`biome.json` の `packages/shared/**` の overrides）で禁止している。
+React Router などへの依存は Biome の `noRestrictedImports`（`biome.json` の `packages/shared/**` の overrides）で禁止している。
 
 ビルドの手順は持たず、ソース（`.css`・`.ts`・`.tsx`）を `package.json` の `exports` で公開する。
-使う側（Next.js・Vite・Vitest）がそれぞれバンドルする。
+使う側（Vite・Vitest）がそれぞれバンドルする。
 
 | パス | 内容 |
 | --- | --- |
@@ -33,15 +33,14 @@ Next.js などへの依存は Biome の `noRestrictedImports`（`biome.json` の
 `LinkComponent` が受け取る props は、`<a>` の属性と `href`（文字列）に、移動の仕方のヒント
 （`replace`・`transitionTypes`）を足したもの。ヒントに対応しない実装では無視してよい。
 
-Server Component からも使えるよう、React の Context ではなく props で渡す（Context は Client Component でしか
-読めず、アイコンなどの関数を Server Component から Client Component へ渡すこともできないため）。
-使う側は、ルーターのリンクを差し込んだ同じ名前のコンポーネントを用意して使う。
+React の Context ではなく props で渡す（はじめは、Context を読めない Next.js の Server Component からも使えるように
+するためだった）。使う側は、ルーターのリンクを差し込んだ同じ名前のコンポーネントを用意して使う。
 
 - メインアプリ：`src/components/ui/index.ts` が `@canshi/shared/ui` をすべて export し、リンクを含むものを
-  `next/link` を差し込んだもの（`src/components/ui/links.tsx`）で、`DropdownMenu` を `useRouter().push` を
+  アプリの `Link` を差し込んだもの（`src/components/ui/links.tsx`）で、`DropdownMenu` を `useRouter().push` を
   差し込んだもの（`src/components/ui/DropdownMenu.tsx`）で上書きする。画面からは今までどおり
   `@/components/ui` から import する。
-- Next.js 以外（LP など）：`linkComponent` を省略すれば素の `<a>` で動く。ルーターを使うときは、
+- メインアプリ以外（LP など）：`linkComponent` を省略すれば素の `<a>` で動く。ルーターを使うときは、
   同じように差し込んだものを用意する。
 
 ## 使う側

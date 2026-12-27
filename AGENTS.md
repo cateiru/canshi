@@ -115,7 +115,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
 - `infrastructure/`：D1・R2 を読み書きする実装。リポジトリ（`<entity>Repository.ts`）と、画面・MCP 向けの
   読み取り（`queries.ts`・`*Queries.ts`）を置く。domain だけを使ってよい。
 - `domain/`：DB に触れない業務の規則。エンティティ・値オブジェクト・リポジトリの interface・入力の規則
-  （`schema.ts`）・純粋な計算（`calculations.ts`）・表示名（`labels.ts`）を置く。ほかの層・DB・Next.js・React に依存しない。
+  （`schema.ts`）・純粋な計算（`calculations.ts`）・表示名（`labels.ts`）を置く。ほかの層・DB・React に依存しない。
 
 `shared`・`navigation`・`pwa`・`release-notes`・`help`・`legal` は業務の規則を持たないため、層に分けずに置く。
 `src/db/schema`（テーブル定義・型・定数）は、どの層から import してもよい。
@@ -127,7 +127,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
   関数（`toWaterRecordContent`）を定義する。保存時に求める値（推定飲水量など）はこの関数で計算する。
 - 値オブジェクトは、ID を持たず値で比べる、規則を持つ値。readonly の型と、作る・計算する関数を同じモジュールに
   置く（例：`waterAmount.ts`・`catWeight.ts`・`cleaningFrequency.ts`・`medicationPeriod.ts`）。
-  Server Component から Client Component へ渡せるよう、エンティティ・値オブジェクトは class にしない。
+  画面と GraphQL の間でそのまま受け渡しできるよう、エンティティ・値オブジェクトは class にしない。
   DB の列は平らなままにし、エンティティの関数の中で値オブジェクトを作って列に戻す。
 - リポジトリの interface は `domain/<entity>Repository.ts` に、D1 の実装は `infrastructure/<entity>Repository.ts`
   に置き、`createXxxRepository(d1)` で作る。
@@ -144,14 +144,14 @@ PR のレビューコメント（インラインコメント・レビュー本�
 
 - 層の依存の向きは Biome の `noRestrictedImports`（`biome.json` の `overrides`）で禁止している。
   - presentation から `@/db/client`・`@/db/batch`・`drizzle-orm` を import しない。
-  - application から DB・`next`・`@opennextjs/cloudflare` と presentation を import しない。
-  - infrastructure から `next`・`@opennextjs/cloudflare` と application・presentation を import しない。
-  - domain から DB・`next`・`react`・`@opennextjs/cloudflare` と、ほかの層を import しない。
+  - application から DB・React・React Router と presentation を import しない。
+  - infrastructure から React Router と application・presentation を import しない。
+  - domain から DB・React・React Router と、ほかの層を import しない。
+  - 画面と共通の部品から `react-router` を直接 import しない（下の「画面」を参照）。
   - overrides は層ごとに対象が重ならないようにする。
 - application・infrastructure の関数は、D1・R2 などのバインディングを必ず引数で受け取る（D1 だけなら最後の引数の
-  `d1: D1Database`、R2 なども使うなら `env`）。Next.js の外（AI との接続・API・Workflow）からも同じ関数を呼ぶため、
-  `getCloudflareContext()` を使ってよいのは `src/app/**`・`src/middleware.ts` だけにする（Biome で禁止している）。
-  省略できる引数にすると、渡し忘れに型で気づけないため、必須にする。
+  `d1: D1Database`、R2 なども使うなら `env`）。省略できる引数にすると、渡し忘れに型で気づけないため、
+  必須にする。
 - 認可（GraphQL の `requireCat`・`requireHousehold`、外部接続の権限の確認）は、presentation で行う。application の関数には確認済みの ID を渡す。
   ただし、確認から書き込みまでの間に家から外された場合に備えて、リポジトリの文の中でも所属を確かめる場合がある
   （`createFoodProduct` など）。
@@ -162,18 +162,31 @@ PR のレビューコメント（インラインコメント・レビュー本�
   - R2 への保存・配信（`media/infrastructure/storage.ts`・`serve.ts`）と、共通のごはん商品の画像の加工（`image.ts`）
   - プロフィール画像の付け替え（`cats/infrastructure/applyProfileImage.ts`・`users/infrastructure/applyUserIcon.ts`）
 
+## 画面（`src/app`）
+
+画面は React Router の SPA（フレームワークモード・`ssr: false`）。静的なファイルにビルドし、Worker を通さずに配信する
+（[`docs/deploy.md`](docs/deploy.md) の「画面の配信」）。
+
+- URL は `src/app/**/page.tsx` の置き場所で決まる（`src/app/routes.ts`）。`[catId]` は 1 つの値、`[[date]]` は省略できる値。
+  `layout.tsx` は、中のページを `<Outlet />` で描く
+- 画面を足して `delivery.test.ts` が落ちたら、`public/_redirects` に URL を足す。足さないと、その URL を直接開いたときに 404 になる
+- `page.tsx` は `params`（URL の値）を props で受け取る。クエリは `useSearchParamsRecord`、title などは `export const meta = pageMeta(...)`
+- 画面を移るもの（`Link`・`useRouter`・`usePathname`・`notFound` など）は、`react-router` ではなく `src/features/navigation` の
+  `Link`・`router` から import する
+- HTML には利用者のデータを入れない。HTML はどの URL でも同じため、URL・Cookie・`localStorage`・今の時刻で変わるものを最初の描画に
+  使わず、ブラウザで動き出してから出す（`useIsHydrated`）。最初の描画が HTML と違うと、React がページを作り直す
+
 ## 画面以外の応答（`src/server`）
 
-API・GraphQL・写真の配信・ログインなど、画面以外の応答は、Next.js の Route Handler ではなく `src/server/app.ts`（Hono）で返す。
-`src/worker.ts` が、送信元ごとの数の確認・OAuth の後、画面（Next.js）に渡す前に呼ぶ。
+API・GraphQL・写真の配信・ログインなど、画面以外の応答は `src/server/app.ts`（Hono）で返す。
+`src/worker.ts` が、送信元ごとの数の確認・OAuth の後に呼ぶ。
 
 - 経路は `src/features/<機能>/presentation/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
-- ログインの要る経路には `requireSession`（`src/features/auth/presentation/requireSession.ts`）を付け、`c.get("user")` で読む。
-  middleware はこれらの経路を確かめない
+- ログインの要る経路には `requireSession`（`src/features/auth/presentation/requireSession.ts`）を付け、`c.get("user")` で読む
 - D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/features/shared/defer.ts`）で登録する
 - 残してよい応答には `Cache-Control` を付ける。付けなければ `private, no-store` になる（`src/server/cacheControl.ts`）
-- `/api`・`/media`・`/calendar` の外に経路を足すときは、`next.config.ts` の `SERVER_PATHS` にも足す（開発サーバーで動かすため）
-- `src/server` と経路のファイルでは、Next.js の機能を使わない
+- `/api`・`/media`・`/calendar` の外に経路を足すときは、`src/server/paths.ts` の `SERVER_PATHS` と、`wrangler.toml` の
+  `run_worker_first` にも足す。静的なファイルより先に Worker が応答する必要があるため（漏れると `delivery.test.ts` が落ちる）
 
 ## 外部接続（AI との接続・API）
 
@@ -206,7 +219,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 守ること：
 
-- 型の目印は `graphqlObjectRef` で作り、`builder` をモジュールの直下で使わない（`next dev` でファイルを変えたときに
+- 型の目印は `graphqlObjectRef` で作り、`builder` をモジュールの直下で使わない（開発サーバーでファイルを変えたときに
   二重に登録されて壊れる）
 - 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を、家の ID を受け取るものは
   `requireHousehold` を通す。参照できないものは、存在しないものと区別せず `notFoundError` にする
@@ -254,9 +267,9 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 1. クエリを `src/features/<機能>/presentation/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
    作ってコミットする（忘れると CI の `ci` ジョブが落ちる）。スキーマも変えたときは、先に `pnpm graphql:schema` を実行する
-2. `src/app/**/page.tsx` は、URL の値を渡すだけの Server Component にする。title は `metadata` に猫の名前なしで書き、
+2. `src/app/**/page.tsx` は、URL の値を渡すだけにする。title は `meta`（`pageMeta`）に猫の名前なしで書き、
    名前入りの title は、画面の中の `PageTitle` で読み終わった後に入れる
-3. 画面は Client Component にし、`useGraphqlQuery` で読む。読み込み中とエラーは `GraphqlQueryFallback` で表示する。
+3. 画面では `useGraphqlQuery` で読む。読み込み中とエラーは `GraphqlQueryFallback` で表示する。
    見つからないとき（404）とログインが切れたとき（ログイン画面へ移る）は、`useGraphqlQuery` が受け持つ
 4. 編集画面では `forEditing: true` を付ける（前に読んだ古い値を編集させないため）
 5. フォームは `useGraphqlMutation` と `submitGraphqlForm` で保存する。画面でも同じ zod スキーマで先に確かめ、サーバーが返した
@@ -296,14 +309,6 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   `src/features/email-notifications/domain/emailMessage.ts` で作る。文言を変えるときは両方をそろえ、見た目を変えたときは
   `pnpm vrt:email` で確かめる。詳細は [`packages/email/README.md`](packages/email/README.md) を参照。
 - メインアプリ・管理画面（`packages/admin`）・LP（`packages/lp`）などで共通の実装（デザイントークン・UI コンポーネント）は
-  `packages/shared`（`@canshi/shared`）に置く。Next.js・Hono などに依存しないものだけを置き、リンク・ページ移動は
-  props（`linkComponent`・`navigate`）で差し込む。メインアプリの画面は今までどおり `@/components/ui`（`next/link` を
+  `packages/shared`（`@canshi/shared`）に置く。React Router・Hono などに依存しないものだけを置き、リンク・ページ移動は
+  props（`linkComponent`・`navigate`）で差し込む。メインアプリの画面は今までどおり `@/components/ui`（アプリの `Link` を
   差し込んだもの）から import する。詳細は [`packages/shared/README.md`](packages/shared/README.md) を参照。
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
