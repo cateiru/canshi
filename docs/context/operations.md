@@ -41,6 +41,8 @@
 
 - `next` と `@opennextjs/cloudflare` は、対応する版の組で一緒に上げる。片方だけを上げて、本番の全ページが 500 になったことがある。
   Renovate の PR を個別にマージせず、`pnpm cf:build` と `wrangler dev` で画面が開くことを確かめてから上げる（#274・#349）
+- Biome は `package.json` で版を固定し、Renovate で `biome.json` の `$schema` と同じ PR で上げる。
+  版に範囲を指定すると、ロックファイルの更新だけで本体が上がり、スキーマの版がずれることがある（#1067）
 - `@cloudflare/workers-oauth-provider` を上げるときは、[external-access.md](external-access.md) の「接続と同意」を先に読む
 - メインアプリと管理画面の両方が使うパッケージは、`pnpm-workspace.yaml` の `catalog` で版をそろえる（#633）。片方だけが使うものを
   入れるかは**要確認**
