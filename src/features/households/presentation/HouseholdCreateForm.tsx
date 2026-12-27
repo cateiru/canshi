@@ -1,19 +1,19 @@
 "use client";
 
 import { TbPlus } from "react-icons/tb";
-import { Button, FormField } from "@/components/ui";
+import { Alert, Button, FormField } from "@/components/ui";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import type { CreateHouseholdFormState } from "./actions";
 import styles from "./HouseholdCreateForm.module.css";
+import type { HouseholdFormState } from "./saveHousehold";
 
 type HouseholdCreateFormProps = {
   action: (
-    state: CreateHouseholdFormState,
+    state: HouseholdFormState,
     formData: FormData,
-  ) => Promise<CreateHouseholdFormState>;
+  ) => Promise<HouseholdFormState>;
 };
 
-const initialState: CreateHouseholdFormState = {};
+const initialState: HouseholdFormState = {};
 
 /** 家を作成するフォーム。作成したユーザーがその家のオーナーになる */
 export function HouseholdCreateForm({ action }: HouseholdCreateFormProps) {
@@ -24,6 +24,7 @@ export function HouseholdCreateForm({ action }: HouseholdCreateFormProps) {
 
   return (
     <form action={formAction} className={styles.form}>
+      {state.formError ? <Alert color="error">{state.formError}</Alert> : null}
       <FormField
         name="name"
         label="家の名前"

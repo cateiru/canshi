@@ -1,55 +1,16 @@
-import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
-import { Breadcrumb } from "@/components/ui";
-import { requireUser } from "@/features/auth/presentation/session";
-import { createHouseholdAction } from "@/features/households/presentation/actions";
-import { HouseholdCreateForm } from "@/features/households/presentation/HouseholdCreateForm";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
-import styles from "./page.module.css";
+import { NewHouseholdPage } from "@/features/households/presentation/NewHouseholdPage";
 
-export const metadata: Metadata = {
-  title: "家を作成する",
-};
+export const metadata: Metadata = { title: "家を作成する" };
 
-export const dynamic = "force-dynamic";
-
-type NewHouseholdPageProps = {
+type PageProps = {
   // 猫一覧（家がないときの案内）から来たときは、作成後に猫一覧へ戻す
   searchParams: Promise<{ from?: string | string[] }>;
 };
 
-export default async function NewHouseholdPage({
-  searchParams,
-}: NewHouseholdPageProps) {
+export default async function Page({ searchParams }: PageProps) {
   const { from } = await searchParams;
-  await requireUser();
-  const destination = from === "cats" ? "cats" : "settings";
-
   return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "トップ", href: "/cats" },
-          { label: "設定", href: "/settings" },
-          { label: "家の設定", href: "/settings/households" },
-          { label: "家を作成する" },
-        ]}
-      />
-
-      <header className={styles.header}>
-        <RecordPageHeading icon={HouseholdIcon}>家を作成する</RecordPageHeading>
-        <p className={styles.description}>
-          作成すると、あなたがその家のオーナーになります。家族は、家の設定から発行する招待
-          URL で家に招待できます。
-        </p>
-      </header>
-
-      <Surface gap="md">
-        <HouseholdCreateForm
-          action={createHouseholdAction.bind(null, destination)}
-        />
-      </Surface>
-    </main>
+    <NewHouseholdPage destination={from === "cats" ? "cats" : "settings"} />
   );
 }
