@@ -105,15 +105,6 @@ export const getAccessibleCat = cache(async (catId: string) => {
   return getCatForUser(user.id, catId);
 });
 
-/**
- * `getAccessibleCat` の、記録を追加・編集するページ向け。メモリーへ移した猫も null にする
- * （ページは 404 にする。メモリーへ移した猫のページからは、追加・編集の導線を出さない）
- */
-export async function getWritableCat(catId: string) {
-  const cat = await getAccessibleCat(catId);
-  return cat && !isMemorialCat(cat) ? cat : null;
-}
-
 /** ログイン中のユーザーが参照できる猫（所属する家の猫）の一覧。新しく登録した順 */
 export async function listCurrentUserCats() {
   const user = await requireUser();
