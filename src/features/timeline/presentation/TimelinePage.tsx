@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { TbTimeline } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
 import { formatMemorialDate } from "@/features/cats/domain/memorial";
@@ -50,8 +49,8 @@ type TimelinePageProps = {
 
 /** タイムライン。月のカレンダーと、月（または選んだ日）の記録・記念日の一覧 */
 export function TimelinePage({ catId, ...location }: TimelinePageProps) {
-  // 開いた日。記録の日時と同じ、時計の数字をそのまま UTC とした現在時刻から求める
-  const [today] = useState(() => splitDateTimeUtc(getNaiveUtcNow()).date);
+  // 記録の日時と同じ、時計の数字をそのまま UTC とした今日の日付。開いたまま日付をまたいだら変わるよう、覚えておかない
+  const today = splitDateTimeUtc(getNaiveUtcNow()).date;
   const query = useGraphqlQuery(CatPageScopeDocument, { id: catId });
 
   if (query.status === "error") {
@@ -181,10 +180,6 @@ function TimelineContent({
       {query.status === "success" ? (
         <TimelineEntries
           catId={catId}
-          basePath={buildTimelineHref(catId, {
-            ym,
-            date: selectedDate ?? undefined,
-          })}
           page={page}
           query={query}
           readOnly={memorialDate !== null}
@@ -198,8 +193,6 @@ function TimelineContent({
 
 type TimelineEntriesProps = {
   catId: string;
-  /** 表示中の月・日の、先頭のページの URL */
-  basePath: string;
   page: CursorPage;
   query: Extract<
     GraphqlQueryResult<TimelineEntriesQuery, TimelineEntriesQueryVariables>,
@@ -214,23 +207,24 @@ type TimelineEntriesProps = {
  */
 function TimelineEntries({
   catId,
-  basePath,
   page,
   query,
   readOnly,
 }: TimelineEntriesProps) {
-  const { from, to } = query.variables;
+  const { from, to, after, before } = query.variables;
   const [year, month, day] = from.split("-").map(Number);
   const isDay = from === to;
   const period = `${year}年${month}月${isDay ? `${day}日` : ""}`;
   const timeline = query.data.cat?.timeline;
   const entries = timeline?.edges.map(({ node }) => node) ?? [];
+  // 指定した位置に記録がなくなっていたら、先頭のページへ移る（`GraphqlPagination`）
+  const isEmpty = entries.length === 0 && !after && !before;
 
   return (
     <>
       {isDay ? <p className={styles.dateFilterLabel}>{period}の記録</p> : null}
 
-      {entries.length === 0 ? (
+      {isEmpty ? (
         <Surface>
           <p>{period}の記録がありません。</p>
         </Surface>
@@ -252,7 +246,10 @@ function TimelineEntries({
 
       {timeline ? (
         <GraphqlPagination
-          basePath={basePath}
+          basePath={buildTimelineHref(catId, {
+            ym: from.slice(0, 7),
+            date: isDay ? from : undefined,
+          })}
           page={page}
           count={entries.length}
           pageSize={PAGE_SIZE}
