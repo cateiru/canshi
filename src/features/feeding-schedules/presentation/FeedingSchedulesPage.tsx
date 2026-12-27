@@ -2,7 +2,6 @@
 
 import { FeedingScheduleIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { notFound } from "next/navigation";
 import { TbClock, TbPlus } from "react-icons/tb";
 import {
   Breadcrumb,
@@ -16,6 +15,7 @@ import { useGraphqlAction } from "@/features/graphql/presentation/client/useGrap
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { HouseholdMemberActionButton } from "@/features/households/presentation/HouseholdMemberActionButton";
+import { notFound } from "@/features/navigation/router";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import { FeedingScheduleForm } from "./FeedingScheduleForm";

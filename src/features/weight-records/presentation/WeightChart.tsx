@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { type ReactNode, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
+import { lazyComponent } from "@/features/navigation/lazyComponent";
 import {
   filterByPeriod,
   WEIGHT_CHART_PERIOD_LABEL,
@@ -11,10 +11,10 @@ import {
 } from "./chart";
 import styles from "./WeightChart.module.css";
 
-const WeightChartCanvas = dynamic(() => import("./WeightChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const WeightChartCanvas = lazyComponent(
+  () => import("./WeightChartCanvas"),
+  <div className={styles.placeholder} aria-hidden="true" />,
+);
 
 const PERIOD_ORDER: WeightChartPeriod[] = ["1m", "3m", "all"];
 

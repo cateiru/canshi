@@ -1,11 +1,11 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui";
 import { toFoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { FeedingPresetForm } from "./FeedingPresetForm";
 import styles from "./FeedingPresetsPage.module.css";
 import {

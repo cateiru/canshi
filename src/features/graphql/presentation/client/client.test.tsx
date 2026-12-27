@@ -17,7 +17,7 @@ vi.mock("@/components/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui")>()),
   addToast,
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },

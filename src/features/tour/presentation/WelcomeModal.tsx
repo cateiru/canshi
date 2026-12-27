@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { TbArrowRight } from "react-icons/tb";
 import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";
@@ -8,6 +7,7 @@ import {
   householdInvitationPath,
   householdInvitationTokenFromUrl,
 } from "@/features/households/domain/household";
+import { usePathname, useRouter } from "@/features/navigation/router";
 import {
   INVALID_INVITATION_URL_MESSAGE,
   isWelcomeHiddenPath,

@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, ViewTransition } from "react";
 import { pageTransitionName, pageTransitionUpdate } from "./pageCrossfade";
+import { usePathname } from "./router";
 
 /**
  * 別のページ（pathname が違うページ）へ移ったときに、前のページから移った先のページへクロスフェードする。

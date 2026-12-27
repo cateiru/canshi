@@ -1,12 +1,12 @@
 "use client";
 
 import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
-import Link from "next/link";
 import { TbEye, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, Heading } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { helpHref } from "@/features/help/topics";
+import { Link } from "@/features/navigation/Link";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import styles from "./ApiTokensPage.module.css";

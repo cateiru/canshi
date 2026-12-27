@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useRef } from "react";
 import { TbSearch } from "react-icons/tb";
 import {
@@ -17,6 +16,7 @@ import {
   TEXTURE_TYPE_LABEL,
 } from "@/features/food-products/domain/labels";
 import { markReplaceNavigation } from "@/features/navigation/history";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./CatalogSearchForm.module.css";
 
 /** 選択欄の「指定しない」の値。URL には含めない */

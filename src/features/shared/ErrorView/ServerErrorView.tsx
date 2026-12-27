@@ -40,7 +40,7 @@ export function ServerErrorView({ error, retry }: ServerErrorViewProps) {
           <Button variant="primary" onPress={retry}>
             もう一度読み込む
           </Button>
-          {/* ルートレイアウトの外（global-error）でも使うため、next/link ではなく通常のリンクで移動し直す */}
+          {/* ルートレイアウトの外（global-error）でも使うため、`Link` ではなく通常のリンクで移動し直す */}
           <a href="/" className={getButtonClassName("secondary")}>
             トップページへ戻る
           </a>

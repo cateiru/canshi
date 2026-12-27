@@ -1,7 +1,6 @@
 "use client";
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import Link from "next/link";
 import { useState } from "react";
 import { TbCalendar, TbCheck, TbPlus, TbStack2, TbX } from "react-icons/tb";
 import {
@@ -31,6 +30,7 @@ import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import { Link } from "@/features/navigation/Link";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { getLocalNowParts } from "@/features/shared/datetime";
 import {

@@ -8,7 +8,7 @@ const { usePathname, updates } = vi.hoisted(() => ({
   usePathname: vi.fn(),
   updates: [] as string[],
 }));
-vi.mock("next/navigation", () => ({ usePathname }));
+vi.mock("./router", () => ({ usePathname }));
 // テストで使う React には ViewTransition がない（Next.js に入っている React だけが持つ）
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),

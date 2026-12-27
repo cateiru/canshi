@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { addToast, Button } from "@/components/ui";
 import {
   GraphqlRequestError,
   toToastMessage,
 } from "@/features/graphql/presentation/client/request";
+import { useRouter } from "@/features/navigation/router";
 
 type HouseholdInvitationAcceptButtonProps = {
   householdName: string;

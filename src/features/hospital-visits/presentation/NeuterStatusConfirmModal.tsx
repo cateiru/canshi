@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Modal } from "@/components/ui";
 import {
@@ -8,6 +7,7 @@ import {
   useGraphqlMutation,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { markReplaceNavigation } from "@/features/navigation/history";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./HospitalVisitForm.module.css";
 import { MarkCatNeuteredDocument } from "./hospitalVisits.generated";
 import { hospitalVisitsHref } from "./neuterConfirm";

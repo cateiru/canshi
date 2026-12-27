@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { TbBellOff } from "react-icons/tb";
 import {
   Badge,
@@ -7,6 +6,7 @@ import {
   RecordEmptyState,
 } from "@/components/ui";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
+import { Link } from "@/features/navigation/Link";
 import { NotificationActions } from "./NotificationActions";
 import styles from "./NotificationList.module.css";
 import type {

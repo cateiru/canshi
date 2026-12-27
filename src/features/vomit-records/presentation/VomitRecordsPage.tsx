@@ -2,7 +2,6 @@
 
 import { VomitIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { notFound } from "next/navigation";
 import { TbClock, TbPencil, TbPlus } from "react-icons/tb";
 import {
   Badge,
@@ -20,6 +19,7 @@ import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGrap
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaGallery } from "@/features/media/presentation/MediaGallery";
+import { notFound } from "@/features/navigation/router";
 import { toRecordContributions } from "@/features/record-contributors/presentation/graphqlContributions";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";

@@ -5,7 +5,7 @@ import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { CatCleaningRecordChart } from "./CatCleaningRecordChart";
 import type { CleaningRecordCalendarDatum } from "./recordChart";
 
-vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+vi.mock("@/features/navigation/router", () => ({ notFound: vi.fn() }));
 vi.mock("./CleaningRecordChartCanvas", () => ({
   default: ({ data }: { data: CleaningRecordCalendarDatum[] }) => (
     <div data-testid="chart-canvas">

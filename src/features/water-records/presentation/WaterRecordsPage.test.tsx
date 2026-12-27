@@ -4,7 +4,7 @@ import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlP
 import { WaterRecordsPage } from "./WaterRecordsPage";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   notFound: vi.fn(),
   usePathname: () => "/cats/cat-1/water-records",
   useRouter: () => router,

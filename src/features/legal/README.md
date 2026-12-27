@@ -15,7 +15,7 @@
   そのときの本文）
 - `LegalChangesView.tsx`: 改定前と改定後の差分のページの中身。`revised` で書いた文だけを並べ、左右のボタンで前後の改定へ移動できる
 - `LegalDate.tsx`: 本文と差分のページで使う日付
-- `InlineLink.tsx`: 本文の中のリンク（`mailto:` や外部のサイトは `next/link` にしない）
+- `InlineLink.tsx`: 本文の中のリンク（`mailto:` や外部のサイトは `Link` にしない）
 - パンくずは `src/features/auth/presentation/PublicPageBreadcrumb.tsx`。未ログインでは、ログイン後の遷移先を引き継いでログイン画面へ戻れるようにする
 - ページは `src/app/terms/page.tsx`・`src/app/privacy/page.tsx` と、差分の `src/app/terms/changes/[[...date]]/page.tsx`・
   `src/app/privacy/changes/[[...date]]/page.tsx`。`/privacy/changes` は最後の改定、`/privacy/changes/2026-12-28` はその日から
