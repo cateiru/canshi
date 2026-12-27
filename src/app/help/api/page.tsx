@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { requestOrigin } from "@/app/requestOrigin";
 import { Heading } from "@/components/ui";
 import {
   API_BASE_PATH,
@@ -12,6 +11,7 @@ import helpStyles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
 import { Surface } from "@/features/shared/Surface";
+import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
 import styles from "./page.module.css";
 
 const SLUG = "api";
@@ -20,15 +20,18 @@ export const metadata: Metadata = {
   title: getHelpTopic(SLUG).title,
 };
 
-export default async function ApiHelpPage() {
-  const baseUrl = `${await requestOrigin()}${API_BASE_PATH}`;
-  const example = `curl ${baseUrl}/cats \\
+/** API の URL の共通の部分 */
+const baseUrl = `${SITE_ORIGIN}${API_BASE_PATH}`;
+
+const example = `curl ${baseUrl}/cats \\
   -H "Authorization: Bearer <トークン>"`;
-  const writeExample = `curl -X POST ${baseUrl}/cats/<ねこのID>/weight-records \\
+
+const writeExample = `curl -X POST ${baseUrl}/cats/<ねこのID>/weight-records \\
   -H "Authorization: Bearer <トークン>" \\
   -H "Content-Type: application/json" \\
   -d '{"catWeightKg": 4.2}'`;
 
+export default function ApiHelpPage() {
   return (
     <HelpArticle
       slug={SLUG}

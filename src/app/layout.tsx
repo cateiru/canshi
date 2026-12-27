@@ -1,6 +1,5 @@
 import { watchScrollbarWidthScript } from "@canshi/shared/styles/scrollbarWidth";
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { Suspense } from "react";
 import { Footer, ToastRegionRoot } from "@/components/ui";
 import { applyAppearanceScript } from "@/features/appearance/domain/cookies";
@@ -13,14 +12,17 @@ import { NavigationTracker } from "@/features/navigation/NavigationTracker";
 import { PageTransition } from "@/features/navigation/PageTransition";
 import { InstallAppBanner } from "@/features/pwa/InstallAppBanner";
 import { ServiceWorkerRegistration } from "@/features/pwa/ServiceWorkerRegistration";
+import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
 import { TourGuideLoader } from "@/features/tour/presentation/TourGuideLoader";
 import "@/styles/globals.css";
 import styles from "./layout.module.css";
 
-// アクセス先のドメインから OG 画像などの URL を作るため、静的プリレンダリングできない
+// 画面はリクエストのたびに返す（静的な配信は #1037 で行う）
 export const dynamic = "force-dynamic";
 
-const metadata: Metadata = {
+export const metadata: Metadata = {
+  // canonical・共有画像の URL の基準
+  metadataBase: new URL(SITE_ORIGIN),
   // 各ページは `title: "ページ名"` だけを書き、ここで「ページ名 | CANSHI」にする
   title: {
     default: "CANSHI",
@@ -42,6 +44,7 @@ const metadata: Metadata = {
     title: "CANSHI",
     statusBarStyle: "default",
   },
+  manifest: "/manifest.webmanifest",
   icons: {
     apple: "/icons/apple-touch-icon.png",
   },
@@ -51,22 +54,6 @@ const metadata: Metadata = {
     "apple-mobile-web-app-capable": "yes",
   },
 };
-
-export async function generateMetadata(): Promise<Metadata> {
-  const requestHeaders = await headers();
-  const host =
-    requestHeaders.get("x-forwarded-host") ??
-    requestHeaders.get("host") ??
-    "localhost:3000";
-  const protocol =
-    requestHeaders.get("x-forwarded-proto") === "http" ? "http" : "https";
-
-  return {
-    ...metadata,
-    // 固定の公開 URL を持たず、アクセス先のドメインで OG 画像の URL を解決する。
-    metadataBase: new URL(`${protocol}://${host}`),
-  };
-}
 
 export const viewport: Viewport = {
   themeColor: "#ec995a",
