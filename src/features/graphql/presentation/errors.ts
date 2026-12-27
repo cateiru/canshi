@@ -7,6 +7,7 @@ import {
 } from "@/features/external-access/presentation/operations/formValues";
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { logError } from "@/features/shared/logError";
+import { splitZodErrors } from "./zodFieldErrors";
 
 /*
  * GraphQL のエラーの形。どの機能でも `errors[].extensions.code` に種類を入れ、入力のエラーは
@@ -103,25 +104,6 @@ export function parseGraphqlInput<Schema extends z.ZodType>(
   }
   const { fieldErrors, formErrors } = splitZodErrors(parsed.error);
   throw invalidInputError(fieldErrors, formErrors[0]);
-}
-
-/** zod のエラーを項目ごとに分ける。どの項目のものでもないエラーは `formErrors` に入れる */
-function splitZodErrors(error: z.ZodError) {
-  const fieldErrors: GraphqlFieldErrors = {};
-  const formErrors: string[] = [];
-  for (const { path, message } of error.issues) {
-    if (path.length === 0) {
-      formErrors.push(message);
-      continue;
-    }
-    const [name, index, itemField] = path;
-    const field =
-      itemField === undefined
-        ? String(name)
-        : [name, index, itemField].map(String).join(".");
-    fieldErrors[field] = [...(fieldErrors[field] ?? []), message];
-  }
-  return { fieldErrors, formErrors };
 }
 
 /**
