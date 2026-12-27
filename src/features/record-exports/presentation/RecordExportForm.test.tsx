@@ -8,8 +8,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addToast } from "@/components/ui";
 import { RECORD_EXPORT_TYPES } from "../domain/recordExport";
-import type { RecordExportFormState } from "./actions";
 import { RecordExportForm } from "./RecordExportForm";
+import type { RecordExportFormState } from "./submitRecordExport";
 
 vi.mock("@/components/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui")>()),
@@ -59,10 +59,9 @@ describe("RecordExportForm", () => {
     const message =
       "出力を始めました。完了すると、下の一覧からダウンロードできます。";
     const action = vi.fn(
-      async (
-        _state: RecordExportFormState,
-        _formData: FormData,
-      ): Promise<RecordExportFormState> => ({ message }),
+      async (_formData: FormData): Promise<RecordExportFormState> => ({
+        message,
+      }),
     );
     render(<RecordExportForm action={action} isRunning={false} />);
 
