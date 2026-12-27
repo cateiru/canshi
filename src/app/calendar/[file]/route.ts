@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { after } from "next/server";
 import { respondCalendarFeed } from "@/features/calendar-feeds/presentation/feedResponse";
 
@@ -11,5 +12,10 @@ type RouteContext = { params: Promise<{ file: string }> };
  */
 export async function GET(request: Request, { params }: RouteContext) {
   const { file } = await params;
-  return respondCalendarFeed(request, file, (task) => after(task));
+  return respondCalendarFeed(
+    request,
+    file,
+    getCloudflareContext().env,
+    (task) => after(task),
+  );
 }
