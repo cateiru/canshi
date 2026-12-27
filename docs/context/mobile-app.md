@@ -19,8 +19,8 @@
 
 - 写真・動画の本体は GraphQL で送らず、Web と同じ `POST /api/media/uploads` と `/media/<id>`・`/media/<id>/thumbnail` を
   `Authorization: Bearer` で使う（#966）。記録の出力の zip（`downloadUrl`）と、招待した人のアイコン（`createdByIconUrl`）も同じ
-- `Authorization` があるときは、使えないトークンでも Cookie を見ずに 401 にする。画面とアプリの両方が使う Route Handler では、
-  `getCurrentUser` ではなく `getRequestUser` を使う
+- `Authorization` があるときは、使えないトークンでも Cookie を見ずに 401 にする。画面とアプリの両方が使う経路では、
+  `requireSession` で確かめる
 - 写真は、縮小した画像（`thumbnail`）を送らなくてよい。サムネイルはサーバーで作る（#972）。動画は、アプリで切り出した 1 場面を
   `thumbnail` として一緒に送る。ないと断る
 - 登録した直後は、`/media/<id>/thumbnail` が元の写真を返す。後からサムネイルに変わるため、アプリでは応答の `Cache-Control` に従う

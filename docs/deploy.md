@@ -221,8 +221,9 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 
 ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
 セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/features/auth/infrastructure/sessions.ts`）。
-`src/middleware.ts` はリクエストごとに Cookie（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと
-照合し、有効なセッションがなければ `/login` へリダイレクトする（API・メディア・スマホアプリは 401）。
+画面は `src/middleware.ts` が、API・写真の配信などは `src/server/app.ts` の経路ごとの `requireSession` が、Cookie
+（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合する。有効なセッションがなければ、画面は
+`/login` へリダイレクトし、API・写真の配信などは 401 にする。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
@@ -517,7 +518,7 @@ Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保�
 
 メインアプリ（Worker 名 `canshi`）は、Worker 単位の Access の対象をプレビューだけ（**Previews only**。Zero Trust では `canshi - Cloudflare Workers`、destination が `preview_worker`）にして、本番のカスタムドメイン（`canshi.app`）を Access の対象から外している（2026-11 に確認）。本番ドメインでは、アプリのログイン（Auth0。「ログインと家」節を参照）で利用者を確かめる。
 
-- `src/middleware.ts` が、`src/features/auth/domain/publicPaths.ts` に挙げたパス（`/login`、PWA の manifest・アイコンなど）以外のすべてのリクエストで、D1 のログインセッションを確認する
+- `src/middleware.ts` が、`src/features/auth/domain/publicPaths.ts` に挙げたパス（`/login`、PWA の manifest・アイコンなど）以外のすべての画面で、D1 のログインセッションを確認する。API・写真の配信などは、`src/server/app.ts` の経路ごとに確認する
 - 本番は誰でも登録できる（Auth0 で確認したメールアドレスがあればユーザーが作られる）。以前は Access の SaaS OIDC アプリのポリシー（`canshi-access-policy`）で利用者を絞っていた
 - プレビュー URL は、引き続き Workers 全体の Access で保護する。プレビューは本番とは別の D1・R2 を使うが、開発用のログイン（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）で誰としてでもログインできるため、Access で利用者を絞る必要がある（「プレビュー（Worker Previews）」節）
 - `workers.dev` は無効にしている
@@ -725,11 +726,10 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 ## API
 
 設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v1` で公開している
-（`src/features/api/`）。Next.js の Route Handler（`src/app/api/v1/[[...path]]/route.ts`）から Hono（`@hono/zod-openapi`、
-`src/features/api/presentation/app.ts`）に渡して処理し、`/mcp` と違って `next dev` でも使える。
+（`src/features/api/`）。`src/server/app.ts` から Hono（`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）に
+渡して処理し、`/mcp` と違って `next dev` でも使える。
 
-- ログインの Cookie ではなくトークンで認証するため、middleware ではセッションを確認しない
-  （`src/features/auth/domain/publicPaths.ts`）。API の仕様（OpenAPI、`/api/v1/openapi.json`）はトークンなしで読める
+- ログインの Cookie ではなくトークンで認証する。API の仕様（OpenAPI、`/api/v1/openapi.json`）はトークンなしで読める
 - 本番ドメインは Access で保護していないため、Access のログイン画面を挟まずに到達できる。プレビュー URL は Access で
   保護しているため、プレビューの API を外部から呼ぶことはできない
 - Bot Fight Mode をオンにすると、curl などからのリクエストがブロックされうる（「MCP サーバー」節の「トラブルシューティング」）
@@ -1091,7 +1091,7 @@ Worker の構造化イベント（`event` を付けて console に出したも�
 | ログ | 内容 | 出す場所 |
 | --- | --- | --- |
 | `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
-| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示・Route Handler・Server Action）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
+| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示・Server Action）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
 | 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
 
 例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの

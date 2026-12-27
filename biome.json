@@ -53,6 +53,7 @@
       "includes": [
         "src/app/**",
         "src/components/**",
+        "src/server/**",
         "src/features/*/presentation/**",
         "src/features/shared/**/*.tsx",
         "src/features/navigation/**/*.tsx",
