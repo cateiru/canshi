@@ -9,18 +9,18 @@ import {
   FormRow,
   Textarea,
 } from "@/components/ui";
-import type { MedicationDose } from "@/db/schema";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { MedicationDoseFormState } from "./doseActions";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./MedicationDoseForm.module.css";
+import type { MedicationDoseFormValuesFragment } from "./medicationDoses.generated";
+import type { MedicationDoseFormState } from "./saveMedicationDose";
 
 type MedicationDoseFormProps = {
   action: (
     state: MedicationDoseFormState,
     formData: FormData,
   ) => Promise<MedicationDoseFormState>;
-  medicationDose?: MedicationDose;
+  medicationDose?: MedicationDoseFormValuesFragment;
   submitLabel: string;
 };
 
@@ -36,8 +36,8 @@ export function MedicationDoseForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = medicationDose?.occurredAt
-    ? splitDateTimeUtc(medicationDose.occurredAt)
+  const { date: defaultDate, time: defaultTime } = medicationDose
+    ? { date: medicationDose.occurredDate, time: medicationDose.occurredTime }
     : getLocalNowParts(now);
 
   return (

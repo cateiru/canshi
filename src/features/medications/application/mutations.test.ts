@@ -15,7 +15,7 @@ import {
   symptoms,
 } from "@/db/schema";
 import { listTimelineForMonth } from "@/features/timeline/infrastructure/queries";
-import { listMedicationDoses } from "../infrastructure/doseQueries";
+import { listMedicationDosePages } from "../infrastructure/doseQueries";
 import {
   listMedications,
   listMedicationsByHospitalVisitIds,
@@ -116,6 +116,15 @@ async function findDeletedAt(id: string) {
   return row.deletedAt;
 }
 
+async function listDoseIds(medicationId: string) {
+  const pages = await listMedicationDosePages([medicationId], {
+    direction: "next",
+    cursor: null,
+    size: 50,
+  });
+  return (pages.get(medicationId)?.items ?? []).map(({ id }) => id);
+}
+
 describe("deleteMedication", () => {
   it("服薬予定と投薬実績を論理削除し、一覧・タイムラインから除く", async () => {
     expect(await deleteMedication("tama", "med", actor)).toBe(true);
@@ -123,7 +132,7 @@ describe("deleteMedication", () => {
     expect((await listMedications("tama")).map((row) => row.id)).toEqual([
       "other-med",
     ]);
-    expect(await listMedicationDoses("med")).toEqual([]);
+    expect(await listDoseIds("med")).toEqual([]);
     const timeline = await listTimelineForMonth("tama", 2026, 7);
     expect(timeline.entries.map((entry) => entry.id)).toEqual(["other-dose"]);
 
@@ -237,9 +246,7 @@ describe("deleteMedicationDose", () => {
     );
 
     expect(await findDeletedAt("dose-1")).toBeInstanceOf(Date);
-    expect((await listMedicationDoses("med")).map((row) => row.id)).toEqual([
-      "dose-2",
-    ]);
+    expect(await listDoseIds("med")).toEqual(["dose-2"]);
     expect(await deleteMedicationDose("tama", "med", "dose-1", actor)).toBe(
       false,
     );
