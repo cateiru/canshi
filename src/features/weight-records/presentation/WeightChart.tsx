@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
   filterByPeriod,
@@ -21,9 +21,19 @@ const PERIOD_ORDER: WeightChartPeriod[] = ["1m", "3m", "all"];
 type WeightChartProps = {
   points: WeightChartPoint[];
   now: string;
+  /** グラフを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 記録を読んでいるあいだと、読めなかったときに、グラフの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function WeightChart({ points, now }: WeightChartProps) {
+/** 体重の推移のグラフの見た目。猫の記録を読むのは `CatWeightChart` */
+export function WeightChart({
+  points,
+  now,
+  onOpen,
+  fallback,
+}: WeightChartProps) {
   const [period, setPeriod] = useState<WeightChartPeriod>("3m");
 
   const filtered = useMemo(
@@ -37,6 +47,7 @@ export function WeightChart({ points, now }: WeightChartProps) {
       defaultExpanded={false}
       storageKey="canshi:weight-chart-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <div className={styles.header}>
         <SegmentedControl
@@ -49,7 +60,9 @@ export function WeightChart({ points, now }: WeightChartProps) {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {fallback ? (
+        <div className={styles.placeholder}>{fallback}</div>
+      ) : filtered.length === 0 ? (
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <div className={styles.canvas}>

@@ -1,0 +1,99 @@
+# 体重の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query WeightRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    weightRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          inputMethod
+          catWeightKg
+          bcs
+          memo
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 一覧とは別に、グラフを開いたときに読む
+query WeightChart($catId: ID!) {
+  cat(id: $catId) {
+    id
+    weightChart {
+      recordId
+      date
+      time
+      catWeightKg
+    }
+  }
+}
+
+query NewWeightRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditWeightRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  weightRecord(catId: $catId, id: $id) {
+    ...WeightRecordFormValues
+  }
+}
+
+fragment WeightRecordFormValues on WeightRecord {
+  id
+  occurredDate
+  occurredTime
+  inputMethod
+  combinedWeightKg
+  humanWeightKg
+  catWeightKg
+  bcs
+  memo
+}
+
+mutation CreateWeightRecord($catId: ID!, $input: CreateWeightRecordInput!) {
+  createWeightRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateWeightRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateWeightRecordInput!
+) {
+  updateWeightRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation DeleteWeightRecord($catId: ID!, $id: ID!) {
+  deleteWeightRecord(catId: $catId, id: $id)
+}
