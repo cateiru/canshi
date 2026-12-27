@@ -107,6 +107,9 @@ const USER_1_RESULT = {
   },
 };
 
+/** 応答の後の処理。このテストでは使わない */
+const defer = () => {};
+
 describe("handleGraphqlRequest", () => {
   it("Cookie のセッションで、参照できる猫だけを読める", async () => {
     const { token } = await createSession("user-1", undefined, TEST_D1);
@@ -116,6 +119,7 @@ describe("handleGraphqlRequest", () => {
         Cookie: `other=1; ${SESSION_COOKIE_NAME}=${token}`,
       }),
       env,
+      defer,
     );
 
     expect(response.status).toBe(200);
@@ -137,6 +141,7 @@ describe("handleGraphqlRequest", () => {
         Cookie: `${SESSION_COOKIE_NAME}=${otherToken}`,
       }),
       env,
+      defer,
     );
 
     expect(await response.json()).toEqual(USER_1_RESULT);
@@ -159,6 +164,7 @@ describe("handleGraphqlRequest", () => {
           "User-Agent": userAgent,
         }),
         env,
+        defer,
       );
 
     await send("CANSHI/1.1.0 (iPhone; iOS 26.2)");
@@ -183,6 +189,7 @@ describe("handleGraphqlRequest", () => {
       const response = await handleGraphqlRequest(
         request(CATS_QUERY, headers),
         env,
+        defer,
       );
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({
@@ -207,6 +214,7 @@ describe("handleGraphqlRequest", () => {
           Origin: origin,
         }),
         env,
+        defer,
       );
 
       expect(response.status).toBe(403);
@@ -224,7 +232,7 @@ describe("handleGraphqlRequest", () => {
     const withoutOrigin = (headers: Record<string, string>) => {
       const result = request(CATS_QUERY, headers);
       result.headers.delete("Origin");
-      return handleGraphqlRequest(result, env);
+      return handleGraphqlRequest(result, env, defer);
     };
 
     expect(
@@ -246,6 +254,7 @@ describe("handleGraphqlRequest", () => {
         Origin: "https://canshi.app",
       }),
       env,
+      defer,
     );
 
     expect(response.status).toBe(200);
@@ -260,6 +269,7 @@ describe("handleGraphqlRequest", () => {
           "Content-Type": contentType,
         }),
         env,
+        defer,
       );
 
     for (const contentType of [
@@ -288,6 +298,7 @@ describe("handleGraphqlRequest", () => {
       handleGraphqlRequest(
         request(CATS_QUERY, { Authorization: `Bearer ${value}` }),
         limitedEnv,
+        defer,
       );
 
     expect((await send(token)).status).toBe(200);
@@ -308,6 +319,7 @@ describe("handleGraphqlRequest", () => {
     const response = await handleGraphqlRequest(
       request(CATS_QUERY, { Authorization: `Bearer ${token}` }),
       env,
+      defer,
     );
 
     expect(response.status).toBe(500);
@@ -326,6 +338,7 @@ describe("handleGraphqlRequest", () => {
     const response = await handleGraphqlRequest(
       request("{ cats { id } }", { Authorization: `Bearer ${token}` }),
       env,
+      defer,
     );
 
     expect(await response.text()).not.toContain("no such table");
@@ -351,6 +364,7 @@ describe("handleGraphqlRequest", () => {
           signal,
         }),
         env,
+        defer,
       );
 
     await send(AbortSignal.abort());
@@ -366,6 +380,7 @@ describe("handleGraphqlRequest", () => {
       const response = await handleGraphqlRequest(
         request("mutation { logout { isCurrent } }", headers),
         env,
+        defer,
       );
       expect(await response.json()).toEqual({
         data: { logout: { isCurrent: true } },
@@ -386,6 +401,7 @@ describe("handleGraphqlRequest", () => {
     const next = await handleGraphqlRequest(
       request(CATS_QUERY, { Cookie: cookie }),
       env,
+      defer,
     );
     expect(next.status).toBe(401);
     expect(next.headers.getSetCookie()).toEqual([]);
@@ -408,6 +424,7 @@ describe("handleGraphqlRequest", () => {
         Cookie: `${SESSION_COOKIE_NAME}=${token}`,
       }),
       env,
+      defer,
     );
 
     expect(response.status).toBe(401);
@@ -423,6 +440,7 @@ describe("handleGraphqlRequest", () => {
           { headers: { Accept: accept, Authorization: `Bearer ${token}` } },
         ),
         env,
+        defer,
       );
 
       expect(response.status).toBe(405);
