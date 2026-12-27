@@ -1,5 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-
 /** 出力のバッチの Workflow。バインドしていない環境もある */
 export type RecordExportWorkflowEnv = Partial<
   Pick<Env, "RECORD_EXPORT_WORKFLOW">
@@ -12,7 +10,7 @@ export type RecordExportWorkflowEnv = Partial<
  */
 export async function startRecordExportWorkflow(
   recordExportId: string,
-  env: RecordExportWorkflowEnv = getCloudflareContext().env,
+  env: RecordExportWorkflowEnv,
 ): Promise<boolean> {
   const workflow = env.RECORD_EXPORT_WORKFLOW;
   if (!workflow) {

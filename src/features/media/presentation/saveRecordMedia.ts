@@ -13,7 +13,7 @@ export async function saveRecordMedia(
   recordId: string,
   assetIds: string[] | null,
   userId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaSaveError | null> {
   try {
     const { error } = await syncRecordMedia(

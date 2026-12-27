@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -25,6 +26,8 @@ import {
   recordExports,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import { HOUSEHOLD_HAS_CATS_MESSAGE } from "../domain/labels";
 import {
   createHousehold,
@@ -49,9 +52,7 @@ const bucket = {
     }
   }),
 };
-vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env: { MEDIA_BUCKET: bucket } }),
-}));
+const ENV = { DB: TEST_D1, MEDIA_BUCKET: bucket } as unknown as MediaEnv;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -471,7 +472,7 @@ describe("deleteHousehold", () => {
     ].sort();
 
     it("家のごはん商品・支出の画像と記録の出力の zip を、R2 と DB の両方から削除する", async () => {
-      expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+      expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
 
       expect(await mediaIds()).toEqual(KEPT);
       expect([...objects.keys()].sort()).toEqual(
@@ -491,14 +492,14 @@ describe("deleteHousehold", () => {
         sex: "female",
       });
 
-      expect((await deleteHousehold("home", "owner")).ok).toBe(false);
+      expect((await deleteHousehold("home", "owner", ENV)).ok).toBe(false);
       expect(await mediaIds()).toEqual(ALL);
       expect(objects.size).toBe(ALL.length * 2 + 1);
       expect(bucket.delete).not.toHaveBeenCalled();
     });
 
     it("オーナーでなく削除できなければ、画像を削除しない", async () => {
-      expect((await deleteHousehold("home", "member")).ok).toBe(false);
+      expect((await deleteHousehold("home", "member", ENV)).ok).toBe(false);
       expect(await mediaIds()).toEqual(ALL);
       expect(bucket.delete).not.toHaveBeenCalled();
     });
@@ -509,7 +510,7 @@ describe("deleteHousehold", () => {
         .mockImplementation(() => {});
       bucket.delete.mockRejectedValueOnce(new Error("R2 failed"));
 
-      expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+      expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
       expect(await getHouseholdName("home")).toBeUndefined();
       expect(await mediaIds()).toEqual(ALL);
       expect(consoleError).toHaveBeenCalled();
@@ -518,7 +519,7 @@ describe("deleteHousehold", () => {
   });
 
   it("オーナーは、猫のいない家を家に属するデータごと削除できる", async () => {
-    expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
 
     expect(await countRows("home")).toEqual({
       households: 0,
@@ -558,7 +559,7 @@ describe("deleteHousehold", () => {
       .insert(expenseRecordCats)
       .values({ expenseRecordId: "home-expense", catId: "other-cat" });
 
-    expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
     expect(await getHouseholdName("home")).toBeUndefined();
     expect(await db.select().from(expenseRecordCats)).toEqual([]);
   });
@@ -571,7 +572,7 @@ describe("deleteHousehold", () => {
       sex: "female",
     });
 
-    expect(await deleteHousehold("home", "owner")).toEqual({
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({
       ok: false,
       error: HOUSEHOLD_HAS_CATS_MESSAGE,
     });
@@ -579,7 +580,7 @@ describe("deleteHousehold", () => {
   });
 
   it("オーナーでないメンバーは、何も削除できない", async () => {
-    expect(await deleteHousehold("home", "member")).toEqual({
+    expect(await deleteHousehold("home", "member", ENV)).toEqual({
       ok: false,
       error: "家を削除できるのはオーナーだけです",
     });
@@ -587,7 +588,7 @@ describe("deleteHousehold", () => {
   });
 
   it("ほかの家のオーナーは、何も削除できない", async () => {
-    expect((await deleteHousehold("home", "other-owner")).ok).toBe(false);
+    expect((await deleteHousehold("home", "other-owner", ENV)).ok).toBe(false);
     expect(await countRows("home")).toEqual(SEEDED);
   });
 
@@ -606,7 +607,7 @@ describe("deleteHousehold", () => {
         ),
       );
 
-    expect((await deleteHousehold("home", "owner")).ok).toBe(false);
+    expect((await deleteHousehold("home", "owner", ENV)).ok).toBe(false);
     expect(await countRows("home")).toEqual(SEEDED);
   });
 });

@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { buildMinimalExifTiff, buildPngChunk } from "../domain/exif";
 import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
@@ -21,9 +21,6 @@ import {
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 let r2: ReturnType<typeof createFakeBucket>;
-vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env: { MEDIA_BUCKET: r2.bucket } }),
-}));
 
 const RED = [255, 0, 0, 255] as const;
 const MP4 = new Uint8Array([
@@ -43,7 +40,7 @@ beforeEach(async () => {
   processor.mockReset();
   processor.mockImplementation(async () => new Response("サムネイル"));
   env = {
-    DB: {} as D1Database,
+    DB: TEST_D1,
     MEDIA_BUCKET: r2.bucket,
     IMAGE_PROCESSOR: { fetch: processor } as unknown as Fetcher,
   };
@@ -58,11 +55,12 @@ const png = (width = 8, height = 8) =>
   new Blob([new Uint8Array(solidPng(width, height, [...RED]))]);
 
 const uploadPhoto = (file = png()) =>
-  storePendingMediaAsset({ file }, "user-1");
+  storePendingMediaAsset({ file }, "user-1", env);
 const uploadVideo = () =>
   storePendingMediaAsset(
     { file: new Blob([MP4]), thumbnail: png(64, 36) },
     "user-1",
+    env,
   );
 
 async function read(id: string): Promise<MediaAsset | undefined> {

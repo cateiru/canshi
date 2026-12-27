@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,11 @@ import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { type MediaAsset, mediaAssets, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -115,7 +121,7 @@ describe("applyUserIconChange", () => {
   it("keep では何も変更しない", async () => {
     const user = await createUser();
     expect(
-      await applyUserIconChange(user.id, { type: "keep" }),
+      await applyUserIconChange(user.id, { type: "keep" }, ENV),
     ).toBeUndefined();
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
   });
@@ -124,12 +130,16 @@ describe("applyUserIconChange", () => {
     const user = await createUser();
     const previousId = await createPendingAsset(user.id);
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: previousId }),
+      await applyUserIconChange(
+        user.id,
+        { type: "set", assetId: previousId },
+        ENV,
+      ),
     ).toBeUndefined();
 
     const nextId = await createPendingAsset(user.id);
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: nextId }),
+      await applyUserIconChange(user.id, { type: "set", assetId: nextId }, ENV),
     ).toBeUndefined();
 
     expect((await getUser(user.id)).iconMediaAssetId).toBe(nextId);
@@ -146,10 +156,18 @@ describe("applyUserIconChange", () => {
     const user = await createUser();
     const videoId = await createPendingAsset(user.id, "video/mp4");
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: videoId }),
+      await applyUserIconChange(
+        user.id,
+        { type: "set", assetId: videoId },
+        ENV,
+      ),
     ).toMatchObject({ code: "media_not_found" });
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: "missing" }),
+      await applyUserIconChange(
+        user.id,
+        { type: "set", assetId: "missing" },
+        ENV,
+      ),
     ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
     expect((await getAsset(videoId)).recordType).toBe("pending");
@@ -160,10 +178,14 @@ describe("applyUserIconChange", () => {
     const other = await createUser();
     const othersDraftId = await createPendingAsset(other.id);
     expect(
-      await applyUserIconChange(user.id, {
-        type: "set",
-        assetId: othersDraftId,
-      }),
+      await applyUserIconChange(
+        user.id,
+        {
+          type: "set",
+          assetId: othersDraftId,
+        },
+        ENV,
+      ),
     ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
     expect((await getAsset(othersDraftId)).recordType).toBe("pending");
@@ -173,10 +195,10 @@ describe("applyUserIconChange", () => {
     const owner = await createUser();
     const other = await createUser();
     const assetId = await createPendingAsset(owner.id);
-    await applyUserIconChange(owner.id, { type: "set", assetId });
+    await applyUserIconChange(owner.id, { type: "set", assetId }, ENV);
 
     expect(
-      await applyUserIconChange(other.id, { type: "set", assetId }),
+      await applyUserIconChange(other.id, { type: "set", assetId }, ENV),
     ).toMatchObject({ code: "media_not_found" });
     expect((await getUser(owner.id)).iconMediaAssetId).toBe(assetId);
     expect((await getUser(other.id)).iconMediaAssetId).toBeNull();
@@ -185,10 +207,10 @@ describe("applyUserIconChange", () => {
   it("remove ではアイコンを外して削除する", async () => {
     const user = await createUser();
     const assetId = await createPendingAsset(user.id);
-    await applyUserIconChange(user.id, { type: "set", assetId });
+    await applyUserIconChange(user.id, { type: "set", assetId }, ENV);
 
     expect(
-      await applyUserIconChange(user.id, { type: "remove" }),
+      await applyUserIconChange(user.id, { type: "remove" }, ENV),
     ).toBeUndefined();
     expect((await getUser(user.id)).iconMediaAssetId).toBeNull();
     expect(await getAsset(assetId)).toBeUndefined();
@@ -197,12 +219,12 @@ describe("applyUserIconChange", () => {
   it("同時に画像を外しても、同時に設定した画像は消さない", async () => {
     const user = await createUser();
     const oldId = await createPendingAsset(user.id);
-    await applyUserIconChange(user.id, { type: "set", assetId: oldId });
+    await applyUserIconChange(user.id, { type: "set", assetId: oldId }, ENV);
 
     const nextId = await createPendingAsset(user.id);
     await Promise.all([
-      applyUserIconChange(user.id, { type: "remove" }),
-      applyUserIconChange(user.id, { type: "set", assetId: nextId }),
+      applyUserIconChange(user.id, { type: "remove" }, ENV),
+      applyUserIconChange(user.id, { type: "set", assetId: nextId }, ENV),
     ]);
 
     const { iconMediaAssetId } = await getUser(user.id);
@@ -215,18 +237,18 @@ describe("applyUserIconChange", () => {
   it("古い画像の削除に失敗しても、同じ画像で保存し直すと削除をやり直す", async () => {
     const user = await createUser();
     const oldId = await createPendingAsset(user.id);
-    await applyUserIconChange(user.id, { type: "set", assetId: oldId });
+    await applyUserIconChange(user.id, { type: "set", assetId: oldId }, ENV);
 
     const nextId = await createPendingAsset(user.id);
     failNextDelete = true;
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: nextId }),
+      await applyUserIconChange(user.id, { type: "set", assetId: nextId }, ENV),
     ).toMatchObject({ code: "failed" });
     expect((await getUser(user.id)).iconMediaAssetId).toBe(nextId);
     expect(await getAsset(oldId)).toBeDefined();
 
     expect(
-      await applyUserIconChange(user.id, { type: "set", assetId: nextId }),
+      await applyUserIconChange(user.id, { type: "set", assetId: nextId }, ENV),
     ).toBeUndefined();
     expect(await getIconAssetIds(user.id)).toEqual([nextId]);
   });

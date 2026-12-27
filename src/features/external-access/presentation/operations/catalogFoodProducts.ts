@@ -359,7 +359,7 @@ export function registerCatalogFoodProductOperations(
       if ("error" in prepared) {
         return errorResult(prepared.error);
       }
-      const id = await createCatalogFoodProduct(parsed.data, ctx.env.DB);
+      const id = await createCatalogFoodProduct(parsed.data, ctx.env);
       const imageError = prepared.image
         ? await saveImage(ctx, resolved.userId, id, prepared.image)
         : null;
@@ -415,7 +415,7 @@ export function registerCatalogFoodProductOperations(
       if ("error" in prepared) {
         return errorResult(prepared.error);
       }
-      if (!(await updateCatalogFoodProduct(args.id, parsed.data, ctx.env.DB))) {
+      if (!(await updateCatalogFoodProduct(args.id, parsed.data, ctx.env))) {
         return errorResult(notFound);
       }
       if (prepared.image) {

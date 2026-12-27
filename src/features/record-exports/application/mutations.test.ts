@@ -113,9 +113,6 @@ class FakeBucket {
 
 let bucket: FakeBucket;
 let env: RecordExportEnv;
-vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env }),
-}));
 
 const encoder = new TextEncoder();
 
@@ -682,7 +679,9 @@ describe("deleteRecordExport", () => {
     });
     bucket.objects.set("record_exports/done.zip", new Uint8Array(10));
 
-    expect(await deleteRecordExport("home", "member", "done")).toEqual({
+    expect(
+      await deleteRecordExport("home", "member", "done", undefined, env),
+    ).toEqual({
       ok: true,
     });
     expect(await getExport("done")).toBeUndefined();
@@ -694,13 +693,13 @@ describe("deleteRecordExport", () => {
     await seedExport("running", { status: "processing", createdAt: now });
 
     expect(
-      (await deleteRecordExport("home", "member", "running", now)).ok,
+      (await deleteRecordExport("home", "member", "running", now, env)).ok,
     ).toBe(false);
     expect(await getExport("running")).toBeDefined();
 
     const later = new Date(now.getTime() + RECORD_EXPORT_STALE_AFTER_MS + 1000);
     expect(
-      (await deleteRecordExport("home", "member", "running", later)).ok,
+      (await deleteRecordExport("home", "member", "running", later, env)).ok,
     ).toBe(true);
     expect(await getExport("running")).toBeUndefined();
   });
@@ -708,12 +707,14 @@ describe("deleteRecordExport", () => {
   it("家のメンバーでなければ削除できない", async () => {
     await seedExport("failed", { status: "failed" });
 
-    expect((await deleteRecordExport("home", "outsider", "failed")).ok).toBe(
-      false,
-    );
-    expect((await deleteRecordExport("other", "outsider", "failed")).ok).toBe(
-      false,
-    );
+    expect(
+      (await deleteRecordExport("home", "outsider", "failed", undefined, env))
+        .ok,
+    ).toBe(false);
+    expect(
+      (await deleteRecordExport("other", "outsider", "failed", undefined, env))
+        .ok,
+    ).toBe(false);
     expect(await getExport("failed")).toBeDefined();
   });
 });

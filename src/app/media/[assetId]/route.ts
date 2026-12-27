@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { canAccessMediaAsset } from "@/features/media/application/access";
 import { getMediaAssetById } from "@/features/media/infrastructure/queries";
@@ -21,5 +22,10 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!asset || !(await canAccessMediaAsset(user.id, asset))) {
     return new Response("Not Found", { status: 404 });
   }
-  return serveR2Object(request, asset.objectKey, asset.mimeType);
+  return serveR2Object(
+    request,
+    asset.objectKey,
+    asset.mimeType,
+    getCloudflareContext().env,
+  );
 }
