@@ -101,9 +101,9 @@
                   "next/cache": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
                   "next/headers": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
                   "next/server": "Next.js のサーバーの機能・OpenNext は src/app と src/middleware.ts だけで使ってください。ほかから読み込むと、本番の Worker で画面がすべて 500 になることがあります（docs/context/graphql-stage-5.md 参照）",
-                  "next/navigation": "画面からは、src/features/navigation の router・Link・lazyComponent を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）",
-                  "next/link": "画面からは、src/features/navigation の router・Link・lazyComponent を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）",
-                  "next/dynamic": "画面からは、src/features/navigation の router・Link・lazyComponent を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）"
+                  "next/navigation": "画面からは、src/features/navigation の router・Link を、next/dynamic の代わりに React の lazy を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）",
+                  "next/link": "画面からは、src/features/navigation の router・Link を、next/dynamic の代わりに React の lazy を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）",
+                  "next/dynamic": "画面からは、src/features/navigation の router・Link を、next/dynamic の代わりに React の lazy を使ってください（ルーターを替えるときに、画面を直さずに済むようにするため）"
                 },
                 "patterns": [
                   {
