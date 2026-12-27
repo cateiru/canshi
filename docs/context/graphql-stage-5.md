@@ -236,6 +236,14 @@
   `next/navigation`・`next/link` を直接使うのは、ここと `src/app` だけにした（Biome で禁止している）。グラフの遅延読み込みは、
   `next/dynamic` ではなく React の `lazy` にした。
   先にまとめておき、切り替える PR で画面を 1 つずつ直さずに済むようにする
+- HTML に書く絶対 URL（canonical・共有画像・ヘルプの URL の例）は、アクセス先のホストではなく、本番の公開 URL（`SITE_ORIGIN`）から
+  作る。静的な HTML はホストを知らないため。ヘルプの URL の例だけは、ブラウザで動き出してから今のホストに替える
+- `robots.txt`・`sitemap.xml`・`manifest.webmanifest` は `public/` の静的なファイルにした。sitemap.xml は、ヘルプの記事を足したら
+  `pnpm sitemap:generate` で書き出す
+- 未ログインの人をログイン画面へ移すのは、画面のデータを読んだときのエラーに加えて、`ViewerProvider` でも行う。設定の一覧のように、
+  何も読まない画面があるため
+- 開発用ページ（`/dev/*`）を出すかは、ログイン画面と同じ `GET /api/login/options` から読む。静的な HTML は、プレビューと本番の
+  どちらで開かれるかを知らないため
 
 ### 写真を持つ記録
 
