@@ -1,4 +1,10 @@
 /**
+ * 別のページへ移る Transition に付ける種類（`./router.ts` の `useAppNavigate`）。ViewTransition は、これが付いて
+ * いるときだけ動かす。付いていないもの（ブラウザの戻る・進む、同じページの中の変化）では動かさない
+ */
+export const PAGE_NAVIGATION_TYPE = "page-navigation";
+
+/**
  * 別のページへ移ったときに、ページの中身に付ける ViewTransition のクラス。
  * 動きは src/styles/globals.css の ::view-transition-*(.page-crossfade) で決める
  */
@@ -17,17 +23,4 @@ export function pageTransitionName(pathname: string): string {
     (char) => `_${char.charCodeAt(0).toString(16)}_`,
   );
   return `page${escaped}`;
-}
-
-/**
- * ページの中身の ViewTransition の update に渡すクラス。
- * 画面に出ているページ（committedPathname）と描画しているページ（pathname）が違うとき、つまり別のページへ
- * 移るときだけクロスフェードする。同じページの中の変化（保存後の再読み込み・絞り込みやカレンダーの月送りなどの
- * search の変化）では動かさない
- */
-export function pageTransitionUpdate(
-  committedPathname: string,
-  pathname: string,
-): typeof PAGE_CROSSFADE_CLASS | "none" {
-  return committedPathname === pathname ? "none" : PAGE_CROSSFADE_CLASS;
 }

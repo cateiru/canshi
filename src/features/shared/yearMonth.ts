@@ -24,10 +24,10 @@ export function formatYm({ year, month }: YearMonth): string {
  * 走査しないよう、パース失敗時は常に fallback を使う
  */
 export function parseYm(
-  value: string | undefined,
+  value: string | string[] | undefined,
   fallback: YearMonth,
 ): YearMonth {
-  const match = value == null ? null : YM_PATTERN.exec(value);
+  const match = typeof value === "string" ? YM_PATTERN.exec(value) : null;
   if (!match) {
     return fallback;
   }
