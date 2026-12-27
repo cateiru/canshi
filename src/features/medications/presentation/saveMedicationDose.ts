@@ -37,6 +37,8 @@ export async function saveMedicationDose(
   return submitGraphqlForm(
     () => save(toMedicationDoseInput(parsed.data)),
     redirectTo,
+    // 画面を開いた後に、服薬予定が削除されたとき
+    { hiddenFields: ["medicationId"] },
   );
 }
 

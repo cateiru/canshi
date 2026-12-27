@@ -45,6 +45,11 @@ export type GraphqlFormState<FieldErrors = GraphqlFieldErrors> =
     formError?: string;
   };
 
+type GraphqlFormErrorOptions = {
+  /** 入力欄のない項目（記録の掃除対象など）。エラーを、フォーム全体のエラーとして表示する */
+  hiddenFields?: readonly string[];
+};
+
 /**
  * フォームの保存を実行し、結果をフォームの状態にする。成功したら `redirectTo` へ移り、
  * サーバーが断ったときは、項目ごとのエラーかフォーム全体のエラーを表示する
@@ -52,21 +57,29 @@ export type GraphqlFormState<FieldErrors = GraphqlFieldErrors> =
 export async function submitGraphqlForm(
   save: () => Promise<unknown>,
   redirectTo: string,
+  options?: GraphqlFormErrorOptions,
 ): Promise<GraphqlFormState> {
   try {
     await save();
     return { redirectTo };
   } catch (error) {
-    return toGraphqlFormErrors(error);
+    return toGraphqlFormErrors(error, options);
   }
 }
 
 /** サーバーが断った理由を、項目ごとのエラーかフォーム全体のエラーにする。GraphQL のほかの例外は投げ直す */
 export function toGraphqlFormErrors(
   error: unknown,
+  { hiddenFields = [] }: GraphqlFormErrorOptions = {},
 ): Pick<GraphqlFormState, "fieldErrors" | "formError"> {
   if (!(error instanceof GraphqlRequestError)) {
     throw error;
+  }
+  for (const field of hiddenFields) {
+    const formError = error.fieldErrors?.[field]?.[0];
+    if (formError) {
+      return { formError };
+    }
   }
   return error.fieldErrors && Object.keys(error.fieldErrors).length > 0
     ? { fieldErrors: error.fieldErrors }
