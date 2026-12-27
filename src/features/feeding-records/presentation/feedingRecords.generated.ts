@@ -148,6 +148,8 @@ export type UpdateFeedingRecordMutationVariables = Exact<{
 
 export type UpdateFeedingRecordMutation = { updateFeedingRecord: { record: { id: string, occurredDate: string, occurredTime: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, memo: string | null, items: Array<{ id: string, foodProductId: string, givenAmountG: number | null, leftoverAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, leftoverLevel: LeftoverLevel | null, baseAmount: number | null, foodProduct: { id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, household: { id: string }, image: { id: string, thumbnailUrl: string | null } | null } | null }> } } };
 
+export type FeedingItemAmountsFragment = { amountUnit: FoodAmountUnit, givenAmountG: number | null, leftoverAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, leftoverLevel: LeftoverLevel | null };
+
 export type FeedingRecordFormChoicesFragment = { id: string, foodProducts: Array<{ id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, image: { id: string, thumbnailUrl: string | null } | null }>, feedingPresets: Array<{ id: string, name: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, items: Array<{ foodProductId: string, foodProductName: string, amountUnit: FoodAmountUnit, givenAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, baseAmount: number | null, foodProduct: { id: string, image: { id: string, thumbnailUrl: string | null } | null } | null }> }> };
 
 export type FeedingRecordFormValuesFragment = { id: string, occurredDate: string, occurredTime: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, memo: string | null, items: Array<{ id: string, foodProductId: string, givenAmountG: number | null, leftoverAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, leftoverLevel: LeftoverLevel | null, baseAmount: number | null, foodProduct: { id: string, name: string, amountUnit: FoodAmountUnit, packageAmountG: number, packageUnit: string | null, archivedAt: string | null, household: { id: string }, image: { id: string, thumbnailUrl: string | null } | null } | null }> };
@@ -170,6 +172,15 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const FeedingItemAmountsFragmentDoc = new TypedDocumentString(`
+    fragment FeedingItemAmounts on FeedingRecordItem {
+  amountUnit
+  givenAmountG
+  leftoverAmountG
+  givenAmountLevel
+  leftoverLevel
+}
+    `, {"fragmentName":"FeedingItemAmounts"}) as unknown as TypedDocumentString<FeedingItemAmountsFragment, unknown>;
 export const FeedingRecordFormChoicesFragmentDoc = new TypedDocumentString(`
     fragment FeedingRecordFormChoices on Household {
   id
@@ -279,11 +290,7 @@ export const FeedingRecordsPageDocument = new TypedDocumentString(`
           items {
             id
             foodProductName
-            amountUnit
-            givenAmountG
-            leftoverAmountG
-            givenAmountLevel
-            leftoverLevel
+            ...FeedingItemAmounts
             foodProduct {
               id
               image {
@@ -300,7 +307,14 @@ export const FeedingRecordsPageDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment RecordContributionsFields on RecordContributions {
+    fragment FeedingItemAmounts on FeedingRecordItem {
+  amountUnit
+  givenAmountG
+  leftoverAmountG
+  givenAmountLevel
+  leftoverLevel
+}
+fragment RecordContributionsFields on RecordContributions {
   contributors {
     kind
     userName
