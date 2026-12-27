@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -130,6 +131,9 @@ func (s *server) process(
 	default:
 		return nil, errBusy
 	}
+	// 前の画像のメモリを、次の画像を読む前に回収する。自動の回収は、大きいメモリを一度に取るときに間に合わず、
+	// 上限いっぱいの画像が続くと 1GiB を超えてコンテナごと止まる
+	runtime.GC()
 	// 壊れた画像でデコーダーが panic しても、サーバーは止めない
 	defer func() {
 		if p := recover(); p != nil {

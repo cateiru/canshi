@@ -71,6 +71,8 @@
   `ReadAt` で確かめている（`decode.go` の `contextReader`）。`io.Reader` だけを渡すと、期限を過ぎても終わらない
 - iPhone の HEIC は、向きを入れ物（`irot`）と EXIF の両方に書く。規格では入れ物の値だけを使う。両方を使うと回しすぎる
 - HEIC の `DecodeConfig` の寸法は、向きを直す前のもの。縦向きの写真では、読んだ画像と縦横が入れ替わる
+- Go の自動のメモリの回収は、数百 MB を一度に取るときに間に合わず、`GOMEMLIMIT` を付けても 1GiB を超えてコンテナが止まる
+  （上限いっぱいの画像を続けて送ると、数回に 1 回起きた）。画像を読む前に `runtime.GC()` で回収する
 - 標準の `image/jpeg` は、プログレッシブ JPEG の係数を 1 画素に 12 バイトで持つ。上限を決めるのは、ふつうの写真ではなくこの形
 - `image/gif` の `DecodeAll` や WebP の `DecodeAll` は、コマの数だけメモリを使う。1 枚目だけを読む `Decode` を使う
 - 新しいパッケージを足す PR と、`catalog` の版を上げる Renovate の PR が別々にマージされると、Git では衝突しないまま、
