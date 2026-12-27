@@ -1,0 +1,57 @@
+query NotificationSettingsPage {
+  viewer {
+    id
+    emailNotificationSettings {
+      isEnabled
+      isSendable
+    }
+  }
+  cats {
+    id
+    name
+    memorialDate
+    profileImage {
+      id
+    }
+  }
+}
+
+fragment CatNotificationSettingsFields on CatNotificationSettings {
+  birthdayYearlyEnabled
+  birthdayHalfYearEnabled
+  daysMilestoneEnabled
+  shampooElapsedEnabled
+  shampooElapsedMonths
+  weightMeasurementEnabled
+  weightMeasurementDays
+  symptomOngoingEnabled
+  cleaningTargets {
+    cleaningTarget {
+      id
+      name
+    }
+    enabled
+  }
+}
+
+query CatNotificationSettingsPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    notificationSettings {
+      ...CatNotificationSettingsFields
+    }
+  }
+}
+
+mutation UpdateCatNotificationSettings(
+  $catId: ID!
+  $input: UpdateCatNotificationSettingsInput!
+) {
+  updateCatNotificationSettings(catId: $catId, input: $input) {
+    cat {
+      id
+    }
+  }
+}
