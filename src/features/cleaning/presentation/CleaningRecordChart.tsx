@@ -1,8 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
-import { lazyComponent } from "@/features/navigation/lazyComponent";
 import styles from "./CleaningRecordChart.module.css";
 import {
   CALENDAR_COLORS,
@@ -10,9 +9,8 @@ import {
   type CleaningRecordCalendarDatum,
 } from "./recordChart";
 
-const CleaningRecordChartCanvas = lazyComponent(
+const CleaningRecordChartCanvas = lazy(
   () => import("./CleaningRecordChartCanvas"),
-  <div className={styles.placeholder} aria-hidden="true" />,
 );
 
 type CleaningRecordChartProps = {
@@ -49,11 +47,15 @@ export function CleaningRecordChart({
         {fallback ? (
           <div className={styles.placeholder}>{fallback}</div>
         ) : (
-          <CleaningRecordChartCanvas
-            data={data}
-            from={range.from}
-            to={range.to}
-          />
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+          >
+            <CleaningRecordChartCanvas
+              data={data}
+              from={range.from}
+              to={range.to}
+            />
+          </Suspense>
         )}
       </section>
 

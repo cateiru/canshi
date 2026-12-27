@@ -235,8 +235,9 @@
 
 ### Next.js をやめる（#1037）
 
-- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link`・`lazyComponent` から import する。
-  `next/navigation`・`next/link`・`next/dynamic` を直接使うのは、ここと `src/app` だけにした（Biome で禁止している）。
+- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。
+  `next/navigation`・`next/link` を直接使うのは、ここと `src/app` だけにした（Biome で禁止している）。グラフの遅延読み込みは、
+  `next/dynamic` ではなく React の `lazy` にした。
   先にまとめておき、切り替える PR で画面を 1 つずつ直さずに済むようにする
 
 ### 写真を持つ記録
