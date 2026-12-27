@@ -6,10 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "./GraphqlProvider";
 import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
 import type { GraphqlDocument } from "./request";
+import { useGraphqlDeleteAndLeave } from "./useGraphqlDelete";
 import { submitGraphqlForm, useGraphqlMutation } from "./useGraphqlMutation";
 import { useGraphqlQuery } from "./useGraphqlQuery";
 import { useGraphqlQueryOnOpen } from "./useGraphqlQueryOnOpen";
 
+const addToast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui")>()),
+  addToast,
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -114,10 +120,28 @@ function RenameForm() {
       <button
         type="button"
         onClick={async () =>
-          setState(await submitGraphqlForm(() => rename({}), "/next"))
+          setState(
+            await submitGraphqlForm(() => rename({}), "/next", {
+              hiddenFields: ["targetId"],
+            }),
+          )
         }
       >
         書き込む
+      </button>
+      <output>{JSON.stringify(state)}</output>
+    </>
+  );
+}
+
+/** 編集画面から、編集しているものを削除する */
+function DeleteAndLeave() {
+  const remove = useGraphqlDeleteAndLeave(MUTATION, "/list");
+  const [state, setState] = useState<unknown>();
+  return (
+    <>
+      <button type="button" onClick={async () => setState(await remove({}))}>
+        削除する
       </button>
       <output>{JSON.stringify(state)}</output>
     </>
@@ -349,6 +373,14 @@ describe("useGraphqlMutation・submitGraphqlForm", () => {
         reply(failure("BAD_USER_INPUT", { fieldErrors: { memo: ["長い"] } })),
       ),
     ).toEqual({ fieldErrors: { memo: ["長い"] } });
+    // 入力欄のない項目のエラーは、フォーム全体のエラーとして出す
+    expect(
+      await submit(() =>
+        reply(
+          failure("BAD_USER_INPUT", { fieldErrors: { targetId: ["ない"] } }),
+        ),
+      ),
+    ).toEqual({ formError: "ない" });
     expect(await submit(() => reply(failure("FORBIDDEN")))).toEqual({
       formError: "FORBIDDEN の文言",
     });
@@ -378,5 +410,40 @@ describe("useGraphqlMutation・submitGraphqlForm", () => {
         ),
       ),
     ).toEqual({ formError: "RATE_LIMITED の文言" });
+  });
+});
+
+describe("useGraphqlDeleteAndLeave", () => {
+  const remove = async (body: Reply) => {
+    addToast.mockReset();
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(() => reply(body));
+    const { unmount } = render(
+      <GraphqlProvider userId="user-1">
+        <DeleteAndLeave />
+      </GraphqlProvider>,
+    );
+    await press("削除する");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).not.toBeEmptyDOMElement(),
+    );
+    const state = JSON.parse(screen.getByRole("status").textContent ?? "");
+    unmount();
+    return state;
+  };
+
+  it("削除したら移る先を返す。ほかの人がすでに削除していたときも同じにする", async () => {
+    const deleted = { redirectTo: "/list" };
+    expect(await remove({ data: { rename: true } })).toEqual(deleted);
+    expect(await remove(failure("NOT_FOUND"))).toEqual(deleted);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it("失敗したら、移らずにトーストで知らせる", async () => {
+    expect(await remove(failure("CONFLICT"))).toEqual({});
+    expect(addToast).toHaveBeenCalledWith({
+      title: "CONFLICT の文言",
+      color: "error",
+    });
   });
 });

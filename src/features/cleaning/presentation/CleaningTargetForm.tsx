@@ -9,18 +9,19 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
-import type { CleaningTarget } from "@/db/schema";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { NOTIFY_TIME_NONE, NOTIFY_TIME_OPTIONS } from "../domain/targetSchema";
 import styles from "./CleaningTargetForm.module.css";
-import type { CleaningTargetFormState } from "./targetActions";
+import type { CleaningTargetFormValuesFragment } from "./cleaningTargets.generated";
+import type { CleaningTargetFormState } from "./saveCleaningTarget";
 
 type CleaningTargetFormProps = {
   action: (
     state: CleaningTargetFormState,
     formData: FormData,
   ) => Promise<CleaningTargetFormState>;
-  cleaningTarget?: CleaningTarget;
+  cleaningTarget?: CleaningTargetFormValuesFragment;
   submitLabel: string;
 };
 
@@ -64,7 +65,11 @@ export function CleaningTargetForm({
       <RadioGroup
         name="frequencyUnit"
         label="頻度の単位"
-        defaultValue={cleaningTarget?.frequencyUnit ?? "days"}
+        defaultValue={
+          cleaningTarget
+            ? fromGraphqlEnum(cleaningTarget.frequencyUnit)
+            : "days"
+        }
       >
         <Radio value="days">日</Radio>
         <Radio value="months">ヶ月</Radio>

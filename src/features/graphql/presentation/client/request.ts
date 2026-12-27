@@ -26,6 +26,12 @@ export class GraphqlRequestError extends Error {
   }
 }
 
+/** 入力欄のない操作のエラーをトーストで出すときの文言。どの項目が正しくないかがあれば、それを出す */
+export function toToastMessage(error: GraphqlRequestError): string {
+  const [fieldError] = Object.values(error.fieldErrors ?? {}).flat();
+  return fieldError ?? error.message;
+}
+
 /** urql のリクエストを作る。同じクエリと変数なら `key` も同じになる */
 export function toUrqlRequest<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui";
-import type { SubmitRedirect } from "@/features/navigation/types";
+import { addToast, Button } from "@/components/ui";
+import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
 
 type CleaningTargetPresetButtonProps = {
-  action: () => Promise<SubmitRedirect>;
+  action: () => Promise<GraphqlFormState>;
   label: string;
 };
 
@@ -29,6 +29,8 @@ export function CleaningTargetPresetButton({
           if (result.redirectTo) {
             setIsNavigating(true);
             navigateAfterSubmit(result.redirectTo);
+          } else if (result.formError) {
+            addToast({ title: result.formError, color: "error" });
           }
         });
       }}

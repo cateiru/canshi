@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
+import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import type { DateRange } from "@/db/dateRange";
 import {
@@ -11,30 +11,6 @@ import {
   selectRecordsInRange,
 } from "@/db/recordPages";
 import { type CleaningRecord, cleaningRecords } from "@/db/schema";
-
-export async function listCleaningRecords(cleaningTargetId: string) {
-  const db = getDb();
-  return db
-    .select()
-    .from(cleaningRecords)
-    .where(
-      and(
-        eq(cleaningRecords.cleaningTargetId, cleaningTargetId),
-        isNull(cleaningRecords.deletedAt),
-      ),
-    )
-    .orderBy(desc(cleaningRecords.performedAt));
-}
-
-export async function getCleaningRecordById(id: string) {
-  const db = getDb();
-  const [record] = await db
-    .select()
-    .from(cleaningRecords)
-    .where(and(eq(cleaningRecords.id, id), isNull(cleaningRecords.deletedAt)))
-    .limit(1);
-  return record ?? null;
-}
 
 /** 猫の掃除の記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
 export async function getCleaningRecordForCat(
