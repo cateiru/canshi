@@ -20,9 +20,9 @@ import { USER_ICON_MEDIA_TYPE } from "../domain/media";
  */
 async function deleteReplacedUserIcons(
   userId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -59,12 +59,12 @@ async function deleteReplacedUserIcons(
 export async function applyUserIconChange(
   userId: string,
   change: ProfileImageChange,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaSaveError | undefined> {
   if (change.type === "keep") {
     return undefined;
   }
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   try {
     if (change.type === "remove") {
       await db

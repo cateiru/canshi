@@ -114,9 +114,9 @@ export async function leaveHousehold(
 export async function deleteHousehold(
   householdId: string,
   ownerUserId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<HouseholdManagementResult> {
-  const removed = await createHouseholdRepository(env?.DB).removeAsOwner(
+  const removed = await createHouseholdRepository(env.DB).removeAsOwner(
     householdId,
     ownerUserId,
   );
@@ -125,7 +125,7 @@ export async function deleteHousehold(
     return { ok: true };
   }
   // 削除できなかった理由を伝えるためだけに読み直す（削除の可否はリポジトリの文の中で判定済み）
-  if ((await countHouseholdCats(householdId, env?.DB)) > 0) {
+  if ((await countHouseholdCats(householdId, env.DB)) > 0) {
     return { ok: false, error: HOUSEHOLD_HAS_CATS_MESSAGE };
   }
   return { ok: false, error: "家を削除できるのはオーナーだけです" };
@@ -138,7 +138,7 @@ export async function deleteHousehold(
 async function deleteRemovedHouseholdMedia(
   householdId: string,
   removed: RemovedHousehold,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
   try {
     await deleteMediaAssetsByRecords(

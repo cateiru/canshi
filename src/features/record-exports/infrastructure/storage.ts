@@ -1,22 +1,10 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { makeZip, predictLength } from "client-zip";
 import { logWarning } from "@/features/shared/logError";
 import { formatCsv } from "../domain/csv";
 import type { RecordExportContents } from "./exportContents";
 
-/**
- * 記録の出力で使う D1 と R2 のバインディング。省略すると `getCloudflareContext()` から取る。
- * Next.js（OpenNext）の外で動く Workflow からは、`getCloudflareContext()` を使えないため明示的に渡す
- */
+/** 記録の出力で使う D1 と R2 のバインディング */
 export type RecordExportEnv = Pick<Env, "DB" | "MEDIA_BUCKET">;
-
-export function getRecordExportEnv(env?: RecordExportEnv): RecordExportEnv {
-  if (env) {
-    return env;
-  }
-  const { DB, MEDIA_BUCKET } = getCloudflareContext().env;
-  return { DB, MEDIA_BUCKET };
-}
 
 /**
  * R2 のマルチパートアップロードの 1 パートの大きさ。R2 は最後以外のパートを 5 MiB 以上で同じ大きさに
@@ -189,12 +177,12 @@ const R2_MAX_DELETE_KEYS = 1000;
 /** R2 に置いた zip を消す。存在しないキーの削除は何もしない */
 export async function deleteRecordExportObjects(
   objectKeys: string[],
-  env?: RecordExportEnv,
+  env: RecordExportEnv,
 ): Promise<void> {
   if (objectKeys.length === 0) {
     return;
   }
-  const bucket = getRecordExportEnv(env).MEDIA_BUCKET;
+  const bucket = env.MEDIA_BUCKET;
   for (let i = 0; i < objectKeys.length; i += R2_MAX_DELETE_KEYS) {
     await bucket.delete(objectKeys.slice(i, i + R2_MAX_DELETE_KEYS));
   }
@@ -203,6 +191,7 @@ export async function deleteRecordExportObjects(
 /** ダウンロードのために、R2 に置いた zip を読む。なければ null */
 export async function getRecordExportObject(
   objectKey: string,
+  env: RecordExportEnv,
 ): Promise<R2ObjectBody | null> {
-  return getRecordExportEnv().MEDIA_BUCKET.get(objectKey);
+  return env.MEDIA_BUCKET.get(objectKey);
 }

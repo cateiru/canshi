@@ -39,6 +39,7 @@ function jsonError(
  * 紐付かないまま放置された下書きは、次回以降のアップロード時に削除する
  */
 export async function POST(request: Request) {
+  const { env } = getCloudflareContext();
   const user = await getRequestUser(request);
   if (!user) {
     return jsonError("ログインしてください", 401);
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     await isRateLimited(
       "media-upload",
       { userId: user.id },
-      { cost: mediaUploadCost(file.size) },
+      { cost: mediaUploadCost(file.size), env },
     )
   ) {
     return jsonError(RATE_LIMITED_MESSAGE, 429, rateLimitedHeaders());
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
 
   try {
     // 放置された下書きも保存容量に数えるため、容量の判定より先に片付ける
-    await deleteStalePendingMediaAssets().catch((error) => {
+    await deleteStalePendingMediaAssets(new Date(), env).catch((error) => {
       logError("古い下書きの削除に失敗しました", error);
     });
     const asset = await storePendingMediaAsset(
@@ -78,8 +79,8 @@ export async function POST(request: Request) {
         thumbnail: thumbnail instanceof Blob ? thumbnail : null,
       },
       user.id,
+      env,
     );
-    const { env } = getCloudflareContext();
     after(() => createThumbnails([asset], env));
     return Response.json({ asset: toMediaAssetView(asset) }, { status: 201 });
   } catch (error) {
