@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatYm, parseYm, shiftYm } from "./yearMonth";
+import { formatYm, parseYm, shiftYm, toMonthDateRange } from "./yearMonth";
 
 const FALLBACK = { year: 2026, month: 9 };
 
@@ -36,5 +36,17 @@ describe("shiftYm", () => {
       year: 2027,
       month: 1,
     });
+  });
+});
+
+describe("toMonthDateRange", () => {
+  it("月初から月末までを返す", () => {
+    expect(toMonthDateRange({ year: 2024, month: 2 })).toEqual({
+      from: "2024-02-01",
+      to: "2024-02-29",
+    });
+    expect(
+      toMonthDateRange({ year: 2026, month: 1 }, { year: 2026, month: 12 }),
+    ).toEqual({ from: "2026-01-01", to: "2026-12-31" });
   });
 });

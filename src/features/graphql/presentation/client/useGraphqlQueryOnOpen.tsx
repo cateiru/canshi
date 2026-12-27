@@ -14,6 +14,8 @@ export function useGraphqlQueryOnOpen<Data, Variables>(
   variables: Variables,
 ): {
   data: Data | undefined;
+  /** `data` を読んだ引数。引数を変えて読み直しているあいだは、前の引数のまま */
+  variables: Variables;
   onOpen: () => void;
   /** 開くまでと、読んでいるあいだ・読めなかったときに、中身の代わりに出すもの */
   fallback: ReactNode;
@@ -22,10 +24,16 @@ export function useGraphqlQueryOnOpen<Data, Variables>(
   const query = useGraphqlQuery(document, variables, { enabled });
   const onOpen = useCallback(() => setEnabled(true), []);
   if (query.status === "success") {
-    return { data: query.data, onOpen, fallback: null };
+    return {
+      data: query.data,
+      variables: query.variables,
+      onOpen,
+      fallback: null,
+    };
   }
   return {
     data: undefined,
+    variables,
     onOpen,
     // 閉じている中身も DOM にあるため、開くまでは「読み込み中」（`aria-busy`）と伝えない。
     // null にすると、使う側がデータのないグラフを描き始めてしまう

@@ -16,7 +16,7 @@ import {
   toUrqlRequest,
 } from "./request";
 
-export type GraphqlQueryResult<Data> = {
+export type GraphqlQueryResult<Data, Variables = unknown> = {
   /** 読み直し、終わるまで待つ。失敗しても投げない（表示中のものは残る） */
   reload: () => Promise<void>;
 } & (
@@ -25,6 +25,8 @@ export type GraphqlQueryResult<Data> = {
   | {
       status: "success";
       data: Data;
+      /** `data` を読んだ引数。`isPrevious` のあいだは前の引数なので、月の見出しなどを `data` に合わせるのに使う */
+      variables: Variables;
       /** 別のページなどを読んでいて、`data` が前の引数のものか */
       isPrevious: boolean;
     }
@@ -50,11 +52,15 @@ export function useGraphqlQuery<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   variables: Variables,
   { forEditing = false, enabled = true }: GraphqlQueryOptions = {},
-): GraphqlQueryResult<Data> {
+): GraphqlQueryResult<Data, Variables> {
   const request = toUrqlRequest(document, variables);
   const { key } = request;
   // 最後に読めたもの。urql は、読み直しに失敗すると前のデータを捨てるため、ここで持つ
-  const [latest, setLatest] = useState<{ key: number; data: Data }>();
+  const [latest, setLatest] = useState<{
+    key: number;
+    data: Data;
+    variables: Variables;
+  }>();
   const isBrowser = useIsBrowser();
   const [result, execute] = useQuery<Data, Variables & object>({
     query: request.query,
@@ -74,7 +80,7 @@ export function useGraphqlQuery<Data, Variables>(
     result.data !== undefined &&
     (latest?.key !== key || latest.data !== result.data)
   ) {
-    setLatest({ key, data: result.data });
+    setLatest({ key, data: result.data, variables });
   }
 
   const reload = useReload(request, !isSettled || result.stale);
@@ -94,7 +100,7 @@ export function useGraphqlQuery<Data, Variables>(
   }
   // 前に読んだものがあれば、読み直しに失敗しても表示を続ける
   if (latest?.key === key) {
-    return { status: "success", data: latest.data, isPrevious: false, reload };
+    return { status: "success", ...latest, isPrevious: false, reload };
   }
   if (error) {
     return {
@@ -105,7 +111,7 @@ export function useGraphqlQuery<Data, Variables>(
     };
   }
   if (latest && !forEditing) {
-    return { status: "success", data: latest.data, isPrevious: true, reload };
+    return { status: "success", ...latest, isPrevious: true, reload };
   }
   return { status: "loading", reload };
 }

@@ -55,6 +55,15 @@ describe("GraphqlPagination", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("絞り込みの付いた URL では、絞り込みを残す", () => {
+    renderPagination({ basePath: "/records?ym=2026-12", page: { after: "x" } });
+
+    expect(screen.getByRole("link", { name: "次のページ" })).toHaveAttribute(
+      "href",
+      "/records?ym=2026-12&after=end",
+    );
+  });
+
   it("指定した位置に記録がなくなっていたら、先頭のページへ移る", () => {
     renderPagination({ page: { after: "x" }, count: 0, pageInfo: EMPTY });
 

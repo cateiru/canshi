@@ -83,6 +83,7 @@ function Pages() {
       {query.status === "success" ? (
         <p>
           {query.isPrevious ? "前の" : ""}名前：{query.data.name}
+          <small>id：{query.variables.id}</small>
         </p>
       ) : (
         <GraphqlQueryFallback query={query} />
@@ -188,6 +189,7 @@ describe("useGraphqlQuery", () => {
     );
     await press("次へ");
     expect(screen.getByText("前の名前：たま")).toBeVisible();
+    expect(screen.getByText("id：1")).toBeVisible();
 
     resolve(Response.json(failure("RATE_LIMITED")));
     expect(await screen.findByText("RATE_LIMITED の文言")).toBeVisible();
