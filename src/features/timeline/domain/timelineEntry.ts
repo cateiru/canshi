@@ -3,6 +3,7 @@ import type {
   CleaningRecord,
   ExpenseRecord,
   FeedingMode,
+  FoodAmountUnit,
   GivenAmountLevel,
   HospitalVisit,
   LeftoverLevel,
@@ -17,6 +18,7 @@ import type {
   WeightRecord,
 } from "@/db/schema";
 import type { MediaAssetView } from "@/features/media/domain/view";
+import type { MemoLabelView } from "@/features/memo-records/domain/memoLabel";
 import type {
   TimelineAdoptionRecord,
   TimelineBirthdayRecord,
@@ -59,6 +61,12 @@ export const TIMELINE_RECORD_TYPES = [
 
 export type TimelineRecordType = (typeof TIMELINE_RECORD_TYPES)[number];
 
+/** 記念日ではない、D1 に保存した記録の種別 */
+export type TimelineSourceType = Exclude<
+  TimelineRecordType,
+  TimelineAnniversaryType
+>;
+
 export function isTimelineAnniversaryType(
   type: TimelineRecordType,
 ): type is TimelineAnniversaryType {
@@ -70,10 +78,7 @@ export function isTimelineAnniversaryType(
  * 記念日は記録ではないため持たない
  */
 export const TIMELINE_RECORD_CHANGE_LOG_TYPES: Readonly<
-  Record<
-    Exclude<TimelineRecordType, TimelineAnniversaryType>,
-    RecordChangeLogRecordType
-  >
+  Record<TimelineSourceType, RecordChangeLogRecordType>
 > = {
   feeding: "feeding_record",
   poop: "poop_record",
@@ -112,14 +117,19 @@ export type TimelineFeedingItem = {
   id: string;
   foodProductId: string;
   foodProductName: string;
-  /** グラム単位の量・推定値。あいまいモードの記録では null */
+  /** 商品の量の単位（g・ml）。量・推定摂取量はこの単位の値 */
+  amountUnit: FoodAmountUnit;
+  /** 量った量（商品の単位。g か ml）。あいまいモードの記録では null */
   givenAmountG: number | null;
   leftoverAmountG: number | null;
+  /** 推定値。基準量のないあいまいモードの商品では null */
   estimatedIntakeG: number | null;
   estimatedKcal: number | null;
   /** 段階での量。厳格モードの記録では null */
   givenAmountLevel: GivenAmountLevel | null;
   leftoverLevel: LeftoverLevel | null;
+  /** あいまいモードの基準量（商品の単位）。厳格モード・基準量のない商品では null */
+  baseAmount: number | null;
 };
 
 export type TimelineFeedingRecord = {
@@ -127,8 +137,17 @@ export type TimelineFeedingRecord = {
   catId: string;
   occurredAt: Date;
   mode: FeedingMode;
+  /** あいまいモードの増減率（%）。厳格モード・増減率を持つ前の記録では null */
+  givenAmountRate: number | null;
+  leftoverRate: number | null;
   memo: string | null;
   items: TimelineFeedingItem[];
+};
+
+/** メモの記録。日付を残したものだけがタイムラインに載る */
+export type TimelineMemoRecord = MemoRecord & {
+  recordedAt: Date;
+  labels: MemoLabelView[];
 };
 
 export type TimelineEntry =
@@ -150,4 +169,4 @@ export type TimelineEntry =
     >
   | TimelineEntryOf<"hospitalVisit", HospitalVisit>
   | TimelineEntryOf<"expense", ExpenseRecord>
-  | TimelineEntryOf<"memo", MemoRecord & { recordedAt: Date }>;
+  | TimelineEntryOf<"memo", TimelineMemoRecord>;

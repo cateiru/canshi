@@ -7,6 +7,11 @@ type UserAvatarProps = {
   className?: string;
   name: string;
   iconMediaAssetId: string | null;
+  /**
+   * 画像の URL。なければ `iconMediaAssetId` のサムネイル（`/media/<id>/thumbnail`）を使う。
+   * 同じ家のメンバー以外のアイコンを、別の経路で配信して表示するときに渡す
+   */
+  iconUrl?: string | null;
   size?: "xs" | "sm" | "md" | "lg";
 };
 
@@ -18,8 +23,11 @@ export function UserAvatar({
   className,
   name,
   iconMediaAssetId,
+  iconUrl,
   size = "sm",
 }: UserAvatarProps) {
+  const src =
+    iconUrl ?? (iconMediaAssetId ? mediaThumbnailUrl(iconMediaAssetId) : null);
   return (
     <span
       className={[styles.avatar, styles[size], className]
@@ -27,9 +35,9 @@ export function UserAvatar({
         .join(" ")}
     >
       <ImagePreview
-        src={iconMediaAssetId ? mediaThumbnailUrl(iconMediaAssetId) : null}
+        src={src}
         alt={`${name}のアイコン`}
-        className={iconMediaAssetId ? styles.image : styles.placeholder}
+        className={src ? styles.image : styles.placeholder}
         fallback={<TbUser aria-hidden="true" size="60%" />}
         fallbackLabel={`${name}のアイコンなし`}
         loading="eager"

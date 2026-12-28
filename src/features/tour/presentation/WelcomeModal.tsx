@@ -1,44 +1,66 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useState } from "react";
 import { TbArrowRight } from "react-icons/tb";
 import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";
-import { isTourHiddenPath } from "../domain/tour";
-import { applyInvitationUrlAction, skipInvitationAction } from "./actions";
+import {
+  householdInvitationPath,
+  householdInvitationTokenFromUrl,
+} from "@/features/households/domain/household";
+import { usePathname, useRouter } from "@/features/navigation/router";
+import {
+  INVALID_INVITATION_URL_MESSAGE,
+  isWelcomeHiddenPath,
+  TOUR_STEPS,
+  TOUR_WELCOME,
+  TOUR_WELCOME_INVITED,
+} from "../domain/tour";
+import { writeTourState } from "./tourState";
 import styles from "./WelcomeModal.module.css";
 
 type WelcomeStep = "choice" | "invitation";
 
+type WelcomeModalProps = {
+  /** はじめてログインしたユーザー（ログイン中のユーザー）の ID */
+  userId: string;
+};
+
 /**
  * はじめてログインしたユーザーに出すウェルカムモーダル。紙吹雪でお祝いし、招待 URL を持っているかを聞く。
- * 持っていれば入力した招待 URL のページへ、持っていなければモーダルを閉じてホームではじめてガイドをはじめる。
+ * 持っていれば入力した招待 URL のページへ、持っていなければモーダルを閉じてねこ一覧ではじめてガイドをはじめる。
  * どちらかを選ぶまで閉じない
  */
-export function WelcomeModal() {
+export function WelcomeModal({ userId }: WelcomeModalProps) {
   const pathname = usePathname();
+  const router = useRouter();
 
   // 招待のページなど、ほかの操作の途中の画面では出さない（はじめてガイドのパネルと同じ）
-  if (isTourHiddenPath(pathname)) {
+  if (isWelcomeHiddenPath(TOUR_WELCOME, pathname)) {
     return null;
   }
 
   return (
     <WelcomeModalView
-      onSkip={skipInvitationAction}
-      onApply={applyInvitationUrlAction}
+      onSkip={() => {
+        writeTourState(userId, TOUR_STEPS[0]);
+        router.push("/cats");
+      }}
+      onApply={(invitationUrl) => {
+        const token = householdInvitationTokenFromUrl(invitationUrl);
+        if (!token) {
+          return INVALID_INVITATION_URL_MESSAGE;
+        }
+        // 招待された家に参加するため、はじめてガイドははじめない
+        writeTourState(userId, null);
+        router.push(householdInvitationPath(token));
+      }}
     />
   );
 }
 
 type WelcomeModalViewProps = {
   /** 「もっていない」を選んだとき */
-  onSkip: () => Promise<void>;
-  /**
-   * 招待 URL を「適用」したとき。適用できなければエラーを返す（適用できたときは、本物ではサーバーが
-   * 招待のページへ移すため返らない）
-   */
-  onApply: (invitationUrl: string) => Promise<{ error?: string } | undefined>;
+  onSkip: () => void;
+  /** 招待 URL を「適用」したとき。適用できなければ、その理由を返す */
+  onApply: (invitationUrl: string) => string | undefined;
 };
 
 /**
@@ -47,25 +69,13 @@ type WelcomeModalViewProps = {
  */
 export function WelcomeModalView({ onSkip, onApply }: WelcomeModalViewProps) {
   const [step, setStep] = useState<WelcomeStep>("choice");
-  const [isSkipping, startSkip] = useTransition();
   const [invitationUrl, setInvitationUrl] = useState("");
   const [error, setError] = useState<string>();
-  const [isApplying, startApply] = useTransition();
 
-  const skip = () => {
-    startSkip(async () => {
-      await onSkip();
-    });
-  };
-
-  // 適用できたときは、サーバーが招待のページへ移す。エラーのときは入力を残したままエラーを出す
-  // （`<form action>` にすると、送信のあとに入力欄が空に戻るため、送信を自分で扱う）
+  // エラーのときは、入力を残したままエラーを出す
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    startApply(async () => {
-      const result = await onApply(invitationUrl);
-      setError(result?.error);
-    });
+    setError(onApply(invitationUrl));
   };
 
   return (
@@ -91,7 +101,6 @@ export function WelcomeModalView({ onSkip, onApply }: WelcomeModalViewProps) {
                 variant="secondary"
                 rightIcon={TbArrowRight}
                 className={styles.choice}
-                isDisabled={isSkipping}
                 onPress={() => setStep("invitation")}
               >
                 もっている
@@ -100,8 +109,7 @@ export function WelcomeModalView({ onSkip, onApply }: WelcomeModalViewProps) {
                 variant="secondary"
                 rightIcon={TbArrowRight}
                 className={styles.choice}
-                isDisabled={isSkipping}
-                onPress={skip}
+                onPress={onSkip}
               >
                 もっていない
               </Button>
@@ -126,17 +134,53 @@ export function WelcomeModalView({ onSkip, onApply }: WelcomeModalViewProps) {
               isRequired
               autoFocus
             />
-            <Button
-              type="submit"
-              variant="primary"
-              className={styles.submit}
-              isDisabled={isApplying}
-            >
-              {isApplying ? "適用しています..." : "適用"}
+            <Button type="submit" variant="primary" className={styles.submit}>
+              適用
             </Button>
           </form>
         )}
       </Modal>
+    </>
+  );
+}
+
+/**
+ * 招待 URL を開いてからはじめてログインしたユーザーに出す、お礼だけのウェルカムモーダル。
+ * 招待された家に参加するため、招待 URL を持っているかは聞かない。ログインしたあとに移る招待のページで出し、
+ * 閉じると招待のページの操作（「参加する」）に進める。閉じてもはじめてガイドははじめない
+ */
+export function InvitedWelcomeModal({ userId }: WelcomeModalProps) {
+  const pathname = usePathname();
+
+  // ログイン・AI との接続の許可の途中では出さない。招待のページでは出す
+  if (isWelcomeHiddenPath(TOUR_WELCOME_INVITED, pathname)) {
+    return null;
+  }
+
+  return (
+    <InvitedWelcomeModalView onClose={() => writeTourState(userId, null)} />
+  );
+}
+
+type InvitedWelcomeModalViewProps = {
+  onClose: () => void;
+};
+
+/**
+ * お礼だけのウェルカムモーダルの見た目と操作。右上の ✕（と、外側を押す・Escape キー）で閉じる。
+ * 開発用ページ（`/dev/modals`）で、ログインの状態に関わらず表示を確かめるためにも使う
+ */
+export function InvitedWelcomeModalView({
+  onClose,
+}: InvitedWelcomeModalViewProps) {
+  return (
+    <>
+      <BurstConfetti />
+      <Modal
+        open
+        onClose={onClose}
+        title="アカウントを作成いただきありがとうございます！"
+      />
     </>
   );
 }

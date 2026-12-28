@@ -1,0 +1,54 @@
+/*
+ * トーストの出し入れの動き（Toast.tsx の wrapToastUpdate が始める View Transition）。
+ * 出るときは画面の下の外からすばやく滑り込ませ、消えるときはその場でふわっとフェードアウトさせる。
+ * 並んでいるほかのトーストは、新しい位置へ滑らせる。
+ * CSS Modules では ::view-transition-* をクラスなしで書けないため、グローバルな CSS に置く
+ */
+
+/*
+ * トーストの出し入れのあいだも、ページは止めずにそのまま見せる（既定では、切り替える前の
+ * ページの画像がクロスフェードし、そのあいだの変化が見えない）。リンクやボタンも押せるようにする
+ */
+:root:active-view-transition-type(toast)::view-transition-old(root) {
+  display: none;
+}
+
+:root:active-view-transition-type(toast)::view-transition-new(root) {
+  animation: none;
+}
+
+:root:active-view-transition-type(toast)::view-transition {
+  pointer-events: none;
+}
+
+/* 並んでいるほかのトーストは、出てくるトーストと同じ速さで新しい位置へ動かす */
+::view-transition-group(.canshi-toast) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 出るとき：画面の下の外から、すばやく滑り込ませる */
+::view-transition-new(.canshi-toast):only-child {
+  animation: 300ms cubic-bezier(0.16, 1, 0.3, 1) both canshi-toast-enter;
+}
+
+/* 消えるとき：その場でふわっとフェードアウトさせる */
+::view-transition-old(.canshi-toast):only-child {
+  animation: 400ms ease-out both canshi-toast-exit;
+}
+
+@keyframes canshi-toast-enter {
+  from {
+    /*
+     * トーストの高さに、画面の下端からの余白（Toast.module.css の .region の bottom）と
+     * 影の広がりを足し、影まで画面の外に隠れた位置から出す
+     */
+    translate: 0 calc(100% + var(--space-8));
+  }
+}
+
+@keyframes canshi-toast-exit {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,5 +1,3 @@
-"use client";
-
 import { MediaGallery, type MediaGalleryProps } from "./MediaGallery";
 
 export type MediaThumbnailStripProps = Omit<MediaGalleryProps, "variant">;

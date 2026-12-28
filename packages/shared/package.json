@@ -1,0 +1,48 @@
+{
+  "name": "@canshi/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./styles/scrollbarWidth": "./src/styles/scrollbarWidth.ts",
+    "./ui": "./src/ui/index.ts",
+    "./ui/RecordIcons": "./src/ui/RecordIcons/RecordIcons.tsx",
+    "./ui/ScaledIcon": "./src/ui/ScaledIcon/ScaledIcon.tsx",
+    "./ui/buttonStyles": "./src/ui/Button/buttonStyles.ts",
+    "./ui/RecordCard.module.css": "./src/ui/RecordCard/RecordCard.module.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "react-aria-components": "catalog:",
+    "react-icons": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "^11.0.0",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitejs/plugin-react": "catalog:",
+    "jsdom": "catalog:",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "^11.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

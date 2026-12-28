@@ -37,8 +37,10 @@ vi.mock("@/features/auth/infrastructure/sessions", () => ({
   getSessionUser: vi.fn(),
 }));
 
+const PERMISSION_TREE = { households: [], catalogOperations: null };
 vi.mock("../infrastructure/permissions", () => ({
   saveMcpPermissionsFromForm: vi.fn(async () => true),
+  getMcpPermissionTree: vi.fn(async () => PERMISSION_TREE),
 }));
 
 const { AuthorizationError, CimdFetchError } = await import(
@@ -47,11 +49,8 @@ const { AuthorizationError, CimdFetchError } = await import(
 const { getSessionUser } = await import(
   "@/features/auth/infrastructure/sessions"
 );
-const { saveMcpPermissionsFromForm } = await import(
+const { getMcpPermissionTree, saveMcpPermissionsFromForm } = await import(
   "../infrastructure/permissions"
-);
-const { decodeMcpConsentRequest, MCP_CONSENT_HEADER } = await import(
-  "./consent"
 );
 const { withMcpAuthorize } = await import("./authorize");
 
@@ -59,6 +58,7 @@ const ORIGIN = "https://canshi.example.test";
 const AUTHORIZE_QUERY =
   "response_type=code&client_id=client-1&redirect_uri=https%3A%2F%2Fclient.example.test%2Fcb&state=xyz&code_challenge=abc&code_challenge_method=S256";
 const AUTHORIZE_URL = `${ORIGIN}/oauth/authorize?${AUTHORIZE_QUERY}`;
+const CONSENT_URL = `${ORIGIN}/oauth/consent?${AUTHORIZE_QUERY}`;
 
 const authRequest = {
   responseType: "code",
@@ -80,8 +80,17 @@ function setup() {
     })),
   };
   const next = { fetch: vi.fn(async () => new Response("next")) };
+  const assets = {
+    fetch: vi.fn(
+      async (_url: URL) =>
+        new Response("画面", {
+          headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
+        }),
+    ),
+  };
   const env = {
     DB: {} as D1Database,
+    ASSETS: assets,
     OAUTH_PROVIDER: helpers as unknown as OAuthHelpers,
   } as unknown as Env;
   const handler = withMcpAuthorize(next);
@@ -92,8 +101,13 @@ function setup() {
       env,
       {} as ExecutionContext,
     );
-  return { helpers, next, fetch };
+  return { helpers, next, assets, fetch };
 }
+
+const USER = { id: "user-1", name: "たろう" } as Awaited<
+  ReturnType<typeof getSessionUser>
+>;
+const COOKIE = { Cookie: "canshi-session=session-token" };
 
 const DEFAULT_HEADERS = {
   Origin: ORIGIN,
@@ -114,9 +128,9 @@ function approvalRequest(
 
 const PERMISSIONS_FIELD = {
   mcpPermissions: JSON.stringify({
-    excludedHouseholdIds: [],
-    excludedCatIds: ["cat-1"],
-    excludedRecordTypes: {},
+    readableHouseholdIds: ["house-1"],
+    readableCatIds: ["cat-1"],
+    readableRecordTypes: {},
   }),
 };
 
@@ -126,44 +140,41 @@ beforeEach(() => {
 });
 
 describe("withMcpAuthorize", () => {
-  it("外部から付けられた同意画面用のヘッダーは取り除いて Next.js に渡す", async () => {
-    const { next, fetch } = setup();
-
-    await fetch(
-      new Request(`${ORIGIN}/home`, {
-        headers: { [MCP_CONSENT_HEADER]: "spoofed" },
-      }),
-    );
-
-    const [request] = next.fetch.mock.calls[0] as unknown as [Request];
-    expect(request.headers.has(MCP_CONSENT_HEADER)).toBe(false);
-  });
-
-  it("GET では認可リクエストを検証し、クライアントの情報を付けて同意画面へ渡す", async () => {
-    const { helpers, next, fetch } = setup();
+  it("GET では認可リクエストを検証してから、同意画面を開く", async () => {
+    const { helpers, assets, fetch } = setup();
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(
-      new Request(AUTHORIZE_URL, {
-        headers: { [MCP_CONSENT_HEADER]: "spoofed" },
-      }),
+      new Request(AUTHORIZE_URL, { headers: COOKIE }),
     );
 
-    expect(helpers.lookupClient).toHaveBeenCalledWith("client-1");
-    const [request] = next.fetch.mock.calls[0] as unknown as [Request];
-    expect(request.url).toBe(AUTHORIZE_URL);
-    expect(
-      decodeMcpConsentRequest(request.headers.get(MCP_CONSENT_HEADER)),
-    ).toEqual({
-      clientId: "client-1",
-      clientName: "テストのアプリ",
-      redirectUri: "https://client.example.test/cb",
-    });
+    expect(helpers.parseAuthRequest).toHaveBeenCalledOnce();
+    expect(assets.fetch).toHaveBeenCalledWith(new URL("/", ORIGIN));
+    expect(await response.text()).toBe("画面");
+    // ほかのサイトに埋め込ませず、URL（state など）を外へ送らない
     expect(response.headers.get("X-Frame-Options")).toBe("DENY");
-    expect(await response.text()).toBe("next");
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      "frame-ancestors 'none'",
+    );
+    expect(response.headers.get("Referrer-Policy")).toBe("same-origin");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("GET で未ログインならログイン画面へ送り、ログイン後に同意画面へ戻す", async () => {
+    const { assets, fetch } = setup();
+
+    const response = await fetch(new Request(AUTHORIZE_URL));
+
+    const location = new URL(response.headers.get("Location") ?? "");
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("callbackUrl")).toBe(
+      `/oauth/authorize?${AUTHORIZE_QUERY}`,
+    );
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET で戻り先のわからない不正なリクエストは 400 にし、同意画面を出さない", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new AuthorizationError("invalid_request", {
         description: "Invalid client_id",
@@ -173,7 +184,7 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET で戻り先を確かめられた不正なリクエストは、ライブラリが組み立てたエラーの戻り先へ戻す", async () => {
@@ -198,7 +209,7 @@ describe("withMcpAuthorize", () => {
   });
 
   it("GET で戻り先を確かめられなかった不正なリクエストは、戻り先があっても戻さず 400 にする", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new AuthorizationError("invalid_request", {
         description: "Invalid redirect URI",
@@ -210,11 +221,11 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
-    expect(next.fetch).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
   });
 
   it("GET でクライアントの情報を置いた URL（CIMD）を取得できなければ 400 にする", async () => {
-    const { helpers, next, fetch } = setup();
+    const { helpers, assets, fetch } = setup();
     helpers.parseAuthRequest.mockRejectedValueOnce(
       new CimdFetchError(
         "https://client.example.test/client-metadata.json",
@@ -225,14 +236,74 @@ describe("withMcpAuthorize", () => {
     const response = await fetch(new Request(AUTHORIZE_URL));
 
     expect(response.status).toBe(400);
+    expect(assets.fetch).not.toHaveBeenCalled();
+  });
+
+  it("同意画面には、検証した接続先と、ログイン中のユーザーの範囲を返す", async () => {
+    const { helpers, next, fetch } = setup();
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+
+    const response = await fetch(new Request(CONSENT_URL, { headers: COOKIE }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      clientName: "テストのアプリ",
+      redirectUri: "https://client.example.test/cb",
+      userName: "たろう",
+      permissionTree: PERMISSION_TREE,
+    });
+    expect(helpers.lookupClient).toHaveBeenCalledWith("client-1");
+    expect(getMcpPermissionTree).toHaveBeenCalledWith("user-1", "client-1", {});
     expect(next.fetch).not.toHaveBeenCalled();
+  });
+
+  it("CIMD のクライアント（ID が URL）でも、同じ形で返す。名前が空なら null にする", async () => {
+    const { helpers, fetch } = setup();
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    const clientId = "https://client.example.test/oauth/client.json";
+    helpers.parseAuthRequest.mockResolvedValueOnce({
+      ...authRequest,
+      clientId,
+    });
+    helpers.lookupClient.mockResolvedValueOnce({ clientName: "" });
+
+    const response = await fetch(new Request(CONSENT_URL, { headers: COOKIE }));
+
+    expect(helpers.lookupClient).toHaveBeenCalledWith(clientId);
+    expect(await response.json()).toMatchObject({
+      clientName: null,
+      redirectUri: "https://client.example.test/cb",
+    });
+  });
+
+  it("同意画面の内容は、未ログインなら 401、正しくないリクエストなら 400 にし、何も見せない", async () => {
+    const { helpers, fetch } = setup();
+    expect((await fetch(new Request(CONSENT_URL))).status).toBe(401);
+    expect(helpers.parseAuthRequest).not.toHaveBeenCalled();
+
+    for (const redirectTo of [
+      undefined,
+      "https://client.example.test/cb?error=x",
+    ]) {
+      vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+      helpers.parseAuthRequest.mockRejectedValueOnce(
+        Object.assign(
+          new AuthorizationError("invalid_request", { description: "NG" }),
+          { redirectTo },
+        ),
+      );
+      const response = await fetch(
+        new Request(CONSENT_URL, { headers: COOKIE }),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Bad Request" });
+    }
+    expect(helpers.lookupClient).not.toHaveBeenCalled();
   });
 
   it("POST の「許可する」で、ログイン中のユーザーで認可を完了してクライアントへ戻す", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(approvalRequest("approve"));
 
@@ -252,9 +323,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で、選んだ読み取りの範囲をその接続の範囲として保存してから認可を完了する", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(
       approvalRequest("approve", DEFAULT_HEADERS, PERMISSIONS_FIELD),
@@ -276,9 +345,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で読み取りの範囲が正しくなければ、認可せずに 400 にする", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
     vi.mocked(saveMcpPermissionsFromForm).mockResolvedValueOnce(false);
 
     const response = await fetch(
@@ -291,9 +358,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で読み取りの範囲の項目が無ければ、範囲は変えずに認可を完了する", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(approvalRequest("approve"));
 
@@ -304,9 +369,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可しない」では認可せず、access_denied を付けてクライアントへ戻す", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
 
     const response = await fetch(
       approvalRequest("deny", DEFAULT_HEADERS, PERMISSIONS_FIELD),
@@ -324,9 +387,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST が別サイトから送られた場合は 403 にする", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValue({
-      id: "user-1",
-    } as Awaited<ReturnType<typeof getSessionUser>>);
+    vi.mocked(getSessionUser).mockResolvedValue(USER);
 
     const crossSiteHeaders: Record<string, string>[] = [
       { Origin: "https://evil.example.test", Cookie: "canshi-session=t" },

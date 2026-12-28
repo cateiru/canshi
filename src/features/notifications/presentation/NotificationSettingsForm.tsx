@@ -1,6 +1,5 @@
-"use client";
-
-import { useActionState } from "react";
+import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
+import { type FormEvent, startTransition, useActionState } from "react";
 import {
   TbCake,
   TbCheck,
@@ -10,33 +9,41 @@ import {
   TbWash,
 } from "react-icons/tb";
 import { Button, Checkbox, FormField } from "@/components/ui";
-import { ScaledIcon } from "@/components/ui/ScaledIcon/ScaledIcon";
-import type { CleaningTarget } from "@/db/schema";
 import { Surface } from "@/features/shared/Surface";
-import type { ResolvedNotificationSettings } from "../domain/rules";
 import styles from "./NotificationSettingsForm.module.css";
-import type { CatNotificationSettingsFormState } from "./settingsActions";
+import type { CatNotificationSettingsFieldsFragment } from "./notificationSettings.generated";
+import {
+  cleaningEnabledFieldName,
+  type NotificationSettingsFormState,
+} from "./saveNotificationSettings";
 
 type NotificationSettingsFormProps = {
-  action: (
-    state: CatNotificationSettingsFormState,
-    formData: FormData,
-  ) => Promise<CatNotificationSettingsFormState>;
-  settings: ResolvedNotificationSettings;
-  cleaningTargets: CleaningTarget[];
+  action: (formData: FormData) => Promise<NotificationSettingsFormState>;
+  settings: CatNotificationSettingsFieldsFragment;
 };
 
-const initialState: CatNotificationSettingsFormState = {};
+const initialState: NotificationSettingsFormState = {};
 
 export function NotificationSettingsForm({
   action,
   settings,
-  cleaningTargets,
 }: NotificationSettingsFormProps) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(
+    (_prevState: NotificationSettingsFormState, formData: FormData) =>
+      action(formData),
+    initialState,
+  );
+
+  // 保存した後も同じ画面にとどまる。`<form action>` で送ると、React が送信後にフォームを reset し、入力した値が
+  // 開いたときの値に戻って見えるため、onSubmit で受けて自分で送る
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  };
 
   return (
-    <form action={formAction} className={styles.form}>
+    <form onSubmit={handleSubmit} className={styles.form}>
       <Surface
         title="誕生日"
         icon={<ScaledIcon icon={TbCake} aria-hidden="true" size={20} />}
@@ -44,19 +51,19 @@ export function NotificationSettingsForm({
       >
         <Checkbox
           name="birthdayYearlyEnabled"
-          defaultSelected={settings.birthdayYearly.isEnabled}
+          defaultSelected={settings.birthdayYearlyEnabled}
         >
           年ごとの誕生日を通知する
         </Checkbox>
         <Checkbox
           name="birthdayHalfYearEnabled"
-          defaultSelected={settings.birthdayHalfYear.isEnabled}
+          defaultSelected={settings.birthdayHalfYearEnabled}
         >
           半年ごとの節目を通知する
         </Checkbox>
         <Checkbox
           name="daysMilestoneEnabled"
-          defaultSelected={settings.daysMilestone.isEnabled}
+          defaultSelected={settings.daysMilestoneEnabled}
         >
           生後100日ごとの節目を通知する
         </Checkbox>
@@ -69,7 +76,7 @@ export function NotificationSettingsForm({
       >
         <Checkbox
           name="shampooElapsedEnabled"
-          defaultSelected={settings.shampooElapsed.isEnabled}
+          defaultSelected={settings.shampooElapsedEnabled}
         >
           シャンプー経過の通知を有効にする
         </Checkbox>
@@ -78,7 +85,7 @@ export function NotificationSettingsForm({
           label="経過月数"
           type="number"
           inputMode="numeric"
-          defaultValue={settings.shampooElapsed.months.toString()}
+          defaultValue={settings.shampooElapsedMonths.toString()}
           errorMessage={state.fieldErrors?.shampooElapsedMonths?.[0]}
           isRequired
         />
@@ -91,7 +98,7 @@ export function NotificationSettingsForm({
       >
         <Checkbox
           name="weightMeasurementEnabled"
-          defaultSelected={settings.weightMeasurement.isEnabled}
+          defaultSelected={settings.weightMeasurementEnabled}
         >
           体重測定の提案を有効にする
         </Checkbox>
@@ -100,7 +107,7 @@ export function NotificationSettingsForm({
           label="経過日数"
           type="number"
           inputMode="numeric"
-          defaultValue={settings.weightMeasurement.days.toString()}
+          defaultValue={settings.weightMeasurementDays.toString()}
           errorMessage={state.fieldErrors?.weightMeasurementDays?.[0]}
           isRequired
         />
@@ -113,27 +120,25 @@ export function NotificationSettingsForm({
       >
         <Checkbox
           name="symptomOngoingEnabled"
-          defaultSelected={settings.symptomOngoing.isEnabled}
+          defaultSelected={settings.symptomOngoingEnabled}
         >
           1ヶ月以上解消していない症状を確認する
         </Checkbox>
       </Surface>
 
-      {cleaningTargets.length > 0 ? (
+      {settings.cleaningTargets.length > 0 ? (
         <Surface
           title="掃除"
           icon={<ScaledIcon icon={TbSpray} aria-hidden="true" size={20} />}
           gap="sm"
         >
-          {cleaningTargets.map((target) => (
+          {settings.cleaningTargets.map(({ cleaningTarget, enabled }) => (
             <Checkbox
-              key={target.id}
-              name={`cleaningEnabled_${target.id}`}
-              defaultSelected={
-                settings.cleaningDue.get(target.id)?.isEnabled ?? true
-              }
+              key={cleaningTarget.id}
+              name={cleaningEnabledFieldName(cleaningTarget.id)}
+              defaultSelected={enabled}
             >
-              {target.name}の通知を有効にする
+              {cleaningTarget.name}の通知を有効にする
             </Checkbox>
           ))}
         </Surface>

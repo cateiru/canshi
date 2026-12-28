@@ -24,10 +24,10 @@ export function formatYm({ year, month }: YearMonth): string {
  * 走査しないよう、パース失敗時は常に fallback を使う
  */
 export function parseYm(
-  value: string | undefined,
+  value: string | string[] | undefined,
   fallback: YearMonth,
 ): YearMonth {
-  const match = value == null ? null : YM_PATTERN.exec(value);
+  const match = typeof value === "string" ? YM_PATTERN.exec(value) : null;
   if (!match) {
     return fallback;
   }
@@ -43,4 +43,16 @@ export function parseYm(
 export function shiftYm({ year, month }: YearMonth, delta: number): YearMonth {
   const total = year * 12 + (month - 1) + delta;
   return { year: Math.floor(total / 12), month: (total % 12) + 1 };
+}
+
+/** `from` 月の月初から `to` 月の月末までの、日付（`YYYY-MM-DD`）の範囲。両端の日を含む */
+export function toMonthDateRange(
+  from: YearMonth,
+  to: YearMonth = from,
+): { from: string; to: string } {
+  const lastDay = new Date(Date.UTC(to.year, to.month, 0)).getUTCDate();
+  return {
+    from: `${formatYm(from)}-01`,
+    to: `${formatYm(to)}-${pad2(lastDay)}`,
+  };
 }

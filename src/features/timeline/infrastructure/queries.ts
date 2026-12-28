@@ -30,20 +30,20 @@ import {
   mediaRecordKey,
 } from "@/features/media/infrastructure/queries";
 import { MEMO_RECORD_MEDIA_TYPE } from "@/features/memo-records/domain/media";
+import { listMemoLabelsByRecordIds } from "@/features/memo-records/infrastructure/labelQueries";
 import { POOP_RECORD_MEDIA_TYPE } from "@/features/poop-records/domain/media";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { shiftYm, type YearMonth } from "@/features/shared/yearMonth";
+import type { YearMonth } from "@/features/shared/yearMonth";
 import { SYMPTOM_MEDIA_TYPE } from "@/features/symptoms/domain/media";
 import { VOMIT_RECORD_MEDIA_TYPE } from "@/features/vomit-records/domain/media";
 import { listAnniversariesForMonth } from "../domain/anniversaries";
 import {
   isTimelineAnniversaryType,
   TIMELINE_ANNIVERSARY_TYPES,
-  TIMELINE_RECORD_TYPES,
-  type TimelineAnniversaryType,
   type TimelineEntry,
   type TimelineFeedingItem,
   type TimelineRecordType,
+  type TimelineSourceType,
 } from "../domain/timelineEntry";
 
 /**
@@ -67,7 +67,7 @@ type DateRange = { start: Date; end: Date };
 async function fetchFeedingEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const headers = await db
@@ -76,6 +76,8 @@ async function fetchFeedingEntries(
       catId: feedingRecords.catId,
       occurredAt: feedingRecords.occurredAt,
       mode: feedingRecords.mode,
+      givenAmountRate: feedingRecords.givenAmountRate,
+      leftoverRate: feedingRecords.leftoverRate,
       memo: feedingRecords.memo,
     })
     .from(feedingRecords)
@@ -99,12 +101,14 @@ async function fetchFeedingEntries(
       feedingRecordId: feedingRecordItems.feedingRecordId,
       foodProductId: feedingRecordItems.foodProductId,
       foodProductName: foodProducts.name,
+      amountUnit: foodProducts.amountUnit,
       givenAmountG: feedingRecordItems.givenAmountG,
       leftoverAmountG: feedingRecordItems.leftoverAmountG,
       estimatedIntakeG: feedingRecordItems.estimatedIntakeG,
       estimatedKcal: feedingRecordItems.estimatedKcal,
       givenAmountLevel: feedingRecordItems.givenAmountLevel,
       leftoverLevel: feedingRecordItems.leftoverLevel,
+      baseAmount: feedingRecordItems.baseAmount,
     })
     .from(feedingRecordItems)
     // 記録の ID を列挙して inArray に渡すと、記録が多い月（カレンダー用に前後の月も含めるときは
@@ -134,12 +138,14 @@ async function fetchFeedingEntries(
       id: row.id,
       foodProductId: row.foodProductId,
       foodProductName: row.foodProductName,
+      amountUnit: row.amountUnit,
       givenAmountG: row.givenAmountG,
       leftoverAmountG: row.leftoverAmountG,
       estimatedIntakeG: row.estimatedIntakeG,
       estimatedKcal: row.estimatedKcal,
       givenAmountLevel: row.givenAmountLevel,
       leftoverLevel: row.leftoverLevel,
+      baseAmount: row.baseAmount,
     });
     itemsByRecordId.set(row.feedingRecordId, list);
   }
@@ -159,7 +165,7 @@ async function fetchFeedingEntries(
 async function fetchPoopEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -187,7 +193,7 @@ async function fetchPoopEntries(
 async function fetchWeightEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -215,7 +221,7 @@ async function fetchWeightEntries(
 async function fetchVomitEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -243,7 +249,7 @@ async function fetchVomitEntries(
 async function fetchWaterEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -271,7 +277,7 @@ async function fetchWaterEntries(
 async function fetchShampooEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -299,7 +305,7 @@ async function fetchShampooEntries(
 async function fetchBrushingEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -327,7 +333,7 @@ async function fetchBrushingEntries(
 async function fetchMemoEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   // 日付を残さないメモ（recorded_at が NULL）は範囲の条件に一致しないため、タイムラインに載らない
@@ -343,6 +349,10 @@ async function fetchMemoEntries(
       ),
     )
     .orderBy(desc(memoRecords.recordedAt));
+  const labelsByRecordId = await listMemoLabelsByRecordIds(
+    rows.map((record) => record.id),
+    d1,
+  );
 
   return rows.flatMap((record) => {
     const { recordedAt } = record;
@@ -355,7 +365,11 @@ async function fetchMemoEntries(
         type: "memo",
         occurredAt: recordedAt,
         media: [],
-        record: { ...record, recordedAt },
+        record: {
+          ...record,
+          recordedAt,
+          labels: labelsByRecordId.get(record.id) ?? [],
+        },
       },
     ];
   });
@@ -364,7 +378,7 @@ async function fetchMemoEntries(
 async function fetchCleaningEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -406,7 +420,7 @@ async function fetchCleaningEntries(
 async function fetchSymptomEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -434,7 +448,7 @@ async function fetchSymptomEntries(
 async function fetchMedicationDoseEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -475,7 +489,7 @@ async function fetchMedicationDoseEntries(
 async function fetchHospitalVisitEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -508,7 +522,7 @@ async function fetchHospitalVisitEntries(
 async function fetchExpenseEntries(
   catId: string,
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const db = getDb(d1);
   const rows = await db
@@ -553,7 +567,7 @@ type TimelineCat = {
 
 async function fetchTimelineCat(
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineCat | null> {
   const db = getDb(d1);
   const [cat] = await db
@@ -569,41 +583,29 @@ async function fetchTimelineCat(
 }
 
 /**
- * 猫の生年月日・お迎え日・メモリーへ移した日から、指定した月（複数可）の記念日のエントリを作る。
+ * 猫の生年月日・お迎え日・メモリーへ移した日から、指定した月の記念日のエントリを作る。
  * 記念日は時刻を持たないため、発生日時はその日の 0 時（naive UTC）にする
  */
 function buildAnniversaryEntries(
   catId: string,
   cat: TimelineCat,
-  months: readonly YearMonth[],
+  { year, month }: YearMonth,
 ): TimelineEntry[] {
-  return months.flatMap(({ year, month }) => {
-    const { memorials, birthdays, adoptions } = listAnniversariesForMonth(
-      cat,
-      year,
-      month,
-    );
-    return [
-      ...memorials.map(
-        (record): TimelineEntry => ({
-          id: `${catId}:memorial:${record.date}`,
-          type: "memorial",
-          occurredAt: new Date(`${record.date}T00:00:00.000Z`),
-          media: [],
-          record,
-        }),
-      ),
-      ...toAnniversaryEntries(catId, birthdays, adoptions),
-    ];
-  });
-}
-
-function toAnniversaryEntries(
-  catId: string,
-  birthdays: ReturnType<typeof listAnniversariesForMonth>["birthdays"],
-  adoptions: ReturnType<typeof listAnniversariesForMonth>["adoptions"],
-): TimelineEntry[] {
+  const { memorials, birthdays, adoptions } = listAnniversariesForMonth(
+    cat,
+    year,
+    month,
+  );
   return [
+    ...memorials.map(
+      (record): TimelineEntry => ({
+        id: `${catId}:memorial:${record.date}`,
+        type: "memorial",
+        occurredAt: new Date(`${record.date}T00:00:00.000Z`),
+        media: [],
+        record,
+      }),
+    ),
     ...birthdays.map(
       (record): TimelineEntry => ({
         id: `${catId}:birthday:${record.date}`,
@@ -626,8 +628,8 @@ function toAnniversaryEntries(
 }
 
 const FETCHERS: Record<
-  Exclude<TimelineRecordType, TimelineAnniversaryType>,
-  (catId: string, range: DateRange, d1?: D1Database) => Promise<TimelineEntry[]>
+  TimelineSourceType,
+  (catId: string, range: DateRange, d1: D1Database) => Promise<TimelineEntry[]>
 > = {
   feeding: fetchFeedingEntries,
   poop: fetchPoopEntries,
@@ -647,35 +649,25 @@ const FETCHERS: Record<
 export type ListTimelineForMonthOptions = {
   page?: number;
   pageSize?: number;
-  /** 指定すると、一覧（entries・hasMore）を月内のこの日付（YYYY-MM-DD）だけに絞り込む。
-   * カレンダー用の datesByDay は指定の有無にかかわらず月全体を対象にする */
+  /** 指定すると、月内のこの日付（YYYY-MM-DD）だけに絞り込む */
   date?: string;
-  /** 指定すると、この種類の記録だけを返す（datesByDay も含む）。省略時はすべての種類 */
+  /** 指定すると、この種類の記録だけを返す。省略時はすべての種類 */
   types?: readonly TimelineRecordType[];
-  /** true のとき、datesByDay に前後の月の日付も含める（カレンダーをスワイプしたときに隣の月を見せるため）。
-   * 一覧（entries・hasMore）は指定の有無にかかわらず指定した月だけを対象にする */
-  includeAdjacentMonths?: boolean;
 };
 
 export type ListTimelineForMonthResult = {
   entries: TimelineEntry[];
   hasMore: boolean;
-  /** 実際に表示するページ（総ページ数を超えるページが指定された場合は最終ページに丸める） */
-  page: number;
-  /** 総ページ数（記録が0件でも 1） */
-  totalPages: number;
-  /** 記録がある日付ごとの記録種別一覧（カレンダー表示用、月全体が対象。includeAdjacentMonths なら前後の月も含む） */
-  datesByDay: Map<string, TimelineRecordType[]>;
 };
 
-export const MAX_PAGE = 100_000;
+const MAX_PAGE = 100_000;
 const MAX_PAGE_SIZE = 100;
 
 // 不正・過大な入力（Infinity・NaN・小数・巨大な値など）が limit/offset の
 // 計算に直接使われないよう、有限の正の整数に丸めてから使う。不正値
 // （非有限）は「最大の問い合わせ件数」ではなく最小値（1）にフォールバック
 // させ、意図（過大な読み出しを避ける）と逆の挙動にならないようにする
-export function normalizePositiveInt(value: number, max: number): number {
+function normalizePositiveInt(value: number, max: number): number {
   if (!Number.isFinite(value)) {
     return 1;
   }
@@ -691,62 +683,21 @@ function getMonthRangeUtc(year: number, month: number): DateRange {
 }
 
 /**
- * 発生日時は `splitDateTimeUtc` と同じ基準（保存値をそのまま UTC の年月日として扱う）で
- * 日付に振り分ける。カレンダー表示用。
- */
-function buildDatesByDay(
-  entries: TimelineEntry[],
-): Map<string, TimelineRecordType[]> {
-  const typesByDate = new Map<string, Set<TimelineRecordType>>();
-  for (const entry of entries) {
-    const key = splitDateTimeUtc(entry.occurredAt).date;
-    const set = typesByDate.get(key) ?? new Set<TimelineRecordType>();
-    set.add(entry.type);
-    typesByDate.set(key, set);
-  }
-
-  const ordered = new Map<string, TimelineRecordType[]>();
-  for (const [date, set] of typesByDate) {
-    ordered.set(
-      date,
-      TIMELINE_RECORD_TYPES.filter((type) => set.has(type)),
-    );
-  }
-  return ordered;
-}
-
-/**
  * 指定した年月の記録を、各テーブルを個別に取得したうえで JS 側でマージ・並び替えして返す。
  * 月という自然な範囲で区切っているため、件数は個人利用規模の D1 を前提とすればテーブルごとの
  * limit なしで扱える程度に収まる想定で、SQL の UNION ALL は使わない。
- * カレンダー用の datesByDay は、`date` で1日に絞り込む前の月全体のエントリから求めるため、
- * 一覧を特定の日に絞り込んでもカレンダーには月全体のアイコンが残る。
+ * 外部接続（MCP・API）が使う。画面は、GraphQL でカーソルを使って読む（`pageQueries.ts`）
  */
 export async function listTimelineForMonth(
   catId: string,
   year: number,
   month: number, // 1-12
   options: ListTimelineForMonthOptions = {},
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ListTimelineForMonthResult> {
   const pageSize = normalizePositiveInt(options.pageSize ?? 20, MAX_PAGE_SIZE);
 
-  const months = options.includeAdjacentMonths
-    ? [
-        shiftYm({ year, month }, -1),
-        { year, month },
-        shiftYm({ year, month }, 1),
-      ]
-    : [{ year, month }];
-  // 前後の月も含めるときも、テーブルごとの問い合わせは 1 回で済むよう 3 か月分をまとめて取る
-  const range = {
-    start: getMonthRangeUtc(months[0].year, months[0].month).start,
-    end: getMonthRangeUtc(
-      months[months.length - 1].year,
-      months[months.length - 1].month,
-    ).end,
-  };
-  const ym = `${year}-${String(month).padStart(2, "0")}`;
+  const range = getMonthRangeUtc(year, month);
   // 種類の絞り込みはページ分けの前に行い、1 ページの件数が減らないようにする
   const isIncluded = (type: TimelineRecordType) =>
     !options.types || options.types.includes(type);
@@ -759,10 +710,10 @@ export async function listTimelineForMonth(
   ]);
   const anniversaries =
     cat && TIMELINE_ANNIVERSARY_TYPES.some(isIncluded)
-      ? buildAnniversaryEntries(catId, cat, months)
+      ? buildAnniversaryEntries(catId, cat, { year, month })
       : [];
-  // メモリーへ移した猫は、メモリーへ移した日より後を表示しない。カレンダー（datesByDay）と
-  // ページ数も揃うよう、ページ分けより前に除く。発生日時は naive UTC のため、日付の文字列で比べる
+  // メモリーへ移した猫は、メモリーへ移した日より後を返さない。
+  // 1 ページの件数が減らないよう、ページ分けより前に除く。発生日時は naive UTC のため、日付の文字列で比べる
   const memorialDate = cat?.memorialDate ?? null;
   const merged = [anniversaries, ...results]
     .flat()
@@ -774,18 +725,11 @@ export async function listTimelineForMonth(
     )
     .sort(compareTimelineEntries);
 
-  const datesByDay = buildDatesByDay(merged);
-
-  const inMonth = options.includeAdjacentMonths
-    ? merged.filter(
-        (entry) => splitDateTimeUtc(entry.occurredAt).date.slice(0, 7) === ym,
-      )
-    : merged;
   const filtered = options.date
-    ? inMonth.filter(
+    ? merged.filter(
         (entry) => splitDateTimeUtc(entry.occurredAt).date === options.date,
       )
-    : inMonth;
+    : merged;
 
   const maxPage = Math.max(Math.ceil(filtered.length / pageSize), 1);
   const page = Math.min(
@@ -799,7 +743,7 @@ export async function listTimelineForMonth(
   );
   const hasMore = filtered.length > start + pageSize;
 
-  return { entries, hasMore, page, totalPages: maxPage, datesByDay };
+  return { entries, hasMore };
 }
 
 /**
@@ -829,7 +773,7 @@ function compareTimelineEntries(a: TimelineEntry, b: TimelineEntry): number {
  */
 async function attachMedia(
   entries: TimelineEntry[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TimelineEntry[]> {
   const refs = entries.flatMap((entry) => {
     const recordType = TIMELINE_MEDIA_RECORD_TYPES[entry.type];

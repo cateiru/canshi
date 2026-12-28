@@ -7,3 +7,8 @@ export function feedingPresetHelpHref(householdId?: string): string {
     ? `/help/feeding-presets?householdId=${encodeURIComponent(householdId)}`
     : "/help/feeding-presets";
 }
+
+/** 家のプリセットの登録画面の URL。登録先の家を最初から選んでおく */
+export function newFeedingPresetHref(householdId: string): string {
+  return `/feeding-presets/new?householdId=${encodeURIComponent(householdId)}`;
+}

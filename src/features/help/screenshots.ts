@@ -2,7 +2,7 @@
  * ヘルプに載せるスクリーンショット。スマートフォンの画面の大きさで撮り、
  * `public/images/help/<name>.webp` に置く。
  *
- * 画像は `pnpm help:screenshots`（`e2e/help-screenshots.spec.ts`）で撮り直せる。
+ * 画像は `pnpm help:screenshots`（`e2e/app/help-screenshots.capture.ts`）で撮り直せる。
  * 名前を追加・変更したときは、撮影のスクリプトにも同じ名前の撮影を追加すること
  * （`screenshots.test.ts` で、ここにある名前の画像がすべてあることを確かめている）
  */
@@ -11,12 +11,15 @@ export const HELP_SCREENSHOT_NAMES = [
   "household-new",
   "household-detail",
   "household-invitation",
+  "household-join",
   "welcome-modal",
   "welcome-invitation",
   "cat-new",
   "cat-detail",
   "food-product-add",
   "food-product-new",
+  "food-product-archive-dialog",
+  "food-product-archive",
   "feeding-schedules",
   "feeding-preset-new",
   "feeding-mode-strict",
@@ -36,11 +39,19 @@ export const HELP_SCREENSHOT_NAMES = [
   "record-hospital-visits",
   "record-expenses",
   "record-memo",
+  "record-exports",
+  "record-exports-download",
   "notification-settings",
+  "email-notification-settings",
   "cat-notification-settings",
   "login-appearance-link",
   "appearance-settings",
   "ai-consent",
+  "api-token-new",
+  "calendar-feed-issued",
+  "contact-new",
+  "inquiry-conversation",
+  "inquiry-close",
   "install-banner-ios",
   "install-banner-android",
 ] as const;

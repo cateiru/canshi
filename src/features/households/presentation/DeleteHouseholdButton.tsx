@@ -1,14 +1,12 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addToast, Button, FormField, Modal } from "@/components/ui";
+import type { SubmitRedirect } from "@/features/navigation/types";
 import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
-import type { HouseholdMemberActionResult } from "./actions";
 import styles from "./DeleteHouseholdButton.module.css";
 
 type DeleteHouseholdButtonProps = {
-  action: () => Promise<HouseholdMemberActionResult>;
+  /** 家を削除する。削除できなければ、理由を知らせて画面を読み直した後に、`redirectTo` のない結果を返す */
+  action: () => Promise<SubmitRedirect>;
   householdName: string;
   /** 家に猫がいるなど、削除できないときに true。ボタンを押せなくする */
   isDisabled?: boolean;
@@ -23,7 +21,6 @@ export function DeleteHouseholdButton({
   householdName,
   isDisabled = false,
 }: DeleteHouseholdButtonProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [confirmName, setConfirmName] = useState("");
   const [isTransitionPending, startTransition] = useTransition();
@@ -50,7 +47,7 @@ export function DeleteHouseholdButton({
       </Button>
       <Modal open={open} title="家の削除" onClose={close}>
         <p>
-          {`「${householdName}」を削除しますか？この家の支出記録・ごはん商品・ごはんプリセット・ごはんの時間・招待もすべて削除され、メンバー全員がこの家を見られなくなります。この操作は取り消せません。`}
+          {`「${householdName}」を削除しますか？この家の支出記録・ごはん商品・ごはんプリセット・ごはんの時間・メモのラベル・招待もすべて削除され、メンバー全員がこの家を見られなくなります。この操作は取り消せません。`}
         </p>
         <form
           className={styles.form}
@@ -58,22 +55,18 @@ export function DeleteHouseholdButton({
             event.preventDefault();
             if (isConfirmed && !isPending) {
               startTransition(async () => {
-                const result = await action();
-                if (result.error) {
-                  // 確認から削除までの間に猫が登録された場合などは、理由を伝えて画面を取り直す
+                const { redirectTo } = await action();
+                if (!redirectTo) {
+                  // 確認から削除までの間に猫が登録された場合など
                   close();
-                  addToast({ title: result.error, color: "error" });
-                  router.refresh();
                   return;
                 }
                 addToast({
                   title: `「${householdName}」を削除しました`,
                   color: "success",
                 });
-                if (result.redirectTo) {
-                  setIsNavigating(true);
-                  navigateAfterSubmit(result.redirectTo);
-                }
+                setIsNavigating(true);
+                navigateAfterSubmit(redirectTo);
               });
             }
           }}

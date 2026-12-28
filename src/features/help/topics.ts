@@ -1,16 +1,21 @@
-import type { IconType } from "react-icons";
 import {
   AddToHomeScreenIcon,
   AiConnectionIcon,
+  ApiTokenIcon,
   AppearanceSettingsIcon,
+  CalendarFeedIcon,
   CatFaceIcon,
   FeedingIcon,
   FeedingPresetIcon,
   FoodProductIcon,
   HouseholdIcon,
+  InquiryIcon,
   NotificationSettingsIcon,
+  RecordExportIcon,
   ReleaseNotesIcon,
-} from "@/components/ui/RecordIcons/RecordIcons";
+} from "@canshi/shared/ui/RecordIcons";
+import type { IconType } from "react-icons";
+import { HELP_INDEX_HREF } from "./constants";
 import { RECORD_HELPS } from "./recordHelps";
 
 /** ヘルプの記事 1 件。`/help/<slug>` で表示する */
@@ -29,8 +34,6 @@ export type HelpCategory = {
   title: string;
   topics: HelpTopic[];
 };
-
-export const HELP_INDEX_HREF = "/help";
 
 /** ヘルプの記事の URL */
 export function helpHref(slug: string) {
@@ -114,6 +117,13 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         description: record.summary,
         icon: record.icon,
       })),
+      {
+        slug: "record-exports",
+        title: "記録の出力（CSV）",
+        description:
+          "家の記録を CSV ファイルに書き出し、zip ファイルでダウンロードする方法です。",
+        icon: RecordExportIcon,
+      },
     ],
   },
   {
@@ -140,6 +150,27 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         description:
           "ChatGPT などの AI のアプリから、ねこの記録を見たり記録したりする方法です。",
         icon: AiConnectionIcon,
+      },
+      {
+        slug: "api",
+        title: "APIの使い方",
+        description:
+          "自分で作ったプログラムなどから、ねこの記録を読んだり追加したりする方法です。",
+        icon: ApiTokenIcon,
+      },
+      {
+        slug: "calendar",
+        title: "カレンダーと連携する方法",
+        description:
+          "Google カレンダーなどに、ねこの掃除・通院・服薬の予定と誕生日を表示する方法です。",
+        icon: CalendarFeedIcon,
+      },
+      {
+        slug: "contact",
+        title: "お問い合わせの方法",
+        description:
+          "困っていることや不具合、ほしい機能、退会の申し出を CANSHI に送り、返信を受け取る方法です。",
+        icon: InquiryIcon,
       },
     ],
   },

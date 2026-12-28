@@ -1,18 +1,21 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_MEDIA_LIMITS } from "@/features/media/domain/limits";
-import type { FoodProductFormState } from "./actions";
 import { FoodProductForm } from "./FoodProductForm";
+import type { FoodProductFormState } from "./saveFoodProduct";
 
-// useMediaFormAction が使う App Router のフックをテスト用に差し替える
+// useMediaFormAction が使うルーターのフックをテスト用に差し替える
 const router = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
   back: vi.fn(),
   refresh: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   useRouter: () => router,
+}));
+const discardPendingMedia = vi.hoisted(() => vi.fn());
+vi.mock("@/features/media/presentation/useDiscardPendingMedia", () => ({
+  useDiscardPendingMedia: () => discardPendingMedia,
 }));
 
 /** 送信できるよう必須項目を入力する */
@@ -37,13 +40,7 @@ describe("FoodProductForm", () => {
       ): Promise<FoodProductFormState> => ({}),
     );
 
-    render(
-      <FoodProductForm
-        action={action}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
-        submitLabel="登録する"
-      />,
-    );
+    render(<FoodProductForm action={action} submitLabel="登録する" />);
 
     fireEvent.change(screen.getByLabelText("商品名"), {
       target: { value: "モンプチ" },
@@ -83,6 +80,69 @@ describe("FoodProductForm", () => {
     expect(formData.get("manufacturer")).toBe("ネスレ");
     expect(formData.getAll("lifeStages")).toEqual(["adult", "senior"]);
     expect(formData.get("targetBreed")).toBe("ペルシャ");
+    // 量の単位は既定で g
+    expect(formData.get("amountUnit")).toBe("g");
+  });
+
+  it("量の単位に ml を選ぶと、カロリー・内容量の見出しを ml にして送る", async () => {
+    const action = vi.fn(
+      async (
+        _state: FoodProductFormState,
+        _formData: FormData,
+      ): Promise<FoodProductFormState> => ({}),
+    );
+
+    render(<FoodProductForm action={action} submitLabel="登録する" />);
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: "ml（スープ・ミルクなど）" }),
+    );
+    fireEvent.change(screen.getByLabelText("商品名"), {
+      target: { value: "ねこのミルク" },
+    });
+    fireEvent.change(screen.getByLabelText("カロリー（kcal/100ml）"), {
+      target: { value: "60" },
+    });
+    fireEvent.change(screen.getByLabelText("内容量（ml）"), {
+      target: { value: "200" },
+    });
+    expect(screen.queryByLabelText("内容量（g）")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "登録する" }));
+
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    const formData = action.mock.calls[0][1];
+    expect(formData.get("amountUnit")).toBe("ml");
+    expect(formData.get("kcalPer100g")).toBe("60");
+    expect(formData.get("packageAmountG")).toBe("200");
+  });
+
+  it("編集では保存済みの量の単位を選んでおく", () => {
+    render(
+      <FoodProductForm
+        action={vi.fn(async () => ({}))}
+        foodProduct={{
+          id: "product-1",
+          name: "ねこのミルク",
+          manufacturer: null,
+          amountUnit: "ml",
+          kcalPer100g: 60,
+          packageAmountG: 200,
+          packageUnit: null,
+          nutritionType: "general",
+          textureType: "soup",
+          lifeStages: [],
+          targetBreed: null,
+          images: [],
+        }}
+        submitLabel="更新する"
+      />,
+    );
+
+    expect(
+      screen.getByRole("radio", { name: "ml（スープ・ミルクなど）" }),
+    ).toBeChecked();
+    expect(screen.getByLabelText("カロリー（kcal/100ml）")).toHaveValue(60);
   });
 
   it("最初から選んでおく家を指定したときは、保存後に選んだ家の商品一覧へ移動する", async () => {
@@ -98,7 +158,6 @@ describe("FoodProductForm", () => {
         action={action}
         households={[{ id: "home", name: "わが家" }]}
         defaultHouseholdId="home"
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="登録する"
       />,
     );
@@ -125,7 +184,6 @@ describe("FoodProductForm", () => {
       <FoodProductForm
         action={action}
         households={[{ id: "home", name: "わが家" }]}
-        mediaLimits={DEFAULT_MEDIA_LIMITS}
         submitLabel="登録する"
       />,
     );

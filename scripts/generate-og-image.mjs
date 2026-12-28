@@ -1,9 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import sharp from "sharp";
 
-const require = createRequire(import.meta.url);
-const nextRequire = createRequire(require.resolve("next/package.json"));
-const sharp = nextRequire("sharp");
 const root = new URL("../", import.meta.url);
 const icon = await readFile(new URL("public/icons/icon.svg", root), "utf8");
 

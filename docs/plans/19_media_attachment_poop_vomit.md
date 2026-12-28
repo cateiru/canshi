@@ -36,7 +36,7 @@
 - `src/features/poop-records/`・`src/features/vomit-records/` のフォーム・アクション・クエリの更新
 - `src/app/cats/[catId]/poop-records/`・`vomit-records/` の一覧ページの更新
 - `src/features/timeline/` のクエリ・カードコンポーネントの更新
-- `e2e/media-upload.spec.ts`
+- `e2e/app/media-upload.spec.ts`
 
 ## DB マイグレーション
 

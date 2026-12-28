@@ -1,16 +1,17 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, householdMembers, households, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   getCatForUser,
   getHouseholdForUser,
   listCatsForUser,
   listHouseholdMembers,
-  listHouseholdSummariesForUser,
   sharesHousehold,
 } from "./queries";
 
@@ -65,75 +66,60 @@ beforeAll(async () => {
 
 describe("listCatsForUser", () => {
   it("所属する家の猫だけを新しく登録した順に返す", async () => {
-    const owned = await listCatsForUser("owner");
+    const owned = await listCatsForUser("owner", TEST_D1);
     expect(owned.map((cat) => cat.id)).toEqual(["mike", "tama"]);
 
     // オーナー以外のメンバーも同じ猫を参照できる
-    const shared = await listCatsForUser("member");
+    const shared = await listCatsForUser("member", TEST_D1);
     expect(shared.map((cat) => cat.id)).toEqual(["mike", "tama"]);
   });
 
   it("家に所属していないユーザーには猫を返さない", async () => {
-    expect(await listCatsForUser("homeless")).toEqual([]);
+    expect(await listCatsForUser("homeless", TEST_D1)).toEqual([]);
   });
 });
 
 describe("getCatForUser", () => {
   it("所属する家の猫を返す", async () => {
-    expect((await getCatForUser("member", "tama"))?.name).toBe("たま");
+    expect((await getCatForUser("member", "tama", TEST_D1))?.name).toBe("たま");
   });
 
   it("別の家の猫・家に紐付いていない猫・存在しない猫は null", async () => {
-    expect(await getCatForUser("owner", "kuro")).toBeNull();
-    expect(await getCatForUser("owner", "orphan")).toBeNull();
-    expect(await getCatForUser("owner", "missing")).toBeNull();
-  });
-});
-
-describe("listHouseholdSummariesForUser", () => {
-  it("所属する家を、権限・メンバーの人数・猫の頭数とあわせて返す", async () => {
-    expect(await listHouseholdSummariesForUser("member")).toEqual([
-      {
-        id: "home",
-        name: "わが家",
-        role: "member",
-        memberCount: 2,
-        catCount: 2,
-      },
-    ]);
-    expect(await listHouseholdSummariesForUser("homeless")).toEqual([]);
+    expect(await getCatForUser("owner", "kuro", TEST_D1)).toBeNull();
+    expect(await getCatForUser("owner", "orphan", TEST_D1)).toBeNull();
+    expect(await getCatForUser("owner", "missing", TEST_D1)).toBeNull();
   });
 });
 
 describe("getHouseholdForUser", () => {
   it("所属する家だけを返し、別の家・存在しない家は null", async () => {
-    expect(await getHouseholdForUser("owner", "home")).toEqual({
+    expect(await getHouseholdForUser("owner", "home", TEST_D1)).toEqual({
       id: "home",
       name: "わが家",
       role: "owner",
     });
-    expect(await getHouseholdForUser("owner", "other")).toBeNull();
-    expect(await getHouseholdForUser("owner", "missing")).toBeNull();
+    expect(await getHouseholdForUser("owner", "other", TEST_D1)).toBeNull();
+    expect(await getHouseholdForUser("owner", "missing", TEST_D1)).toBeNull();
   });
 });
 
 describe("sharesHousehold", () => {
   it("同じ家に所属するユーザーどうし・本人どうしは true", async () => {
-    expect(await sharesHousehold("owner", "member")).toBe(true);
-    expect(await sharesHousehold("member", "owner")).toBe(true);
-    expect(await sharesHousehold("homeless", "homeless")).toBe(true);
+    expect(await sharesHousehold("owner", "member", TEST_D1)).toBe(true);
+    expect(await sharesHousehold("member", "owner", TEST_D1)).toBe(true);
+    expect(await sharesHousehold("homeless", "homeless", TEST_D1)).toBe(true);
   });
 
   it("別の家のユーザー・家に所属していないユーザーとは false", async () => {
-    expect(await sharesHousehold("owner", "stranger")).toBe(false);
-    expect(await sharesHousehold("owner", "homeless")).toBe(false);
-    expect(await sharesHousehold("homeless", "owner")).toBe(false);
+    expect(await sharesHousehold("owner", "stranger", TEST_D1)).toBe(false);
+    expect(await sharesHousehold("owner", "homeless", TEST_D1)).toBe(false);
+    expect(await sharesHousehold("homeless", "owner", TEST_D1)).toBe(false);
   });
 });
 
 describe("listHouseholdMembers", () => {
   it("家のメンバーをオーナーを先頭にして返す", async () => {
-    const members = await listHouseholdMembers("home");
+    const members = await listHouseholdMembers("home", TEST_D1);
     expect(
       members.map(({ userId, name, role }) => ({ userId, name, role })),
     ).toEqual([

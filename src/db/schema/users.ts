@@ -8,7 +8,7 @@ import {
 import { mediaAssets } from "./media-assets";
 
 /**
- * アプリの利用者。Cloudflare Access の OIDC でログインし、ID トークンのメールアドレス（`email`）で
+ * アプリの利用者。Auth0 でログインし、ID トークンの確認済みのメールアドレス（`email`）で
  * 同じユーザーかを判定する（`src/features/auth/infrastructure/users.ts`）。
  * メールアドレスは画面には表示せず、本人も変えられない（変更はお問い合わせで受け、
  * `pnpm user:link-email` で行う）
@@ -31,6 +31,12 @@ export const users = sqliteTable("users", {
   iconMediaAssetId: text("icon_media_asset_id").references(
     (): AnySQLiteColumn => mediaAssets.id,
   ),
+  // アカウントを削除した日時（#941）。記録の作成・編集の履歴に名前を残すため、行は消さずに残す。
+  // 削除したユーザーは `email` も NULL で、同じメールアドレスでログインすると別のユーザーになる
+  deletedAt: integer("deleted_at", { mode: "timestamp" }),
+  // アカウントの削除 1 回ごとの ID。同じ batch の後の文が、この削除が通ったときだけ動くようにするためのもの
+  // （`household_invitations.acceptance_id` と同じ使い方）
+  deletionId: text("deletion_id"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

@@ -1,0 +1,7 @@
+/* `@bprogress/core` の見た目を変える。クラスの名前が決まっているため、CSS Modules にしない */
+.bprogress {
+  --bprogress-color: var(--color-accent);
+  --bprogress-height: 3px;
+  --bprogress-box-shadow:
+    0 0 10px var(--color-accent), 0 0 5px var(--color-accent);
+}

@@ -1,0 +1,6 @@
+# 関連する通院の記録の表示と、選択肢に使う項目。`hospitalVisitOptionLabel` に渡す
+fragment HospitalVisitOption on HospitalVisit {
+  id
+  visitedDate
+  reason
+}

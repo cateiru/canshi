@@ -6,7 +6,6 @@ export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * Cookie に保存するセッショントークン（32 バイトの乱数を base64url にしたもの）を作る。
- * middleware（Edge ランタイム）からも使うため、Node.js の `crypto` ではなく Web Crypto を使う
  */
 export function generateSessionToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -35,7 +34,7 @@ export function sessionCookieOptions(expiresAt: Date) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    // `next dev` は http で動くため、開発時だけ Secure を外す。本番ビルド（`pnpm cf:preview` を
+    // 開発サーバーは http で動くため、開発時だけ Secure を外す。本番ビルド（`pnpm cf:preview` を
     // 含む）では常に付ける。cf:preview は http://localhost だが、ブラウザは localhost を
     // 安全な接続として扱うため Secure の Cookie も保存される
     secure: process.env.NODE_ENV !== "development",

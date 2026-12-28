@@ -1,13 +1,17 @@
-"use client";
-
+import { getButtonClassName } from "@canshi/shared/ui/buttonStyles";
+import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Button as AriaButton, FileTrigger } from "react-aria-components";
 import { TbPhotoPlus, TbTrash } from "react-icons/tb";
 import { Button, Modal } from "@/components/ui";
-import { getButtonClassName } from "@/components/ui/Button/buttonStyles";
-import { ScaledIcon } from "@/components/ui/ScaledIcon/ScaledIcon";
-import { discardPendingMediaAction } from "@/features/media/presentation/actions";
+import { CropSourceStatus } from "@/features/media/presentation/CropSourceStatus";
+import {
+  IMAGE_FILE_TYPES,
+  isImageFile,
+} from "@/features/media/presentation/imageFile";
 import { uploadPendingMedia } from "@/features/media/presentation/upload";
+import { useCropSource } from "@/features/media/presentation/useCropSource";
+import { useDiscardPendingMedia } from "@/features/media/presentation/useDiscardPendingMedia";
 import {
   PROFILE_IMAGE_ACTION_FIELD,
   PROFILE_IMAGE_ASSET_ID_FIELD,
@@ -35,14 +39,12 @@ type ProfileImageFieldProps = {
 
 /** 保存時にプロフィール画像をどうするか */
 type Selection =
-  | { type: "keep" }
-  | { type: "set"; assetId: string }
-  | { type: "remove" };
+  { type: "keep" } | { type: "set"; assetId: string } | { type: "remove" };
 
 /**
  * 猫のプロフィール画像・ユーザーのアイコン画像の入力欄。画像を選ぶと切り抜き用のモーダルを開き、
  * 正方形に切り抜いた画像をブラウザで作ってから下書きとしてアップロードする。
- * フォームの保存時に asset ID を送り、保存アクション（`updateCatAction` など）が画像として紐付ける
+ * フォームの保存時に asset ID を送り、保存の処理（`updateCat` など）が画像として紐付ける
  */
 export function ProfileImageField({
   currentAssetId,
@@ -53,30 +55,24 @@ export function ProfileImageField({
   isDisabled = false,
 }: ProfileImageFieldProps) {
   const inputId = useId();
+  const discardPendingMedia = useDiscardPendingMedia();
   const [selection, setSelection] = useState<Selection>({ type: "keep" });
-  // 切り抜き中の元画像（ObjectURL）
-  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  // 切り抜き中の元画像
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const source = useCropSource(sourceFile);
   const [cropSelection, setCropSelection] =
     useState<ProfileCropSelection | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    onBusyChange(isUploading || sourceUrl != null);
-  }, [isUploading, sourceUrl, onBusyChange]);
-
-  useEffect(() => {
-    return () => {
-      if (sourceUrl) {
-        URL.revokeObjectURL(sourceUrl);
-      }
-    };
-  }, [sourceUrl]);
+    onBusyChange(isUploading || sourceFile != null);
+  }, [isUploading, sourceFile, onBusyChange]);
 
   /** 保存前に選び直した・外した下書きは不要になるため消しておく（失敗しても期限切れで消える） */
   const discardSelectedDraft = () => {
     if (selection.type === "set") {
-      void discardPendingMediaAction(selection.assetId);
+      discardPendingMedia(selection.assetId);
     }
   };
 
@@ -86,37 +82,37 @@ export function ProfileImageField({
       return;
     }
     // 切り抜いた後の小さな画像をアップロードするため、元画像のサイズは問わない
-    if (!file.type.startsWith("image/")) {
+    if (!isImageFile(file)) {
       setError("画像を選んでください");
       return;
     }
     setError(null);
     setCropSelection(null);
-    setSourceUrl(URL.createObjectURL(file));
+    setSourceFile(file);
   };
 
   const closeCropModal = () => {
     if (!isUploading) {
-      setSourceUrl(null);
+      setSourceFile(null);
     }
   };
 
   const confirmCrop = async () => {
-    if (!sourceUrl || !cropSelection) {
+    if (source.status !== "ready" || !cropSelection) {
       return;
     }
     setIsUploading(true);
     setError(null);
     try {
       const file = await cropProfileImage(
-        sourceUrl,
+        source.url,
         cropSelection.area,
         cropSelection.rotation,
       );
       const asset = await uploadPendingMedia(file);
       discardSelectedDraft();
       setSelection({ type: "set", assetId: asset.id });
-      setSourceUrl(null);
+      setSourceFile(null);
     } catch (uploadError) {
       setError(
         uploadError instanceof Error
@@ -153,7 +149,7 @@ export function ProfileImageField({
                 input.id = inputId;
               }
             }}
-            acceptedFileTypes={["image/*"]}
+            acceptedFileTypes={IMAGE_FILE_TYPES}
             onSelect={handleFiles}
           >
             <AriaButton
@@ -182,7 +178,7 @@ export function ProfileImageField({
       {selection.type !== "keep" ? (
         <p className={styles.note}>{pendingNote}</p>
       ) : null}
-      {error && sourceUrl == null ? (
+      {error && sourceFile == null ? (
         <p className={styles.error}>{error}</p>
       ) : null}
 
@@ -200,14 +196,14 @@ export function ProfileImageField({
       ) : null}
 
       <Modal
-        open={sourceUrl != null}
+        open={sourceFile != null}
         onClose={closeCropModal}
         title={`${imageLabel}の範囲を選ぶ`}
       >
-        {sourceUrl ? (
+        {source.status === "ready" ? (
           <div className={styles.modalBody}>
             <ProfileCropEditor
-              imageUrl={sourceUrl}
+              imageUrl={source.url}
               onChange={setCropSelection}
             />
             {error ? <p className={styles.error}>{error}</p> : null}
@@ -228,7 +224,9 @@ export function ProfileImageField({
               </Button>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <CropSourceStatus source={source} onClose={closeCropModal} />
+        )}
       </Modal>
     </div>
   );

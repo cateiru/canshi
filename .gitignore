@@ -3,14 +3,18 @@
 packages/*/node_modules
 /.pnpm-store/
 
-# next.js
+# react router
+/build/
+/.react-router/
+# 以前の Next.js・OpenNext の出力（手元に残っている場合のため）
 /.next/
-/out/
-
-# opennext / cloudflare
 /.open-next/
+
+# cloudflare
 /.wrangler/
-packages/*/.wrangler/
+packages/**/.wrangler/
+# E2E・VRT 用の設定（scripts/write-e2e-wrangler-config.mjs が作る）
+/wrangler.e2e.toml
 
 # testing
 /coverage
@@ -18,9 +22,22 @@ packages/*/.wrangler/
 /test-results/
 /e2e/.auth/
 
+# 管理画面の画面（SPA）の vite build の出力
+packages/admin/dist/
+
+# LP（packages/lp）の astro build の出力と、Astro が生成する型・キャッシュ
+packages/lp/dist/
+packages/lp/.astro/
+
+# Storybook (packages/shared の build-storybook の出力)
+packages/shared/storybook-static/
+
 # VRT (reg-suit)
 /.reg/
 /.reg-admin/
+/.reg-shared/
+/.reg-lp/
+/.reg-email/
 /vrt-screenshots/
 
 # env

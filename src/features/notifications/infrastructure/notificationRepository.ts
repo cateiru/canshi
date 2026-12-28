@@ -7,6 +7,7 @@ import {
   cats,
   cleaningRecords,
   cleaningTargets,
+  emailDeliveries,
   notifications,
   pushDeliveries,
   symptoms,
@@ -29,9 +30,9 @@ function notMemorialCat(db: Db, catId: SQLiteColumn) {
   );
 }
 
-/** D1 に保存する `NotificationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `NotificationRepository` */
 export function createNotificationRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): NotificationRepository {
   const db = getDb(d1);
   /**
@@ -180,7 +181,7 @@ export function createNotificationRepository(
     async snooze(id, snoozedUntil) {
       // `push_deliveries` の行（`29` の送信済み記録）も削除しないと、`pushedAt` を null に
       // 戻しても Workflow が「この購読へは送信済み」と判断して再送しない（`src/workflows/notification.ts`
-      // の `delivered` 参照）ため、期日到来後に Push が届かなくなる
+      // の `delivered` 参照）ため、期日到来後に Push が届かなくなる。メールの `email_deliveries` も同じ
       await db.batch([
         db
           .update(notifications)
@@ -217,6 +218,24 @@ export function createNotificationRepository(
             ),
           ),
         db.delete(pushDeliveries).where(eq(pushDeliveries.notificationId, id)),
+        // メールは `pushedAt` のような完了の列を持たず、行がなければ送り直すため、延期できたときだけ消す
+        db.delete(emailDeliveries).where(
+          and(
+            eq(emailDeliveries.notificationId, id),
+            exists(
+              db
+                .select({ id: notifications.id })
+                .from(notifications)
+                .where(
+                  and(
+                    eq(notifications.id, id),
+                    eq(notifications.status, "snoozed"),
+                    eq(notifications.snoozedUntil, snoozedUntil),
+                  ),
+                ),
+            ),
+          ),
+        ),
       ]);
     },
 

@@ -44,5 +44,5 @@ export function paginate<T>(
 
 /** 一覧ページの指定ページへのリンクを作る。1ページ目は page パラメータを付けない */
 export function buildPageHref(basePath: string, page: number): string {
-  return page <= 1 ? basePath : `${basePath}?page=${page}`;
+  return page > 1 ? `${basePath}?page=${page}` : basePath;
 }

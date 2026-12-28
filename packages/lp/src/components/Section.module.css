@@ -1,0 +1,36 @@
+.section {
+  padding: var(--space-10) var(--space-4);
+  /* ヘッダーのナビゲーションからページ内リンクで移ったとき、見出しを画面の端に付けない */
+  scroll-margin-top: var(--space-4);
+}
+
+.tinted {
+  background-color: var(--color-surface);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(22px, 4.5vw, 30px);
+  word-break: keep-all;
+}
+
+.lead {
+  max-width: 40em;
+  margin: 0 auto;
+  font-size: var(--text-md);
+  color: var(--color-ink-muted);
+}

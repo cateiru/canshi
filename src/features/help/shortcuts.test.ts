@@ -7,8 +7,8 @@ import {
 
 const context: HelpShortcutContext = {
   households: [
-    { id: "household-1", name: "わが家", role: "owner" },
-    { id: "household-2", name: "実家", role: "member" },
+    { id: "household-1", name: "わが家", viewerRole: "OWNER" },
+    { id: "household-2", name: "実家", viewerRole: "MEMBER" },
   ],
   cats: [
     { id: "cat-1", name: "たま", memorialDate: null },
@@ -23,6 +23,7 @@ const ALL_TARGETS: HelpShortcutTarget[] = [
   "cat-detail",
   "food-products",
   "feeding-schedules",
+  "record-exports",
   "notification-settings",
   "appearance-settings",
   "cat-notification-settings",
@@ -85,6 +86,16 @@ describe("buildHelpShortcuts", () => {
     ).toEqual([
       "/settings/households/household-1/feeding-schedules",
       "/settings/households/household-2/feeding-schedules",
+    ]);
+    expect(buildHelpShortcuts("record-exports", context)).toEqual([
+      {
+        href: "/settings/households/household-1/record-exports",
+        label: "わが家の記録の出力",
+      },
+      {
+        href: "/settings/households/household-2/record-exports",
+        label: "実家の記録の出力",
+      },
     ]);
   });
 

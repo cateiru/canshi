@@ -6,9 +6,8 @@ import { toSymptomContent } from "../domain/symptom";
 import { createSymptomRepository } from "../infrastructure/symptomRepository";
 
 /*
- * 症状の記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 症状の記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 export const SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR =
@@ -16,12 +15,14 @@ export const SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR =
 
 export const SYMPTOM_NOT_FOUND_ERROR = "記録が見つかりませんでした";
 
-export type SaveSymptomResult = { id: string } | { error: string };
+/** `field` は、エラーのもとになった入力の項目 */
+export type SaveSymptomResult =
+  { id: string } | { error: string; field?: "hospitalVisitId" };
 
 async function verifyHospitalVisitBelongsToCat(
   hospitalVisitId: string | undefined,
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (hospitalVisitId == null) {
     return true;
@@ -34,12 +35,15 @@ export async function createSymptom(
   catId: string,
   data: SymptomFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveSymptomResult> {
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
   ) {
-    return { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR };
+    return {
+      error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+      field: "hospitalVisitId",
+    };
   }
   const id = await createSymptomRepository(d1).add(
     catId,
@@ -48,7 +52,10 @@ export async function createSymptom(
   );
   // 確認の後に関連する通院記録が削除された場合は、追加の文の中で断られる
   return id == null
-    ? { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR }
+    ? {
+        error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+        field: data.hospitalVisitId == null ? undefined : "hospitalVisitId",
+      }
     : { id };
 }
 
@@ -58,12 +65,15 @@ export async function updateSymptom(
   id: string,
   data: SymptomFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveSymptomResult> {
   if (
     !(await verifyHospitalVisitBelongsToCat(data.hospitalVisitId, catId, d1))
   ) {
-    return { error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR };
+    return {
+      error: SYMPTOM_HOSPITAL_VISIT_NOT_FOUND_ERROR,
+      field: "hospitalVisitId",
+    };
   }
 
   if (
@@ -97,7 +107,7 @@ export async function deleteSymptom(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createSymptomRepository(d1);
   if (!(await repository.existsForCat(catId, id))) return false;

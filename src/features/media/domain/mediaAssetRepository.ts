@@ -21,4 +21,11 @@ export interface MediaAssetRepository {
     items: MediaSyncPlan["assign"],
     userId: string,
   ): Promise<string[]>;
+  /** R2 に置いたサムネイルを使い始める。行がもう削除されていたら false */
+  completeThumbnail(
+    id: string,
+    thumbnail: { objectKey: string; sizeBytes: number },
+  ): Promise<boolean>;
+  /** サムネイルを作れなかった回数を足す。`giveUp` なら、もう作ろうとしない */
+  failThumbnail(id: string, options: { giveUp: boolean }): Promise<void>;
 }

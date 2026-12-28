@@ -22,14 +22,8 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* 保存ボタンは、ほかのフォームと同じく横長にする */
 .footer {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.message {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+  flex-direction: column;
 }

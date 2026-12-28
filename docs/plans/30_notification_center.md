@@ -32,7 +32,7 @@
 - `src/app/notifications/page.tsx`
 - `src/features/notifications/presentation/NotificationList.tsx`、`NotificationActions.tsx`、`NotificationBadge.tsx`
 - `src/app/layout.tsx`（ヘッダーへのバッジ追加）
-- `e2e/notification-center.spec.ts`
+- `e2e/app/notification-center.spec.ts`
 
 ## DB マイグレーション
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { type BarTooltipProps, ResponsiveBar } from "@nivo/bar";
 import { useEffect, useState } from "react";
 import type { ExpenseCategory } from "@/db/schema";

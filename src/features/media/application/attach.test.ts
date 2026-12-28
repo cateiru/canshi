@@ -1,15 +1,28 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import { cats, households, mediaAssets, poopRecords, users } from "@/db/schema";
+import {
+  cats,
+  foodProducts,
+  households,
+  mediaAssets,
+  poopRecords,
+  users,
+} from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
 import { deleteMediaAssetRows } from "../infrastructure/storage";
 import { syncRecordMedia } from "./attach";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -88,13 +101,15 @@ describe("syncRecordMedia", () => {
       "poop",
       ["draft"],
       "owner",
+      ENV,
     );
 
     expect(result).toEqual({});
     expect((await findAsset("draft")).recordType).toBe("poop_record");
-    expect(vi.mocked(deleteMediaAssetRows)).toHaveBeenCalledWith([
-      expect.objectContaining({ id: "attached" }),
-    ]);
+    expect(vi.mocked(deleteMediaAssetRows)).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: "attached" })],
+      ENV,
+    );
   });
 
   it("確認の後に記録が論理削除されたら、下書きを紐付けず、外された添付も削除しない", async () => {
@@ -110,9 +125,58 @@ describe("syncRecordMedia", () => {
       "poop",
       ["draft"],
       "owner",
+      ENV,
     );
 
-    expect(result).toEqual({ error: "添付先の記録が見つかりませんでした" });
+    expect(result).toEqual({
+      error: {
+        code: "record_not_found",
+        message: "添付先の記録が見つかりませんでした",
+      },
+    });
+    expect((await findAsset("draft")).recordType).toBe(
+      PENDING_MEDIA_RECORD_TYPE,
+    );
+    expect(vi.mocked(deleteMediaAssetRows)).not.toHaveBeenCalled();
+  });
+
+  it("ごはん商品が保管庫へ移されていたら、確認の前でも後でも画像を変えない", async () => {
+    await db.insert(foodProducts).values({
+      id: "food",
+      householdId: "home",
+      name: "キトン",
+      kcalPer100g: 380,
+      packageAmountG: 500,
+      nutritionType: "complete",
+      textureType: "dry",
+      archivedAt: new Date("2026-07-02T00:00:00Z"),
+    });
+    await db.insert(mediaAssets).values({
+      id: "food-image",
+      uploadedByUserId: "owner",
+      recordType: "food_product",
+      recordId: "food",
+      objectKey: "food_product/food/food-image",
+      mimeType: "image/png",
+    });
+    const sync = () =>
+      syncRecordMedia("food_product", "food", ["draft"], "owner", ENV);
+    const notFound = {
+      error: {
+        code: "record_not_found",
+        message: "添付先の記録が見つかりませんでした",
+      },
+    };
+
+    expect(await sync()).toEqual(notFound);
+    // 事前の確認では保管庫になかったことにし、その後に移された状態で書き込ませる
+    vi.mocked(resolveMediaRecordOwner).mockResolvedValueOnce({
+      catId: null,
+      householdId: "home",
+      isReadOnly: false,
+    });
+    expect(await sync()).toEqual(notFound);
+
     expect((await findAsset("draft")).recordType).toBe(
       PENDING_MEDIA_RECORD_TYPE,
     );

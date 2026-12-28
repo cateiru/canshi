@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
 import { cropProfileImage } from "@/features/cats/presentation/cropProfileImage";
@@ -7,7 +5,9 @@ import {
   ProfileCropEditor,
   type ProfileCropSelection,
 } from "@/features/cats/presentation/ProfileCropEditor";
+import { CropSourceStatus } from "./CropSourceStatus";
 import styles from "./SquareImageCropModal.module.css";
+import { useCropSource } from "./useCropSource";
 
 type SquareImageCropModalProps = {
   /** 切り抜く元の画像。null のときはモーダルを閉じる */
@@ -34,24 +34,17 @@ export function SquareImageCropModal({
   onClose,
   onCropped,
 }: SquareImageCropModalProps) {
-  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  const source = useCropSource(file);
   const [cropSelection, setCropSelection] =
     useState<ProfileCropSelection | null>(null);
   const [isCropping, setIsCropping] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 選び直したら、前の画像の選択を捨てる
+  // biome-ignore lint/correctness/useExhaustiveDependencies: file が変わったときだけ動かす
   useEffect(() => {
     setCropSelection(null);
     setError(null);
-    if (!file) {
-      setSourceUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setSourceUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
   }, [file]);
 
   const close = () => {
@@ -61,14 +54,14 @@ export function SquareImageCropModal({
   };
 
   const confirmCrop = async () => {
-    if (!file || !sourceUrl || !cropSelection) {
+    if (!file || source.status !== "ready" || !cropSelection) {
       return;
     }
     setIsCropping(true);
     setError(null);
     try {
       const cropped = await cropProfileImage(
-        sourceUrl,
+        source.url,
         cropSelection.area,
         cropSelection.rotation,
         toJpegFileName(file.name),
@@ -87,9 +80,12 @@ export function SquareImageCropModal({
 
   return (
     <Modal open={file != null} onClose={close} title={title}>
-      {sourceUrl ? (
+      {source.status === "ready" ? (
         <div className={styles.body}>
-          <ProfileCropEditor imageUrl={sourceUrl} onChange={setCropSelection} />
+          <ProfileCropEditor
+            imageUrl={source.url}
+            onChange={setCropSelection}
+          />
           {error ? <p className={styles.error}>{error}</p> : null}
           <div className={styles.buttonRow}>
             <Button
@@ -104,7 +100,9 @@ export function SquareImageCropModal({
             </Button>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <CropSourceStatus source={source} onClose={close} />
+      )}
     </Modal>
   );
 }

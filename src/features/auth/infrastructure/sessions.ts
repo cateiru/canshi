@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
 import { normalizeUserAgent } from "../domain/deviceName";
@@ -16,7 +16,7 @@ import {
 export async function createSession(
   userId: string,
   { userAgent }: { userAgent?: string | null } = {},
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const token = generateSessionToken();
@@ -36,27 +36,50 @@ export async function createSession(
 }
 
 /**
- * セッショントークンに対応するユーザーを返す。存在しない・期限切れのセッションや、
- * セッションのユーザーが削除されている場合は null
+ * セッショントークンに対応するユーザーと、保存してある User-Agent を返す。存在しない・期限切れのセッションや、
+ * セッションのユーザーが削除されている場合は null。
+ *
+ * アカウントの削除と同時に作られたセッションも、使えないようにする（`users.deleted_at`）。
  */
-export async function getSessionUser(token: string, d1?: D1Database) {
+export async function getSession(token: string, d1: D1Database) {
   const db = getDb(d1);
   const [row] = await db
-    .select({ user: users })
+    .select({ user: users, userAgent: sessions.userAgent })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(
       and(
         eq(sessions.tokenHash, await hashSessionToken(token)),
         gt(sessions.expiresAt, new Date()),
+        isNull(users.deletedAt),
       ),
     )
     .limit(1);
-  return row?.user ?? null;
+  return row ?? null;
+}
+
+/** `getSession` のユーザーだけを返す */
+export async function getSessionUser(token: string, d1: D1Database) {
+  return (await getSession(token, d1))?.user ?? null;
+}
+
+/**
+ * セッションの User-Agent を、今のものに変える。スマホアプリは更新してもログインし直さないため、
+ * 使われている版がわかるよう、リクエストのたびに見比べて変わったときだけ呼ぶ
+ */
+export async function updateSessionUserAgent(
+  token: string,
+  userAgent: string,
+  d1: D1Database,
+) {
+  await getDb(d1)
+    .update(sessions)
+    .set({ userAgent: normalizeUserAgent(userAgent) })
+    .where(eq(sessions.tokenHash, await hashSessionToken(token)));
 }
 
 /** ログアウトしたセッションを削除する。以降そのトークンでは何も参照できない */
-export async function deleteSession(token: string, d1?: D1Database) {
+export async function deleteSession(token: string, d1: D1Database) {
   const db = getDb(d1);
   await db
     .delete(sessions)
@@ -71,7 +94,7 @@ export async function deleteSession(token: string, d1?: D1Database) {
 export async function listUserSessions(
   userId: string,
   currentToken: string | undefined,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const currentTokenHash = currentToken
@@ -106,7 +129,7 @@ export async function deleteUserSession(
   userId: string,
   sessionId: string,
   currentToken: string | undefined,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ deleted: boolean; isCurrent: boolean }> {
   const db = getDb(d1);
   const [row] = await db
@@ -128,7 +151,7 @@ export async function deleteUserSession(
  * ユーザーのセッションをすべて削除する（すべての端末からログアウト）。ほかの端末に残った
  * Cookie も、次のリクエストからは使えなくなる
  */
-export async function deleteUserSessions(userId: string, d1?: D1Database) {
+export async function deleteUserSessions(userId: string, d1: D1Database) {
   const db = getDb(d1);
   await db.delete(sessions).where(eq(sessions.userId, userId));
 }

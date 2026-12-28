@@ -1,7 +1,0 @@
-.main {
-  composes: page from "../../../../features/shared/PageLayout.module.css";
-}
-
-.dateFilterLabel {
-  font-weight: var(--font-weight-bold);
-}

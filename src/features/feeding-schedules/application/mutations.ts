@@ -10,9 +10,9 @@ import { createFeedingScheduleRepository } from "../infrastructure/feedingSchedu
  * メンバーであることはリポジトリの文の中で確かめる
  */
 
+/** 時刻を選び直せば保存できるときは、`field` に時刻（`time`）を入れる */
 export type FeedingScheduleMutationResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string; field?: "time" };
 
 const NOT_MEMBER_ERROR = "この家のメンバーではないため変更できませんでした";
 
@@ -24,11 +24,15 @@ export async function createFeedingSchedule(
   householdId: string,
   userId: string,
   input: FeedingScheduleFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const repository = createFeedingScheduleRepository(d1);
   if (await repository.existsAtTime(householdId, input.time)) {
-    return { ok: false, error: `${input.time}はすでに追加されています` };
+    return {
+      ok: false,
+      error: `${input.time}はすでに追加されています`,
+      field: "time",
+    };
   }
 
   const created = await repository.addForMember(householdId, userId, {
@@ -51,7 +55,7 @@ export async function updateFeedingScheduleNotify(
   userId: string,
   scheduleId: string,
   input: FeedingScheduleNotifyFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const updated = await createFeedingScheduleRepository(
     d1,
@@ -80,7 +84,7 @@ export async function deleteFeedingSchedule(
   householdId: string,
   userId: string,
   scheduleId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const deleted = await createFeedingScheduleRepository(d1).removeForMember(
     householdId,

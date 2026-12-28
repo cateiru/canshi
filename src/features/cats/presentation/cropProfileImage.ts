@@ -1,18 +1,10 @@
+import { loadImage } from "@/features/media/presentation/imageFile";
 import {
   type CropArea,
   computeProfileCropDrawing,
 } from "../domain/profileCrop";
 
 const JPEG_QUALITY = 0.9;
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("画像を読み込めませんでした"));
-    image.src = url;
-  });
-}
 
 /**
  * ブラウザ側で画像を正方形に切り抜き、アップロード用の JPEG ファイルにする。

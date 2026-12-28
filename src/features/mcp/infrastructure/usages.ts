@@ -22,7 +22,7 @@ export const MCP_CONNECTION_USAGE_INTERVAL_SECONDS = 60;
 export async function recordMcpConnectionUsage(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
   now: Date = new Date(),
 ): Promise<void> {
   const nowSeconds = Math.floor(now.getTime() / 1000);
@@ -46,7 +46,7 @@ export async function recordMcpConnectionUsage(
 /** ユーザーの接続ごとの、最後に使った日時。grant の ID で引ける */
 export async function listMcpConnectionLastUsedAt(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Date>> {
   const rows = await getDb(d1)
     .select({
@@ -62,7 +62,7 @@ export async function listMcpConnectionLastUsedAt(
 export async function deleteMcpConnectionUsage(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await getDb(d1)
     .delete(mcpConnectionUsages)
@@ -80,7 +80,7 @@ export async function deleteMcpConnectionUsage(
  * grant の期限が切れたときは、ライブラリや定期実行が grant だけを消すため
  */
 export async function purgeOrphanedMcpConnectionUsages(
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await getDb(d1).run(sql`
     DELETE FROM mcp_connection_usages

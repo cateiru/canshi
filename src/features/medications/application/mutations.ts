@@ -14,18 +14,23 @@ import { createMedicationRepository } from "../infrastructure/medicationReposito
 export const MEDICATION_REFERENCE_NOT_FOUND_ERROR =
   "関連する症状・通院記録が見つかりませんでした";
 
-export type SaveMedicationResult = { id: string } | { error: string };
+type MedicationReference = "symptomId" | "hospitalVisitId";
 
-async function verifyReferencesBelongToCat(
-  refs: { symptomId?: string; hospitalVisitId?: string },
+/** `field` は、エラーのもとになった入力の項目 */
+export type SaveMedicationResult =
+  { id: string } | { error: string; field?: MedicationReference };
+
+/** 関連する症状・通院記録のうち、この猫のものでない項目を返す。どちらも問題なければ null */
+async function findInvalidReference(
+  refs: { [Field in MedicationReference]?: string },
   catId: string,
-  d1?: D1Database,
-): Promise<boolean> {
+  d1: D1Database,
+): Promise<MedicationReference | null> {
   if (
     refs.symptomId != null &&
     !(await createSymptomRepository(d1).existsForCat(catId, refs.symptomId))
   ) {
-    return false;
+    return "symptomId";
   }
   if (
     refs.hospitalVisitId != null &&
@@ -34,9 +39,9 @@ async function verifyReferencesBelongToCat(
       refs.hospitalVisitId,
     ))
   ) {
-    return false;
+    return "hospitalVisitId";
   }
-  return true;
+  return null;
 }
 
 /**
@@ -47,10 +52,11 @@ export async function createMedication(
   catId: string,
   data: MedicationFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMedicationResult> {
-  if (!(await verifyReferencesBelongToCat(data, catId, d1))) {
-    return { error: MEDICATION_REFERENCE_NOT_FOUND_ERROR };
+  const invalid = await findInvalidReference(data, catId, d1);
+  if (invalid) {
+    return { error: MEDICATION_REFERENCE_NOT_FOUND_ERROR, field: invalid };
   }
   const id = await createMedicationRepository(d1).add(
     catId,
@@ -58,7 +64,14 @@ export async function createMedication(
     actor,
   );
   // 確認の後に関連する症状・通院記録が削除された場合は、追加の文の中で断られる
-  return id == null ? { error: MEDICATION_REFERENCE_NOT_FOUND_ERROR } : { id };
+  return id == null
+    ? {
+        error: MEDICATION_REFERENCE_NOT_FOUND_ERROR,
+        field: (["symptomId", "hospitalVisitId"] as const).find(
+          (field) => data[field] != null,
+        ),
+      }
+    : { id };
 }
 
 /**
@@ -70,10 +83,11 @@ export async function updateMedication(
   id: string,
   data: MedicationFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveMedicationResult | null> {
-  if (!(await verifyReferencesBelongToCat(data, catId, d1))) {
-    return { error: MEDICATION_REFERENCE_NOT_FOUND_ERROR };
+  const invalid = await findInvalidReference(data, catId, d1);
+  if (invalid) {
+    return { error: MEDICATION_REFERENCE_NOT_FOUND_ERROR, field: invalid };
   }
   const updated = await createMedicationRepository(d1).update(
     catId,
@@ -92,7 +106,7 @@ export async function deleteMedication(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createMedicationRepository(d1);
   if (!(await repository.existsForCat(catId, id))) return false;
@@ -107,7 +121,7 @@ export async function setMedicationArchived(
   id: string,
   archived: boolean,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   // 発生日時と同じく、JST の見た目の数字を UTC として保存する（src/features/shared/datetime.ts）
   await createMedicationRepository(d1).setArchivedAt(

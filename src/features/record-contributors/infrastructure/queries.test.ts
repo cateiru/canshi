@@ -1,25 +1,30 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import {
+  apiTokens,
   householdMembers,
   households,
   type NewRecordChangeLog,
   recordChangeLogs,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { D1KvStore } from "@/features/mcp/infrastructure/d1KvStore";
+import {
+  formatRecordContributorLabel,
+  type RecordContributions,
+} from "../domain/contributor";
 import { listRecordContributors, recordContributorKey } from "./queries";
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
-
-const d1 = {} as D1Database;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -83,7 +88,7 @@ describe("listRecordContributors", () => {
         { recordType: "poop_record", recordId: "record-without-logs" },
       ],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(result).toEqual(
@@ -126,6 +131,57 @@ describe("listRecordContributors", () => {
     );
   });
 
+  it("API からの操作は、画面からの操作とも別に、トークンごとに返す", async () => {
+    await db.insert(apiTokens).values({
+      id: "token-1",
+      userId: "member",
+      name: "体重計",
+      tokenHash: "hash-1",
+    });
+    await insertLogs([
+      {
+        recordId: "record-1",
+        action: "create",
+        userId: "member",
+        apiTokenId: "token-1",
+        createdAt: new Date("2026-07-01T00:00:00Z"),
+      },
+      {
+        recordId: "record-1",
+        action: "update",
+        userId: "member",
+        createdAt: new Date("2026-07-02T00:00:00Z"),
+      },
+      {
+        recordId: "record-1",
+        action: "update",
+        userId: "member",
+        apiTokenId: "deleted-token",
+        createdAt: new Date("2026-07-03T00:00:00Z"),
+      },
+    ]);
+
+    const result = await listRecordContributors(
+      [{ recordType: "poop_record", recordId: "record-1" }],
+      "viewer",
+      TEST_D1,
+    );
+
+    const { contributors } = result.get(
+      recordContributorKey("poop_record", "record-1"),
+    ) as RecordContributions;
+    expect(contributors).toEqual([
+      { kind: "api", userName: "家族", tokenName: "体重計" },
+      { kind: "user", userName: "家族", iconMediaAssetId: "icon-asset" },
+      { kind: "api", userName: "家族", tokenName: null },
+    ]);
+    expect(contributors.map(formatRecordContributorLabel)).toEqual([
+      "体重計（家族のAPIトークン）",
+      "家族",
+      "削除されたトークン（家族のAPIトークン）",
+    ]);
+  });
+
   it("同じ秒の操作は追加した順にする", async () => {
     const at = new Date("2026-07-01T00:00:00Z");
     await insertLogs([
@@ -146,7 +202,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -169,7 +225,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     const contributions = result.get(
@@ -189,7 +245,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -198,7 +254,7 @@ describe("listRecordContributors", () => {
   });
 
   it("AI との接続からの操作は、接続ごとにアプリとして返し、画面からの操作とは分ける", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     await store.put(
       "client:client-chatgpt",
       JSON.stringify({
@@ -226,7 +282,7 @@ describe("listRecordContributors", () => {
     const result = await listRecordContributors(
       [{ recordType: "poop_record", recordId: "record-1" }],
       "viewer",
-      d1,
+      TEST_D1,
     );
 
     expect(
@@ -244,6 +300,8 @@ describe("listRecordContributors", () => {
   });
 
   it("記録を指定しなければ問い合わせずに空を返す", async () => {
-    expect(await listRecordContributors([], "viewer", d1)).toEqual(new Map());
+    expect(await listRecordContributors([], "viewer", TEST_D1)).toEqual(
+      new Map(),
+    );
   });
 });

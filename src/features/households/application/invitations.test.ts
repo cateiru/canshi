@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -9,8 +10,10 @@ import {
   householdInvitations,
   householdMembers,
   households,
+  mediaAssets,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "../domain/household";
 import { listPendingHouseholdInvitations } from "../infrastructure/queries";
 import {
@@ -68,7 +71,7 @@ afterEach(() => {
 });
 
 async function issueInvitation() {
-  const result = await createHouseholdInvitation("home", "owner");
+  const result = await createHouseholdInvitation("home", "owner", TEST_D1);
   if (!result.ok) {
     throw new Error(result.error);
   }
@@ -99,15 +102,23 @@ describe("createHouseholdInvitation", () => {
   });
 
   it("オーナー以外のメンバー・家に所属していないユーザーは発行できない", async () => {
-    expect((await createHouseholdInvitation("home", "member")).ok).toBe(false);
-    expect((await createHouseholdInvitation("home", "guest")).ok).toBe(false);
+    expect(
+      (await createHouseholdInvitation("home", "member", TEST_D1)).ok,
+    ).toBe(false);
+    expect((await createHouseholdInvitation("home", "guest", TEST_D1)).ok).toBe(
+      false,
+    );
     expect(await db.select().from(householdInvitations)).toHaveLength(0);
   });
 
   it("移譲で元のオーナーになったユーザーは発行できない", async () => {
-    await transferHouseholdOwnership("home", "owner", "member");
-    expect((await createHouseholdInvitation("home", "owner")).ok).toBe(false);
-    expect((await createHouseholdInvitation("home", "member")).ok).toBe(true);
+    await transferHouseholdOwnership("home", "owner", "member", TEST_D1);
+    expect((await createHouseholdInvitation("home", "owner", TEST_D1)).ok).toBe(
+      false,
+    );
+    expect(
+      (await createHouseholdInvitation("home", "member", TEST_D1)).ok,
+    ).toBe(true);
   });
 
   it("期限切れで未使用の招待は、次に発行したときに削除される", async () => {
@@ -134,22 +145,24 @@ describe("listPendingHouseholdInvitations", () => {
     const newer = await issueInvitation();
 
     // 先頭（新しい方）を無効化すると、後から発行した招待だけが使えなくなる
-    const [first] = await listPendingHouseholdInvitations("home");
-    await revokeHouseholdInvitation("home", "owner", first.id);
+    const [first] = await listPendingHouseholdInvitations("home", TEST_D1);
+    await revokeHouseholdInvitation("home", "owner", first.id, TEST_D1);
     expect(
-      (await getHouseholdInvitationPreview(newer.token, "guest")).status,
+      (await getHouseholdInvitationPreview(newer.token, "guest", TEST_D1))
+        .status,
     ).toBe("invalid");
     expect(
-      (await getHouseholdInvitationPreview(older.token, "guest")).status,
+      (await getHouseholdInvitationPreview(older.token, "guest", TEST_D1))
+        .status,
     ).toBe("valid");
   });
 
   it("未使用で期限内の招待だけを返す", async () => {
     const used = await issueInvitation();
-    await acceptHouseholdInvitation(used.token, "guest");
+    await acceptHouseholdInvitation(used.token, "guest", TEST_D1);
     await issueInvitation();
 
-    const pending = await listPendingHouseholdInvitations("home");
+    const pending = await listPendingHouseholdInvitations("home", TEST_D1);
     expect(pending).toHaveLength(1);
     expect(pending[0].createdByName).toBe("オーナー");
   });
@@ -158,49 +171,60 @@ describe("listPendingHouseholdInvitations", () => {
 describe("revokeHouseholdInvitation", () => {
   it("オーナーは招待を無効化でき、無効化した招待では参加できない", async () => {
     const { token } = await issueInvitation();
-    const [{ id }] = await listPendingHouseholdInvitations("home");
+    const [{ id }] = await listPendingHouseholdInvitations("home", TEST_D1);
 
-    expect(await revokeHouseholdInvitation("home", "owner", id)).toEqual({
+    expect(
+      await revokeHouseholdInvitation("home", "owner", id, TEST_D1),
+    ).toEqual({
       ok: true,
     });
-    expect(await getHouseholdInvitationPreview(token, "guest")).toEqual({
+    expect(
+      await getHouseholdInvitationPreview(token, "guest", TEST_D1),
+    ).toEqual({
       status: "invalid",
     });
-    expect((await acceptHouseholdInvitation(token, "guest")).ok).toBe(false);
+    expect((await acceptHouseholdInvitation(token, "guest", TEST_D1)).ok).toBe(
+      false,
+    );
     expect(await getMemberIds()).toEqual(["member", "owner"]);
   });
 
   it("オーナー以外は無効化できない", async () => {
     await issueInvitation();
-    const [{ id }] = await listPendingHouseholdInvitations("home");
+    const [{ id }] = await listPendingHouseholdInvitations("home", TEST_D1);
 
-    expect((await revokeHouseholdInvitation("home", "member", id)).ok).toBe(
-      false,
+    expect(
+      (await revokeHouseholdInvitation("home", "member", id, TEST_D1)).ok,
+    ).toBe(false);
+    expect(await listPendingHouseholdInvitations("home", TEST_D1)).toHaveLength(
+      1,
     );
-    expect(await listPendingHouseholdInvitations("home")).toHaveLength(1);
   });
 
   it("使用済みの招待は無効化できない（参加したメンバーの記録を残す）", async () => {
     const { token } = await issueInvitation();
-    const [{ id }] = await listPendingHouseholdInvitations("home");
-    await acceptHouseholdInvitation(token, "guest");
+    const [{ id }] = await listPendingHouseholdInvitations("home", TEST_D1);
+    await acceptHouseholdInvitation(token, "guest", TEST_D1);
 
-    expect((await revokeHouseholdInvitation("home", "owner", id)).ok).toBe(
-      false,
-    );
+    expect(
+      (await revokeHouseholdInvitation("home", "owner", id, TEST_D1)).ok,
+    ).toBe(false);
   });
 });
 
 describe("acceptHouseholdInvitation", () => {
   it("招待されたユーザーは家にメンバーとして参加できる", async () => {
     const { token } = await issueInvitation();
-    expect(await getHouseholdInvitationPreview(token, "guest")).toMatchObject({
+    expect(
+      await getHouseholdInvitationPreview(token, "guest", TEST_D1),
+    ).toMatchObject({
       status: "valid",
       householdName: "わが家",
       createdByName: "オーナー",
+      createdByIconMediaAssetId: null,
     });
 
-    expect(await acceptHouseholdInvitation(token, "guest")).toEqual({
+    expect(await acceptHouseholdInvitation(token, "guest", TEST_D1)).toEqual({
       ok: true,
       householdId: "home",
     });
@@ -215,11 +239,35 @@ describe("acceptHouseholdInvitation", () => {
     expect(invitation.acceptedAt).not.toBeNull();
   });
 
+  it("招待した人のアイコンを設定していれば、招待のページに表示するアイコンの ID を返す", async () => {
+    await db.insert(mediaAssets).values({
+      id: "owner-icon",
+      catId: null,
+      uploadedByUserId: "owner",
+      recordType: "user_icon",
+      recordId: "owner",
+      objectKey: "user_icon/owner-icon",
+      mimeType: "image/jpeg",
+    });
+    await db
+      .update(users)
+      .set({ iconMediaAssetId: "owner-icon" })
+      .where(eq(users.id, "owner"));
+    const { token } = await issueInvitation();
+
+    expect(
+      await getHouseholdInvitationPreview(token, "guest", TEST_D1),
+    ).toMatchObject({
+      status: "valid",
+      createdByIconMediaAssetId: "owner-icon",
+    });
+  });
+
   it("招待の使用済み化とメンバーの追加は、1 つの batch（トランザクション）で行う", async () => {
     const { token } = await issueInvitation();
     const batch = vi.spyOn(db, "batch");
 
-    await acceptHouseholdInvitation(token, "guest");
+    await acceptHouseholdInvitation(token, "guest", TEST_D1);
     expect(batch).toHaveBeenCalledTimes(1);
     expect(batch.mock.calls[0][0]).toHaveLength(2);
     expect(await getMemberIds()).toEqual(["guest", "member", "owner"]);
@@ -227,22 +275,22 @@ describe("acceptHouseholdInvitation", () => {
 
   it("1 つの招待で参加できるのは 1 人だけ", async () => {
     const { token } = await issueInvitation();
-    await acceptHouseholdInvitation(token, "guest");
+    await acceptHouseholdInvitation(token, "guest", TEST_D1);
 
-    expect(await getHouseholdInvitationPreview(token, "another-guest")).toEqual(
-      { status: "invalid" },
-    );
-    expect((await acceptHouseholdInvitation(token, "another-guest")).ok).toBe(
-      false,
-    );
+    expect(
+      await getHouseholdInvitationPreview(token, "another-guest", TEST_D1),
+    ).toEqual({ status: "invalid" });
+    expect(
+      (await acceptHouseholdInvitation(token, "another-guest", TEST_D1)).ok,
+    ).toBe(false);
     expect(await getMemberIds()).toEqual(["guest", "member", "owner"]);
   });
 
   it("同時に参加しようとしても、参加できるのは 1 人だけ", async () => {
     const { token } = await issueInvitation();
     const results = await Promise.all([
-      acceptHouseholdInvitation(token, "guest"),
-      acceptHouseholdInvitation(token, "another-guest"),
+      acceptHouseholdInvitation(token, "guest", TEST_D1),
+      acceptHouseholdInvitation(token, "another-guest", TEST_D1),
     ]);
 
     expect(results.filter((result) => result.ok)).toHaveLength(1);
@@ -251,14 +299,18 @@ describe("acceptHouseholdInvitation", () => {
 
   it("すでにメンバーのユーザーが開いても、招待は使用済みにならない", async () => {
     const { token } = await issueInvitation();
-    expect(await getHouseholdInvitationPreview(token, "owner")).toEqual({
+    expect(
+      await getHouseholdInvitationPreview(token, "owner", TEST_D1),
+    ).toEqual({
       status: "member",
       householdId: "home",
       householdName: "わが家",
     });
-    expect((await acceptHouseholdInvitation(token, "owner")).ok).toBe(false);
+    expect((await acceptHouseholdInvitation(token, "owner", TEST_D1)).ok).toBe(
+      false,
+    );
 
-    expect(await acceptHouseholdInvitation(token, "guest")).toEqual({
+    expect(await acceptHouseholdInvitation(token, "guest", TEST_D1)).toEqual({
       ok: true,
       householdId: "home",
     });
@@ -269,20 +321,24 @@ describe("acceptHouseholdInvitation", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-01T00:00:00Z"));
     const left = await issueInvitation();
-    await acceptHouseholdInvitation(left.token, "guest");
-    await leaveHousehold("home", "guest");
+    await acceptHouseholdInvitation(left.token, "guest", TEST_D1);
+    await leaveHousehold("home", "guest", TEST_D1);
     const removed = await issueInvitation();
-    await acceptHouseholdInvitation(removed.token, "another-guest");
-    await removeHouseholdMember("home", "owner", "another-guest");
+    await acceptHouseholdInvitation(removed.token, "another-guest", TEST_D1);
+    await removeHouseholdMember("home", "owner", "another-guest", TEST_D1);
 
     for (const [token, userId] of [
       [left.token, "guest"],
       [removed.token, "another-guest"],
     ]) {
-      expect(await getHouseholdInvitationPreview(token, userId)).toEqual({
+      expect(
+        await getHouseholdInvitationPreview(token, userId, TEST_D1),
+      ).toEqual({
         status: "invalid",
       });
-      expect((await acceptHouseholdInvitation(token, userId)).ok).toBe(false);
+      expect((await acceptHouseholdInvitation(token, userId, TEST_D1)).ok).toBe(
+        false,
+      );
     }
     expect(await getMemberIds()).toEqual(["member", "owner"]);
   });
@@ -293,18 +349,24 @@ describe("acceptHouseholdInvitation", () => {
     const { token, expiresAt } = await issueInvitation();
 
     vi.setSystemTime(expiresAt);
-    expect(await getHouseholdInvitationPreview(token, "guest")).toEqual({
+    expect(
+      await getHouseholdInvitationPreview(token, "guest", TEST_D1),
+    ).toEqual({
       status: "invalid",
     });
-    expect((await acceptHouseholdInvitation(token, "guest")).ok).toBe(false);
+    expect((await acceptHouseholdInvitation(token, "guest", TEST_D1)).ok).toBe(
+      false,
+    );
   });
 
   it("存在しないトークンでは参加できない", async () => {
-    expect(await getHouseholdInvitationPreview("unknown", "guest")).toEqual({
+    expect(
+      await getHouseholdInvitationPreview("unknown", "guest", TEST_D1),
+    ).toEqual({
       status: "invalid",
     });
-    expect((await acceptHouseholdInvitation("unknown", "guest")).ok).toBe(
-      false,
-    );
+    expect(
+      (await acceptHouseholdInvitation("unknown", "guest", TEST_D1)).ok,
+    ).toBe(false);
   });
 });

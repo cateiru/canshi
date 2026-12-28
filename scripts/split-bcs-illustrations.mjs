@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import sharp from "sharp";
 
 /**
  * BCS のイラスト（docs/illustrations/bcs/*.png）を、猫の毛色で塗り替えられるように層に分ける。
@@ -16,9 +16,6 @@ import { createRequire } from "node:module";
  * 画像の大きさなどは src/features/weight-records/presentation/bcsIllustrationLayers.ts に書き出す。
  */
 
-const require = createRequire(import.meta.url);
-const nextRequire = createRequire(require.resolve("next/package.json"));
-const sharp = nextRequire("sharp");
 const root = new URL("../", import.meta.url);
 
 const SOURCES = [

@@ -1,8 +1,7 @@
 import { createHouseholdRepository } from "../infrastructure/householdRepository";
 
 export type TransferOwnershipResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * 家のオーナーを、同じ家の別のメンバーへ移譲する（ユースケース）。移譲先をオーナー（`owner`）にし、
@@ -16,7 +15,7 @@ export async function transferHouseholdOwnership(
   householdId: string,
   currentOwnerUserId: string,
   nextOwnerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TransferOwnershipResult> {
   if (currentOwnerUserId === nextOwnerUserId) {
     return { ok: false, error: "すでにオーナーです" };

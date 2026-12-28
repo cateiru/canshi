@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {
@@ -11,15 +9,15 @@ import {
   RadioGroup,
   Textarea,
 } from "@/components/ui";
-import type { PoopRecord } from "@/db/schema";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { PoopRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./PoopRecordForm.module.css";
+import type { PoopRecordFormValuesFragment } from "./poopRecords.generated";
+import type { PoopRecordFormState } from "./savePoopRecord";
 
 type FormAction = (
   state: PoopRecordFormState,
@@ -30,7 +28,7 @@ type PoopRecordFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -38,9 +36,7 @@ type PoopRecordFormProps = {
     state: PoopRecordFormState,
     formData: FormData,
   ) => Promise<PoopRecordFormState>;
-  poopRecord?: PoopRecord;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  poopRecord?: PoopRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -51,13 +47,10 @@ export function PoopRecordForm({
   action,
   updateAction,
   poopRecord,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: PoopRecordFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(poopRecord?.media ?? []),
   });
   const [state, formAction, isPending] = useMediaFormAction({
     action,
@@ -69,8 +62,8 @@ export function PoopRecordForm({
     redirectTo: `/cats/${catId}/poop-records`,
   });
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = poopRecord?.occurredAt
-    ? splitDateTimeUtc(poopRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = poopRecord
+    ? { date: poopRecord.occurredDate, time: poopRecord.occurredTime }
     : getLocalNowParts(now);
 
   return (
@@ -97,7 +90,7 @@ export function PoopRecordForm({
       <RadioGroup
         name="consistency"
         label="状態"
-        defaultValue={poopRecord?.consistency ?? "normal"}
+        defaultValue={fromGraphqlEnum(poopRecord?.consistency ?? "NORMAL")}
       >
         <Radio value="hard">硬い</Radio>
         <Radio value="normal">ふつう</Radio>

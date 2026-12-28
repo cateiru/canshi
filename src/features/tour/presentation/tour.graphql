@@ -1,0 +1,17 @@
+query TourProgress {
+  households {
+    id
+    foodProducts {
+      id
+    }
+    feedingSchedules {
+      id
+    }
+    feedingPresets {
+      id
+    }
+  }
+  cats {
+    id
+  }
+}

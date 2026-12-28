@@ -4,9 +4,8 @@ import { toWaterRecordContent } from "../domain/waterRecord";
 import { createWaterRecordRepository } from "../infrastructure/waterRecordRepository";
 
 /*
- * 記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */
@@ -14,7 +13,7 @@ export async function createWaterRecord(
   catId: string,
   data: WaterRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createWaterRecordRepository(d1).add(
     catId,
@@ -29,7 +28,7 @@ export async function updateWaterRecord(
   id: string,
   data: WaterRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createWaterRecordRepository(d1).update(
     catId,
@@ -44,7 +43,7 @@ export async function deleteWaterRecord(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createWaterRecordRepository(d1).remove(catId, id, actor);
 }

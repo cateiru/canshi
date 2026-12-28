@@ -1,0 +1,56 @@
+query ApiTokensPage {
+  viewer {
+    id
+    apiTokens {
+      ...ApiTokenFields
+    }
+  }
+}
+
+query ApiTokenPage($id: ID!) {
+  apiToken(id: $id) {
+    ...ApiTokenFields
+    permissions {
+      ...AccessPermissionFields
+    }
+  }
+  ...PermissionSubjectFields
+}
+
+query NewApiTokenPage {
+  ...PermissionSubjectFields
+}
+
+fragment ApiTokenFields on ApiToken {
+  id
+  name
+  expiresAt
+  isExpired
+  lastUsedAt
+  createdAt
+}
+
+mutation CreateApiToken($input: CreateApiTokenInput!) {
+  createApiToken(input: $input) {
+    apiToken {
+      id
+      expiresAt
+    }
+    token
+  }
+}
+
+mutation UpdateApiTokenPermissions(
+  $id: ID!
+  $permissions: AccessPermissionsInput!
+) {
+  updateApiTokenPermissions(id: $id, permissions: $permissions) {
+    apiToken {
+      id
+    }
+  }
+}
+
+mutation DeleteApiToken($id: ID!) {
+  deleteApiToken(id: $id)
+}

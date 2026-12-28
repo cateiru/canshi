@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -11,10 +12,11 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   countUnreadNotifications,
-  listPendingNotifications,
-  listResolvedNotifications,
+  listNotificationPage,
+  type NotificationFilter,
 } from "./queries";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブだが、`getDb` は D1Database（`.prepare` を
@@ -25,9 +27,17 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
+const FIRST_PAGE = { direction: "next", cursor: null, size: 50 } as const;
+
+async function listPending(now: Date, filter: NotificationFilter) {
+  return (
+    await listNotificationPage("pending", now, filter, FIRST_PAGE, TEST_D1)
+  ).items;
+}
+
 /**
- * 延期（`snoozeNotificationAction`）は `status: "snoozed"`・`snoozedUntil` を設定し、
- * `readAt`・`pushedAt` を null に戻す（`src/features/notifications/presentation/actions.ts` 参照）。
+ * 延期（`snoozeNotification`）は `status: "snoozed"`・`snoozedUntil` を設定し、
+ * `readAt`・`pushedAt` を null に戻す（`src/features/notifications/application/mutations.ts` 参照）。
  * この状態遷移が、期日到来の前後で「未対応一覧から消える／到来後に再び未対応・未読として
  * 扱われる」という受け入れ条件を満たすことを、`now` を制御して検証する
  * （PR #41・#35 レビュー対応）
@@ -78,7 +88,7 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const notification = await insertSnoozedNotification(snoozedUntil);
     const before = new Date("2026-09-19T23:59:59.000Z");
 
-    const pending = await listPendingNotifications(before, { userId });
+    const pending = await listPending(before, { userId });
     expect(pending.some((n) => n.id === notification.id)).toBe(false);
   });
 
@@ -87,10 +97,10 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const notification = await insertSnoozedNotification(snoozedUntil);
     const after = new Date("2026-09-21T00:00:01.000Z");
 
-    const pending = await listPendingNotifications(after, { userId });
+    const pending = await listPending(after, { userId });
     expect(pending.some((n) => n.id === notification.id)).toBe(true);
 
-    const unreadCount = await countUnreadNotifications(after, userId);
+    const unreadCount = await countUnreadNotifications(after, userId, TEST_D1);
     expect(unreadCount).toBeGreaterThanOrEqual(1);
   });
 
@@ -98,7 +108,13 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const snoozedUntil = new Date("2026-09-22T00:00:00.000Z");
     const notification = await insertSnoozedNotification(snoozedUntil);
 
-    const resolved = await listResolvedNotifications({ userId });
+    const { items: resolved } = await listNotificationPage(
+      "resolved",
+      new Date("2026-09-21T00:00:00.000Z"),
+      { userId },
+      FIRST_PAGE,
+      TEST_D1,
+    );
     expect(resolved.some((n) => n.id === notification.id)).toBe(false);
   });
 });
@@ -147,7 +163,7 @@ describe("通知の家による絞り込み", () => {
         dedupeKey: `dedupe-${householdId}`,
         title: "家へのお知らせ",
         body: "家へのお知らせです",
-        url: "/home",
+        url: "/cats",
         dueAt: new Date("2026-08-31T00:00:00.000Z"),
       })),
     );
@@ -156,16 +172,16 @@ describe("通知の家による絞り込み", () => {
   const now = new Date("2026-09-02T00:00:00.000Z");
 
   it("所属する家の猫の通知と、所属する家の通知だけを返す", async () => {
-    const pending = await listPendingNotifications(now, { userId: "user-a" });
+    const pending = await listPending(now, { userId: "user-a" });
     expect(pending.map((n) => n.dedupeKey)).toEqual([
       "dedupe-cat-a",
       "dedupe-household-a",
     ]);
-    expect(await countUnreadNotifications(now, "user-a")).toBe(2);
+    expect(await countUnreadNotifications(now, "user-a", TEST_D1)).toBe(2);
   });
 
   it("猫で絞り込むと、家についての通知は含めない", async () => {
-    const pending = await listPendingNotifications(now, {
+    const pending = await listPending(now, {
       userId: "user-a",
       catId: "cat-a",
     });
@@ -177,7 +193,7 @@ describe("通知の家による絞り込み", () => {
       kind: "weight_measurement" as const,
       title: "お知らせ",
       body: "お知らせです",
-      url: "/home",
+      url: "/cats",
       dueAt: new Date("2026-09-01T00:00:00.000Z"),
     };
     await expect(
@@ -194,7 +210,7 @@ describe("通知の家による絞り込み", () => {
   });
 
   it("別の家の猫で絞り込んでも通知は返さない", async () => {
-    const pending = await listPendingNotifications(now, {
+    const pending = await listPending(now, {
       userId: "user-a",
       catId: "cat-b",
     });

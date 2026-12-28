@@ -1,34 +1,25 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import type { MetaFunction } from "react-router";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpScreenshot } from "@/features/help/HelpScreenshot";
-import { findRecordHelp, RECORD_HELPS } from "@/features/help/recordHelps";
+import { findRecordHelp } from "@/features/help/recordHelps";
 import { recordHelpSlug } from "@/features/help/topics";
+import { notFound } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 type RecordHelpPageProps = {
-  params: Promise<{ recordType: string }>;
+  params: { recordType: string };
 };
 
-/** 定義した記録の種類だけをページにする */
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return RECORD_HELPS.map((record) => ({ recordType: record.recordType }));
-}
-
-export async function generateMetadata({
-  params,
-}: RecordHelpPageProps): Promise<Metadata> {
-  const { recordType } = await params;
-  const record = findRecordHelp(recordType);
-  return record ? { title: record.title } : {};
-}
+export const meta: MetaFunction = (args) => {
+  const record = findRecordHelp(args.params.recordType ?? "");
+  return pageMeta({ title: record?.title ?? "ヘルプ", canonical: true })(args);
+};
 
 /** 記録の種類ごとのヘルプ。中身は `src/features/help/recordHelps.ts` に書く */
-export default async function RecordHelpPage({ params }: RecordHelpPageProps) {
-  const { recordType } = await params;
+export default function RecordHelpPage({ params }: RecordHelpPageProps) {
+  const { recordType } = params;
   const record = findRecordHelp(recordType);
   if (!record) {
     notFound();

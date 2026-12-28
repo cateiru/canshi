@@ -6,16 +6,12 @@ import {
   catalogFoodProducts,
   foodProducts,
 } from "@/db/schema";
-import { mediaUrl } from "@/features/media/domain/view";
-import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
+import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
 import {
+  CATALOG_SEARCH_LIMIT,
   type CatalogSearchCriteria,
   toContainsPattern,
 } from "../domain/search";
-
-/** 検索結果に表示する件数の上限 */
-export const CATALOG_SEARCH_LIMIT = 50;
 
 /** 部分一致。利用者の入力の `%`・`_` は `toContainsPattern` でエスケープ済み */
 function contains(column: SQLiteColumn, value: string): SQL {
@@ -67,11 +63,10 @@ function searchConditions(criteria: CatalogSearchCriteria): SQL[] {
 /**
  * 共通のごはん商品を検索する。メーカー名・商品名の順に `CATALOG_SEARCH_LIMIT` 件まで返し、
  * それより多く見つかったときは `hasMore` を true にする。条件を指定しないときはすべてが対象。
- * AI との接続（MCP）は Next.js（OpenNext）の外で動くため、D1 は引数で受け取る
  */
 export async function searchCatalogFoodProducts(
   criteria: CatalogSearchCriteria,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const rows = await db
@@ -95,7 +90,7 @@ export async function searchCatalogFoodProducts(
 /** 共通のごはん商品を ID で 1 件読む。見つからなければ null */
 export async function getCatalogFoodProduct(
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CatalogFoodProduct | null> {
   const [product] = await getDb(d1)
     .select()
@@ -105,13 +100,28 @@ export async function getCatalogFoodProduct(
   return product ?? null;
 }
 
-/** 家にすでに追加した共通のごはん商品の ID（ユーザーが家に所属していることは呼び出し元で確認する） */
-export async function listAddedCatalogFoodProductIds(
+/** 共通のごはん商品から家に追加した商品 */
+export type AddedCatalogFoodProduct = {
+  foodProductId: string;
+  /** 保管庫にあるか。重ねて追加はできないため、使うには保管庫から戻す */
+  isArchived: boolean;
+};
+
+/**
+ * 共通のごはん商品の ID → 家にすでに追加した商品（ユーザーが家に所属していることは呼び出し元で確認する）。
+ * 同じ家に同じ共通のごはん商品は 1 件しか追加できない（一意インデックス）
+ */
+export async function listAddedCatalogFoodProducts(
   householdId: string,
-): Promise<Set<string>> {
-  const db = getDb();
+  d1: D1Database,
+): Promise<Map<string, AddedCatalogFoodProduct>> {
+  const db = getDb(d1);
   const rows = await db
-    .selectDistinct({ id: foodProducts.catalogFoodProductId })
+    .select({
+      catalogFoodProductId: foodProducts.catalogFoodProductId,
+      foodProductId: foodProducts.id,
+      archivedAt: foodProducts.archivedAt,
+    })
     .from(foodProducts)
     .where(
       and(
@@ -119,26 +129,19 @@ export async function listAddedCatalogFoodProductIds(
         isNotNull(foodProducts.catalogFoodProductId),
       ),
     );
-  return new Set(rows.flatMap((row) => (row.id ? [row.id] : [])));
-}
-
-/**
- * 共通のごはん商品の ID → 画像の URL。画像のない商品は含まない。
- * 管理画面は縮小した画像だけを保存し、サムネイルを作らないため、元データの URL を返す
- */
-export async function listCatalogFoodProductImageUrls(
-  catalogFoodProductIds: string[],
-): Promise<Record<string, string>> {
-  const assetsByProduct = await listMediaAssetsByRecords(
-    CATALOG_FOOD_PRODUCT_MEDIA_TYPE,
-    catalogFoodProductIds,
+  return new Map(
+    rows.flatMap(({ catalogFoodProductId, foodProductId, archivedAt }) =>
+      catalogFoodProductId
+        ? [
+            [
+              catalogFoodProductId,
+              {
+                foodProductId,
+                isArchived: isArchivedFoodProduct({ archivedAt }),
+              },
+            ] as const,
+          ]
+        : [],
+    ),
   );
-  const urls: Record<string, string> = {};
-  for (const [productId, assets] of assetsByProduct) {
-    const image = assets[0];
-    if (image) {
-      urls[productId] = mediaUrl(image.id);
-    }
-  }
-  return urls;
 }

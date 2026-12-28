@@ -1,23 +1,21 @@
-"use client";
-
 import { useState } from "react";
 import { Button, Modal, Radio, RadioGroup } from "@/components/ui";
 import { formatYen } from "@/features/expenses/domain/labels";
-import type { HospitalExpenseCandidate } from "@/features/expenses/infrastructure/queries";
 import styles from "./HospitalVisitForm.module.css";
+import type { LinkableExpenseFragment } from "./hospitalVisits.generated";
 
 type ExpenseLinkConfirmModalProps = {
   /** 受診日と同じ日のカテゴリ「病院」の支出記録。null のときは閉じる */
-  candidates: HospitalExpenseCandidate[] | null;
+  candidates: LinkableExpenseFragment[] | null;
   onLink: (expenseRecordId: string) => void;
   onSkip: () => void;
   onCancel: () => void;
 };
 
-function candidateLabel(candidate: HospitalExpenseCandidate): string {
+function candidateLabel(candidate: LinkableExpenseFragment): string {
   const cats =
-    candidate.catNames.length > 0
-      ? candidate.catNames.join("、")
+    candidate.cats.length > 0
+      ? candidate.cats.map(({ name }) => name).join("、")
       : "関連するねこなし";
   return `${formatYen(candidate.amountYen)}（${cats}）${candidate.memo ? ` ${candidate.memo}` : ""}`;
 }

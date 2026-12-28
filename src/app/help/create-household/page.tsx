@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpShortcuts } from "@/features/help/HelpShortcuts";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
 import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/features/households/domain/household";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "create-household";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 const invitationMaxAgeDays =
   HOUSEHOLD_INVITATION_MAX_AGE_SECONDS / (24 * 60 * 60);
@@ -102,10 +103,20 @@ export default function CreateHouseholdHelpPage() {
             {
               title: "招待された家族が URL を開き、「参加する」を押します",
               body: (
-                <p>
-                  ログインしていないときは、ログインしてから招待の画面に戻ります。参加すると、その家のねこの記録を見たり書いたりできるようになります。
-                </p>
+                <>
+                  <p>
+                    ログインしていないときは、ログインしてから招待の画面に戻ります。招待の画面には、誰からどの家に招待されているかが表示されます。参加すると、その家のねこの記録を見たり書いたりできるようになります。
+                  </p>
+                  <p>
+                    参加しないときは「キャンセル」を押します。招待 URL
+                    は使われずに残るため、あとから開き直して参加することもできます。
+                  </p>
+                </>
               ),
+              screenshot: {
+                name: "household-join",
+                alt: "招待の画面。自分と家が線でつながった図と、招待した人からの招待の案内、「参加する」「キャンセル」ボタンが表示されている",
+              },
             },
           ]}
         />

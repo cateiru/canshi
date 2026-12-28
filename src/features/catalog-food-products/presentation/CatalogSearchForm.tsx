@@ -1,6 +1,3 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { type FormEvent, useRef } from "react";
 import { TbSearch } from "react-icons/tb";
 import {
@@ -17,6 +14,7 @@ import {
   TEXTURE_TYPE_LABEL,
 } from "@/features/food-products/domain/labels";
 import { markReplaceNavigation } from "@/features/navigation/history";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./CatalogSearchForm.module.css";
 
 /** 選択欄の「指定しない」の値。URL には含めない */
@@ -62,7 +60,7 @@ type CatalogSearchFormProps = {
 };
 
 /**
- * 共通のごはん商品の検索フォーム。条件は URL のクエリで持ち、ページ（サーバー）が検索する。
+ * 共通のごはん商品の検索フォーム。条件は URL のクエリで持ち、ページが読んで検索する。
  * 未入力・「指定しない」の条件は URL に含めない
  */
 export function CatalogSearchForm({

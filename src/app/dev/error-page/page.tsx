@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
-import { ServerErrorPreview } from "./ServerErrorPreview";
+import { ServerErrorView } from "@/features/shared/ErrorView/ServerErrorView";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "エラーページ",
-};
+});
 
 /**
- * 予期しないエラーのページ（`src/app/error.tsx`）の見た目を確認する開発用ページ。
- * 本物のエラーを起こすと `next dev` ではエラーの表示（dev overlay）が重なるため、同じ中身を直接描く。
+ * 予期しないエラーのページ（`src/app/PageBoundary.tsx`）の見た目を、エラーを起こさずに確認する開発用ページ。
  * 本番では表示しない（`src/app/dev/layout.tsx`）
  */
 export default function ErrorPageDevPage() {
-  return <ServerErrorPreview />;
+  return <ServerErrorView />;
 }

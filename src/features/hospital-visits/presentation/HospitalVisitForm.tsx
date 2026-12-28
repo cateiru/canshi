@@ -1,22 +1,29 @@
-"use client";
-
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { TbCheck } from "react-icons/tb";
-import { Button, FormField, FormRow, Select, Textarea } from "@/components/ui";
-import type { HospitalVisit, Symptom } from "@/db/schema";
-import type { HospitalExpenseCandidate } from "@/features/expenses/infrastructure/queries";
-import { listSameDayHospitalExpensesAction } from "@/features/expenses/presentation/actions";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import {
+  Button,
+  FormField,
+  FormRow,
+  Select,
+  type SelectOption,
+  Textarea,
+} from "@/components/ui";
+import { useGraphqlFetch } from "@/features/graphql/presentation/client/useGraphqlFetch";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import { isNeuterVisitReason } from "../domain/neuterVisit";
-import type { HospitalVisitFormState } from "./actions";
 import { ExpenseLinkConfirmModal } from "./ExpenseLinkConfirmModal";
 import styles from "./HospitalVisitForm.module.css";
+import {
+  type HospitalVisitFormValuesFragment,
+  type LinkableExpenseFragment,
+  LinkableExpensesDocument,
+} from "./hospitalVisits.generated";
 import { hospitalVisitsHref } from "./neuterConfirm";
+import type { HospitalVisitFormState } from "./saveHospitalVisit";
 
 type FormAction = (
   state: HospitalVisitFormState,
@@ -27,7 +34,7 @@ type HospitalVisitFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -35,14 +42,10 @@ type HospitalVisitFormProps = {
     state: HospitalVisitFormState,
     formData: FormData,
   ) => Promise<HospitalVisitFormState>;
-  symptoms: Symptom[];
-  hospitalVisit?: HospitalVisit;
-  /** 通院記録に紐付く病院代（支出記録）の金額。未登録なら null */
-  expenseAmountYen?: number | null;
-  /** 病院代の支出記録を、ほかの猫などの通院記録と共有しているか */
-  isExpenseShared?: boolean;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  symptomOptions: SelectOption[];
+  /** ねこの家。新規作成で、同じ日の支出記録を探すのに使う。編集フォームでは不要 */
+  householdId?: string;
+  hospitalVisit?: HospitalVisitFormValuesFragment;
   submitLabel: string;
 };
 
@@ -52,19 +55,19 @@ export function HospitalVisitForm({
   catId,
   action,
   updateAction,
-  symptoms,
+  symptomOptions,
+  householdId,
   hospitalVisit,
-  expenseAmountYen,
-  isExpenseShared = false,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: HospitalVisitFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(hospitalVisit?.media ?? []),
   });
   const isNew = hospitalVisit == null;
+  // 病院代の支出記録を、ほかのねこなどの通院記録と共有しているか
+  const isExpenseShared =
+    (hospitalVisit?.expense?.hospitalVisits.length ?? 0) > 1;
+  const fetchLinkableExpenses = useGraphqlFetch(LinkableExpensesDocument);
   const formRef = useRef<HTMLFormElement>(null);
   // 同じ日の「病院」の支出記録と紐付けるかの回答。作成前に受診日を変えたら聞き直す
   const expenseLinkAnswerRef = useRef<{
@@ -73,7 +76,7 @@ export function HospitalVisitForm({
   } | null>(null);
   const [expenseCandidates, setExpenseCandidates] = useState<{
     visitedDate: string;
-    candidates: HospitalExpenseCandidate[];
+    candidates: LinkableExpenseFragment[];
   } | null>(null);
   const [isCheckingExpenses, setIsCheckingExpenses] = useState(false);
   const [state, runFormAction, isPending] = useMediaFormAction({
@@ -97,6 +100,11 @@ export function HospitalVisitForm({
   useEffect(() => {
     if (state.savedRecordId) isSavedRef.current = true;
   }, [state.savedRecordId]);
+  // 紐付ける支出記録が削除されていたら、次の保存で聞き直す
+  const linkError = state.fieldErrors?.linkExpenseRecordId;
+  useEffect(() => {
+    if (linkError) expenseLinkAnswerRef.current = null;
+  }, [linkError]);
 
   const formAction = (formData: FormData) => {
     const answer = expenseLinkAnswerRef.current;
@@ -124,7 +132,7 @@ export function HospitalVisitForm({
   // 新規作成で病院代を入力していないとき、同じ日に「病院」の支出記録があれば
   // 送信を止めて、その支出記録と紐付けるかをモーダルで確認する。作成済みの再送信では聞き直さない
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!isNew || isSavedRef.current) return;
+    if (!householdId || isSavedRef.current) return;
     const formData = new FormData(event.currentTarget);
     const visitedDate = String(formData.get("visitedDate") ?? "");
     const amount = String(formData.get("expenseAmountYen") ?? "").trim();
@@ -137,8 +145,11 @@ export function HospitalVisitForm({
     }
     event.preventDefault();
     setIsCheckingExpenses(true);
-    listSameDayHospitalExpensesAction(catId, visitedDate)
-      .catch(() => [])
+    fetchLinkableExpenses({ householdId, date: visitedDate })
+      .then(
+        ({ linkableExpenses }) => linkableExpenses,
+        () => [],
+      )
       .then((candidates) => {
         setIsCheckingExpenses(false);
         if (candidates.length === 0) {
@@ -152,21 +163,9 @@ export function HospitalVisitForm({
   // 再レンダリングのたびに変化し、ユーザーの入力が上書きされてしまうため、
   // マウント時に一度だけ計算して固定する
   const [now] = useState(() => new Date());
-  const { date: defaultVisitedDate, time: defaultVisitedTime } =
-    hospitalVisit?.visitedAt
-      ? splitDateTimeUtc(hospitalVisit.visitedAt)
-      : getLocalNowParts(now);
-  const defaultNextVisit = hospitalVisit?.nextVisitAt
-    ? splitDateTimeUtc(hospitalVisit.nextVisitAt)
-    : undefined;
-
-  const symptomOptions = [
-    { value: "", label: "関連付けない" },
-    ...symptoms.map((symptom) => ({
-      value: symptom.id,
-      label: symptom.symptomType,
-    })),
-  ];
+  const { date: defaultVisitedDate, time: defaultVisitedTime } = hospitalVisit
+    ? { date: hospitalVisit.visitedDate, time: hospitalVisit.visitedTime }
+    : getLocalNowParts(now);
 
   return (
     <form
@@ -207,7 +206,7 @@ export function HospitalVisitForm({
         label="病院代（円）"
         type="number"
         inputMode="numeric"
-        defaultValue={expenseAmountYen?.toString() ?? ""}
+        defaultValue={hospitalVisit?.expense?.amountYen.toString() ?? ""}
         errorMessage={state.fieldErrors?.expenseAmountYen?.[0]}
         description={
           isExpenseShared
@@ -256,14 +255,14 @@ export function HospitalVisitForm({
           name="nextVisitDate"
           label="次回受診予定日"
           type="date"
-          defaultValue={defaultNextVisit?.date ?? ""}
+          defaultValue={hospitalVisit?.nextVisitDate ?? ""}
           errorMessage={state.fieldErrors?.nextVisitDate?.[0]}
         />
         <FormField
           name="nextVisitTime"
           label="次回受診予定時刻"
           type="time"
-          defaultValue={defaultNextVisit?.time ?? ""}
+          defaultValue={hospitalVisit?.nextVisitTime ?? ""}
           errorMessage={state.fieldErrors?.nextVisitTime?.[0]}
         />
       </FormRow>

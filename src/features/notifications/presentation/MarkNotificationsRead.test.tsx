@@ -1,54 +1,44 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { markNotificationsReadAction } from "./actions";
 import { MarkNotificationsRead } from "./MarkNotificationsRead";
 
-const refresh = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh }),
-}));
-
-vi.mock("./actions", () => ({
-  markNotificationsReadAction: vi.fn(),
+const markRead = vi.fn();
+vi.mock("@/features/graphql/presentation/client/useGraphqlMutation", () => ({
+  useGraphqlMutation: () => markRead,
 }));
 
 describe("MarkNotificationsRead", () => {
   beforeEach(() => {
-    vi.mocked(markNotificationsReadAction).mockReset();
-    refresh.mockReset();
+    markRead.mockReset();
   });
 
-  it("マウント後に既読化の Server Action を呼び、完了後に router.refresh() で表示を更新する", async () => {
-    vi.mocked(markNotificationsReadAction).mockResolvedValue({});
+  it("マウント後に既読にする", async () => {
+    markRead.mockResolvedValue({});
 
     render(<MarkNotificationsRead ids={["n1", "n2"]} />);
 
     await waitFor(() => {
-      expect(markNotificationsReadAction).toHaveBeenCalledWith(["n1", "n2"]);
-    });
-    await waitFor(() => {
-      expect(refresh).toHaveBeenCalled();
+      expect(markRead).toHaveBeenCalledWith({ ids: ["n1", "n2"] });
     });
   });
 
-  it("未読の通知が無ければ Server Action を呼ばない", async () => {
+  it("未読の通知が無ければ 既読にする書き込みをしない", async () => {
     render(<MarkNotificationsRead ids={[]} />);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(markNotificationsReadAction).not.toHaveBeenCalled();
+    expect(markRead).not.toHaveBeenCalled();
   });
 
-  it("同じ id の組で再レンダーしても、Server Action を重複して呼ばない", async () => {
-    vi.mocked(markNotificationsReadAction).mockResolvedValue({});
+  it("同じ id の組で再レンダーしても、重複して書き込まない", async () => {
+    markRead.mockResolvedValue({});
 
     const { rerender } = render(<MarkNotificationsRead ids={["n1"]} />);
     await waitFor(() => {
-      expect(markNotificationsReadAction).toHaveBeenCalledTimes(1);
+      expect(markRead).toHaveBeenCalledTimes(1);
     });
 
     rerender(<MarkNotificationsRead ids={["n1"]} />);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(markNotificationsReadAction).toHaveBeenCalledTimes(1);
+    expect(markRead).toHaveBeenCalledTimes(1);
   });
 });

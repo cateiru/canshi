@@ -1,0 +1,34 @@
+query RecordExportsPage($householdId: ID!) {
+  household(id: $householdId) {
+    id
+    name
+    recordExports {
+      ...RecordExportFields
+    }
+  }
+}
+
+fragment RecordExportFields on RecordExport {
+  id
+  recordTypes
+  includeMedia
+  status
+  failureReason
+  sizeBytes
+  downloadUrl
+  requestedByName
+  requestedAt
+}
+
+mutation RequestRecordExport($input: RequestRecordExportInput!) {
+  requestRecordExport(input: $input) {
+    recordExport {
+      id
+      status
+    }
+  }
+}
+
+mutation DeleteRecordExport($householdId: ID!, $id: ID!) {
+  deleteRecordExport(householdId: $householdId, id: $id)
+}

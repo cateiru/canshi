@@ -1,20 +1,18 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Button, FormField, FormRow, Textarea } from "@/components/ui";
-import type { CleaningRecord } from "@/db/schema";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./CleaningRecordForm.module.css";
-import type { CleaningRecordFormState } from "./recordActions";
+import type { CleaningRecordFormValuesFragment } from "./cleaningRecords.generated";
+import type { CleaningRecordFormState } from "./saveCleaningRecord";
 
 type CleaningRecordFormProps = {
   action: (
     state: CleaningRecordFormState,
     formData: FormData,
   ) => Promise<CleaningRecordFormState>;
-  cleaningRecord?: CleaningRecord;
+  cleaningRecord?: CleaningRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -30,9 +28,7 @@ export function CleaningRecordForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = cleaningRecord?.performedAt
-    ? splitDateTimeUtc(cleaningRecord.performedAt)
-    : getLocalNowParts(now);
+  const { date: nowDate, time: nowTime } = getLocalNowParts(now);
 
   return (
     <form action={formAction} className={styles.form}>
@@ -41,7 +37,7 @@ export function CleaningRecordForm({
           name="performedDate"
           label="実施日"
           type="date"
-          defaultValue={defaultDate}
+          defaultValue={cleaningRecord?.performedDate ?? nowDate}
           errorMessage={state.fieldErrors?.performedDate?.[0]}
           isRequired
         />
@@ -49,7 +45,7 @@ export function CleaningRecordForm({
           name="performedTime"
           label="実施時刻"
           type="time"
-          defaultValue={defaultTime}
+          defaultValue={cleaningRecord?.performedTime ?? nowTime}
           errorMessage={state.fieldErrors?.performedTime?.[0]}
           isRequired
         />

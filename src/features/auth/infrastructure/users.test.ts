@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   findOrCreateUserByEmail,
   findUserByEmail,
@@ -28,7 +30,7 @@ beforeEach(async () => {
 
 describe("findOrCreateUserByEmail", () => {
   it("ユーザーが 1 件もなければ、管理者ユーザーとして作る", async () => {
-    const user = await findOrCreateUserByEmail("owner@example.com");
+    const user = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
 
     expect(user.name).toBe(INITIAL_USER_NAME);
     expect(user.role).toBe("admin");
@@ -37,16 +39,16 @@ describe("findOrCreateUserByEmail", () => {
   });
 
   it("同じメールアドレスでは同じユーザーを返し、ユーザーを増やさない", async () => {
-    const first = await findOrCreateUserByEmail("owner@example.com");
-    const second = await findOrCreateUserByEmail("owner@example.com");
+    const first = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
+    const second = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
 
     expect(second.id).toBe(first.id);
     expect(await db.select().from(users)).toHaveLength(1);
   });
 
   it("2 人目以降は一般のユーザーとして作る", async () => {
-    await findOrCreateUserByEmail("owner@example.com");
-    const user = await findOrCreateUserByEmail("family@example.com");
+    await findOrCreateUserByEmail("owner@example.com", TEST_D1);
+    const user = await findOrCreateUserByEmail("family@example.com", TEST_D1);
 
     expect(user.name).toBe(NEW_USER_NAME);
     expect(user.role).toBe("member");
@@ -56,11 +58,9 @@ describe("findOrCreateUserByEmail", () => {
 
 describe("findUserByEmail", () => {
   it("メールアドレスのユーザーがいなければ作らずに null を返す", async () => {
-    await db
-      .insert(users)
-      .values({ id: "family", name: "家族", email: "family@example.com" });
+    await db.insert(users).values({ id: "unlinked", name: "未紐付け" });
 
-    expect(await findUserByEmail("owner@example.com")).toBeNull();
+    expect(await findUserByEmail("owner@example.com", TEST_D1)).toBeNull();
     expect(await db.select().from(users)).toHaveLength(1);
   });
 });

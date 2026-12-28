@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpShortcuts } from "@/features/help/HelpShortcuts";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic, helpHref } from "@/features/help/topics";
+import { Link } from "@/features/navigation/Link";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "household-food";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function HouseholdFoodHelpPage() {
   return (
@@ -61,11 +62,56 @@ export default function HouseholdFoodHelpPage() {
                   <p>
                     見つからないときは「手動で入力する」で、商品名・カロリー（100gあたり）・内容量などを入力します。カロリーは、ごはんを記録したときに食べたカロリーの計算に使います。
                   </p>
+                  <p>
+                    探している商品が見つからないときは、条件を指定して検索した結果の最後にある「お問い合わせからリクエストする」から、共通のごはん商品への追加をリクエストできます。検索した条件が入ったお問い合わせの画面が開くので、商品名やメーカー名がわかるときは書き足して、「送信する」を押してください。追加したら、お問い合わせへの返信でお知らせします。
+                  </p>
+                  <p>
+                    スープやミルクなど量を ml で量る商品は、「量の単位」で ml
+                    を選びます。カロリーは 100ml あたり、内容量は ml
+                    で入力し、ごはんを記録するときの量も ml になります。
+                  </p>
                 </>
               ),
               screenshot: {
                 name: "food-product-new",
-                alt: "ごはん商品を手動で登録する画面。商品名・メーカー名・カロリーの入力欄が並んでいる",
+                alt: "ごはん商品を手動で登録する画面。商品名・メーカー名・量の単位（g・ml）・カロリーの入力欄が並んでいる",
+              },
+            },
+          ]}
+        />
+      </Surface>
+
+      <Surface title="使わなくなったごはん商品を保管庫に移す" gap="md">
+        <p>
+          もう食べていないキトン用のごはんなど、使わなくなった商品は保管庫に移せます。保管庫の商品は、ごはん商品一覧や、ごはんを記録するときの選択肢に表示されません。これまでのごはんの記録は変わりません。
+        </p>
+        <HelpSteps
+          steps={[
+            {
+              title:
+                "「ごはん商品一覧」で、商品の「保管庫に移動する」（箱のアイコン）を押し、「移動する」を押します",
+              action: <HelpShortcuts target="food-products" />,
+              body: (
+                <p>
+                  ごはんプリセットに使っている商品は移せません。先にプリセットを編集して別の商品に変えるか、プリセットを削除してください。
+                </p>
+              ),
+              screenshot: {
+                name: "food-product-archive-dialog",
+                alt: "ごはん商品を保管庫に移動するか確かめるダイアログ。「移動する」と「キャンセル」が並んでいる",
+              },
+            },
+            {
+              title:
+                "また使うときは、「ごはん商品一覧」の「保管庫」を開き、商品の「戻す」を押します",
+              body: (
+                <p>
+                  保管庫にあるあいだは、商品の編集・削除はできません。変えたいときは、先に保管庫から戻してください。
+                </p>
+              ),
+              screenshot: {
+                name: "food-product-archive",
+                alt: "ごはん商品の保管庫の画面。保管庫に移した商品と、「戻す」ボタンが表示されている",
               },
             },
           ]}

@@ -1,20 +1,36 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { MediaAsset } from "@/db/schema";
+import { logError } from "@/features/shared/logError";
+import { mediaKindOf, THUMBNAIL_MIME_TYPE } from "../domain/mimeSniff";
+import {
+  thumbnailObjectKeyOf,
+  videoFrameObjectKeyOf,
+} from "../domain/objectKey";
+
+/** 同じ URL の中身が変わらないもの */
+const IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";
+/** 後から中身が変わるもの。ブラウザに持たせ、使う前に変わっていないかを確かめさせる */
+const REVALIDATE_CACHE_CONTROL = "private, no-cache";
+
+/** 写真・動画を置いている R2 のバインディング */
+type MediaBucketEnv = Pick<Env, "MEDIA_BUCKET">;
 
 /**
  * R2 のオブジェクトを HTTP レスポンスとしてストリーミング配信する。
  *
  * - `Range`・`If-None-Match` などの条件付きリクエストに対応する（動画のシーク・キャッシュ検証に必要）。
- *   R2 は `Headers` をそのまま受け取れるが、next dev のバインディングプロキシ（Miniflare）は
+ *   R2 は `Headers` をそのまま受け取れるが、開発サーバーのバインディングプロキシ（Miniflare）は
  *   `Headers` をシリアライズできないため、プレーンなオブジェクトに変換して渡す
- * - オブジェクトは ID ごとに不変のため長期キャッシュを許可するが、ログインしたユーザーごとに参照できる
+ * - オブジェクトは ID ごとに不変のため、既定では長期キャッシュを許可するが、ログインしたユーザーごとに参照できる
  *   メディアが異なるため共有キャッシュ（CDN）には載せない
+ * - `contentType` が null なら、R2 に保存したときの形式を使う
  */
 export async function serveR2Object(
   request: Request,
   objectKey: string,
-  contentType: string,
+  contentType: string | null,
+  env: MediaBucketEnv,
+  cacheControl: string = IMMUTABLE_CACHE_CONTROL,
 ): Promise<Response> {
-  const { env } = getCloudflareContext();
   const range = parseRangeHeader(request.headers.get("range"));
   const onlyIf = parseConditionalHeaders(request.headers);
 
@@ -26,19 +42,24 @@ export async function serveR2Object(
     });
   } catch (error) {
     // 範囲外の Range 指定などで R2 が取得を拒否した場合
-    console.error("R2 からの取得に失敗しました", error);
+    logError("R2 からの取得に失敗しました", error);
     return new Response("Range Not Satisfiable", { status: 416 });
   }
   if (!object) {
     return new Response("Not Found", { status: 404 });
   }
 
-  // `object.writeHttpMetadata(headers)` も next dev のプロキシ境界を越えられないため、
-  // 必要なヘッダは自前で組み立てる（Content-Type は DB に保存した判定結果を使う）
+  // `object.writeHttpMetadata(headers)` も開発サーバーのプロキシ境界を越えられないため、
+  // 必要なヘッダは自前で組み立てる
   const headers = new Headers();
-  headers.set("Content-Type", contentType);
+  headers.set(
+    "Content-Type",
+    contentType ??
+      object.httpMetadata?.contentType ??
+      "application/octet-stream",
+  );
   headers.set("ETag", object.httpEtag);
-  headers.set("Cache-Control", "private, max-age=31536000, immutable");
+  headers.set("Cache-Control", cacheControl);
   headers.set("Accept-Ranges", "bytes");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Content-Disposition", "inline");
@@ -64,6 +85,50 @@ export async function serveR2Object(
 
   headers.set("Content-Length", String(object.size));
   return new Response(object.body, { status: 200, headers });
+}
+
+/**
+ * サムネイルを配信する。まだ作れていない（または作れなかった）ときは、元の画像・動画の 1 場面をそのまま返す。
+ * サムネイルができたら同じ URL で切り替わるよう、それまでは長くキャッシュさせない
+ */
+export async function serveThumbnail(
+  request: Request,
+  asset: Pick<MediaAsset, "objectKey" | "thumbnailObjectKey" | "mimeType">,
+  env: MediaBucketEnv,
+): Promise<Response> {
+  if (asset.thumbnailObjectKey) {
+    return serveR2Object(
+      request,
+      asset.thumbnailObjectKey,
+      THUMBNAIL_MIME_TYPE,
+      env,
+    );
+  }
+  if (mediaKindOf(asset.mimeType) !== "video") {
+    return serveR2Object(
+      request,
+      asset.objectKey,
+      asset.mimeType,
+      env,
+      REVALIDATE_CACHE_CONTROL,
+    );
+  }
+  const frame = await serveR2Object(
+    request,
+    videoFrameObjectKeyOf(asset.objectKey),
+    null,
+    env,
+    REVALIDATE_CACHE_CONTROL,
+  );
+  // 行を読んだ後にサムネイルができると、1 場面は消えている。サムネイルは、1 場面を消す前に必ず置かれる
+  return frame.status === 404
+    ? serveR2Object(
+        request,
+        thumbnailObjectKeyOf(asset.objectKey),
+        THUMBNAIL_MIME_TYPE,
+        env,
+      )
+    : frame;
 }
 
 /**

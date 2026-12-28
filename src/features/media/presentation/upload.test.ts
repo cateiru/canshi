@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { validateFileForUpload } from "./upload";
+import { describe, expect, it, vi } from "vitest";
+import { uploadMedia, validateFileForUpload } from "./upload";
 
 const limits = {
   maxImageBytes: 1000,
@@ -19,6 +19,17 @@ describe("validateFileForUpload", () => {
         limits,
       }),
     ).toBeNull();
+  });
+
+  it("HEIC は、ブラウザが種類を判定できなくても許可する", () => {
+    for (const type of ["image/heic", ""]) {
+      expect(
+        validateFileForUpload(fileOf("IMG_0001.HEIC", type, 1000), {
+          allowVideo: false,
+          limits,
+        }),
+      ).toBeNull();
+    }
   });
 
   it("上限を超える画像・動画はエラーにする", () => {
@@ -58,5 +69,21 @@ describe("validateFileForUpload", () => {
         limits,
       }),
     ).toContain("対応していない形式");
+  });
+});
+
+describe("uploadMedia", () => {
+  it("写真はそのまま送り、縮小した画像を付けない", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({ asset: { id: "asset-1" } }, { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["写真"], "photo.jpg", { type: "image/jpeg" });
+
+    await uploadMedia({ file, recordType: "dev", recordId: "record-1" });
+    vi.unstubAllGlobals();
+
+    const body = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect([...body.keys()].sort()).toEqual(["file", "recordId", "recordType"]);
   });
 });

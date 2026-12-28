@@ -6,10 +6,9 @@ import {
 } from "./developmentLogin";
 
 const OIDC_ENV = {
-  ACCESS_DISCOVERY_URL:
-    "https://example.cloudflareaccess.com/.well-known/openid-configuration",
-  ACCESS_CLIENT_ID: "client-id",
-  ACCESS_CLIENT_SECRET: "client-secret",
+  AUTH0_DOMAIN: "example.jp.auth0.com",
+  AUTH0_CLIENT_ID: "client-id",
+  AUTH0_CLIENT_SECRET: "client-secret",
 };
 
 afterEach(() => {

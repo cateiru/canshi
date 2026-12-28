@@ -17,9 +17,9 @@ import {
 import type { MedicationContent } from "../domain/medication";
 import type { MedicationRepository } from "../domain/medicationRepository";
 
-/** D1 に保存する `MedicationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `MedicationRepository` */
 export function createMedicationRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): MedicationRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>
@@ -95,7 +95,7 @@ export function createMedicationRepository(
       const [, , , deleted] = await db.batch([
         db.insert(recordChangeLogs).select(
           sql`SELECT lower(hex(randomblob(16))), 'medication_dose', ${medicationDoses.id}, 'delete',
-              ${actor.userId}, ${actor.mcpClientId}, unixepoch()
+              ${actor.userId}, ${actor.mcpClientId}, ${actor.apiTokenId}, unixepoch()
             FROM ${medicationDoses}
             WHERE ${medicationDoses.medicationId} = ${id}
               AND ${medicationDoses.catId} = ${catId}

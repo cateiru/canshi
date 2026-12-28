@@ -1,0 +1,1 @@
+ALTER TABLE `food_products` ADD `archived_at` integer;

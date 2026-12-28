@@ -13,9 +13,9 @@ function toUnixSeconds(date: Date) {
   return Math.floor(date.getTime() / 1000);
 }
 
-/** D1 に保存する `HouseholdInvitationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `HouseholdInvitationRepository` */
 export function createHouseholdInvitationRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): HouseholdInvitationRepository {
   const db = getDb(d1);
   return {
@@ -82,6 +82,7 @@ export function createHouseholdInvitationRepository(
           householdId: households.id,
           householdName: households.name,
           createdByName: users.name,
+          createdByIconMediaAssetId: users.iconMediaAssetId,
           expiresAt: householdInvitations.expiresAt,
           acceptedByUserId: householdInvitations.acceptedByUserId,
           isMember: sql<number>`EXISTS (
@@ -121,6 +122,11 @@ export function createHouseholdInvitationRepository(
                 SELECT 1 FROM ${householdMembers} AS m
                 WHERE m.household_id = ${householdInvitations.householdId}
                   AND m.user_id = ${userId}
+              )`,
+              // アカウントの削除と同時に参加しても、削除したユーザーを家に入れない
+              sql`EXISTS (
+                SELECT 1 FROM ${users} AS u
+                WHERE u.id = ${userId} AND u.deleted_at IS NULL
               )`,
             ),
           )

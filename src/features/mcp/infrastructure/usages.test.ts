@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { D1KvStore } from "./d1KvStore";
 import {
   deleteMcpConnectionUsage,
@@ -20,7 +22,6 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
-const d1 = {} as D1Database;
 const NOW = new Date("2026-10-18T00:00:00Z");
 
 function secondsLater(seconds: number) {
@@ -57,7 +58,7 @@ async function putGrant(
   grant: { userId: string; grantId: string },
   options?: { expiration?: number },
 ) {
-  await new D1KvStore(d1).put(
+  await new D1KvStore(TEST_D1).put(
     `grant:${grant.userId}:${grant.grantId}`,
     JSON.stringify({ id: grant.grantId, clientId: "client-1" }),
     options,
@@ -70,29 +71,31 @@ function record(grantId: string, now: Date) {
   if (!grant) {
     throw new Error(`unknown grant: ${grantId}`);
   }
-  return recordMcpConnectionUsage(grant.userId, grant.grantId, d1, now);
+  return recordMcpConnectionUsage(grant.userId, grant.grantId, TEST_D1, now);
 }
 
 describe("recordMcpConnectionUsage", () => {
   it("初めて使った日時を記録する", async () => {
     await record("grant-1", NOW);
 
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([["grant-1", NOW]]),
     );
   });
 
   it("grant が無い・期限切れの場合は記録しない", async () => {
-    await recordMcpConnectionUsage("user-1", "missing", d1, NOW);
+    await recordMcpConnectionUsage("user-1", "missing", TEST_D1, NOW);
     // 別のユーザーの grant では記録しない
-    await recordMcpConnectionUsage("user-1", "grant-3", d1, NOW);
+    await recordMcpConnectionUsage("user-1", "grant-3", TEST_D1, NOW);
     await putGrant(
       { userId: "user-1", grantId: "grant-expired" },
       { expiration: NOW.getTime() / 1000 },
     );
-    await recordMcpConnectionUsage("user-1", "grant-expired", d1, NOW);
+    await recordMcpConnectionUsage("user-1", "grant-expired", TEST_D1, NOW);
 
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(new Map());
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
+      new Map(),
+    );
   });
 
   it("前回の記録から間隔より短い間は更新せず、過ぎたら更新する", async () => {
@@ -102,7 +105,7 @@ describe("recordMcpConnectionUsage", () => {
       "grant-1",
       secondsLater(MCP_CONNECTION_USAGE_INTERVAL_SECONDS),
     );
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([["grant-1", NOW]]),
     );
 
@@ -110,7 +113,7 @@ describe("recordMcpConnectionUsage", () => {
       "grant-1",
       secondsLater(MCP_CONNECTION_USAGE_INTERVAL_SECONDS + 1),
     );
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([
         ["grant-1", secondsLater(MCP_CONNECTION_USAGE_INTERVAL_SECONDS + 1)],
       ]),
@@ -124,7 +127,7 @@ describe("listMcpConnectionLastUsedAt", () => {
     await record("grant-2", secondsLater(10));
     await record("grant-3", secondsLater(20));
 
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([
         ["grant-1", NOW],
         ["grant-2", secondsLater(10)],
@@ -139,14 +142,14 @@ describe("deleteMcpConnectionUsage", () => {
     await record("grant-2", NOW);
     await record("grant-3", NOW);
 
-    await deleteMcpConnectionUsage("user-1", "grant-1", d1);
+    await deleteMcpConnectionUsage("user-1", "grant-1", TEST_D1);
     // 別のユーザーの接続の記録は消さない
-    await deleteMcpConnectionUsage("user-1", "grant-3", d1);
+    await deleteMcpConnectionUsage("user-1", "grant-3", TEST_D1);
 
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([["grant-2", NOW]]),
     );
-    expect(await listMcpConnectionLastUsedAt("user-2", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-2", TEST_D1)).toEqual(
       new Map([["grant-3", NOW]]),
     );
   });
@@ -158,14 +161,14 @@ describe("purgeOrphanedMcpConnectionUsages", () => {
     await record("grant-2", NOW);
     await record("grant-3", NOW);
     // ライブラリが grant だけを消した場合（同じクライアントにもう一度同意したときなど）
-    await new D1KvStore(d1).delete("grant:user-1:grant-1");
+    await new D1KvStore(TEST_D1).delete("grant:user-1:grant-1");
 
-    await purgeOrphanedMcpConnectionUsages(d1);
+    await purgeOrphanedMcpConnectionUsages(TEST_D1);
 
-    expect(await listMcpConnectionLastUsedAt("user-1", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-1", TEST_D1)).toEqual(
       new Map([["grant-2", NOW]]),
     );
-    expect(await listMcpConnectionLastUsedAt("user-2", d1)).toEqual(
+    expect(await listMcpConnectionLastUsedAt("user-2", TEST_D1)).toEqual(
       new Map([["grant-3", NOW]]),
     );
   });

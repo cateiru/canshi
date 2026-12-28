@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -14,8 +15,9 @@ import {
   medications,
   symptoms,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { listTimelineForMonth } from "@/features/timeline/infrastructure/queries";
-import { listMedicationDoses } from "../infrastructure/doseQueries";
+import { listMedicationDosePages } from "../infrastructure/doseQueries";
 import {
   listMedications,
   listMedicationsByHospitalVisitIds,
@@ -28,7 +30,7 @@ import {
 import { deleteMedication, updateMedication } from "./mutations";
 
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
-const actor = { userId: "user-1", mcpClientId: null };
+const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
 
 // `src/features/households/application/management.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;
@@ -116,15 +118,34 @@ async function findDeletedAt(id: string) {
   return row.deletedAt;
 }
 
+async function listDoseIds(medicationId: string) {
+  const pages = await listMedicationDosePages(
+    [medicationId],
+    {
+      direction: "next",
+      cursor: null,
+      size: 50,
+    },
+    TEST_D1,
+  );
+  return (pages.get(medicationId)?.items ?? []).map(({ id }) => id);
+}
+
 describe("deleteMedication", () => {
   it("服薬予定と投薬実績を論理削除し、一覧・タイムラインから除く", async () => {
-    expect(await deleteMedication("tama", "med", actor)).toBe(true);
+    expect(await deleteMedication("tama", "med", actor, TEST_D1)).toBe(true);
 
-    expect((await listMedications("tama")).map((row) => row.id)).toEqual([
-      "other-med",
-    ]);
-    expect(await listMedicationDoses("med")).toEqual([]);
-    const timeline = await listTimelineForMonth("tama", 2026, 7);
+    expect(
+      (await listMedications("tama", TEST_D1)).map((row) => row.id),
+    ).toEqual(["other-med"]);
+    expect(await listDoseIds("med")).toEqual([]);
+    const timeline = await listTimelineForMonth(
+      "tama",
+      2026,
+      7,
+      undefined,
+      TEST_D1,
+    );
     expect(timeline.entries.map((entry) => entry.id)).toEqual(["other-dose"]);
 
     // 行は残し、服薬予定と投薬実績に同じ削除日時を入れる
@@ -150,28 +171,29 @@ describe("deleteMedication", () => {
       .set({ hospitalVisitId: "visit" })
       .where(eq(medications.catId, "tama"));
 
-    await deleteMedication("tama", "med", actor);
+    await deleteMedication("tama", "med", actor, TEST_D1);
 
-    const byVisitId = await listMedicationsByHospitalVisitIds("tama", [
-      "visit",
-    ]);
+    const byVisitId = await listMedicationsByHospitalVisitIds(
+      ["visit"],
+      TEST_D1,
+    );
     expect(byVisitId.get("visit")?.map((row) => row.id)).toEqual(["other-med"]);
   });
 
   it("削除済みの服薬予定は、更新・もう一度の削除・投薬実績の追加ができない", async () => {
-    await deleteMedication("tama", "med", actor);
+    await deleteMedication("tama", "med", actor, TEST_D1);
 
-    expect(await deleteMedication("tama", "med", actor)).toBe(false);
+    expect(await deleteMedication("tama", "med", actor, TEST_D1)).toBe(false);
     expect(
-      await updateMedication("tama", "med", medicationForm, actor),
+      await updateMedication("tama", "med", medicationForm, actor, TEST_D1),
     ).toBeNull();
     expect(
-      await createMedicationDose("tama", "med", doseForm, actor),
+      await createMedicationDose("tama", "med", doseForm, actor, TEST_D1),
     ).toBeNull();
   });
 
   it("別の猫の服薬予定は削除しない", async () => {
-    expect(await deleteMedication("kuro", "med", actor)).toBe(false);
+    expect(await deleteMedication("kuro", "med", actor, TEST_D1)).toBe(false);
     expect(await findDeletedAt("dose-1")).toBeNull();
   });
 });
@@ -187,6 +209,7 @@ describe("createMedicationDose", () => {
         memo: "吐き出した",
       },
       actor,
+      TEST_D1,
     );
 
     const [row] = await db
@@ -218,10 +241,15 @@ describe("createMedicationDose", () => {
     };
 
     expect(
-      await createMedicationDoseRepository().add("tama", "med", content, actor),
+      await createMedicationDoseRepository(TEST_D1).add(
+        "tama",
+        "med",
+        content,
+        actor,
+      ),
     ).toBeNull();
     expect(
-      await createMedicationDoseRepository().add(
+      await createMedicationDoseRepository(TEST_D1).add(
         "kuro",
         "other-med",
         content,
@@ -234,19 +262,24 @@ describe("createMedicationDose", () => {
 
 describe("deleteMedicationDose", () => {
   it("投薬実績を論理削除し、削除済みの実績は更新・もう一度の削除ができない", async () => {
-    expect(await deleteMedicationDose("tama", "med", "dose-1", actor)).toBe(
-      true,
-    );
+    expect(
+      await deleteMedicationDose("tama", "med", "dose-1", actor, TEST_D1),
+    ).toBe(true);
 
     expect(await findDeletedAt("dose-1")).toBeInstanceOf(Date);
-    expect((await listMedicationDoses("med")).map((row) => row.id)).toEqual([
-      "dose-2",
-    ]);
-    expect(await deleteMedicationDose("tama", "med", "dose-1", actor)).toBe(
-      false,
-    );
+    expect(await listDoseIds("med")).toEqual(["dose-2"]);
     expect(
-      await updateMedicationDose("tama", "med", "dose-1", doseForm, actor),
+      await deleteMedicationDose("tama", "med", "dose-1", actor, TEST_D1),
+    ).toBe(false);
+    expect(
+      await updateMedicationDose(
+        "tama",
+        "med",
+        "dose-1",
+        doseForm,
+        actor,
+        TEST_D1,
+      ),
     ).toBe(false);
   });
 });
@@ -315,7 +348,7 @@ describe("確認の後に関連する記録が論理削除された場合", () =
     const { createMedicationRepository } = await import(
       "../infrastructure/medicationRepository"
     );
-    const repository = createMedicationRepository();
+    const repository = createMedicationRepository(TEST_D1);
 
     expect(
       await repository.add(
@@ -392,7 +425,7 @@ describe("確認の後に関連する記録が論理削除された場合", () =
     const { createSymptomRepository } = await import(
       "@/features/symptoms/infrastructure/symptomRepository"
     );
-    const repository = createSymptomRepository();
+    const repository = createSymptomRepository(TEST_D1);
 
     expect(
       await repository.add(
@@ -422,7 +455,7 @@ describe("確認の後に関連する記録が論理削除された場合", () =
     const { createHospitalVisitRepository } = await import(
       "@/features/hospital-visits/infrastructure/hospitalVisitRepository"
     );
-    const repository = createHospitalVisitRepository();
+    const repository = createHospitalVisitRepository(TEST_D1);
     await db.insert(households).values({ id: "home", name: "わが家" });
     await db.insert(hospitalVisits).values({
       id: "live-visit",

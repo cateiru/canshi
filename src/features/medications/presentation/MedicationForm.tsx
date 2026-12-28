@@ -1,16 +1,18 @@
-"use client";
-
 import { TbCheck } from "react-icons/tb";
-import { Button, FormField, FormRow, Select } from "@/components/ui";
-import type { HospitalVisit, Medication, Symptom } from "@/db/schema";
-import { hospitalVisitOptionLabel } from "@/features/hospital-visits/domain/labels";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import {
+  Button,
+  FormField,
+  FormRow,
+  Select,
+  type SelectOption,
+} from "@/components/ui";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import type { MedicationFormState } from "./actions";
 import styles from "./MedicationForm.module.css";
+import type { MedicationFormValuesFragment } from "./medications.generated";
+import type { MedicationFormState } from "./saveMedication";
 
 type FormAction = (
   state: MedicationFormState,
@@ -21,7 +23,7 @@ type MedicationFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -29,11 +31,9 @@ type MedicationFormProps = {
     state: MedicationFormState,
     formData: FormData,
   ) => Promise<MedicationFormState>;
-  symptoms: Symptom[];
-  hospitalVisits: HospitalVisit[];
-  medication?: Medication;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  symptomOptions: SelectOption[];
+  hospitalVisitOptions: SelectOption[];
+  medication?: MedicationFormValuesFragment;
   submitLabel: string;
 };
 
@@ -43,16 +43,13 @@ export function MedicationForm({
   catId,
   action,
   updateAction,
-  symptoms,
-  hospitalVisits,
+  symptomOptions,
+  hospitalVisitOptions,
   medication,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: MedicationFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(medication?.media ?? []),
   });
   const [state, formAction, isPending] = useMediaFormAction({
     action,
@@ -63,22 +60,6 @@ export function MedicationForm({
     media,
     redirectTo: `/cats/${catId}/medications`,
   });
-
-  const symptomOptions = [
-    { value: "", label: "関連付けない" },
-    ...symptoms.map((symptom) => ({
-      value: symptom.id,
-      label: symptom.symptomType,
-    })),
-  ];
-
-  const hospitalVisitOptions = [
-    { value: "", label: "関連付けない" },
-    ...hospitalVisits.map((hospitalVisit) => ({
-      value: hospitalVisit.id,
-      label: hospitalVisitOptionLabel(hospitalVisit),
-    })),
-  ];
 
   return (
     <form action={formAction} className={styles.form}>

@@ -1,6 +1,14 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
+import type { DateRange } from "@/db/dateRange";
+import {
+  countRecords,
+  type RecordPageColumns,
+  type RecordPageRequest,
+  selectRecordPages,
+  selectRecordsInRange,
+} from "@/db/recordPages";
 import {
   cats,
   expenseRecordHospitalVisits,
@@ -11,27 +19,6 @@ import {
 import { accessibleCatIdsQuery } from "@/features/households/infrastructure/queries";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
 
-export async function listHospitalVisits(catId: string) {
-  const db = getDb();
-  return db
-    .select()
-    .from(hospitalVisits)
-    .where(
-      and(eq(hospitalVisits.catId, catId), isNull(hospitalVisits.deletedAt)),
-    )
-    .orderBy(desc(hospitalVisits.visitedAt));
-}
-
-export async function getHospitalVisitById(id: string) {
-  const db = getDb();
-  const [hospitalVisit] = await db
-    .select()
-    .from(hospitalVisits)
-    .where(and(eq(hospitalVisits.id, id), isNull(hospitalVisits.deletedAt)))
-    .limit(1);
-  return hospitalVisit ?? null;
-}
-
 /**
  * 通院記録 ID の一覧から、まとめて通院記録を取得する。
  * 他の記録一覧で関連する通院記録を表示するときに N+1 クエリにならないようにするためのもの。
@@ -39,15 +26,16 @@ export async function getHospitalVisitById(id: string) {
  */
 export async function listHospitalVisitsByIds(
   userId: string,
-  ids: string[],
+  ids: readonly string[],
+  d1: D1Database,
 ): Promise<Map<string, HospitalVisit>> {
   const byId = new Map<string, HospitalVisit>();
   if (ids.length === 0) {
     return byId;
   }
-  const db = getDb();
+  const db = getDb(d1);
   // `accessibleCatIdsQuery` の userId の分を 1 個予約する
-  for (const chunk of chunkForBoundParameters(ids, 1)) {
+  for (const chunk of chunkForBoundParameters([...new Set(ids)], 1)) {
     const rows = await db
       .select()
       .from(hospitalVisits)
@@ -84,9 +72,10 @@ export type LinkableHospitalVisit = Pick<
 export async function listHospitalVisitsOnDate(
   householdId: string,
   date: string,
-  expenseRecordId?: string,
+  expenseRecordId: string | null | undefined,
+  d1: D1Database,
 ): Promise<LinkableHospitalVisit[]> {
-  const db = getDb();
+  const db = getDb(d1);
   const start = combineDateTimeUtc(date, "00:00");
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   return db
@@ -133,7 +122,7 @@ export async function listHospitalVisitsOnDate(
 export async function getHospitalVisitWithExpenseAmountForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ visit: HospitalVisit; expenseAmountYen: number | null } | null> {
   const [row] = await getDb(d1)
     .select({
@@ -161,4 +150,63 @@ export async function getHospitalVisitWithExpenseAmountForCat(
     )
     .limit(1);
   return row ?? null;
+}
+
+const PAGE_COLUMNS: RecordPageColumns<typeof hospitalVisits> = {
+  owner: ({ catId }) => catId,
+  at: ({ visitedAt }) => visitedAt,
+};
+
+/**
+ * 複数の猫の通院記録を、猫ごとに 1 ページずつ、新しい順に読む
+ * （猫を参照できるかは呼び出し元で確かめる）
+ */
+export function listHospitalVisitPages(
+  catIds: readonly string[],
+  page: RecordPageRequest,
+  d1: D1Database,
+) {
+  return selectRecordPages(
+    getDb(d1),
+    hospitalVisits,
+    catIds,
+    page,
+    PAGE_COLUMNS,
+  );
+}
+
+/** 複数の猫の通院記録の件数 */
+export function countHospitalVisits(
+  catIds: readonly string[],
+  d1: D1Database,
+): Promise<Map<string, number>> {
+  return countRecords(getDb(d1), hospitalVisits, catIds, PAGE_COLUMNS);
+}
+
+/** 猫の ID → 期間内の通院記録の受診日時。古い順。記録のない猫は含まない */
+export function listHospitalVisitTimes(
+  catIds: readonly string[],
+  range: DateRange,
+  d1: D1Database,
+): Promise<Map<string, Pick<HospitalVisit, "visitedAt">[]>> {
+  return selectRecordsInRange(
+    getDb(d1),
+    hospitalVisits,
+    catIds,
+    range,
+    ["visitedAt"],
+    PAGE_COLUMNS,
+  );
+}
+
+/** 猫の通院記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
+export async function getHospitalVisitForCat(
+  catId: string,
+  id: string,
+  d1: D1Database,
+): Promise<HospitalVisit | null> {
+  return (
+    (await getHospitalVisitWithExpenseAmountForCat(catId, id, d1))?.visit ??
+    null
+  );
 }

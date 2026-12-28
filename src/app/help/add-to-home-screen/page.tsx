@@ -1,16 +1,17 @@
-import type { Metadata } from "next";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
 import { ADD_TO_HOME_SCREEN_HELP_SLUG } from "@/features/pwa/installBanner";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = ADD_TO_HOME_SCREEN_HELP_SLUG;
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function AddToHomeScreenHelpPage() {
   return (

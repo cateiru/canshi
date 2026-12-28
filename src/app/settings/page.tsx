@@ -1,19 +1,23 @@
-import type { Metadata } from "next";
-import { Breadcrumb, NavCard } from "@/components/ui";
 import {
   AccountSettingsIcon,
-  AiConnectionIcon,
   AppearanceSettingsIcon,
+  ExternalConnectionIcon,
   HelpIcon,
   HouseholdIcon,
+  InquiryIcon,
   NotificationSettingsIcon,
+  PrivacyIcon,
   ReleaseNotesIcon,
-} from "@/components/ui/RecordIcons/RecordIcons";
+  TermsIcon,
+} from "@canshi/shared/ui/RecordIcons";
+import { Breadcrumb, NavCard } from "@/components/ui";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
+import { pageMeta } from "@/features/shared/pageMeta";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "設定",
-};
+});
 
 const settings = [
   {
@@ -27,7 +31,7 @@ const settings = [
     href: "/settings/households",
     title: "家の設定",
     description:
-      "所属している家の名前やメンバー、ごはん商品・プリセットを管理します。",
+      "所属している家の名前やメンバー、ごはん商品・プリセットを管理し、記録を出力します。",
     icon: HouseholdIcon,
   },
   {
@@ -44,11 +48,11 @@ const settings = [
     icon: AppearanceSettingsIcon,
   },
   {
-    href: "/settings/ai-connections",
-    title: "AIとの接続",
+    href: "/settings/external-connections",
+    title: "外部接続",
     description:
-      "ChatGPT などの AI のアプリとの接続を確認し、不要な接続を解除します。",
-    icon: AiConnectionIcon,
+      "ChatGPT などの AI のアプリとの接続、API を使うためのトークン、カレンダー連携を管理します。",
+    icon: ExternalConnectionIcon,
   },
   {
     href: "/help",
@@ -57,10 +61,29 @@ const settings = [
     icon: HelpIcon,
   },
   {
+    href: "/contact",
+    title: "お問い合わせ",
+    description:
+      "困っていることや不具合、ほしい機能を CANSHI に送り、返信を確認します。",
+    icon: InquiryIcon,
+  },
+  {
     href: "/release-notes",
     title: "更新情報",
     description: "アプリの新機能や改善内容を確認します。",
     icon: ReleaseNotesIcon,
+  },
+  {
+    href: TERMS_PATH,
+    title: "利用規約",
+    description: "CANSHI を利用するときの決まりを確認します。",
+    icon: TermsIcon,
+  },
+  {
+    href: PRIVACY_PATH,
+    title: "プライバシーポリシー",
+    description: "CANSHI での個人情報の取り扱いを確認します。",
+    icon: PrivacyIcon,
   },
 ];
 
@@ -68,11 +91,11 @@ export default function SettingsPage() {
   return (
     <main className={styles.main}>
       <Breadcrumb
-        items={[{ label: "トップ", href: "/home" }, { label: "設定" }]}
+        items={[{ label: "トップ", href: "/cats" }, { label: "設定" }]}
       />
       <h1>設定</h1>
       <p>
-        アカウントや家、通知、見た目の設定、AIとの接続、アプリのヘルプと更新情報を確認できます。
+        アカウントや家、通知、見た目の設定、外部接続、アプリのヘルプ・お問い合わせと更新情報、利用規約・プライバシーポリシーを確認できます。
       </p>
 
       <nav aria-label="設定メニュー">

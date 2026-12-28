@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {
@@ -11,24 +9,23 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import type { Cat, ExpenseCategory } from "@/db/schema";
+import type { ExpenseCategory } from "@/db/schema";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import { EXPENSE_CATEGORY_LABEL } from "../domain/labels";
-import type { ExpenseWithCats } from "../infrastructure/queries";
-import type { ExpenseFormState } from "./actions";
 import styles from "./ExpenseForm.module.css";
+import type { ExpenseFormValuesFragment } from "./expenses.generated";
 import {
   HospitalVisitLinkField,
-  type LinkableHospitalVisitsOnDate,
   useLinkableHospitalVisits,
 } from "./HospitalVisitLinkField";
 import { buildExpensesHref } from "./href";
+import type { ExpenseFormState } from "./saveExpense";
 
 type FormAction = (
   state: ExpenseFormState,
@@ -36,11 +33,13 @@ type FormAction = (
 ) => Promise<ExpenseFormState>;
 
 type ExpenseFormProps = {
-  /** 導線になっている猫。送信後の遷移先と、通院記録の候補を探す家に使う */
+  /** 導線になっている猫。送信後の遷移先と、関連する猫の初期値に使う */
   catId: string;
+  /** 支出の家。紐付ける通院記録の候補を探すのに使う */
+  householdId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成で写真だけ失敗したときの再送信に使う、更新する関数。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -49,12 +48,8 @@ type ExpenseFormProps = {
     formData: FormData,
   ) => Promise<ExpenseFormState>;
   /** 関連付けの選択肢になる猫（支出の家の猫） */
-  cats: Cat[];
-  expense?: ExpenseWithCats;
-  /** 編集時に、支出日と同じ日の通院記録をあらかじめ取得したもの（カテゴリが「病院」の場合） */
-  initialLinkableHospitalVisits?: LinkableHospitalVisitsOnDate;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  cats: { id: string; name: string }[];
+  expense?: ExpenseFormValuesFragment;
   submitLabel: string;
 };
 
@@ -67,44 +62,38 @@ const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
 
 export function ExpenseForm({
   catId,
+  householdId,
   action,
   updateAction,
   cats,
   expense,
-  initialLinkableHospitalVisits,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: ExpenseFormProps) {
-  const [spentDate, setSpentDate] = useState(() =>
-    expense
-      ? splitDateTimeUtc(expense.spentAt).date
-      : getLocalNowParts(new Date()).date,
+  const [spentDate, setSpentDate] = useState(
+    () => expense?.spentDate ?? getLocalNowParts(new Date()).date,
   );
   const [category, setCategory] = useState<ExpenseCategory>(
-    expense?.category ?? "other",
+    expense ? fromGraphqlEnum(expense.category) : "other",
   );
   const [selectedCatIds, setSelectedCatIds] = useState<ReadonlySet<string>>(
-    () => new Set(expense?.catIds ?? [catId]),
+    () => new Set(expense?.cats.map(({ id }) => id) ?? [catId]),
   );
   const [selectedHospitalVisitIds, setSelectedHospitalVisitIds] = useState<
     ReadonlySet<string>
-  >(() => new Set(expense?.hospitalVisitIds ?? []));
+  >(() => new Set(expense?.hospitalVisits.map(({ id }) => id)));
   const isHospital = category === "hospital";
-  const linkableHospitalVisitsState = useLinkableHospitalVisits(
-    catId,
-    spentDate,
-    isHospital,
-    expense?.id,
-    initialLinkableHospitalVisits,
-  );
+  const linkableHospitalVisitsState = useLinkableHospitalVisits({
+    householdId,
+    date: spentDate,
+    expenseId: expense?.id,
+    enabled: isHospital,
+  });
   // 候補を読み込めていない（読み込み中・失敗）ときに保存すると、紐付けが送信されずに
   // 外れてしまうため保存させない
   const isHospitalVisitsUnavailable =
     isHospital && linkableHospitalVisitsState.status !== "loaded";
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(expense?.media ?? []),
   });
   const [state, formAction, isPending] = useMediaFormAction({
     action,
@@ -167,14 +156,14 @@ export function ExpenseForm({
             // 通院した猫の支出でもあるため、関連する猫にも追加する
             if (isSelected) {
               setSelectedCatIds((current) =>
-                toggleInSet(current, visit.catId, true),
+                toggleInSet(current, visit.cat.id, true),
               );
             }
           }}
           isDisabled={isPending}
           errorMessage={state.fieldErrors?.hospitalVisitIds?.[0]}
         />
-      ) : (expense?.hospitalVisitIds.length ?? 0) > 0 ? (
+      ) : (expense?.hospitalVisits.length ?? 0) > 0 ? (
         <p className={styles.hint}>
           カテゴリを「病院」以外にして保存すると、通院記録との紐付けは解除されます。
         </p>

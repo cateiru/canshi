@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {
@@ -10,19 +8,20 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import type { BrushingRecord } from "@/db/schema";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import { SHED_AMOUNT_LABEL } from "../domain/labels";
-import type { BrushingRecordFormState } from "./actions";
 import styles from "./BrushingRecordForm.module.css";
+import type { BrushingRecordFormValuesFragment } from "./brushingRecords.generated";
+import type { BrushingRecordFormState } from "./saveBrushingRecord";
 
 type BrushingRecordFormProps = {
   action: (
     state: BrushingRecordFormState,
     formData: FormData,
   ) => Promise<BrushingRecordFormState>;
-  brushingRecord?: BrushingRecord;
+  brushingRecord?: BrushingRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -46,8 +45,8 @@ export function BrushingRecordForm({
     initialState,
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = brushingRecord?.performedAt
-    ? splitDateTimeUtc(brushingRecord.performedAt)
+  const { date: defaultDate, time: defaultTime } = brushingRecord
+    ? { date: brushingRecord.performedDate, time: brushingRecord.performedTime }
     : getLocalNowParts(now);
 
   return (
@@ -84,7 +83,7 @@ export function BrushingRecordForm({
         className={styles.select}
         name="shedAmount"
         label="抜け毛の量"
-        defaultSelectedKey={brushingRecord?.shedAmount ?? ""}
+        defaultSelectedKey={fromGraphqlEnum(brushingRecord?.shedAmount ?? "")}
         options={SHED_AMOUNT_OPTIONS}
         errorMessage={state.fieldErrors?.shedAmount?.[0]}
       />

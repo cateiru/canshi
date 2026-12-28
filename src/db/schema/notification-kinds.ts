@@ -9,5 +9,6 @@ export const NOTIFICATION_KINDS = [
   "symptom_ongoing",
   "feeding_time",
   "feeding_not_recorded",
-  "catalog_request_completed",
+  "inquiry_replied",
+  "announcement",
 ] as const;

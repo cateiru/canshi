@@ -14,6 +14,7 @@ import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
   cats,
+  type HouseholdMember,
   householdInvitations,
   householdMembers,
   households,
@@ -23,11 +24,12 @@ import {
 /**
  * ユーザーが参照できる猫（所属する家の猫）の ID を返すサブクエリ。
  * `inArray(table.catId, accessibleCatIdsQuery(db, userId))` のように、
- * 猫に紐付くテーブルをユーザーの猫に絞り込むときに使う
+ * 猫に紐付くテーブルをユーザーの猫に絞り込むときに使う。
+ * `userId` には、外側のクエリのユーザーの列も渡せる
  */
 export function accessibleCatIdsQuery(
   db: ReturnType<typeof getDb>,
-  userId: string,
+  userId: string | SQLWrapper,
 ) {
   return db
     .select({ id: cats.id })
@@ -41,11 +43,11 @@ export function accessibleCatIdsQuery(
 
 /**
  * ユーザーが所属する家の ID を返すサブクエリ。家についての通知（`notifications.household_id`）
- * のように、家に属するデータの絞り込みに使う
+ * のように、家に属するデータの絞り込みに使う。`userId` には、外側のクエリのユーザーの列も渡せる
  */
 export function accessibleHouseholdIdsQuery(
   db: ReturnType<typeof getDb>,
-  userId: string,
+  userId: string | SQLWrapper,
 ) {
   return db
     .select({ id: householdMembers.householdId })
@@ -87,42 +89,13 @@ export function householdCatIdsQuery(
  * ユーザーが所属する家と、その家での権限（`role`）を所属した順に返す。今は
  * 1 ユーザー 1 家の運用だが、複数の家に所属することもスキーマ上は許容している
  */
-export async function listHouseholdsForUser(userId: string, d1?: D1Database) {
+export async function listHouseholdsForUser(userId: string, d1: D1Database) {
   const db = getDb(d1);
   return db
     .select({
       id: households.id,
       name: households.name,
       role: householdMembers.role,
-    })
-    .from(householdMembers)
-    .innerJoin(households, eq(householdMembers.householdId, households.id))
-    .where(eq(householdMembers.userId, userId))
-    .orderBy(asc(householdMembers.createdAt), asc(households.id));
-}
-
-/**
- * ユーザーが所属する家を、メンバーと猫の人数・頭数とあわせて所属した順に返す
- * （設定の「家の設定」の一覧に使う）
- */
-export async function listHouseholdSummariesForUser(
-  userId: string,
-  d1?: D1Database,
-) {
-  const db = getDb(d1);
-  return db
-    .select({
-      id: households.id,
-      name: households.name,
-      role: householdMembers.role,
-      memberCount: sql<number>`(
-        SELECT COUNT(*) FROM ${householdMembers} AS m
-        WHERE m.household_id = ${households.id}
-      )`,
-      catCount: sql<number>`(
-        SELECT COUNT(*) FROM ${cats} AS c
-        WHERE c.household_id = ${households.id}
-      )`,
     })
     .from(householdMembers)
     .innerJoin(households, eq(householdMembers.householdId, households.id))
@@ -134,7 +107,7 @@ export async function listHouseholdSummariesForUser(
 export async function getHouseholdForUser(
   userId: string,
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db
@@ -162,7 +135,7 @@ export async function getHouseholdForUser(
 export async function sharesHousehold(
   userId: string,
   otherUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   if (userId === otherUserId) {
     return true;
@@ -187,7 +160,7 @@ export async function sharesHousehold(
 export async function listUserIdsSharingHousehold(
   userId: string,
   otherUserIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Set<string>> {
   const result = new Set<string>();
   const others = [...new Set(otherUserIds)].filter((id) => {
@@ -214,32 +187,62 @@ export async function listUserIdsSharingHousehold(
   return result;
 }
 
+/** 家のメンバー 1 人（家の設定の一覧に使う） */
+export type HouseholdMemberListItem = {
+  userId: string;
+  name: string;
+  iconMediaAssetId: string | null;
+  role: HouseholdMember["role"];
+  joinedAt: Date;
+};
+
 /** 家のメンバーを、オーナーを先頭に所属した順で返す */
 export async function listHouseholdMembers(
   householdId: string,
-  d1?: D1Database,
-) {
+  d1: D1Database,
+): Promise<HouseholdMemberListItem[]> {
+  const byHousehold = await listHouseholdMembersByHouseholds([householdId], d1);
+  return byHousehold.get(householdId) ?? [];
+}
+
+/** 家の ID → メンバー（`listHouseholdMembers` を複数の家についてまとめて行うもの） */
+export async function listHouseholdMembersByHouseholds(
+  householdIds: readonly string[],
+  d1: D1Database,
+): Promise<Map<string, HouseholdMemberListItem[]>> {
   const db = getDb(d1);
-  return db
-    .select({
-      userId: users.id,
-      name: users.name,
-      iconMediaAssetId: users.iconMediaAssetId,
-      role: householdMembers.role,
-      joinedAt: householdMembers.createdAt,
-    })
-    .from(householdMembers)
-    .innerJoin(users, eq(householdMembers.userId, users.id))
-    .where(eq(householdMembers.householdId, householdId))
-    .orderBy(
-      sql`CASE WHEN ${householdMembers.role} = 'owner' THEN 0 ELSE 1 END`,
-      asc(householdMembers.createdAt),
-      asc(users.id),
-    );
+  const byHousehold = new Map<string, HouseholdMemberListItem[]>();
+  for (const ids of chunkForBoundParameters([...new Set(householdIds)])) {
+    const rows = await db
+      .select({
+        householdId: householdMembers.householdId,
+        member: {
+          userId: users.id,
+          name: users.name,
+          iconMediaAssetId: users.iconMediaAssetId,
+          role: householdMembers.role,
+          joinedAt: householdMembers.createdAt,
+        },
+      })
+      .from(householdMembers)
+      .innerJoin(users, eq(householdMembers.userId, users.id))
+      .where(inArray(householdMembers.householdId, ids))
+      .orderBy(
+        sql`CASE WHEN ${householdMembers.role} = 'owner' THEN 0 ELSE 1 END`,
+        asc(householdMembers.createdAt),
+        asc(users.id),
+      );
+    for (const { householdId, member } of rows) {
+      const members = byHousehold.get(householdId) ?? [];
+      members.push(member);
+      byHousehold.set(householdId, members);
+    }
+  }
+  return byHousehold;
 }
 
 /** 家の猫の頭数。家を削除できるか（猫がいないか）の判定に使う */
-export async function countHouseholdCats(householdId: string, d1?: D1Database) {
+export async function countHouseholdCats(householdId: string, d1: D1Database) {
   const db = getDb(d1);
   const [row] = await db
     .select({ count: sql<number>`COUNT(*)` })
@@ -249,7 +252,7 @@ export async function countHouseholdCats(householdId: string, d1?: D1Database) {
 }
 
 /** ユーザーが参照できる猫（所属する家の猫）の一覧。新しく登録した順 */
-export async function listCatsForUser(userId: string, d1?: D1Database) {
+export async function listCatsForUser(userId: string, d1: D1Database) {
   const db = getDb(d1);
   const rows = await db
     .select({ cat: cats })
@@ -267,7 +270,7 @@ export async function listCatsForUser(userId: string, d1?: D1Database) {
 export async function getCatForUser(
   userId: string,
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const [row] = await db
@@ -282,27 +285,53 @@ export async function getCatForUser(
   return row?.cat ?? null;
 }
 
+/** まだ使われておらず期限内の、家の招待 1 件（家の設定の一覧に使う）。URL のトークンは読めない */
+export type PendingHouseholdInvitation = {
+  id: string;
+  createdByName: string;
+  expiresAt: Date;
+  createdAt: Date;
+};
+
 /** 家の招待のうち、まだ使われておらず期限内のものを新しい順に返す（家の設定の一覧に使う） */
 export async function listPendingHouseholdInvitations(
   householdId: string,
-  d1?: D1Database,
-) {
+  d1: D1Database,
+): Promise<PendingHouseholdInvitation[]> {
+  const byHousehold = await listPendingInvitationsByHouseholds(
+    [householdId],
+    d1,
+  );
+  return byHousehold.get(householdId) ?? [];
+}
+
+/** 家の ID → 招待（`listPendingHouseholdInvitations` を複数の家についてまとめて行うもの） */
+export async function listPendingInvitationsByHouseholds(
+  householdIds: readonly string[],
+  d1: D1Database,
+): Promise<Map<string, PendingHouseholdInvitation[]>> {
   const db = getDb(d1);
-  return (
-    db
+  const now = new Date();
+  const byHousehold = new Map<string, PendingHouseholdInvitation[]>();
+  // D1 のバインドパラメーターの上限を超えないよう、有効期限の 1 個分を差し引いて分割する
+  for (const ids of chunkForBoundParameters([...new Set(householdIds)], 1)) {
+    const rows = await db
       .select({
-        id: householdInvitations.id,
-        createdByName: users.name,
-        expiresAt: householdInvitations.expiresAt,
-        createdAt: householdInvitations.createdAt,
+        householdId: householdInvitations.householdId,
+        invitation: {
+          id: householdInvitations.id,
+          createdByName: users.name,
+          expiresAt: householdInvitations.expiresAt,
+          createdAt: householdInvitations.createdAt,
+        },
       })
       .from(householdInvitations)
       .innerJoin(users, eq(householdInvitations.createdByUserId, users.id))
       .where(
         and(
-          eq(householdInvitations.householdId, householdId),
+          inArray(householdInvitations.householdId, ids),
           isNull(householdInvitations.acceptedByUserId),
-          gt(householdInvitations.expiresAt, new Date()),
+          gt(householdInvitations.expiresAt, now),
         ),
       )
       // `created_at` は秒単位のため、同じ秒に発行した招待は rowid（挿入順に増える）で
@@ -310,6 +339,12 @@ export async function listPendingHouseholdInvitations(
       .orderBy(
         desc(householdInvitations.createdAt),
         desc(sql`${householdInvitations}.rowid`),
-      )
-  );
+      );
+    for (const { householdId, invitation } of rows) {
+      const invitations = byHousehold.get(householdId) ?? [];
+      invitations.push(invitation);
+      byHousehold.set(householdId, invitations);
+    }
+  }
+  return byHousehold;
 }

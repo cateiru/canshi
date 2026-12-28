@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
+  apiTokens,
   type RecordChangeLogAction,
   type RecordChangeLogRecordType,
   recordChangeLogs,
@@ -9,8 +10,10 @@ import {
 } from "@/db/schema";
 import { listUserIdsSharingHousehold } from "@/features/households/infrastructure/queries";
 import {
-  getMcpClientSummary,
+  getMcpClientSummaries,
+  type McpClientRef,
   type McpClientSummary,
+  mcpClientSummaryKey,
 } from "@/features/mcp/infrastructure/connections";
 import type {
   RecordContributions,
@@ -37,6 +40,9 @@ type ContributionRow = {
   action: RecordChangeLogAction;
   userId: string;
   mcpClientId: string | null;
+  apiTokenId: string | null;
+  /** 削除されたトークンなら null */
+  apiTokenName: string | null;
   userName: string;
   iconMediaAssetId: string | null;
   createdAt: Date;
@@ -49,7 +55,8 @@ type ContributionRow = {
  * キーを含めない。
  *
  * - 削除の履歴は含めない（読む記録は削除されていない前提）
- * - 同じユーザーでも、画面からの操作と AI との接続からの操作、接続どうしは別の人として扱う
+ * - 同じユーザーでも、画面からの操作と AI との接続・API からの操作、接続どうし・トークンどうしは
+ *   別の人として扱う
  * - アイコン画像は、見る人（`viewerUserId`）と同じ家にいるユーザーの分だけ返す。家から
  *   外れたユーザーの画像は見る権限がない（`canAccessMediaAsset`）ため
  * - 呼び出し元で、見る人が記録を参照できることを確かめておくこと
@@ -57,7 +64,7 @@ type ContributionRow = {
 export async function listRecordContributors(
   refs: readonly RecordContributorRef[],
   viewerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordContributions>> {
   const result = new Map<string, RecordContributions>();
   const idsByType = new Map<RecordChangeLogRecordType, Set<string>>();
@@ -84,12 +91,15 @@ export async function listRecordContributors(
             action: recordChangeLogs.action,
             userId: recordChangeLogs.userId,
             mcpClientId: recordChangeLogs.mcpClientId,
+            apiTokenId: recordChangeLogs.apiTokenId,
+            apiTokenName: apiTokens.name,
             userName: users.name,
             iconMediaAssetId: users.iconMediaAssetId,
             createdAt: recordChangeLogs.createdAt,
           })
           .from(recordChangeLogs)
           .innerJoin(users, eq(recordChangeLogs.userId, users.id))
+          .leftJoin(apiTokens, eq(recordChangeLogs.apiTokenId, apiTokens.id))
           .where(
             and(
               eq(recordChangeLogs.recordType, recordType),
@@ -121,7 +131,12 @@ export async function listRecordContributors(
   for (const row of rows) {
     const key = recordContributorKey(row.recordType, row.recordId);
     const contributions = result.get(key) ?? { contributors: [], history: [] };
-    const contributorKey = `${key}\0${row.userId}\0${row.mcpClientId ?? ""}`;
+    const contributorKey = [
+      key,
+      row.userId,
+      row.mcpClientId ?? "",
+      row.apiTokenId ?? "",
+    ].join("\0");
     let contributorIndex = contributorIndexes.get(contributorKey);
     if (contributorIndex === undefined) {
       contributorIndex = contributions.contributors.length;
@@ -146,6 +161,13 @@ function toRecordContributor(
   visibleIconUserIds: ReadonlySet<string>,
   clientSummaries: ReadonlyMap<string, McpClientSummary>,
 ): RecordContributor {
+  if (row.apiTokenId !== null) {
+    return {
+      kind: "api",
+      userName: row.userName,
+      tokenName: row.apiTokenName,
+    };
+  }
   if (row.mcpClientId === null) {
     return {
       kind: "user",
@@ -156,7 +178,7 @@ function toRecordContributor(
     };
   }
   const summary = clientSummaries.get(
-    clientSummaryKey(row.userId, row.mcpClientId),
+    mcpClientSummaryKey({ userId: row.userId, clientId: row.mcpClientId }),
   );
   return {
     kind: "ai",
@@ -166,29 +188,17 @@ function toRecordContributor(
   };
 }
 
-function clientSummaryKey(userId: string, clientId: string) {
-  return `${userId}\0${clientId}`;
-}
-
 /** 履歴に現れる接続ごとに、AI のアプリの名前とアイコンを求める */
 async function loadMcpClientSummaries(
   rows: readonly ContributionRow[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, McpClientSummary>> {
-  const pairs = new Map<string, { userId: string; clientId: string }>();
+  const refs = new Map<string, McpClientRef>();
   for (const { userId, mcpClientId } of rows) {
     if (mcpClientId !== null) {
-      pairs.set(clientSummaryKey(userId, mcpClientId), {
-        userId,
-        clientId: mcpClientId,
-      });
+      const ref = { userId, clientId: mcpClientId };
+      refs.set(mcpClientSummaryKey(ref), ref);
     }
   }
-  const entries = await Promise.all(
-    [...pairs].map(
-      async ([key, { userId, clientId }]) =>
-        [key, await getMcpClientSummary(userId, clientId, d1)] as const,
-    ),
-  );
-  return new Map(entries);
+  return getMcpClientSummaries([...refs.values()], d1);
 }

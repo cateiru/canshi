@@ -1,22 +1,17 @@
-"use client";
-
+import { PhotoIcon } from "@canshi/shared/ui/RecordIcons";
+import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { useState } from "react";
 import { TbCheck, TbId } from "react-icons/tb";
 import { Alert, addToast, Button, FormField } from "@/components/ui";
-import { PhotoIcon } from "@/components/ui/RecordIcons/RecordIcons";
-import { ScaledIcon } from "@/components/ui/ScaledIcon/ScaledIcon";
 import { ProfileImageField } from "@/features/cats/presentation/ProfileImageField";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { Surface } from "@/features/shared/Surface";
-import type { UserProfileFormState } from "./actions";
+import type { UserProfileFormState } from "./saveUserProfile";
 import { UserAvatar } from "./UserAvatar";
 import styles from "./UserProfileForm.module.css";
 
 type UserProfileFormProps = {
-  action: (
-    state: UserProfileFormState,
-    formData: FormData,
-  ) => Promise<UserProfileFormState>;
+  action: (formData: FormData) => Promise<UserProfileFormState>;
   defaultName: string;
   iconMediaAssetId: string | null;
 };
@@ -33,8 +28,8 @@ export function UserProfileForm({
   iconMediaAssetId,
 }: UserProfileFormProps) {
   const [state, formAction, isPending] = useSubmitActionState(
-    async (prevState: UserProfileFormState, formData: FormData) => {
-      const result = await action(prevState, formData);
+    async (_prevState: UserProfileFormState, formData: FormData) => {
+      const result = await action(formData);
       if (result.redirectTo) {
         addToast({ title: "プロフィールを保存しました", color: "success" });
       }

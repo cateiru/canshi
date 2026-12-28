@@ -1,3 +1,5 @@
+import { isAppUserAgent } from "./appVersion";
+
 /** セッションに保存する User-Agent の最大長。ブラウザが自由に送れる値のため、長すぎる分は切り捨てる */
 export const MAX_USER_AGENT_LENGTH = 512;
 
@@ -42,7 +44,8 @@ function findLabel(userAgent: string, patterns: [RegExp, string][]) {
 }
 
 /**
- * User-Agent を「iPhone・Safari」のような人が読める端末名にする。OS のバージョンは出さない
+ * User-Agent を「iPhone・Safari」のような人が読める端末名にする。スマホアプリは「iPhone・CANSHI アプリ」に
+ * なる（アプリは、OS がわかる `iPhone`・`iPad`・`Android` を User-Agent に入れて送る）。OS のバージョンは出さない
  * （ブラウザが UA の情報を減らしており、Windows 11 も「Windows NT 10.0」、macOS も 10_15_7 固定の
  * ため正しく出せない）。iPadOS の Safari は Mac と同じ UA を送るため「Mac」になる。
  * User-Agent がない（端末一覧の追加前のセッション）・判定できないときは「不明な端末」
@@ -52,7 +55,9 @@ export function formatDeviceName(userAgent: string | null): string {
     return "不明な端末";
   }
   const os = findLabel(userAgent, OS_PATTERNS);
-  const browser = findLabel(userAgent, BROWSER_PATTERNS);
+  const browser = isAppUserAgent(userAgent)
+    ? "CANSHI アプリ"
+    : findLabel(userAgent, BROWSER_PATTERNS);
   if (os && browser) {
     return `${os}・${browser}`;
   }

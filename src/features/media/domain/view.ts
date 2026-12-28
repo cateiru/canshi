@@ -1,25 +1,29 @@
 import type { MediaAsset } from "@/db/schema";
 import { type MediaKind, mediaKindOf } from "./mimeSniff";
 
-/**
- * クライアントコンポーネントや API レスポンスに渡す、メディアの表示用情報。
- * DB の行（オブジェクトキーなどの内部情報）を直接クライアントに渡さないための型
- */
+/** 画面に写真・動画を表示するための情報 */
 export type MediaAssetView = {
   id: string;
-  recordType: string;
-  recordId: string;
-  catId: string | null;
   mimeType: string;
   kind: MediaKind;
-  sizeBytes: number;
   width: number | null;
   height: number | null;
-  sortOrder: number;
   /** 元データの配信 URL */
   url: string;
   /** サムネイルの配信 URL */
   thumbnailUrl: string;
+};
+
+/**
+ * アップロードの API（`/api/media`・`/api/media/uploads`）の応答。DB の行（オブジェクトキーなどの内部情報）を
+ * 直接返さないための型。スマホアプリも受け取るため、項目を減らさない
+ */
+export type UploadedMediaAsset = MediaAssetView & {
+  recordType: string;
+  recordId: string;
+  catId: string | null;
+  sizeBytes: number;
+  sortOrder: number;
 };
 
 export function mediaUrl(assetId: string) {
@@ -30,7 +34,7 @@ export function mediaThumbnailUrl(assetId: string) {
   return `/media/${assetId}/thumbnail`;
 }
 
-export function toMediaAssetView(asset: MediaAsset): MediaAssetView {
+export function toMediaAssetView(asset: MediaAsset): UploadedMediaAsset {
   return {
     id: asset.id,
     recordType: asset.recordType,

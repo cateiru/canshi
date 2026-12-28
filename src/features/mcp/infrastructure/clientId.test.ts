@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { mcpConnectionUsages, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { resolveConnection, withMcpClientId } from "./clientId";
 import { D1KvStore } from "./d1KvStore";
 
@@ -14,8 +16,7 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
-const d1 = {} as D1Database;
-const env = { DB: d1 } as Env;
+const env = { DB: TEST_D1 } as Env;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -25,7 +26,7 @@ beforeEach(async () => {
   });
   await db.insert(users).values({ id: "user-1", name: "ユーザー1" });
   // `@cloudflare/workers-oauth-provider`（1.2.4）が保存するのと同じキー・形式の grant
-  await new D1KvStore(d1).put(
+  await new D1KvStore(TEST_D1).put(
     "grant:user-1:grant-1",
     JSON.stringify({
       id: "grant-1",
@@ -52,7 +53,7 @@ describe("resolveConnection", () => {
       await resolveConnection(
         request("Bearer user-1:grant-1:secret"),
         "user-1",
-        d1,
+        TEST_D1,
       ),
     ).toEqual({ grantId: "grant-1", clientId: "client-1" });
   });
@@ -67,7 +68,7 @@ describe("resolveConnection", () => {
       "Bearer user-1:grant-1:secret:extra",
     ]) {
       expect(
-        await resolveConnection(request(authorization), "user-1", d1),
+        await resolveConnection(request(authorization), "user-1", TEST_D1),
       ).toBe(null);
     }
   });

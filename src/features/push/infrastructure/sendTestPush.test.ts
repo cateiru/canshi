@@ -9,6 +9,7 @@ import initSqlJs from "sql.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { pushSubscriptions, pushTestRequests, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブ（`sendPush.test.ts` と同様）。
 // `listPushTestTargets` が内部で呼ぶ `getDb` も、このテスト用の db に差し替える
@@ -20,7 +21,6 @@ vi.mock("@/db/client", () => ({
 const {
   TEST_PUSH_MESSAGE,
   listPushTestTargets,
-  nextScheduledRunAt,
   requestTestPush,
   sendTestPush,
 } = await import("./sendTestPush");
@@ -96,26 +96,6 @@ async function listRequests() {
   return db.select().from(pushTestRequests);
 }
 
-describe("nextScheduledRunAt", () => {
-  it("次の 15 分区切りの時刻を返す", () => {
-    expect(
-      nextScheduledRunAt(new Date("2026-10-30T03:07:30Z")).toISOString(),
-    ).toBe("2026-10-30T03:15:00.000Z");
-  });
-
-  it("区切りちょうどの場合は次の回の時刻を返す", () => {
-    expect(
-      nextScheduledRunAt(new Date("2026-10-30T03:15:00Z")).toISOString(),
-    ).toBe("2026-10-30T03:30:00.000Z");
-  });
-
-  it("日付をまたぐ場合も次の区切りを返す", () => {
-    expect(
-      nextScheduledRunAt(new Date("2026-10-30T23:59:59Z")).toISOString(),
-    ).toBe("2026-10-31T00:00:00.000Z");
-  });
-});
-
 describe("requestTestPush", () => {
   it("自分の購読へのテスト通知を予約する", async () => {
     const subscription = await insertSubscription();
@@ -162,7 +142,7 @@ describe("sendTestPush", () => {
   async function requestFor(userId = "user-1", failureCount = 0) {
     const subscription = await insertSubscription(userId, failureCount);
     await requestTestPush(db, userId, subscription.endpoint);
-    const [target] = await listPushTestTargets();
+    const [target] = await listPushTestTargets(TEST_D1);
     return target;
   }
 
@@ -170,7 +150,7 @@ describe("sendTestPush", () => {
     const subscription = await insertSubscription();
     await requestTestPush(db, "user-1", subscription.endpoint);
 
-    const targets = await listPushTestTargets();
+    const targets = await listPushTestTargets(TEST_D1);
 
     expect(targets).toHaveLength(1);
     expect(targets[0].subscription.id).toBe(subscription.id);

@@ -6,11 +6,15 @@ import {
   type SQLWrapper,
   sql,
 } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
-import type { getDb } from "./client";
+import type * as schema from "./schema";
 import { cats } from "./schema";
 
-type Db = ReturnType<typeof getDb>;
+/**
+ * `getDb()` の戻り値と同じ型。管理画面（`packages/admin`）からもこのファイルを使えるよう、`./client` を import せずに書く
+ */
+type Db = DrizzleD1Database<typeof schema>;
 
 /**
  * 論理削除する記録（`deleted_at` を持つ）が、指定した猫のもので削除されずにあるときだけ真になる条件。
@@ -40,7 +44,7 @@ export function liveRowCondition(
 
 /**
  * 猫がメモリーへ移されていない（`cats.memorial_date IS NULL`）ときだけ真になる条件。
- * 猫の記録などを書き込む文に含め、画面・MCP での確認（`requireWritableCatAccess`・`resolveWritableCat`）の後、
+ * 猫の記録などを書き込む文に含め、GraphQL・外部接続での確認（`requireWritableCat`・`resolveWritableCat`）の後、
  * 書き込みの前に別の家族が猫をメモリーへ移した場合に、記録が追加・編集・削除されないようにする
  */
 export function writableCatCondition(catId: string): SQL {
@@ -94,12 +98,15 @@ function columnValue(
  * `condition` が真のときだけ 1 行を挿入する文（INSERT ... SELECT ... WHERE）。
  * INSERT ... SELECT では列の既定値（`$defaultFn`・SQL の既定値）が使われないため、
  * テーブル定義の列の並びどおりに、渡した値か列の既定値を並べる。
+ * 値には SQL の式（`sql` のテンプレートで書いた `(unixepoch())` など）も渡せる。
  * 挿入されたかは `.returning()` の件数で確かめる
  */
 export function insertWhere<TTable extends SQLiteTable>(
   db: Db,
   table: TTable,
-  values: Partial<TTable["$inferInsert"]>,
+  values: {
+    [Key in keyof TTable["$inferInsert"]]?: TTable["$inferInsert"][Key] | SQL;
+  },
   condition: SQLWrapper | undefined,
 ) {
   const columns = Object.entries(getTableColumns(table));

@@ -1,18 +1,22 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
-import { Button, FormField, FormRow, Select, Textarea } from "@/components/ui";
-import type { HospitalVisit, Symptom } from "@/db/schema";
-import { hospitalVisitOptionLabel } from "@/features/hospital-visits/domain/labels";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import {
+  Button,
+  FormField,
+  FormRow,
+  Select,
+  type SelectOption,
+  Textarea,
+} from "@/components/ui";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { SymptomFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import styles from "./SymptomForm.module.css";
+import type { SymptomFormState } from "./saveSymptom";
+import type { SymptomFormValuesFragment } from "./symptoms.generated";
 
 type FormAction = (
   state: SymptomFormState,
@@ -23,7 +27,7 @@ type SymptomFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -31,10 +35,8 @@ type SymptomFormProps = {
     state: SymptomFormState,
     formData: FormData,
   ) => Promise<SymptomFormState>;
-  hospitalVisits: HospitalVisit[];
-  symptom?: Symptom;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  hospitalVisitOptions: SelectOption[];
+  symptom?: SymptomFormValuesFragment;
   submitLabel: string;
 };
 
@@ -50,15 +52,12 @@ export function SymptomForm({
   catId,
   action,
   updateAction,
-  hospitalVisits,
+  hospitalVisitOptions,
   symptom,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: SymptomFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(symptom?.media ?? []),
     allowVideo: true,
   });
   const [state, formAction, isPending] = useMediaFormAction({
@@ -71,17 +70,9 @@ export function SymptomForm({
     redirectTo: `/cats/${catId}/symptoms`,
   });
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = symptom?.onsetAt
-    ? splitDateTimeUtc(symptom.onsetAt)
+  const { date: defaultDate, time: defaultTime } = symptom
+    ? { date: symptom.onsetDate, time: symptom.onsetTime }
     : getLocalNowParts(now);
-
-  const hospitalVisitOptions = [
-    { value: "", label: "関連付けない" },
-    ...hospitalVisits.map((hospitalVisit) => ({
-      value: hospitalVisit.id,
-      label: hospitalVisitOptionLabel(hospitalVisit),
-    })),
-  ];
 
   return (
     <form action={formAction} className={styles.form}>
@@ -126,7 +117,7 @@ export function SymptomForm({
         name="status"
         label="状態"
         options={STATUS_OPTIONS}
-        defaultSelectedKey={symptom?.status ?? "ongoing"}
+        defaultSelectedKey={fromGraphqlEnum(symptom?.status ?? "ONGOING")}
         errorMessage={state.fieldErrors?.status?.[0]}
       />
 

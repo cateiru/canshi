@@ -1,9 +1,6 @@
 name = "canshi"
-# OpenNext が生成する `.open-next/worker.js` の fetch ハンドラをラップし、
-# `scheduled`（`29` のスケジュール実行）と Workflow クラス、MCP 用 Worker
-# （`packages/mcp-server`）向けの RPC エントリーポイント（`McpRpc`）を追加で
-# export するカスタムエントリポイント
-# （`docs/plans/29_web_push.md`, `docs/plans/32_mcp_oidc_overview.md` 参照）
+# API・ログイン・MCP・OAuth と、`scheduled`（`29` のスケジュール実行）・Workflow クラスのエントリポイント
+# （`docs/plans/29_web_push.md`, `docs/plans/32_mcp_oidc_overview.md` 参照）。画面は下の `[assets]` で配信する
 main = "src/worker.ts"
 compatibility_date = "2026-09-06"
 # `global_fetch_strictly_public` は MCP の OAuth で CIMD（クライアントの情報を置いた URL）を
@@ -12,10 +9,43 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 # Worker Previews（`wrangler preview`）の workers.dev の URL を有効にする。
 # `wrangler deploy`（本番のデプロイ）のときだけ反映される（`docs/deploy.md` の「プレビュー」節）
 preview_urls = true
+# 本番公開ホスト名。`wrangler deploy` は、ここに書いたカスタムドメインだけをこの Worker に付け、
+# それ以外のカスタムドメインは外す（ダッシュボードで付けたものも外れる）。管理画面
+# （`packages/admin/wrangler.jsonc`、admin.canshi.app）とは別ホスト名にする。
+# ホスト名を変えるときは、先に Auth0 のアプリケーションの Callback URL・Logout URL を足しておく
+# （`docs/deploy.md` の「本番のドメイン」節）
+routes = [{ pattern = "canshi.app", custom_domain = true }]
+# 本番はカスタムドメインだけで公開し、workers.dev は作らない（`routes` があるときの既定値も
+# false だが、明示する）。Worker Previews の URL は上の `preview_urls` で作る
+workers_dev = false
 
+# 画面（React Router の SPA）。`pnpm cf:build` で作る静的なファイルを、Worker を通さずに配信する。
+# HTML のファイルがあるのはヘルプ・規約など一部だけで、ほかの画面の URL では `public/_redirects` で `index.html` を返す
 [assets]
-directory = ".open-next/assets"
+directory = "build/client"
 binding = "ASSETS"
+# どちらにも当てはまらない URL は、Worker が 404 を返す（`src/server/pages.ts`）
+not_found_handling = "none"
+html_handling = "drop-trailing-slash"
+# 静的なファイルより先に Worker が応答するパス。`src/server/paths.ts` の `WORKER_PATHS` と同じにする
+run_worker_first = [
+  "/api",
+  "/api/*",
+  "/media",
+  "/media/*",
+  "/calendar",
+  "/calendar/*",
+  "/login/start",
+  "/login/app",
+  "/login/callback",
+  "/login/development",
+  "/invitations/*/inviter-icon",
+  "/unsubscribe/*/one-click",
+  "/mcp",
+  "/mcp/*",
+  "/oauth/*",
+  "/.well-known/*",
+]
 
 # 15分ごとに `scheduled` を起動し、NotificationWorkflow のインスタンスを作る
 [triggers]
@@ -25,6 +55,13 @@ crons = ["*/15 * * * *"]
 name = "notification-workflow"
 binding = "NOTIFICATION_WORKFLOW"
 class_name = "NotificationWorkflow"
+
+# 記録の出力（#286）のバッチ。家のメンバーが出力を依頼したときに、出力の ID でインスタンスを作る
+# （`src/workflows/recordExport.ts`）
+[[workflows]]
+name = "record-export-workflow"
+binding = "RECORD_EXPORT_WORKFLOW"
+class_name = "RecordExportWorkflow"
 
 [[d1_databases]]
 binding = "DB"
@@ -38,10 +75,79 @@ migrations_dir = "drizzle"
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media"
 
+# お知らせのメール（Cloudflare Email Service、#717）。差出人のドメインは `infra/email.tf` で送信ドメインにしている。
+# 下の `[previews]` には書かないため、プレビューからは送らない（`docs/deploy.md` の「お知らせのメール」節）。
+# ローカル（開発サーバー・`wrangler dev`）では実際には送らず、内容をログとファイルに出すだけになる
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["noreply@canshi.app"]
+
+[vars]
+# お知らせのメールに載せるリンクのオリジン。メールは定期実行（リクエストの外）で作るため、アクセスされた
+# ホスト名が分からない。ホスト名を変えるときは上の `routes` と一緒に変える
+APP_ORIGIN = "https://canshi.app"
+# お知らせのメールの差出人。上の `allowed_sender_addresses` と揃える
+NOTIFICATION_EMAIL_FROM = "noreply@canshi.app"
+
+# レート制限（Workers Rate Limiting、#704）。数え方と使う場所は
+# `src/features/rate-limits/domain/rateLimitPolicy.ts` を参照。数は Cloudflare のロケーションごとの
+# おおよその値で、`period` は 10 か 60（秒）だけを選べる。`namespace_id` はアカウントの中で一意の整数で、
+# 同じ ID のバインディングは数を共有するため、`[previews]` には別の ID を書く（2 つの値は揃える）
+#
+# DCR（`POST /oauth/register`）。未ログインで呼べるため、送信元の IP アドレスごとに数える
+[[ratelimits]]
+name = "OAUTH_REGISTER_RATE_LIMITER"
+namespace_id = "704001"
+simple = { limit = 10, period = 60 }
+
+# OAuth のトークン・同意画面と、ログイン（`/login/start`・`/login/callback`）。IP アドレスごと
+[[ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "704002"
+simple = { limit = 30, period = 60 }
+
+# 写真・動画のアップロード。ユーザーごとに、ファイルの大きさで重みを付けて数える
+[[ratelimits]]
+name = "MEDIA_UPLOAD_RATE_LIMITER"
+namespace_id = "704003"
+simple = { limit = 100, period = 60 }
+
+# AI との接続（`/mcp`）と API（`/api/v1`）、カレンダーの購読 URL（`/calendar`）。ユーザーごと
+[[ratelimits]]
+name = "EXTERNAL_ACCESS_RATE_LIMITER"
+namespace_id = "704004"
+simple = { limit = 120, period = 60 }
+
+# API トークン・カレンダーの購読 URL・招待 URL の発行、通知の登録・テスト通知・テストメール、記録の出力、お問い合わせの送信。ユーザー・操作ごと
+[[ratelimits]]
+name = "ACTION_RATE_LIMITER"
+namespace_id = "704005"
+simple = { limit = 10, period = 60 }
+
+# Web の画面とスマホアプリから使う GraphQL（`/api/app/graphql`）。ユーザーごと。画面を開くたびに呼ぶため、
+# 外部接続より多くする
+[[ratelimits]]
+name = "APP_API_RATE_LIMITER"
+namespace_id = "704006"
+simple = { limit = 300, period = 60 }
+
 # Workers Logs（ダッシュボードでの呼び出しログ・console 出力の閲覧）
 [observability.logs]
 enabled = true
 invocation_logs = true
+
+# エラーのログを、Tail Worker（`packages/log-forwarder`）で Mackerel に送る（#828）。送るのは `event` を付けた
+# 構造化イベント（`src/features/shared/logError.ts`）と、失敗した実行の要約だけ。
+# `canshi-log-forwarder` がないと、このデプロイが失敗する。下の `[previews]` には引き継がれないため、
+# プレビューのログは送らない（Workers Logs には残る）
+[[tail_consumers]]
+service = "canshi-log-forwarder"
+
+# 写真のサムネイルなどを作る Worker（`packages/image`、#933）。先にデプロイしておく。`canshi-image` がないと、
+# このデプロイが失敗する。D1・R2 には触らないため、プレビューからも本番と同じものを呼ぶ（下の `[[previews.services]]`）
+[[services]]
+binding = "IMAGE_PROCESSOR"
+service = "canshi-image"
 
 # 以前は MCP サーバー本体（`CanshiMcp`, `agents` パッケージの `McpAgent`）がセッション状態を
 # Durable Object に保持していた。MCP の 2026-07-28 版の仕様に合わせてセッションを持たない
@@ -59,11 +165,12 @@ deleted_classes = ["CanshiMcp"]
 # プレビューは上の本番の設定（vars・バインディング・シークレット）を引き継がないため、
 # 使うものをここに書き直す。`assets`・`compatibility_*`・`observability` はトップレベルの値が使われる。
 # Cron Triggers はプレビューでは動かない（`scheduled` が呼ばれない）ため、Workflow はバインドしない
-# （本番の Workflow を共有することになるため）。詳細は `docs/deploy.md` の「プレビュー」節
+# （本番の Workflow を共有することになるため）。記録の出力は、Workflow がないときはリクエストの後に
+# 同じ処理を実行する（`src/features/record-exports/presentation/actions.ts`）。詳細は `docs/deploy.md` の「プレビュー」節
 [previews]
 
 [previews.vars]
-# Cloudflare Access（OIDC）を通さず、メールアドレスの入力だけでログインできるようにする
+# Auth0 を通さず、メールアドレスの入力だけでログインできるようにする
 # （`src/features/auth/infrastructure/developmentLogin.ts`）。プレビューの URL は Workers 全体の
 # Access で保護し、D1・R2 は本番と分けているため、プレビューに限って有効にする。
 # 本番のドメインは Access で保護していないため、トップレベルの `[vars]` には決して書かない
@@ -81,3 +188,39 @@ migrations_dir = "drizzle"
 [[previews.r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media-preview"
+
+[[previews.services]]
+binding = "IMAGE_PROCESSOR"
+service = "canshi-image"
+
+# レート制限。本番と数を共有しないよう、トップレベルの `[[ratelimits]]` とは別の `namespace_id` にする
+# （`limit`・`period` はトップレベルと揃える）
+[[previews.ratelimits]]
+name = "OAUTH_REGISTER_RATE_LIMITER"
+namespace_id = "704101"
+simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "704102"
+simple = { limit = 30, period = 60 }
+
+[[previews.ratelimits]]
+name = "MEDIA_UPLOAD_RATE_LIMITER"
+namespace_id = "704103"
+simple = { limit = 100, period = 60 }
+
+[[previews.ratelimits]]
+name = "EXTERNAL_ACCESS_RATE_LIMITER"
+namespace_id = "704104"
+simple = { limit = 120, period = 60 }
+
+[[previews.ratelimits]]
+name = "ACTION_RATE_LIMITER"
+namespace_id = "704105"
+simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "APP_API_RATE_LIMITER"
+namespace_id = "704106"
+simple = { limit = 300, period = 60 }

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 
@@ -12,7 +12,7 @@ export const INITIAL_USER_NAME = "管理者";
 export const NEW_USER_NAME = "ユーザー";
 
 /** メールアドレス（`normalizeEmail` で正規化した値）のユーザー。いなければ null */
-export async function findUserByEmail(email: string, d1?: D1Database) {
+export async function findUserByEmail(email: string, d1: D1Database) {
   const db = getDb(d1);
   const [user] = await db
     .select()
@@ -31,7 +31,7 @@ export async function findUserByEmail(email: string, d1?: D1Database) {
  * （SQLite では 1 文の実行がアトミック。`INSERT ... SELECT` に `ON CONFLICT` を付けるときは、
  * 構文の曖昧さを避けるため `WHERE true` が必要）
  */
-export async function findOrCreateUserByEmail(email: string, d1?: D1Database) {
+export async function findOrCreateUserByEmail(email: string, d1: D1Database) {
   const db = getDb(d1);
   await db.run(sql`
     INSERT INTO ${users} (id, name, role, email)
@@ -50,8 +50,13 @@ export async function findOrCreateUserByEmail(email: string, d1?: D1Database) {
   return user;
 }
 
-export async function getUserById(id: string, d1?: D1Database) {
+/** ID のユーザー。いない・アカウントを削除していれば null */
+export async function getUserById(id: string, d1: D1Database) {
   const db = getDb(d1);
-  const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
   return user ?? null;
 }

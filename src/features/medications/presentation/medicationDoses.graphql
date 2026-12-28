@@ -1,0 +1,94 @@
+# 投薬実績の 3 画面（一覧・追加・編集）が使うクエリ
+
+query MedicationDosesPage(
+  $catId: ID!
+  $medicationId: ID!
+  $after: String
+  $before: String
+) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  medication(catId: $catId, id: $medicationId) {
+    id
+    name
+    doses(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          ...MedicationDoseFormValues
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query NewMedicationDosePage($catId: ID!, $medicationId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  medication(catId: $catId, id: $medicationId) {
+    id
+    name
+  }
+}
+
+query EditMedicationDosePage($catId: ID!, $medicationId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  medication(catId: $catId, id: $medicationId) {
+    id
+    name
+  }
+  medicationDose(catId: $catId, id: $id) {
+    medicationId
+    ...MedicationDoseFormValues
+  }
+}
+
+fragment MedicationDoseFormValues on MedicationDose {
+  id
+  occurredDate
+  occurredTime
+  wasAdministered
+  memo
+}
+
+mutation CreateMedicationDose($catId: ID!, $input: CreateMedicationDoseInput!) {
+  createMedicationDose(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateMedicationDose(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateMedicationDoseInput!
+) {
+  updateMedicationDose(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation DeleteMedicationDose($catId: ID!, $id: ID!) {
+  deleteMedicationDose(catId: $catId, id: $id)
+}

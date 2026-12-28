@@ -1,0 +1,15 @@
+# 静的アセットのレスポンスヘッダー（Workers の静的アセットの _headers。ビルドで build/client/ に写される）
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# Worker が返す応答（API・写真など）には効かない。そちらはコードで付ける。
+# HTML・sw.js などは、既定（max-age=0, must-revalidate）の ETag での再検証のままにする
+
+# Vite がハッシュ付きの名前で書き出す JS・CSS・画像は、中身が変わると名前も変わるため長くキャッシュする
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 画面のイラストとアイコン。名前が決まっているため、差し替えたときに 1 日で入れ替わるようにする
+/images/*
+  Cache-Control: public, max-age=86400
+/icons/*
+  Cache-Control: public, max-age=86400

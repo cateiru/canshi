@@ -4,7 +4,10 @@ import { householdSettingsBreadcrumbItems } from "@/features/households/presenta
 type HouseholdLike = { id: string; name: string };
 
 /** ごはん商品の各ページの URL に、家の指定（`householdId`）を引き継いで付ける */
-export function withHouseholdId(path: string, household: HouseholdLike | null) {
+export function withHouseholdId(
+  path: string,
+  household: Pick<HouseholdLike, "id"> | null,
+) {
   return household
     ? `${path}?householdId=${encodeURIComponent(household.id)}`
     : path;
@@ -24,7 +27,7 @@ export function foodProductsBreadcrumbItems(
         withHouseholdId("/food-products", household),
       )
     : [
-        { label: "トップ", href: "/home" },
+        { label: "トップ", href: "/cats" },
         { label: "設定", href: "/settings" },
         { label: "ごはん商品一覧", href: "/food-products" },
       ];

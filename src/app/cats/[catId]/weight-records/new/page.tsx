@@ -1,52 +1,13 @@
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { WeightIcon } from "@/components/ui/RecordIcons/RecordIcons";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { createWeightRecordAction } from "@/features/weight-records/presentation/actions";
-import { WeightRecordForm } from "@/features/weight-records/presentation/WeightRecordForm";
-import styles from "../page.module.css";
+import { pageMeta } from "@/features/shared/pageMeta";
+import { NewWeightRecordPage } from "@/features/weight-records/presentation/NewWeightRecordPage";
 
-export const dynamic = "force-dynamic";
+export const meta = pageMeta({ title: "体重を記録する" });
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}の体重を記録する`,
-);
-
-type NewWeightRecordPageProps = {
-  params: Promise<{ catId: string }>;
+type PageProps = {
+  params: { catId: string };
 };
 
-export default async function NewWeightRecordPage({
-  params,
-}: NewWeightRecordPageProps) {
-  const { catId } = await params;
-  const cat = await getWritableCat(catId);
-
-  if (!cat) {
-    notFound();
-  }
-
-  return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "トップ", href: "/home" },
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          { label: "体重記録", href: `/cats/${catId}/weight-records` },
-          { label: "記録する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={WeightIcon}>
-        {cat.name}の体重を記録する
-      </RecordPageHeading>
-      <WeightRecordForm
-        action={createWeightRecordAction.bind(null, catId)}
-        submitLabel="記録する"
-      />
-    </main>
-  );
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  return <NewWeightRecordPage key={catId} catId={catId} />;
 }

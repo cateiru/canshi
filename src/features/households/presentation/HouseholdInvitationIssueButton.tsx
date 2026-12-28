@@ -1,15 +1,17 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addToast, Button, FormField, Modal } from "@/components/ui";
+import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/features/graphql/presentation/client/request";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
-import type { CreateHouseholdInvitationActionResult } from "./actions";
 import styles from "./HouseholdInvitationIssueButton.module.css";
+import { CreateHouseholdInvitationDocument } from "./households.generated";
 
 type HouseholdInvitationIssueButtonProps = {
+  householdId: string;
   householdName: string;
-  action: () => Promise<CreateHouseholdInvitationActionResult>;
 };
 
 type IssuedInvitation = { url: string; expiresAt: Date };
@@ -19,24 +21,30 @@ type IssuedInvitation = { url: string; expiresAt: Date };
  * DB にはトークンのハッシュしか残らないため、ダイアログを閉じると URL は表示し直せない
  */
 export function HouseholdInvitationIssueButton({
+  householdId,
   householdName,
-  action,
 }: HouseholdInvitationIssueButtonProps) {
-  const router = useRouter();
+  const createInvitation = useGraphqlMutation(
+    CreateHouseholdInvitationDocument,
+  );
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleIssue = () => {
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) {
-        addToast({ title: result.error, color: "error" });
-        return;
+      try {
+        const { createHouseholdInvitation: invitation } =
+          await createInvitation({ householdId });
+        setIssued({
+          url: new URL(invitation.path, window.location.origin).toString(),
+          expiresAt: new Date(invitation.expiresAt),
+        });
+      } catch (error) {
+        if (!(error instanceof GraphqlRequestError)) {
+          throw error;
+        }
+        addToast({ title: toToastMessage(error), color: "error" });
       }
-      setIssued({
-        url: new URL(result.path, window.location.origin).toString(),
-        expiresAt: new Date(result.expiresAt),
-      });
     });
   };
 
@@ -64,18 +72,16 @@ export function HouseholdInvitationIssueButton({
     }
   };
 
-  const handleClose = () => {
-    setIssued(null);
-    // 未使用の招待の一覧に、発行した招待を表示する
-    router.refresh();
-  };
-
   return (
     <>
       <Button variant="primary" isDisabled={isPending} onPress={handleIssue}>
         {isPending ? "発行中..." : "招待 URL を発行する"}
       </Button>
-      <Modal open={issued !== null} title="招待 URL" onClose={handleClose}>
+      <Modal
+        open={issued !== null}
+        title="招待 URL"
+        onClose={() => setIssued(null)}
+      >
         {issued ? (
           <div className={styles.body}>
             <p>

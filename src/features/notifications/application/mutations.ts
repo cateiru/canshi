@@ -6,14 +6,14 @@ import { createNotificationRepository } from "../infrastructure/notificationRepo
 
 /*
  * 通知センター（`30`）の操作（ユースケース）。ユーザーが参照できる通知（ユーザーの家の猫・
- * ユーザーの家の通知）だけを対象にする。結果をどう伝えるかは呼び出し側（`../presentation/actions.ts`）で決める
+ * ユーザーの家の通知）だけを対象にする。結果をどう伝えるかは呼び出し側（`../presentation/graphql.ts`）で決める
  */
 
 /** 通知を完了にする。参照できない・存在しない通知では何もしない */
 export async function markNotificationDone(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).setStatusIfAccessible(
     userId,
@@ -23,9 +23,7 @@ export async function markNotificationDone(
 }
 
 export type MarkCleaningNotificationDoneResult =
-  | "done"
-  | "not-found"
-  | "target-inactive";
+  "done" | "not-found" | "target-inactive";
 
 /**
  * 掃除の通知（`cleaning_due`）を完了にすると同時に、その掃除対象へ「今すぐ掃除した」
@@ -36,7 +34,7 @@ export type MarkCleaningNotificationDoneResult =
 export async function markCleaningNotificationDone(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MarkCleaningNotificationDoneResult> {
   const repository = createNotificationRepository(d1);
   const notification = await repository.findAccessible(userId, id);
@@ -73,9 +71,7 @@ export async function markCleaningNotificationDone(
 }
 
 export type ResolveSymptomNotificationResult =
-  | "resolved"
-  | "not-found"
-  | "symptom-not-found";
+  "resolved" | "not-found" | "symptom-not-found";
 
 /**
  * 症状の確認通知（`symptom_ongoing`）に「解消した」と答えたときに呼ぶ。通知を完了にすると
@@ -84,7 +80,7 @@ export type ResolveSymptomNotificationResult =
 export async function resolveSymptomNotification(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<ResolveSymptomNotificationResult> {
   const repository = createNotificationRepository(d1);
   const notification = await repository.findAccessible(userId, id);
@@ -119,7 +115,7 @@ export async function resolveSymptomNotification(
 export async function dismissNotification(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).setStatusIfAccessible(
     userId,
@@ -132,13 +128,13 @@ export async function dismissNotification(
  * 通知を延期する。参照できない・存在しない通知なら false。
  * `snoozedUntil` の到来後は `status` を書き換えなくても未対応として扱われる
  * （`src/features/notifications/domain/status.ts` の `isNotificationPending` 参照）。
- * 延期後の再通知のため `readAt`・`pushedAt` と Push の送信済みの記録もあわせて未対応状態へ戻す
+ * 延期後の再通知のため `readAt`・`pushedAt` と Push・メールの送信済みの記録もあわせて未対応状態へ戻す
  */
 export async function snoozeNotification(
   userId: string,
   id: string,
   snoozedUntil: Date,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createNotificationRepository(d1);
   if (!(await repository.findAccessible(userId, id))) {
@@ -152,7 +148,7 @@ export async function snoozeNotification(
 export async function markNotificationsRead(
   userId: string,
   ids: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<void> {
   await createNotificationRepository(d1).markReadIfAccessible(
     userId,

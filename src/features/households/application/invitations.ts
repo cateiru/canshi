@@ -14,8 +14,7 @@ import { createHouseholdInvitationRepository } from "../infrastructure/household
  */
 
 export type CreateHouseholdInvitationResult =
-  | { ok: true; token: string; expiresAt: Date }
-  | { ok: false; error: string };
+  { ok: true; token: string; expiresAt: Date } | { ok: false; error: string };
 
 /**
  * 家への招待を発行し、URL に含めるトークンを返す。家のオーナーだけが発行できる。
@@ -25,7 +24,7 @@ export type CreateHouseholdInvitationResult =
 export async function createHouseholdInvitation(
   householdId: string,
   ownerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<CreateHouseholdInvitationResult> {
   const repository = createHouseholdInvitationRepository(d1);
   const token = generateSessionToken();
@@ -48,8 +47,7 @@ export async function createHouseholdInvitation(
 }
 
 export type RevokeHouseholdInvitationResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * まだ使われていない招待を無効化する（行を削除する）。家のオーナーだけが無効化でき、
@@ -59,7 +57,7 @@ export async function revokeHouseholdInvitation(
   householdId: string,
   ownerUserId: string,
   invitationId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<RevokeHouseholdInvitationResult> {
   if (
     !(await createHouseholdInvitationRepository(d1).removeAsOwner(
@@ -81,7 +79,7 @@ export async function revokeHouseholdInvitation(
 export async function getHouseholdInvitationPreview(
   token: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<HouseholdInvitationPreview> {
   const invitation = await createHouseholdInvitationRepository(d1).findForUser(
     await hashSessionToken(token),
@@ -91,8 +89,7 @@ export async function getHouseholdInvitationPreview(
 }
 
 export type AcceptHouseholdInvitationResult =
-  | { ok: true; householdId: string }
-  | { ok: false; error: string };
+  { ok: true; householdId: string } | { ok: false; error: string };
 
 /**
  * 招待を使って家に参加する。1 つの招待で参加できるのは 1 人だけ。
@@ -103,7 +100,7 @@ export type AcceptHouseholdInvitationResult =
 export async function acceptHouseholdInvitation(
   token: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AcceptHouseholdInvitationResult> {
   const householdId = await createHouseholdInvitationRepository(d1).accept(
     await hashSessionToken(token),

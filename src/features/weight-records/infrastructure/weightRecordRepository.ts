@@ -9,9 +9,9 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { weightRecords } from "@/db/schema";
 import type { WeightRecordRepository } from "../domain/weightRecordRepository";
 
-/** D1 に保存する `WeightRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `WeightRecordRepository` */
 export function createWeightRecordRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): WeightRecordRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

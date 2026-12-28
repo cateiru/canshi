@@ -1,15 +1,34 @@
-@import "./tokens.css";
+@import "@canshi/shared/styles/tokens.css";
 
 html {
   height: 100%;
   /* iOS のオーバースクロールで見える領域もテーマの背景色にする */
   background-color: var(--color-bg);
+  /*
+   * スクロールバーが場所を取る環境（Windows の PC など）では、ページの長さが変わってスクロールバーが
+   * 出たり消えたりするたびに横幅が変わり、中身が左右にずれる。スクロールできないページでも
+   * スクロールバーの分の幅を空けておき、ページを移ったり折りたたみを開いたりしても横幅を変えない。
+   * スクロールバーが中身に重なる環境（スマートフォン・macOS の既定）では何も変わらない。
+   * 空けた分で中身が左に寄らないよう、ページの中身（layout.module.css の .page）を
+   * スクロールバーの分だけ右へ広げ、スクロールバーを右の余白の中に収める
+   */
+  scrollbar-gutter: stable;
 }
 
-html,
-body {
-  max-width: 100vw;
+/*
+ * max-width: 100vw は付けない。html に scrollbar-gutter: stable があると、Chrome では 100vw が
+ * スクロールバーの分を除いた幅になり、スクロールできるページでは横幅がさらに 1 本分狭くなる
+ */
+html {
   overflow-x: hidden;
+}
+
+/*
+ * スクロールバーの下へ広げたページの中身（layout.module.css の .page）を、body の端で切り取る。
+ * hidden にすると body がスクロールできる箱になり、広げた分だけ横にずらせてしまうため、clip にする
+ */
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -49,6 +68,63 @@ a {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --transition-base: 0ms;
+  }
+}
+
+/*
+ * 別のページへ移ったときに、ページの中身を前のページから移った先のページへクロスフェードする
+ * （src/features/navigation/PageTransition.tsx）。前のページと移った先のページは別々に撮るため、
+ * 前のページは見えていた位置のまま薄くなって消え、移った先のページは表示される位置で濃くなって現れる
+ * （ブラウザの既定のフェード）。ページの中身の高さが変わるため、ヘッダー・フッターなどのほかの部分も
+ * React が遷移の対象に含め、クロスフェードする（::view-transition-*(root)）。どちらも同じ長さにする。
+ * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く
+ */
+::view-transition-group(.page-crossfade),
+::view-transition-group(root) {
+  animation-duration: 150ms;
+}
+
+/* 動きを減らす設定では、フェードせずにすぐ切り替える */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.page-crossfade),
+  ::view-transition-new(.page-crossfade),
+  ::view-transition-group(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-old(.page-crossfade),
+  ::view-transition-old(root) {
+    display: none;
+  }
+}
+
+/*
+ * ページの移動で、押したカードの要素を、移った先の同じ要素の位置まで動かす
+ * （src/features/shared/sharedElementTransition.ts）。ねこ一覧と猫の詳細の、画像と名前で使う。
+ * パンくずなどのリンクで戻るときは逆向きに動く。
+ * ページのほかの部分はクロスフェードする（.page-crossfade）。動く要素はその手前に重ねる。
+ * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く
+ */
+::view-transition-group(.shared-element) {
+  z-index: 1;
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 移った先の要素が画面の外にあるときは、動かす先がないため、前の要素を残さずすぐに消す */
+::view-transition-old(.shared-element):only-child {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.shared-element),
+  ::view-transition-new(.shared-element) {
+    animation: none;
+  }
+
+  ::view-transition-old(.shared-element) {
+    display: none;
   }
 }
 

@@ -13,20 +13,24 @@ import {
   OAUTH_TOKEN_PATH,
   withMcpAuthorize,
 } from "@/features/mcp/presentation/authorize";
-
-// `.open-next/worker.js` は `opennextjs-cloudflare build`（`pnpm cf:build` 等）で
-// 生成される。ビルド前（`.open-next/` が無いクリーンな環境）は型解決できないため抑制する
-// @ts-expect-error
-import { default as handler } from "../.open-next/worker.js";
+import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
+import { createWaitingThumbnails } from "@/features/media/application/thumbnails";
+import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
+import { logError } from "@/features/shared/logError";
+import { createServer } from "@/server/app";
+import { withDefaultCacheControl } from "@/server/cacheControl";
+import { pages } from "@/server/pages";
 
 // `wrangler.toml` の `[[workflows]]` の `class_name` はこのモジュール（`main`）からの
-// export を指す。Workflow の実体は `src/workflows/notification.ts` にある
+// export を指す。Workflow の実体は `src/workflows/notification.ts`・`src/workflows/recordExport.ts` にある
 export { NotificationWorkflow } from "@/workflows/notification";
+export { RecordExportWorkflow } from "@/workflows/recordExport";
 
 // ChatGPT などの外部 AI エージェント向けの MCP サーバー（`/mcp`）と、その OAuth 2.1
 // 認可サーバー。`/mcp`・`/oauth/token`・`/oauth/register`・`/.well-known/oauth-*` は
-// Next.js に渡さずここで処理し、それ以外（`/oauth/authorize` の同意画面を含む）は
-// Next.js のハンドラに渡す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
+// ここで処理し、それ以外は API・ログインなどのサーバー（`src/server/app.ts`）に、当てはまるものが
+// なければ画面のファイル（`src/server/pages.ts`）を返す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
+// 画面のほとんどは、ここを通らずに静的なファイルとして配信される（`wrangler.toml` の `[assets]`）
 //
 // トークンは MCP サーバーの URL（`{オリジン}/mcp`、RFC 8707 の resource）に紐づける。
 // 本番・`wrangler dev` などで URL が変わるため、オリジンごとに作る
@@ -50,9 +54,12 @@ function getOAuthProvider(origin: string) {
   if (!provider) {
     provider = new OAuthProvider<Env>({
       apiRoute: MCP_API_ROUTE,
-      // 接続ごとの読み取りの範囲を選べるよう、アクセストークンのクライアントの ID を props に入れる
-      apiHandler: withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
-      defaultHandler: withMcpAuthorize(handler),
+      // 接続ごとの読み取りの範囲を選べるよう、アクセストークンのクライアントの ID を props に入れる。
+      // その前に、トークンのユーザーごとにリクエストを数え、超えたら D1 を読み書きする前に断る
+      apiHandler: withMcpRateLimit(
+        withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
+      ),
+      defaultHandler: withMcpAuthorize(createServer(pages)),
       authorizeEndpoint: OAUTH_AUTHORIZE_PATH,
       tokenEndpoint: OAUTH_TOKEN_PATH,
       resourceMetadata: {
@@ -71,34 +78,55 @@ function getOAuthProvider(origin: string) {
   return provider;
 }
 
+/** 送信元ごとの数の確認 → OAuth・MCP → API・ログインなど → 画面の順に処理する */
+async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  // 未ログインで呼べる OAuth（DCR・トークン・同意画面）とログインは、D1 を読み書きする前に
+  // 送信元の IP アドレスごとに数え、短い時間に集中したら断る（#704）
+  const limited = await limitRequestByIp(request, env);
+  if (limited) {
+    return limited;
+  }
+  // OAuth のクライアント登録・認可・トークンは Workers KV ではなく D1 に保存する。
+  // ライブラリは `env.OAUTH_KV` を直接読み書きするため、D1 で実装した KV を渡す
+  const envWithOAuthKv: Env & { OAUTH_KV: KVNamespace } = {
+    ...env,
+    OAUTH_KV: new D1KvStore(env.DB) as unknown as KVNamespace,
+  };
+  return getOAuthProvider(resourceOrigin(new URL(request.url))).fetch(
+    request,
+    envWithOAuthKv,
+    ctx,
+  );
+}
+
 export default {
-  fetch(request, env, ctx) {
-    // OAuth のクライアント登録・認可・トークンは Workers KV ではなく D1 に保存する。
-    // ライブラリは `env.OAUTH_KV` を直接読み書きするため、D1 で実装した KV を渡す
-    const envWithOAuthKv: Env & { OAUTH_KV: KVNamespace } = {
-      ...env,
-      OAUTH_KV: new D1KvStore(env.DB) as unknown as KVNamespace,
-    };
-    return getOAuthProvider(resourceOrigin(new URL(request.url))).fetch(
-      request,
-      envWithOAuthKv,
-      ctx,
-    );
+  async fetch(request, env, ctx) {
+    return withDefaultCacheControl(await handleRequest(request, env, ctx));
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       purgeExpiredOAuthKvEntries(env.DB)
         .catch((error) => {
-          console.error("期限切れの OAuth のデータの削除に失敗しました", error);
+          logError("期限切れの OAuth のデータの削除に失敗しました", error);
         })
         // 期限切れの grant を消した後に、grant が無くなった接続の記録を消す
         .then(() => purgeOrphanedMcpConnectionUsages(env.DB))
         .catch((error) => {
-          console.error(
+          logError(
             "AI との接続の利用日時の古い記録の削除に失敗しました",
             error,
           );
         }),
+    );
+    // アップロードの直後に作れなかったサムネイルを作り直す
+    ctx.waitUntil(
+      createWaitingThumbnails(env).catch((error) => {
+        logError("サムネイルの作り直しに失敗しました", error);
+      }),
     );
     // 同じ scheduledTime での重複実行（cron の at-least-once 配信）は
     // 同じ id での2回目の create() が失敗することで自然に防がれる
@@ -107,7 +135,7 @@ export default {
         id: `notification-${controller.scheduledTime}`,
         params: {},
       }).catch((error) => {
-        console.error("NotificationWorkflow の起動に失敗しました", error);
+        logError("NotificationWorkflow の起動に失敗しました", error);
       }),
     );
   },

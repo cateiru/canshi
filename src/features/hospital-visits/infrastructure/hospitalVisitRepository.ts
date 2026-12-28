@@ -16,9 +16,9 @@ import {
 import { saveHospitalVisitWithExpense } from "@/features/expenses/infrastructure/hospitalVisitExpense";
 import type { HospitalVisitRepository } from "../domain/hospitalVisitRepository";
 
-/** D1 に保存する `HospitalVisitRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `HospitalVisitRepository` */
 export function createHospitalVisitRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): HospitalVisitRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

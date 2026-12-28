@@ -1,0 +1,93 @@
+/*
+ * 押せる範囲は 44px 四方を確保し、その余白が見出しの行の高さと、見出しとの間隔を広げないよう、
+ * 上下左右へはみ出させる。
+ *
+ * 行の箱の中央でそろえると、フォントの上下の余白の偏りと端数の丸めで、文字より 1px ほど上や下に
+ * ずれて見える。親の align-items: baseline でアイコンの下端を文字のベースラインにそろえてから、
+ * 日本語の文字の中央（ベースラインの 0.38em 上）まで、アイコンの半分の高さを使って下げる
+ */
+.trigger {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -14px -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  translate: 0 calc(9px * var(--font-scale) - 0.38em);
+  color: var(--color-ink-muted);
+  /* マウスを乗せるだけでヘルプの名前が出ることを、「?」の付いたカーソルでも示す */
+  cursor: help;
+  outline: none;
+  transition: color var(--transition-base);
+}
+
+.trigger[data-hovered],
+.trigger[aria-expanded="true"] {
+  color: var(--color-accent-strong);
+}
+
+/* フォーカスの枠は、押せる範囲ではなくアイコンを囲む */
+.trigger > svg {
+  border-radius: 50%;
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: var(--focus-ring-offset);
+}
+
+.trigger[data-focus-visible] > svg {
+  outline-color: var(--color-focus-ring);
+}
+
+.popover {
+  max-width: calc(100vw - var(--space-8));
+  transition: opacity var(--transition-base);
+}
+
+.popover[data-entering],
+.popover[data-exiting] {
+  opacity: 0;
+}
+
+/* ページの面と見分けられるよう、主操作のボタンと同じく文字と背景の色を入れ替える */
+.content {
+  border-radius: var(--radius-base);
+  background: var(--color-ink);
+  color: var(--color-bg);
+  box-shadow: 0 4px 12px var(--color-shadow);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-base);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: var(--focus-ring-offset);
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.link:focus-visible {
+  outline-color: var(--color-focus-ring);
+}
+
+.arrowIcon {
+  display: block;
+  fill: var(--color-ink);
+}
+
+.arrow[data-placement="bottom"] .arrowIcon {
+  transform: rotate(180deg);
+}

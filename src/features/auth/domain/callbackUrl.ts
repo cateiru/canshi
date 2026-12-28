@@ -9,9 +9,13 @@ const BASE_ORIGIN = "http://canshi.invalid";
  * 外部サイトへのオープンリダイレクトを防ぐため、`/` で始まる相対パス以外
  * （`https://...`・`//example.com`・`/\example.com` など）は既定値にする。
  *
- * ブラウザ（と Next.js のリダイレクト）は URL を解釈するときにタブ・改行を取り除くため、
+ * ブラウザは URL を解釈するときにタブ・改行を取り除くため、
  * `/\t/example.com` は `//example.com` として外部へ遷移してしまう。制御文字を拒否したうえで、
- * URL として解釈し直した結果が同じオリジンのパスであることを確かめ、解釈後のパスを返す
+ * URL として解釈し直した結果が同じオリジンのパスであることを確かめ、解釈後のパスを返す。
+ *
+ * 解釈するとドットセグメント（`.`・`..`、そのパーセントエンコード）が取り除かれるため、
+ * `/.//evil.example` や `/a/..//evil.example` は `//evil.example` になる。入力の先頭だけでなく、
+ * 解釈後のパスが `//` で始まらないことも確かめる
  */
 export function sanitizeCallbackUrl(value: unknown): string {
   if (typeof value !== "string") {
@@ -33,7 +37,11 @@ export function sanitizeCallbackUrl(value: unknown): string {
   } catch {
     return DEFAULT_CALLBACK_URL;
   }
-  if (url.origin !== BASE_ORIGIN || url.pathname === "/login") {
+  if (
+    url.origin !== BASE_ORIGIN ||
+    url.pathname.startsWith("//") ||
+    url.pathname === "/login"
+  ) {
     return DEFAULT_CALLBACK_URL;
   }
   return `${url.pathname}${url.search}${url.hash}`;

@@ -1,7 +1,4 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
 import {
@@ -17,19 +14,21 @@ import {
 } from "./chart";
 import styles from "./ExpenseChart.module.css";
 
-const ExpenseChartCanvas = dynamic(() => import("./ExpenseChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const ExpenseChartCanvas = lazy(() => import("./ExpenseChartCanvas"));
 
 const PERIOD_ORDER: ExpenseChartPeriod[] = ["6m", "12m", "year"];
 
 type ExpenseChartProps = {
   /** 古い順に並んだ月ごとの支出（表示期間の最大分） */
   months: ExpenseChartMonth[];
+  /** グラフを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 支出を読んでいるあいだと、読めなかったときに、グラフの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function ExpenseChart({ months }: ExpenseChartProps) {
+/** 月ごとの支出のグラフの見た目。支出を読むのは `CatExpenseChart` */
+export function ExpenseChart({ months, onOpen, fallback }: ExpenseChartProps) {
   const [period, setPeriod] = useState<ExpenseChartPeriod>("6m");
 
   const visibleMonths = useMemo(
@@ -46,6 +45,7 @@ export function ExpenseChart({ months }: ExpenseChartProps) {
       defaultExpanded={false}
       storageKey="canshi:expense-chart-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <div className={styles.header}>
         {first && last ? (
@@ -63,10 +63,16 @@ export function ExpenseChart({ months }: ExpenseChartProps) {
         />
       </div>
 
-      {hasExpenses ? (
+      {fallback ? (
+        <div className={styles.placeholder}>{fallback}</div>
+      ) : hasExpenses ? (
         <>
           <div className={styles.canvas}>
-            <ExpenseChartCanvas months={visibleMonths} />
+            <Suspense
+              fallback={<div className={styles.placeholder} aria-busy="true" />}
+            >
+              <ExpenseChartCanvas months={visibleMonths} />
+            </Suspense>
           </div>
           <ul className={styles.legend} aria-label="カテゴリの凡例">
             {EXPENSE_CATEGORIES.map((category) => (

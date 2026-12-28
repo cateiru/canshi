@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,11 @@ import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, type MediaAsset, mediaAssets, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -29,7 +35,7 @@ vi.mock("@/features/media/infrastructure/storage", async () => {
       }
       const ids = assets.map((asset) => asset.id);
       deletedAssetIds.push(...ids);
-      await detachProfileImages(ids);
+      await detachProfileImages(ids, TEST_D1);
       await db.delete(mediaAssets).where(inArray(mediaAssets.id, ids));
     },
   };
@@ -122,7 +128,7 @@ describe("applyProfileImageChange", () => {
   it("keep では何も変更しない", async () => {
     const cat = await createCat();
     expect(
-      await applyProfileImageChange(cat.id, { type: "keep" }, USER_ID),
+      await applyProfileImageChange(cat.id, { type: "keep" }, USER_ID, ENV),
     ).toBeUndefined();
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
   });
@@ -146,6 +152,7 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: nextId },
         USER_ID,
+        ENV,
       ),
     ).toBeUndefined();
 
@@ -167,8 +174,9 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: videoId },
         USER_ID,
+        ENV,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect(
       await applyProfileImageChange(
         cat.id,
@@ -177,8 +185,9 @@ describe("applyProfileImageChange", () => {
           assetId: "missing",
         },
         USER_ID,
+        ENV,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
     expect((await getAsset(videoId)).recordType).toBe("pending");
   });
@@ -191,8 +200,9 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: othersDraftId },
         USER_ID,
+        ENV,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
     expect((await getAsset(othersDraftId)).recordType).toBe("pending");
   });
@@ -201,15 +211,21 @@ describe("applyProfileImageChange", () => {
     const owner = await createCat();
     const other = await createCat();
     const assetId = await createPendingAsset();
-    await applyProfileImageChange(owner.id, { type: "set", assetId }, USER_ID);
+    await applyProfileImageChange(
+      owner.id,
+      { type: "set", assetId },
+      USER_ID,
+      ENV,
+    );
 
     expect(
       await applyProfileImageChange(
         other.id,
         { type: "set", assetId },
         USER_ID,
+        ENV,
       ),
-    ).toMatch(/見つかりませんでした/);
+    ).toMatchObject({ code: "media_not_found" });
     expect((await getCat(owner.id)).profileMediaAssetId).toBe(assetId);
     expect((await getCat(other.id)).profileMediaAssetId).toBeNull();
   });
@@ -217,10 +233,15 @@ describe("applyProfileImageChange", () => {
   it("remove ではプロフィール画像を外して削除する", async () => {
     const cat = await createCat();
     const assetId = await createPendingAsset();
-    await applyProfileImageChange(cat.id, { type: "set", assetId }, USER_ID);
+    await applyProfileImageChange(
+      cat.id,
+      { type: "set", assetId },
+      USER_ID,
+      ENV,
+    );
 
     expect(
-      await applyProfileImageChange(cat.id, { type: "remove" }, USER_ID),
+      await applyProfileImageChange(cat.id, { type: "remove" }, USER_ID, ENV),
     ).toBeUndefined();
     expect((await getCat(cat.id)).profileMediaAssetId).toBeNull();
     expect(await getAsset(assetId)).toBeUndefined();
@@ -234,6 +255,7 @@ describe("applyProfileImageChange", () => {
       cat.id,
       { type: "set", assetId: oldId },
       USER_ID,
+      ENV,
     );
 
     const firstId = await createPendingAsset();
@@ -243,11 +265,13 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: firstId },
         USER_ID,
+        ENV,
       ),
       applyProfileImageChange(
         cat.id,
         { type: "set", assetId: secondId },
         USER_ID,
+        ENV,
       ),
     ]);
     expect(results).toEqual([undefined, undefined]);
@@ -264,15 +288,17 @@ describe("applyProfileImageChange", () => {
       cat.id,
       { type: "set", assetId: oldId },
       USER_ID,
+      ENV,
     );
 
     const nextId = await createPendingAsset();
     await Promise.all([
-      applyProfileImageChange(cat.id, { type: "remove" }, USER_ID),
+      applyProfileImageChange(cat.id, { type: "remove" }, USER_ID, ENV),
       applyProfileImageChange(
         cat.id,
         { type: "set", assetId: nextId },
         USER_ID,
+        ENV,
       ),
     ]);
 
@@ -290,6 +316,7 @@ describe("applyProfileImageChange", () => {
       cat.id,
       { type: "set", assetId: oldId },
       USER_ID,
+      ENV,
     );
 
     const nextId = await createPendingAsset();
@@ -299,8 +326,9 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: nextId },
         USER_ID,
+        ENV,
       ),
-    ).toMatch(/保存できませんでした/);
+    ).toMatchObject({ code: "failed" });
     expect((await getCat(cat.id)).profileMediaAssetId).toBe(nextId);
     expect(await getAsset(oldId)).toBeDefined();
 
@@ -309,6 +337,7 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: nextId },
         USER_ID,
+        ENV,
       ),
     ).toBeUndefined();
     expect((await getCat(cat.id)).profileMediaAssetId).toBe(nextId);
@@ -322,6 +351,7 @@ describe("applyProfileImageChange", () => {
       cat.id,
       { type: "set", assetId: oldId },
       USER_ID,
+      ENV,
     );
     // 紐付けた後、猫の参照を更新する前に失敗した状態
     const nextId = await createPendingAsset();
@@ -335,6 +365,7 @@ describe("applyProfileImageChange", () => {
         cat.id,
         { type: "set", assetId: nextId },
         USER_ID,
+        ENV,
       ),
     ).toBeUndefined();
     expect((await getCat(cat.id)).profileMediaAssetId).toBe(nextId);

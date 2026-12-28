@@ -1,6 +1,3 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import {
   currentLocation,
@@ -8,6 +5,7 @@ import {
   readTrackedEntry,
   writePendingNavigation,
 } from "./history";
+import { useRouter } from "./router";
 
 /**
  * フォーム送信後に `href` へ遷移する関数を返す。

@@ -1,55 +1,13 @@
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { BrushingIcon } from "@/components/ui/RecordIcons/RecordIcons";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { createBrushingRecordAction } from "@/features/brushing-records/presentation/actions";
-import { BrushingRecordForm } from "@/features/brushing-records/presentation/BrushingRecordForm";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "../page.module.css";
+import { NewBrushingRecordPage } from "@/features/brushing-records/presentation/NewBrushingRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const dynamic = "force-dynamic";
+export const meta = pageMeta({ title: "ブラッシングを記録する" });
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}のブラッシングを記録する`,
-);
-
-type NewBrushingRecordPageProps = {
-  params: Promise<{ catId: string }>;
+type PageProps = {
+  params: { catId: string };
 };
 
-export default async function NewBrushingRecordPage({
-  params,
-}: NewBrushingRecordPageProps) {
-  const { catId } = await params;
-  const cat = await getWritableCat(catId);
-
-  if (!cat) {
-    notFound();
-  }
-
-  return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "トップ", href: "/home" },
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          {
-            label: "ブラッシング記録",
-            href: `/cats/${catId}/brushing-records`,
-          },
-          { label: "記録する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={BrushingIcon}>
-        {cat.name}のブラッシングを記録する
-      </RecordPageHeading>
-      <BrushingRecordForm
-        action={createBrushingRecordAction.bind(null, catId)}
-        submitLabel="記録する"
-      />
-    </main>
-  );
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
+  return <NewBrushingRecordPage key={catId} catId={catId} />;
 }

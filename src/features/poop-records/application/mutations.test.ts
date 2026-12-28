@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,18 +7,18 @@ import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, mediaAssets, poopRecords } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { resolveMediaRecordOwner } from "@/features/media/infrastructure/recordOwner";
 import { POOP_RECORD_MEDIA_TYPE } from "../domain/media";
 import type { PoopRecordFormInput } from "../domain/schema";
 import {
-  getPoopRecordById,
   getPoopRecordForCat,
-  listPoopRecords,
+  listPoopChartRecords,
 } from "../infrastructure/queries";
 import { deletePoopRecord, updatePoopRecord } from "./mutations";
 
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
-const actor = { userId: "user-1", mcpClientId: null };
+const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
 
 // `src/features/households/application/management.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;
@@ -76,15 +77,24 @@ const form: PoopRecordFormInput = {
   hasForeignObject: false,
 };
 
+async function listPoopIds(catId: string) {
+  const byCat = await listPoopChartRecords(
+    [catId],
+    {
+      from: null,
+      until: null,
+    },
+    TEST_D1,
+  );
+  return (byCat.get(catId) ?? []).map((row) => row.id);
+}
+
 describe("deletePoopRecord", () => {
   it("記録を論理削除し、一覧・詳細から除く。添付の写真は残す", async () => {
-    expect(await deletePoopRecord("tama", "poop-1", actor)).toBe(true);
+    expect(await deletePoopRecord("tama", "poop-1", actor, TEST_D1)).toBe(true);
 
-    expect((await listPoopRecords("tama")).map((row) => row.id)).toEqual([
-      "poop-2",
-    ]);
-    expect(await getPoopRecordById("poop-1")).toBeNull();
-    expect(await getPoopRecordForCat("tama", "poop-1")).toBeNull();
+    expect(await listPoopIds("tama")).toEqual(["poop-2"]);
+    expect(await getPoopRecordForCat("tama", "poop-1", TEST_D1)).toBeNull();
 
     const [row] = await db
       .select({ deletedAt: poopRecords.deletedAt })
@@ -94,25 +104,28 @@ describe("deletePoopRecord", () => {
     expect(await db.select().from(mediaAssets)).toHaveLength(1);
     // 削除済みの記録には、新しく写真を添付できない
     expect(
-      await resolveMediaRecordOwner(POOP_RECORD_MEDIA_TYPE, "poop-1"),
+      await resolveMediaRecordOwner(POOP_RECORD_MEDIA_TYPE, "poop-1", TEST_D1),
     ).toBeNull();
     expect(
-      await resolveMediaRecordOwner(POOP_RECORD_MEDIA_TYPE, "poop-2"),
+      await resolveMediaRecordOwner(POOP_RECORD_MEDIA_TYPE, "poop-2", TEST_D1),
     ).toEqual({ catId: "tama" });
   });
 
   it("削除済みの記録は、更新・もう一度の削除ができない", async () => {
-    await deletePoopRecord("tama", "poop-1", actor);
+    await deletePoopRecord("tama", "poop-1", actor, TEST_D1);
 
-    expect(await deletePoopRecord("tama", "poop-1", actor)).toBe(false);
-    expect(await updatePoopRecord("tama", "poop-1", form, actor)).toBe(false);
+    expect(await deletePoopRecord("tama", "poop-1", actor, TEST_D1)).toBe(
+      false,
+    );
+    expect(await updatePoopRecord("tama", "poop-1", form, actor, TEST_D1)).toBe(
+      false,
+    );
   });
 
   it("別の猫の記録は削除しない", async () => {
-    expect(await deletePoopRecord("kuro", "poop-1", actor)).toBe(false);
-    expect((await listPoopRecords("tama")).map((row) => row.id)).toEqual([
-      "poop-2",
-      "poop-1",
-    ]);
+    expect(await deletePoopRecord("kuro", "poop-1", actor, TEST_D1)).toBe(
+      false,
+    );
+    expect(await listPoopIds("tama")).toEqual(["poop-1", "poop-2"]);
   });
 });

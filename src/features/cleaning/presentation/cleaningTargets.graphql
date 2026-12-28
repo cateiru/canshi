@@ -1,0 +1,80 @@
+# 掃除対象の 3 画面（一覧・追加・編集）が使うクエリ
+
+query CleaningPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    cleaningTargets {
+      id
+      name
+      notifyTime
+      isActive
+      lastPerformedDate
+      lastPerformedTime
+      nextDueDate
+      nextDueTime
+      isOverdue
+    }
+  }
+}
+
+query NewCleaningTargetPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditCleaningTargetPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  cleaningTarget(catId: $catId, id: $id) {
+    ...CleaningTargetFormValues
+  }
+}
+
+fragment CleaningTargetFormValues on CleaningTarget {
+  id
+  name
+  frequencyValue
+  frequencyUnit
+  notifyTime
+  isActive
+}
+
+mutation CreateCleaningTarget($catId: ID!, $input: CreateCleaningTargetInput!) {
+  createCleaningTarget(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation UpdateCleaningTarget(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateCleaningTargetInput!
+) {
+  updateCleaningTarget(catId: $catId, id: $id, input: $input) {
+    record {
+      ...CleaningTargetFormValues
+    }
+  }
+}
+
+mutation DeleteCleaningTarget($catId: ID!, $id: ID!) {
+  deleteCleaningTarget(catId: $catId, id: $id)
+}
+
+mutation CreateCleaningRecordNow($catId: ID!, $cleaningTargetId: ID!) {
+  createCleaningRecordNow(catId: $catId, cleaningTargetId: $cleaningTargetId) {
+    record {
+      id
+    }
+  }
+}

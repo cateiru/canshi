@@ -1,0 +1,40 @@
+# アカウントの削除の画面が使うクエリ
+
+query DeleteAccountPage {
+  viewer {
+    id
+    accountDeletion {
+      version
+      households {
+        action
+        household {
+          id
+          name
+          cats {
+            id
+          }
+        }
+        successorCandidates {
+          userId
+          name
+        }
+      }
+    }
+  }
+}
+
+# アカウントの削除を使えるか。使えないユーザーでは、accountDeletion が NOT_FOUND になる
+query AccountDeletionAvailability {
+  viewer {
+    id
+    accountDeletion {
+      version
+    }
+  }
+}
+
+mutation DeleteAccount($input: DeleteAccountInput!) {
+  deleteAccount(input: $input) {
+    redirectTo
+  }
+}

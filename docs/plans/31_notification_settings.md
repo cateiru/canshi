@@ -35,7 +35,7 @@
 - `src/features/notifications/NotificationPreferencesForm.tsx`、`NotificationSettingsForm.tsx`
 - `src/features/notifications/presentation/settingsActions.ts`、`settingsQueries.ts`
 - `src/features/cats/presentation/recordNav.ts` もしくは猫詳細ページへの導線の追加
-- `e2e/notification-settings.spec.ts`
+- `e2e/app/notification-settings.spec.ts`
 
 ## DB マイグレーション
 

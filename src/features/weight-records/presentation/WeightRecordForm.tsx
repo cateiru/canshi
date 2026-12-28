@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {
@@ -10,19 +8,20 @@ import {
   RadioGroup,
   Textarea,
 } from "@/components/ui";
-import type { WeightRecord } from "@/db/schema";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { WeightRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
 import { BcsField } from "./BcsField";
+import type { WeightRecordFormState } from "./saveWeightRecord";
 import styles from "./WeightRecordForm.module.css";
+import type { WeightRecordFormValuesFragment } from "./weightRecords.generated";
 
 type WeightRecordFormProps = {
   action: (
     state: WeightRecordFormState,
     formData: FormData,
   ) => Promise<WeightRecordFormState>;
-  weightRecord?: WeightRecord;
+  weightRecord?: WeightRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -38,11 +37,11 @@ export function WeightRecordForm({
     initialState,
   );
   const [inputMethod, setInputMethod] = useState<"auto" | "direct">(
-    weightRecord?.inputMethod ?? "auto",
+    fromGraphqlEnum(weightRecord?.inputMethod ?? "AUTO"),
   );
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = weightRecord?.occurredAt
-    ? splitDateTimeUtc(weightRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = weightRecord
+    ? { date: weightRecord.occurredDate, time: weightRecord.occurredTime }
     : getLocalNowParts(now);
 
   return (

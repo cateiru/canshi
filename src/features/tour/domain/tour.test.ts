@@ -3,18 +3,17 @@ import {
   canLeaveTourStep,
   EMPTY_TOUR_PROGRESS,
   effectiveTourPosition,
-  encodeTourCookie,
   isTourComplete,
   isTourHiddenPath,
   isTourStepDone,
   isTourStepPage,
+  isWelcomeHiddenPath,
   nextTourPosition,
-  parseTourCookie,
   parseTourPosition,
   resumeTourPosition,
-  shouldWelcomeOnLogin,
   type TourProgress,
   tourStepHref,
+  welcomeOnLogin,
 } from "./tour";
 
 const ALL_DONE: TourProgress = {
@@ -32,26 +31,6 @@ describe("parseTourPosition", () => {
     expect(parseTourPosition("done")).toBe("done");
     expect(parseTourPosition("unknown")).toBeNull();
     expect(parseTourPosition(undefined)).toBeNull();
-  });
-});
-
-describe("parseTourCookie", () => {
-  it("ログイン中のユーザーの Cookie だけを読む", () => {
-    const value = encodeTourCookie("user-1", "food");
-    expect(parseTourCookie(value, "user-1")).toBe("food");
-    expect(parseTourCookie(value, "user-2")).toBeNull();
-  });
-
-  it("ウェルカムモーダルの状態を読む", () => {
-    const value = encodeTourCookie("user-1", "welcome");
-    expect(parseTourCookie(value, "user-1")).toBe("welcome");
-    expect(parseTourCookie(value, "user-2")).toBeNull();
-  });
-
-  it("ユーザーの ID がない古い形式・知らない値は読まない", () => {
-    expect(parseTourCookie("food", "user-1")).toBeNull();
-    expect(parseTourCookie("user-1:unknown", "user-1")).toBeNull();
-    expect(parseTourCookie(undefined, "user-1")).toBeNull();
   });
 });
 
@@ -178,13 +157,37 @@ describe("isTourHiddenPath", () => {
   });
 });
 
-describe("shouldWelcomeOnLogin", () => {
-  it("はじめてログインしたときにはじめる", () => {
-    expect(shouldWelcomeOnLogin(true, "/")).toBe(true);
-    expect(shouldWelcomeOnLogin(false, "/")).toBe(false);
+describe("isWelcomeHiddenPath", () => {
+  it("ウェルカムモーダルは、ガイドのパネルと同じページで出さない", () => {
+    expect(isWelcomeHiddenPath("welcome", "/login")).toBe(true);
+    expect(isWelcomeHiddenPath("welcome", "/invitations/token")).toBe(true);
+    expect(isWelcomeHiddenPath("welcome", "/cats")).toBe(false);
   });
 
-  it("招待 URL から来たときははじめない", () => {
-    expect(shouldWelcomeOnLogin(true, "/invitations/token")).toBe(false);
+  it("招待 URL から登録したときのお礼のモーダルは、招待のページでも出す", () => {
+    expect(isWelcomeHiddenPath("welcome-invited", "/invitations/token")).toBe(
+      false,
+    );
+    expect(isWelcomeHiddenPath("welcome-invited", "/cats")).toBe(false);
+    expect(isWelcomeHiddenPath("welcome-invited", "/login")).toBe(true);
+    expect(isWelcomeHiddenPath("welcome-invited", "/oauth/authorize")).toBe(
+      true,
+    );
+  });
+});
+
+describe("welcomeOnLogin", () => {
+  it("はじめてログインしたときに、招待 URL を持っているかを聞くモーダルを出す", () => {
+    expect(welcomeOnLogin(true, "/")).toBe("welcome");
+    expect(welcomeOnLogin(true, "/cats")).toBe("welcome");
+  });
+
+  it("招待 URL から来たときは、お礼だけのモーダルを出す", () => {
+    expect(welcomeOnLogin(true, "/invitations/token")).toBe("welcome-invited");
+  });
+
+  it("はじめてのログインでなければ出さない", () => {
+    expect(welcomeOnLogin(false, "/")).toBeNull();
+    expect(welcomeOnLogin(false, "/invitations/token")).toBeNull();
   });
 });

@@ -1,0 +1,33 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon title"
+    "icon description";
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border-radius: 16px;
+}
+
+.icon {
+  grid-area: icon;
+}
+
+.title {
+  grid-area: title;
+  font-size: var(--text-md);
+}
+
+.description {
+  grid-area: description;
+  color: var(--color-ink-muted);
+}

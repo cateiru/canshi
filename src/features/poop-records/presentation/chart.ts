@@ -24,7 +24,7 @@ const PERIOD_DAYS: Record<PoopChartPeriod, number> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * listPoopRecords()（occurredAt 降順）の結果を、グラフ用に
+ * うんちの記録を、グラフ用に
  * 「0時からの経過時間（0〜24の小数）」を取り出した形式へ変換する。
  * occurredAt は datetime.ts の方針どおりユーザー入力の時計の数字をそのまま
  * UTC として保存した値なので、getUTCHours/getUTCMinutes でそのまま
@@ -43,6 +43,14 @@ export function toPoopChartPoints(
         record.occurredAt.getUTCHours() +
         record.occurredAt.getUTCMinutes() / 60,
     }));
+}
+
+/** グラフで選べる期間のうち、いちばん古い日（YYYY-MM-DD）。これより前の記録は描かない */
+export function firstPoopChartDate(now: Date): string {
+  const days = Math.max(...Object.values(PERIOD_DAYS));
+  return new Date(startOfUtcDay(now) - (days - 1) * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
 }
 
 /** グラフ上の点。dayIndex は何列目（0 始まり、左が古い日）の日に入るか */

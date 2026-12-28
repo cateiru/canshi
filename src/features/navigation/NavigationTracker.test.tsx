@@ -15,12 +15,12 @@ import { useNavigateAfterSubmit } from "./useNavigateAfterSubmit";
 const router = {
   back: vi.fn(),
   replace: vi.fn(),
-  refresh: vi.fn(),
   push: vi.fn(),
 };
-const location = { pathname: "/", search: "" };
+const location = { pathname: "/", search: "", popped: false };
 
-vi.mock("next/navigation", () => ({
+vi.mock("./router", () => ({
+  useIsPopNavigation: () => location.popped,
   useRouter: () => router,
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),
@@ -36,16 +36,9 @@ function moveTo(
   window.history.replaceState(null, "", href);
   location.pathname = url.pathname;
   location.search = url.search;
+  location.popped = options.popped ?? false;
   act(() => {
     rerender(<NavigationTracker />);
-  });
-  // 戻る・進むでは、Next.js が戻り先を描画した（effect が走った）後に popstate のリスナーが呼ばれることがある
-  if (options.popped) {
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }
-  // トラッカーは popstate を拾ってから判断するため、処理を後続のタスクに回している
-  act(() => {
-    vi.runAllTimers();
   });
 }
 
@@ -61,10 +54,8 @@ function setup(href: string) {
   const url = new URL(href, window.location.origin);
   location.pathname = url.pathname;
   location.search = url.search;
+  location.popped = false;
   const { rerender } = render(<NavigationTracker />);
-  act(() => {
-    vi.runAllTimers();
-  });
   return { rerender };
 }
 
@@ -75,7 +66,6 @@ function navigateAfterSubmit(href: string) {
 
 describe("NavigationTracker と useNavigateAfterSubmit", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     window.sessionStorage.clear();
     resetDocumentHandledForTest();
     for (const fn of Object.values(router)) {
@@ -84,8 +74,8 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("猫詳細 → 一覧 → 追加 → 保存 では一覧に戻る", () => {
@@ -101,9 +91,8 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
 
-    // 戻った先で最新の内容を取り直す
     moveTo(rerender, "/cats/tama/weight-records", { popped: true });
-    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
     expect(readPendingNavigation()).toBeNull();
     expect(readTrackedEntry()).toEqual({
       current: "/cats/tama/weight-records",
@@ -133,7 +122,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
 
     moveTo(rerender, "/cats/tama/expenses", { popped: true });
-    expect(router.refresh).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith(href);
 
     moveTo(rerender, href);
@@ -151,7 +139,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
 
     moveTo(rerender, "/food-products?householdId=home", { popped: true });
-    expect(router.refresh).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith(href);
   });
 
@@ -184,7 +171,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     });
 
     moveTo(rerender, "/cats/tama", { popped: true });
-    expect(router.refresh).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/cats/tama/weight-records");
     expect(readPendingNavigation()).toEqual({
       type: "replace",
@@ -192,17 +178,18 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     });
   });
 
-  it("別のドキュメントへ戻り bfcache から復元された場合も、最新の内容を取り直す", () => {
+  it("別のドキュメントへ戻り bfcache から復元された場合は、ページごと読み直す", () => {
+    const reload = vi.fn();
     setup("/food-products");
+    vi.stubGlobal("location", { ...window.location, reload });
     writePendingNavigation({ type: "back", href: "/food-products" });
 
     act(() => {
       window.dispatchEvent(
         new PageTransitionEvent("pageshow", { persisted: true }),
       );
-      vi.runAllTimers();
     });
-    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
     expect(readPendingNavigation()).toBeNull();
   });
 
@@ -211,7 +198,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
     writePendingNavigation({ type: "back", href: "/food-products" });
 
     moveTo(rerender, "/feeding-presets/new");
-    expect(router.refresh).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
     expect(readPendingNavigation()).toBeNull();
   });

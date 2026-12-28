@@ -1,3 +1,4 @@
+import { logError } from "@/features/shared/logError";
 import type { McpProps } from "../domain/props";
 import { getGrantClientId } from "./connections";
 import { recordMcpConnectionUsage } from "./usages";
@@ -39,7 +40,7 @@ export function withMcpClientId(apiHandler: {
             connection.grantId,
             env.DB,
           ).catch((error) => {
-            console.error("AI との接続の利用日時の記録に失敗しました", error);
+            logError("AI との接続の利用日時の記録に失敗しました", error);
           }),
         );
       }

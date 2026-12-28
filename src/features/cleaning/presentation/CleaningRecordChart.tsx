@@ -1,47 +1,40 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
 import styles from "./CleaningRecordChart.module.css";
 import {
   CALENDAR_COLORS,
+  type CalendarDateRange,
   type CleaningRecordCalendarDatum,
-  filterCalendarDataToRange,
-  getLastYearRange,
 } from "./recordChart";
 
-const CleaningRecordChartCanvas = dynamic(
+const CleaningRecordChartCanvas = lazy(
   () => import("./CleaningRecordChartCanvas"),
-  {
-    ssr: false,
-    loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-  },
 );
 
 type CleaningRecordChartProps = {
+  /** 期間内の、日ごとの実施回数 */
   data: CleaningRecordCalendarDatum[];
-  now: string;
+  range: CalendarDateRange;
+  /** カレンダーを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 記録を読んでいるあいだと、読めなかったときに、カレンダーの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function CleaningRecordChart({ data, now }: CleaningRecordChartProps) {
-  const range = useMemo(() => getLastYearRange(new Date(now)), [now]);
-
-  const rangeData = useMemo(
-    () => filterCalendarDataToRange(data, range),
-    [data, range],
-  );
-
-  if (data.length === 0) {
-    return null;
-  }
-
+/** 実施日カレンダーの見た目。掃除対象の記録を読むのは `CatCleaningRecordChart` */
+export function CleaningRecordChart({
+  data,
+  range,
+  onOpen,
+  fallback,
+}: CleaningRecordChartProps) {
   return (
     <Collapsible
       title="実施日カレンダー"
       defaultExpanded={false}
       storageKey="canshi:cleaning-calendar-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <section
         className={styles.canvas}
@@ -49,11 +42,19 @@ export function CleaningRecordChart({ data, now }: CleaningRecordChartProps) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: 横スクロールするカレンダーをキーボードでも操作できるようにする
         tabIndex={0}
       >
-        <CleaningRecordChartCanvas
-          data={rangeData}
-          from={range.from}
-          to={range.to}
-        />
+        {fallback ? (
+          <div className={styles.placeholder}>{fallback}</div>
+        ) : (
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-busy="true" />}
+          >
+            <CleaningRecordChartCanvas
+              data={data}
+              from={range.from}
+              to={range.to}
+            />
+          </Suspense>
+        )}
       </section>
 
       <div className={styles.legend}>

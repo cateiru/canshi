@@ -1,139 +1,126 @@
-import { cookies } from "next/headers";
-import { cache } from "react";
-import { sessionCookieOptions } from "@/features/auth/domain/sessionToken";
-import { getCurrentUser } from "@/features/auth/presentation/session";
-import { listFeedingPresetsForUser } from "@/features/feeding-presets/infrastructure/queries";
-import { listFeedingSchedulesByHouseholdIds } from "@/features/feeding-schedules/infrastructure/queries";
-import { listFoodProductsForUser } from "@/features/food-products/infrastructure/queries";
-import {
-  listCatsForUser,
-  listHouseholdsForUser,
-} from "@/features/households/infrastructure/queries";
+import { useSyncExternalStore } from "react";
+import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import {
   EMPTY_TOUR_PROGRESS,
-  effectiveTourPosition,
-  encodeTourCookie,
-  parseTourCookie,
-  TOUR_COOKIE_MAX_AGE_SECONDS,
-  TOUR_COOKIE_NAME,
-  TOUR_WELCOME,
   type TourCookieState,
-  type TourPosition,
   type TourProgress,
-  type TourView,
 } from "../domain/tour";
+import {
+  encodeTourCookie,
+  serializeTourCookie,
+  TOUR_COOKIE_NAME,
+} from "../domain/tourCookie";
+import { TourProgressDocument, type TourProgressQuery } from "./tour.generated";
 
-/**
- * ガイドの Cookie の属性。ログイン（OIDC のコールバック・開発用ログイン）と Server Action で共通。
- * Secure の扱いはセッションの Cookie に合わせる
- */
-export function tourCookieOptions() {
-  const { httpOnly, sameSite, secure, path } = sessionCookieOptions(new Date());
-  return {
-    httpOnly,
-    sameSite,
-    secure,
-    path,
-    maxAge: TOUR_COOKIE_MAX_AGE_SECONDS,
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
   };
 }
 
-/** ユーザーが所属する家に、各ステップで登録するものがあるかを調べる */
-export async function loadTourProgress(
-  userId: string,
-): Promise<{ householdId: string | null; progress: TourProgress }> {
-  const households = await listHouseholdsForUser(userId);
+function readTourCookie(): string | null {
+  const prefix = `${TOUR_COOKIE_NAME}=`;
+  const cookie = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith(prefix));
+  if (!cookie) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(cookie.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+/** ガイドの Cookie の値（`parseTourCookie` で読む）。なければ null。書き換えると、使っている画面がすぐに変わる */
+export function useTourCookie(): string | null {
+  return useSyncExternalStore(subscribe, readTourCookie, () => null);
+}
+
+/** ガイドの Cookie が変わったかもしれないことを、使っている画面に知らせる */
+export function notifyTourCookieChange() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+/** ページを開いてから最後に書いた Cookie。同じ値を書き直したことも見分けられるよう、書くたびに新しい object にする */
+let latestWrite: { cookie: string } | null = null;
+
+/** ユーザーのガイドの状態を書く。null ならガイドをやめる */
+export function writeTourState(userId: string, state: TourCookieState | null) {
+  latestWrite = {
+    cookie: serializeTourCookie(state && encodeTourCookie(userId, state)),
+  };
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は、対応していないブラウザがある
+  document.cookie = latestWrite.cookie;
+  notifyTourCookieChange();
+}
+
+/**
+ * サーバーがガイドの Cookie を付け直す前に呼ぶ。返した関数は、呼んでから書いた状態があれば、最後の状態
+ * （やめたことも含む）を書き直す。付け直した Cookie は、頼んだときの状態のため
+ */
+export function keepTourWrites(): () => void {
+  const writeBefore = latestWrite;
+  return () => {
+    if (latestWrite && latestWrite !== writeBefore) {
+      // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は、対応していないブラウザがある
+      document.cookie = latestWrite.cookie;
+    }
+  };
+}
+
+/** ユーザーが所属する家に、各ステップで登録するものがあるか */
+export type TourRegistrations = {
+  /** 案内する登録画面で最初から選んでおく家（ユーザーが最初に所属した家）。家がなければ null */
+  householdId: string | null;
+  progress: TourProgress;
+};
+
+/**
+ * 各ステップの登録が済んでいるかを読む。登録すると、`cache.ts` の決まりで自動で読み直される。
+ * 読んでいる途中と、読めなかったときは `registrations` が null
+ */
+export function useTourRegistrations(enabled: boolean): {
+  registrations: TourRegistrations | null;
+  isLoading: boolean;
+} {
+  const query = useGraphqlQuery(
+    TourProgressDocument,
+    {},
+    { allowsGuest: true, enabled },
+  );
+  return {
+    registrations:
+      query.status === "success" ? toTourRegistrations(query.data) : null,
+    isLoading: enabled && query.status === "loading",
+  };
+}
+
+export function toTourRegistrations({
+  households,
+  cats,
+}: TourProgressQuery): TourRegistrations {
   if (households.length === 0) {
     return { householdId: null, progress: EMPTY_TOUR_PROGRESS };
   }
-  const [cats, foodProducts, schedules, presets] = await Promise.all([
-    listCatsForUser(userId),
-    listFoodProductsForUser(userId),
-    listFeedingSchedulesByHouseholdIds(
-      households.map((household) => household.id),
-    ),
-    listFeedingPresetsForUser(userId),
-  ]);
   return {
     householdId: households[0].id,
     progress: {
       household: true,
       cat: cats.length > 0,
-      food: foodProducts.length > 0,
-      schedule: schedules.length > 0,
-      preset: presets.length > 0,
+      food: households.some(({ foodProducts }) => foodProducts.length > 0),
+      schedule: households.some(
+        ({ feedingSchedules }) => feedingSchedules.length > 0,
+      ),
+      preset: households.some(
+        ({ feedingPresets }) => feedingPresets.length > 0,
+      ),
     },
   };
 }
-
-/** ユーザーのガイドの状態（ウェルカムモーダルかガイドの位置）。どちらでもない・別のユーザーの Cookie なら null */
-export async function readTourCookieState(
-  userId: string,
-): Promise<TourCookieState | null> {
-  return parseTourCookie(
-    (await cookies()).get(TOUR_COOKIE_NAME)?.value,
-    userId,
-  );
-}
-
-/**
- * ユーザーのガイドの位置。ガイドの途中でない・別のユーザーの Cookie なら null。
- * ウェルカムモーダルを出しているあいだは、まだガイドをはじめていないため null
- */
-export async function readTourPosition(
-  userId: string,
-): Promise<TourPosition | null> {
-  const state = await readTourCookieState(userId);
-  return state === TOUR_WELCOME ? null : state;
-}
-
-/**
- * ウェルカムモーダルを出すか。はじめてログインしたあと、招待 URL を持っているかを選ぶまで出す。
- * ガイドの Cookie がなければ DB を読まない（ふだんの表示を遅くしない）
- */
-export const isWelcomePending = cache(async (): Promise<boolean> => {
-  if (!(await cookies()).has(TOUR_COOKIE_NAME)) {
-    return false;
-  }
-  const user = await getCurrentUser();
-  if (!user) {
-    return false;
-  }
-  return (await readTourCookieState(user.id)) === TOUR_WELCOME;
-});
-
-/** ユーザーのガイドの位置を Cookie に書く（Server Action から使う） */
-export async function writeTourPosition(
-  userId: string,
-  position: TourPosition,
-) {
-  (await cookies()).set(
-    TOUR_COOKIE_NAME,
-    encodeTourCookie(userId, position),
-    tourCookieOptions(),
-  );
-}
-
-/**
- * ガイドのパネルに表示する状態。ガイドの途中でない・ログインしていないときは null。
- * ガイドの Cookie がなければ DB を読まない（ふだんの表示を遅くしない）
- */
-export const getTourView = cache(async (): Promise<TourView | null> => {
-  if (!(await cookies()).has(TOUR_COOKIE_NAME)) {
-    return null;
-  }
-  const user = await getCurrentUser();
-  if (!user) {
-    return null;
-  }
-  const position = await readTourPosition(user.id);
-  if (!position) {
-    return null;
-  }
-  const { householdId, progress } = await loadTourProgress(user.id);
-  return {
-    position: effectiveTourPosition(position, progress),
-    householdId,
-    progress,
-  };
-});

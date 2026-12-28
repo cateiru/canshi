@@ -1,31 +1,31 @@
-/** 未ログインでも 401／ログイン画面へのリダイレクトにしないパス（前方一致） */
-const PUBLIC_PATH_PREFIXES = [
+/**
+ * ログインしていなくても見られる画面（そのパスと、その下のパス）。
+ *
+ * - ヘルプと、新規登録の前に読む利用規約・プライバシーポリシーは、ログイン前にも読めるようにする
+ * - 見た目設定は、端末ごとの cookie に保存するだけでアカウントに関係しないため、ログイン画面の文字の大きさや配色も
+ *   ログイン前に変えられるようにする
+ * - お知らせのメールの配信停止は、URL のトークンのユーザーをサーバーが確かめる
+ *   （`src/features/email-notifications/presentation/unsubscribe.ts`）
+ * - `/dev/login-page` は、Auth0 でのログイン画面をログインしていないときの見た目で確かめる開発用ページ
+ *   （VRT・ヘルプの画像で撮る）。開発用ページは本番では 404 になる（`src/app/dev/layout.tsx`）
+ */
+const PUBLIC_PAGE_PATHS = [
   "/login",
-  // PWA のインストール・オフライン表示に必要なもの。ログイン画面へリダイレクトすると
-  // manifest やアイコンを取得できずインストールできなくなる
-  "/manifest.webmanifest",
-  "/sw.js",
   "/offline",
-  "/icons/",
-  "/images/",
-  "/icon.svg",
-  "/favicon.ico",
-  "/opengraph-image",
+  "/help",
+  "/terms",
+  "/privacy",
+  "/settings/appearance",
+  "/unsubscribe",
+  "/dev/login-page",
 ];
 
 /**
- * 未ログインでも見られるページ（そのパスと、その下のパス）。ヘルプはログイン前にも読めるようにする。
- * 見た目設定は端末ごとの cookie に保存するだけでアカウントに関係しないため、
- * ログイン画面の文字の大きさや配色もログイン前に変えられるようにする
+ * ログインしていなくても見られる画面か。ほかの画面では、ログインしていなければログイン画面へ移す
+ * （`src/features/auth/presentation/ViewerProvider.tsx`）。データの認可は、サーバーが読むたびに行う
  */
-const PUBLIC_PAGE_PATHS = ["/help", "/settings/appearance"];
-
-/** middleware（`src/middleware.ts`）でセッションを確認しないパスかどうか */
 export function isPublicPath(pathname: string) {
-  return (
-    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
-    PUBLIC_PAGE_PATHS.some(
-      (path) => pathname === path || pathname.startsWith(`${path}/`),
-    )
+  return PUBLIC_PAGE_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 }

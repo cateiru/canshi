@@ -1,21 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { deleteRecordChangeLogsOf } from "@/db/recordChangeLog";
-import {
-  cats,
-  expenseRecordCats,
-  expenseRecordHospitalVisits,
-  expenseRecords,
-  feedingPresetItems,
-  feedingPresets,
-  feedingSchedules,
-  foodProducts,
-  householdInvitations,
-  householdMembers,
-  households,
-  notifications,
-} from "@/db/schema";
+import { cats, householdMembers, households } from "@/db/schema";
 import type { HouseholdRepository } from "../domain/householdRepository";
+import { deleteHouseholdRows } from "./householdDeletion";
 
 /**
  * `userId` がその家のオーナーであるときだけ真になる条件。読んでから書く方式だと、
@@ -31,10 +18,8 @@ export function isOwnerCondition(householdId: string, userId: string) {
   )`;
 }
 
-/** D1 に保存する `HouseholdRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
-export function createHouseholdRepository(
-  d1?: D1Database,
-): HouseholdRepository {
+/** D1 に保存する `HouseholdRepository` */
+export function createHouseholdRepository(d1: D1Database): HouseholdRepository {
   const db = getDb(d1);
   return {
     async addWithOwner(ownerUserId, name) {
@@ -103,18 +88,9 @@ export function createHouseholdRepository(
           SELECT 1 FROM ${cats} WHERE ${cats.householdId} = ${householdId}
         )`,
       );
-      const householdExpenseIds = db
-        .select({ id: expenseRecords.id })
-        .from(expenseRecords)
-        .where(eq(expenseRecords.householdId, householdId));
-      const householdPresetIds = db
-        .select({ id: feedingPresets.id })
-        .from(feedingPresets)
-        .where(eq(feedingPresets.householdId, householdId));
-
-      // 外部キーはすべて ON DELETE no action のため、参照する側から順に消す。猫がいない家だけを
-      // 削除するため、猫に紐付く記録（`cat_id` を持つ行）は対象にならない
-      // 結果は文の順に並ぶ。ID を返す支出記録（4 番目）・ごはん商品（7 番目）・家（12 番目）だけを取り出す
+      // 猫がいない家だけを削除するため、猫に紐付く記録（`cat_id` を持つ行）は対象にならない。
+      // 結果は文の順に並ぶ。ID を返す支出記録（4 番目）・ごはん商品（7 番目）・記録の出力（12 番目）・
+      // 家（14 番目）だけを取り出す
       const [
         ,
         ,
@@ -127,71 +103,13 @@ export function createHouseholdRepository(
         ,
         ,
         ,
+        deletedRecordExports,
+        ,
         deletedHouseholds,
       ] = await db.batch([
-        // 支出記録は論理削除したものも含めて物理削除するため、その履歴も消す。
-        // 記録を消すと対象を選べなくなるため先に消す
-        deleteRecordChangeLogsOf(
-          db,
-          "expense",
-          expenseRecords,
-          and(eq(expenseRecords.householdId, householdId), canRemove),
+        ...deleteHouseholdRows(db, (column) =>
+          and(eq(column, householdId), canRemove),
         ),
-        // 猫がいない家の支出に猫・通院記録の紐付けは残らないはずだが、残っていれば支出より先に消す
-        db
-          .delete(expenseRecordCats)
-          .where(
-            and(
-              inArray(expenseRecordCats.expenseRecordId, householdExpenseIds),
-              canRemove,
-            ),
-          ),
-        db
-          .delete(expenseRecordHospitalVisits)
-          .where(
-            and(
-              inArray(
-                expenseRecordHospitalVisits.expenseRecordId,
-                householdExpenseIds,
-              ),
-              canRemove,
-            ),
-          ),
-        // 画像を消す対象を、batch で実際に削除した行から決めるため、ID を返す
-        db
-          .delete(expenseRecords)
-          .where(and(eq(expenseRecords.householdId, householdId), canRemove))
-          .returning({ id: expenseRecords.id }),
-        // プリセットの明細はプリセットとごはん商品の両方を参照するため、どちらよりも先に消す
-        db
-          .delete(feedingPresetItems)
-          .where(
-            and(
-              inArray(feedingPresetItems.presetId, householdPresetIds),
-              canRemove,
-            ),
-          ),
-        db
-          .delete(feedingPresets)
-          .where(and(eq(feedingPresets.householdId, householdId), canRemove)),
-        // ほかの家のごはん記録の明細から参照されている商品が残っていれば、外部キー制約で
-        // batch 全体が失敗し、何も削除されない
-        db
-          .delete(foodProducts)
-          .where(and(eq(foodProducts.householdId, householdId), canRemove))
-          .returning({ id: foodProducts.id }),
-        db
-          .delete(feedingSchedules)
-          .where(and(eq(feedingSchedules.householdId, householdId), canRemove)),
-        // 家についての通知（ごはんの時間など）。送信の記録（push_deliveries）は ON DELETE CASCADE で消える
-        db
-          .delete(notifications)
-          .where(and(eq(notifications.householdId, householdId), canRemove)),
-        db
-          .delete(householdInvitations)
-          .where(
-            and(eq(householdInvitations.householdId, householdId), canRemove),
-          ),
         // オーナーの行が条件の判定に使われるため、メンバーは家本体の直前に消す
         // （SQLite は消す行を先に決めてから消すため、オーナーの行も含めて 1 文で消せる）
         db
@@ -221,6 +139,9 @@ export function createHouseholdRepository(
       return {
         foodProductIds: deletedFoodProducts.map(({ id }) => id),
         expenseRecordIds: deletedExpenses.map(({ id }) => id),
+        recordExportObjectKeys: deletedRecordExports.flatMap(({ objectKey }) =>
+          objectKey ? [objectKey] : [],
+        ),
       };
     },
 

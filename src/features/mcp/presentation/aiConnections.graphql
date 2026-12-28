@@ -1,0 +1,42 @@
+query AiConnectionsPage {
+  viewer {
+    id
+    aiConnections {
+      ...AiConnectionFields
+    }
+  }
+}
+
+query AiConnectionPage($id: ID!) {
+  aiConnection(id: $id) {
+    ...AiConnectionFields
+    permissions {
+      ...AccessPermissionFields
+    }
+  }
+  ...PermissionSubjectFields
+}
+
+fragment AiConnectionFields on AiConnection {
+  id
+  clientName
+  app
+  destination
+  connectedAt
+  lastUsedAt
+}
+
+mutation UpdateAiConnectionPermissions(
+  $id: ID!
+  $permissions: AccessPermissionsInput!
+) {
+  updateAiConnectionPermissions(id: $id, permissions: $permissions) {
+    aiConnection {
+      id
+    }
+  }
+}
+
+mutation RevokeAiConnection($id: ID!) {
+  revokeAiConnection(id: $id)
+}

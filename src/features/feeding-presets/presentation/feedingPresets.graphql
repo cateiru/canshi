@@ -1,0 +1,78 @@
+# ごはんのプリセットの 3 画面（一覧・登録・編集）が使うクエリ
+
+query FeedingPresetsPage {
+  households {
+    id
+    name
+    feedingPresets {
+      ...FeedingPresetFields
+    }
+  }
+}
+
+query NewFeedingPresetPage {
+  households {
+    id
+    name
+    foodProducts {
+      ...FoodProductOptionFields
+    }
+  }
+}
+
+query EditFeedingPresetPage($id: ID!) {
+  feedingPreset(id: $id) {
+    ...FeedingPresetFields
+    household {
+      id
+      name
+      foodProducts {
+        ...FoodProductOptionFields
+      }
+    }
+  }
+}
+
+mutation CreateFeedingPreset($input: CreateFeedingPresetInput!) {
+  createFeedingPreset(input: $input) {
+    feedingPreset {
+      id
+    }
+  }
+}
+
+mutation UpdateFeedingPreset($id: ID!, $input: UpdateFeedingPresetInput!) {
+  updateFeedingPreset(id: $id, input: $input) {
+    feedingPreset {
+      ...FeedingPresetFields
+    }
+  }
+}
+
+mutation DeleteFeedingPreset($id: ID!) {
+  deleteFeedingPreset(id: $id)
+}
+
+# `toFeedingPresetView` で、一覧とフォームに渡す形にする
+fragment FeedingPresetFields on FeedingPreset {
+  id
+  name
+  mode
+  givenAmountRate
+  leftoverRate
+  items {
+    foodProductId
+    foodProductName
+    amountUnit
+    givenAmountG
+    givenAmountLevel
+    baseAmount
+    foodProduct {
+      id
+      image {
+        id
+        thumbnailUrl
+      }
+    }
+  }
+}

@@ -122,8 +122,7 @@ export type FeedingNotRecordedCandidate = BaseHouseholdCandidate & {
 };
 
 export type HouseholdNotificationCandidate =
-  | FeedingTimeCandidate
-  | FeedingNotRecordedCandidate;
+  FeedingTimeCandidate | FeedingNotRecordedCandidate;
 
 /** 通知判定に使う、家のごはんの時間 */
 export type FeedingScheduleForRule = Pick<

@@ -19,6 +19,18 @@ export function householdInvitationPath(token: string) {
   return `/invitations/${token}`;
 }
 
+/**
+ * 招待した人のアイコン画像のパス（`src/features/households/presentation/routes.ts`）。招待された人は
+ * まだ同じ家のメンバーではなく、`/media/<ID>` では読めないため、招待のトークンで読む。
+ * アイコンを変えたときに古い画像のキャッシュを使わないよう、画像の ID を付ける
+ */
+export function householdInviterIconPath(
+  token: string,
+  iconMediaAssetId: string,
+) {
+  return `/invitations/${encodeURIComponent(token)}/inviter-icon?v=${encodeURIComponent(iconMediaAssetId)}`;
+}
+
 /** 招待 URL のトークンに使う文字（`generateSessionToken` の base64url） */
 const INVITATION_TOKEN_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -60,6 +72,8 @@ export type HouseholdInvitationLookup = {
   householdId: string;
   householdName: string;
   createdByName: string;
+  /** 招待した人のアイコン画像（media_assets）の ID。未設定なら null */
+  createdByIconMediaAssetId: string | null;
   expiresAt: Date;
   acceptedByUserId: string | null;
   /** 開いたユーザーがすでにその家のメンバーか */
@@ -75,6 +89,7 @@ export type HouseholdInvitationPreview =
       status: "valid";
       householdName: string;
       createdByName: string;
+      createdByIconMediaAssetId: string | null;
       expiresAt: Date;
     };
 
@@ -101,6 +116,7 @@ export function toHouseholdInvitationPreview(
     status: "valid",
     householdName: invitation.householdName,
     createdByName: invitation.createdByName,
+    createdByIconMediaAssetId: invitation.createdByIconMediaAssetId,
     expiresAt: invitation.expiresAt,
   };
 }

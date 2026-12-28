@@ -1,0 +1,87 @@
+.main {
+  composes: page from "../../shared/PageLayout.module.css";
+}
+
+.header {
+  composes: header from "../../shared/PageLayout.module.css";
+}
+
+.list {
+  composes: list from "../../shared/PageLayout.module.css";
+}
+
+.cardLink {
+  display: block;
+}
+
+.cardBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.emptyState {
+  composes: emptyState from "../../shared/PageLayout.module.css";
+}
+
+.cardLink {
+  border-radius: 16px;
+  transition: opacity var(--transition-base);
+}
+
+.cardLink:hover {
+  opacity: 0.85;
+}
+
+.cardLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.cardBody > div {
+  min-width: 0;
+}
+
+.cardBody p {
+  margin-top: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.catName {
+  /* 猫の詳細の名前まで動かすとき（catNameTransition）に文字の大きさがそろうよう、幅を文字に合わせる */
+  width: fit-content;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.households {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.householdCats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+}
+
+/* 家のまとまりの面と同じ色にならないよう、まとまりの中のカードはページの背景色にする */
+.households .catCard {
+  background: var(--color-bg);
+}
+
+.householdEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  color: var(--color-ink-muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { chunk, chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
@@ -6,7 +5,7 @@ import { insertWhere } from "@/db/conditionalInsert";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
 import { detachProfileImages } from "@/features/cats/infrastructure/profileImage";
 import { detachUserIcons } from "@/features/users/infrastructure/iconImage";
-import { type ExifOrientation, sanitizeImage } from "../domain/exif";
+import { sanitizeImage } from "../domain/exif";
 import {
   orientedDimensions,
   parseImageDimensions,
@@ -15,31 +14,36 @@ import {
   formatBytes,
   hasStorageCapacity,
   isWithinFileLimit,
+  type MediaLimits,
   maxBytesForKind,
   resolveMediaLimits,
 } from "../domain/limits";
 import {
+  HEIC_MIME_TYPE,
   SNIFF_HEAD_BYTES,
+  type SniffedImageMimeType,
   type SniffedMediaType,
   type SupportedImageMimeType,
+  type SupportedMimeType,
+  type SupportedVideoMimeType,
   sniffMediaType,
-  THUMBNAIL_MIME_TYPE,
 } from "../domain/mimeSniff";
 import {
   buildObjectKey,
   buildPendingObjectKey,
-  buildPendingThumbnailObjectKey,
-  buildThumbnailObjectKey,
+  mediaObjectKeysOf,
+  videoFrameObjectKeyOf,
 } from "../domain/objectKey";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
-import { MAX_DECODE_PIXELS } from "../domain/thumbnailSize";
+import { MediaUploadError } from "../domain/uploadError";
+import type { ImageProcessorEnv } from "./imageProcessor";
+import { processUploadedImage } from "./processUpload";
 import {
   listMediaAssetsByRecords,
   nextMediaSortOrder,
   sumMediaStorageBytes,
 } from "./queries";
 import { liveMediaRecordCondition } from "./recordOwner";
-import { generateImageThumbnail } from "./thumbnail";
 
 /**
  * R2 と `media_assets` を扱う共通処理。
@@ -49,23 +53,12 @@ import { generateImageThumbnail } from "./thumbnail";
 /** R2 の 1 回の delete で渡せるキー数の上限 */
 const R2_MAX_DELETE_KEYS = 1000;
 
-export class MediaUploadError extends Error {
-  readonly status: number;
-
-  constructor(message: string, status = 400) {
-    super(message);
-    this.name = "MediaUploadError";
-    this.status = status;
-  }
-}
-
 type StoreMediaFileInput = {
   /** アップロードされたファイル本体 */
   file: Blob;
   /**
-   * ブラウザ側で縮小したサムネイル候補の画像。
-   * 動画は Workers 側でデコードしないため必須。画像は任意だが、これがない場合は
-   * `MAX_DECODE_PIXELS` 以下の画像しか Workers 側でデコードしない（メモリ上限対策）
+   * 動画から切り出した 1 場面の画像。サーバーでは動画を読めないため、動画では必須。
+   * 画像では使わない（サムネイルは元の画像から作る）
    */
   thumbnail?: Blob | null;
 };
@@ -76,16 +69,8 @@ export type StoreMediaAssetInput = StoreMediaFileInput & {
   catId: string | null;
 };
 
-/**
- * R2 と D1 のバインディング。省略すると `getCloudflareContext()` から取る。
- * Next.js（OpenNext）の外で動く AI との接続（MCP）からは、`getCloudflareContext()` を
- * 使えないため明示的に渡す
- */
-export type MediaEnv = Pick<Env, "DB" | "MEDIA_BUCKET">;
-
-function getBucket(env?: MediaEnv): R2Bucket {
-  return (env ?? getCloudflareContext().env).MEDIA_BUCKET;
-}
+/** R2 と D1 と画像処理の Worker のバインディング */
+export type MediaEnv = Pick<Env, "DB" | "MEDIA_BUCKET"> & ImageProcessorEnv;
 
 async function readHead(blob: Blob): Promise<Uint8Array> {
   return new Uint8Array(await blob.slice(0, SNIFF_HEAD_BYTES).arrayBuffer());
@@ -97,121 +82,93 @@ async function sniffBlob(blob: Blob): Promise<SniffedMediaType | null> {
 
 type PreparedOriginal = {
   body: Uint8Array | Blob;
+  /** 保存する形式。HEIC の写真では、変換した後の形式になる */
+  mimeType: SupportedMimeType;
   sizeBytes: number;
-  thumbnail: Uint8Array;
+  /** 動画の 1 場面。サムネイルの元にする */
+  frame: { bytes: Uint8Array; mimeType: string } | null;
   width: number;
   height: number;
 };
 
-type DecodedThumbnail = {
-  bytes: Uint8Array;
-  /** 回転補正後の入力画像の寸法 */
-  sourceWidth: number;
-  sourceHeight: number;
-};
-
 /**
- * 画像をデコードして 512px の WebP サムネイルを作る。
- * photon は画像全体を RGBA に展開するため、ヘッダーの寸法が `MAX_DECODE_PIXELS` を超える
- * 画像はデコードせずに拒否する（Workers のメモリ上限を超えてクラッシュするのを防ぐ）
+ * 画像のメタデータを除き、寸法を読む。画像全体はデコードしない（Workers のメモリに収まらないため）。
+ * HEIC は、どのブラウザでも表示できるよう、画像処理の Worker で JPEG に変換する
  */
-function decodeThumbnail(
-  bytes: Uint8Array,
-  mimeType: SupportedImageMimeType,
-  orientation: ExifOrientation,
-  tooLargeMessage: string,
-): DecodedThumbnail {
+async function readImage(
+  file: Blob,
+  sniffedMimeType: SniffedImageMimeType,
+  env: MediaEnv,
+) {
+  let source = new Uint8Array(await file.arrayBuffer());
+  let mimeType: SupportedImageMimeType;
+  if (sniffedMimeType === HEIC_MIME_TYPE) {
+    source = await processUploadedImage("jpeg", { bytes: source }, env);
+    mimeType = "image/jpeg";
+  } else {
+    mimeType = sniffedMimeType;
+  }
+  const { bytes, orientation } = sanitizeImage(source, mimeType);
   const dimensions = parseImageDimensions(bytes, mimeType);
   if (!dimensions) {
     throw new MediaUploadError("画像を読み込めませんでした");
   }
-  if (dimensions.width * dimensions.height > MAX_DECODE_PIXELS) {
-    throw new MediaUploadError(tooLargeMessage);
-  }
-  try {
-    const thumbnail = generateImageThumbnail(bytes, orientation);
-    return {
-      bytes: thumbnail.bytes,
-      sourceWidth: thumbnail.sourceWidth,
-      sourceHeight: thumbnail.sourceHeight,
-    };
-  } catch {
-    throw new MediaUploadError("画像を読み込めませんでした");
-  }
-}
-
-/**
- * ブラウザ側で縮小したサムネイル候補を検証し、元画像と同じ経路（メタデータ除去・512px 化）でサムネイルにする
- */
-async function prepareThumbnailSource(
-  thumbnailSource: Blob,
-): Promise<DecodedThumbnail> {
-  const sniffed = await sniffBlob(thumbnailSource);
-  if (sniffed?.kind !== "image") {
-    throw new MediaUploadError("サムネイルが画像ではありません");
-  }
-  const { bytes, orientation } = sanitizeImage(
-    new Uint8Array(await thumbnailSource.arrayBuffer()),
-    sniffed.mimeType,
-  );
-  return decodeThumbnail(
-    bytes,
-    sniffed.mimeType,
-    orientation,
-    "サムネイル画像が大きすぎます",
-  );
+  // Orientation による 90 度の回転を反映する
+  return { bytes, mimeType, ...orientedDimensions(dimensions, orientation) };
 }
 
 async function prepareImage(
   file: Blob,
-  mimeType: SupportedImageMimeType,
-  thumbnailSource: Blob | null | undefined,
+  sniffedMimeType: SniffedImageMimeType,
+  env: MediaEnv,
 ): Promise<PreparedOriginal> {
-  const original = new Uint8Array(await file.arrayBuffer());
-  const { bytes, orientation } = sanitizeImage(original, mimeType);
-  // 元画像の寸法はデコードせずヘッダーから読む（Orientation による 90 度回転を反映する）
-  const dimensions = parseImageDimensions(bytes, mimeType);
-  if (!dimensions) {
-    throw new MediaUploadError("画像を読み込めませんでした");
-  }
-  const oriented = orientedDimensions(dimensions, orientation);
-
-  // ブラウザ側で縮小した候補があればそれだけをデコードし、元画像はデコードしない。
-  // ない場合（古いクライアントやブラウザで縮小に失敗した場合）は小さい画像に限って Workers 側で生成する
-  const thumbnail =
-    thumbnailSource && thumbnailSource.size > 0
-      ? await prepareThumbnailSource(thumbnailSource)
-      : decodeThumbnail(
-          bytes,
-          mimeType,
-          orientation,
-          "画像が大きすぎるためサムネイルを作成できませんでした。もう一度お試しください",
-        );
+  const { bytes, mimeType, width, height } = await readImage(
+    file,
+    sniffedMimeType,
+    env,
+  );
   return {
     body: bytes,
+    mimeType,
     sizeBytes: bytes.byteLength,
-    thumbnail: thumbnail.bytes,
-    width: oriented.width,
-    height: oriented.height,
+    frame: null,
+    width,
+    height,
   };
 }
 
 async function prepareVideo(
   file: Blob,
-  thumbnailSource: Blob | null | undefined,
+  mimeType: SupportedVideoMimeType,
+  frame: Blob | null | undefined,
+  limits: MediaLimits,
+  env: MediaEnv,
 ): Promise<PreparedOriginal> {
-  if (!thumbnailSource || thumbnailSource.size === 0) {
+  if (!frame || frame.size === 0) {
     throw new MediaUploadError("動画にはサムネイル画像を添えてください");
   }
-  const thumbnail = await prepareThumbnailSource(thumbnailSource);
+  const sniffed = await sniffBlob(frame);
+  if (sniffed?.kind !== "image") {
+    throw new MediaUploadError("サムネイルが画像ではありません");
+  }
+  if (!isWithinFileLimit("image", frame.size, limits)) {
+    throw new MediaUploadError("サムネイル画像が大きすぎます", 413);
+  }
+  const {
+    bytes,
+    mimeType: frameMimeType,
+    width,
+    height,
+  } = await readImage(frame, sniffed.mimeType, env);
   return {
     // 動画はメモリ上にコピーを作らず Blob のまま R2 に渡す
     body: file,
+    mimeType,
     sizeBytes: file.size,
-    thumbnail: thumbnail.bytes,
-    // 動画の寸法は記録できないため、サムネイル（縮小済みフレーム）の寸法を表示レイアウト用に使う
-    width: thumbnail.sourceWidth,
-    height: thumbnail.sourceHeight,
+    frame: { bytes, mimeType: frameMimeType },
+    // 動画の寸法は記録できないため、切り出した場面の寸法を表示レイアウト用に使う
+    width,
+    height,
   };
 }
 
@@ -223,18 +180,19 @@ type MediaAssetPlacement = {
   /** アップロードしたユーザー。下書きでは必須（本人だけが扱える） */
   uploadedByUserId?: string | null;
   objectKey: string;
-  thumbnailObjectKey: string;
   /** 省略時は同一レコード内の末尾 */
   sortOrder?: number;
 };
 
 /**
  * ファイルを検証・加工して R2 に保存し、`media_assets` 行を作成する。
+ * サムネイルはここでは作らない。呼んだ側が、応答を返した後に `createThumbnails`（`../application/thumbnails.ts`）で
+ * 作る。呼ばなくても、定期実行が作る。
  * 検証エラーは MediaUploadError として投げる
  */
 export async function storeMediaAsset(
   input: StoreMediaAssetInput,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const { recordType, recordId, catId } = input;
   const assetId = crypto.randomUUID();
@@ -246,11 +204,6 @@ export async function storeMediaAsset(
       recordId,
       catId,
       objectKey: buildObjectKey(recordType, recordId, assetId),
-      thumbnailObjectKey: buildThumbnailObjectKey(
-        recordType,
-        recordId,
-        assetId,
-      ),
     },
     env,
   );
@@ -264,35 +217,32 @@ export async function storeMediaAsset(
 export async function storePendingMediaAsset(
   input: StoreMediaFileInput,
   uploadedByUserId: string,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const assetId = crypto.randomUUID();
-  return storeMediaFile(input, {
-    assetId,
-    recordType: PENDING_MEDIA_RECORD_TYPE,
-    recordId: assetId,
-    catId: null,
-    uploadedByUserId,
-    objectKey: buildPendingObjectKey(assetId),
-    thumbnailObjectKey: buildPendingThumbnailObjectKey(assetId),
-    sortOrder: 0,
-  });
+  return storeMediaFile(
+    input,
+    {
+      assetId,
+      recordType: PENDING_MEDIA_RECORD_TYPE,
+      recordId: assetId,
+      catId: null,
+      uploadedByUserId,
+      objectKey: buildPendingObjectKey(assetId),
+      sortOrder: 0,
+    },
+    env,
+  );
 }
 
 async function storeMediaFile(
   input: StoreMediaFileInput,
   placement: MediaAssetPlacement,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<MediaAsset> {
   const { file } = input;
-  const {
-    assetId,
-    recordType,
-    recordId,
-    catId,
-    uploadedByUserId,
-    objectKey,
-    thumbnailObjectKey,
-  } = placement;
+  const { assetId, recordType, recordId, catId, uploadedByUserId, objectKey } =
+    placement;
   if (file.size === 0) {
     throw new MediaUploadError("ファイルが空です");
   }
@@ -301,7 +251,7 @@ async function storeMediaFile(
   const sniffed = await sniffBlob(file);
   if (!sniffed) {
     throw new MediaUploadError(
-      "対応していない形式です（画像は JPEG／PNG／WebP／GIF、動画は MP4／WebM／MOV）",
+      "対応していない形式です（画像は JPEG／PNG／WebP／GIF／HEIC、動画は MP4／WebM／MOV）",
       415,
     );
   }
@@ -316,11 +266,19 @@ async function storeMediaFile(
 
   const prepared =
     sniffed.kind === "image"
-      ? await prepareImage(file, sniffed.mimeType, input.thumbnail)
-      : await prepareVideo(file, input.thumbnail);
+      ? await prepareImage(file, sniffed.mimeType, env)
+      : await prepareVideo(
+          file,
+          sniffed.mimeType,
+          input.thumbnail,
+          limits,
+          env,
+        );
+  const frameBytes = prepared.frame?.bytes.byteLength ?? 0;
 
-  const usedBytes = await sumMediaStorageBytes(env?.DB);
-  const additionalBytes = prepared.sizeBytes + prepared.thumbnail.byteLength;
+  const usedBytes = await sumMediaStorageBytes(env.DB);
+  // これから作るサムネイルの大きさはまだわからない。写真に比べて小さいため、この確認には含めない
+  const additionalBytes = prepared.sizeBytes + frameBytes;
   if (!hasStorageCapacity(usedBytes, additionalBytes, limits)) {
     throw new MediaUploadError(
       `保存容量の上限（${formatBytes(limits.storageLimitBytes)}）を超えるためアップロードできません`,
@@ -328,18 +286,22 @@ async function storeMediaFile(
     );
   }
 
-  const bucket = getBucket(env);
+  const bucket = env.MEDIA_BUCKET;
 
   try {
     // 片方の put だけ成功した場合も catch で両方のキーを片付けるため、両方が完了するまで待つ
     // （Promise.all だと先に失敗した時点で抜けてしまい、進行中の put が後から残る）
     const putResults = await Promise.allSettled([
       bucket.put(objectKey, prepared.body, {
-        httpMetadata: { contentType: sniffed.mimeType },
+        httpMetadata: { contentType: prepared.mimeType },
       }),
-      bucket.put(thumbnailObjectKey, prepared.thumbnail, {
-        httpMetadata: { contentType: THUMBNAIL_MIME_TYPE },
-      }),
+      ...(prepared.frame
+        ? [
+            bucket.put(videoFrameObjectKeyOf(objectKey), prepared.frame.bytes, {
+              httpMetadata: { contentType: prepared.frame.mimeType },
+            }),
+          ]
+        : []),
     ]);
     for (const result of putResults) {
       if (result.status === "rejected") {
@@ -347,10 +309,10 @@ async function storeMediaFile(
       }
     }
 
-    const db = getDb(env?.DB);
+    const db = getDb(env.DB);
     const sortOrder =
       placement.sortOrder ??
-      (await nextMediaSortOrder(recordType, recordId, env?.DB));
+      (await nextMediaSortOrder(recordType, recordId, env.DB));
     // 呼び出し元での確認の後に記録が論理削除された場合に、削除済みの記録へ添付しないよう、
     // 挿入の文の中でも記録が削除されずにあることを確かめる
     const [created] = await insertWhere(
@@ -363,10 +325,10 @@ async function storeMediaFile(
         recordType,
         recordId,
         objectKey,
-        thumbnailObjectKey,
-        mimeType: sniffed.mimeType,
+        mimeType: prepared.mimeType,
         sizeBytes: prepared.sizeBytes,
-        thumbnailSizeBytes: prepared.thumbnail.byteLength,
+        thumbnailSizeBytes: frameBytes,
+        thumbnailAttempts: 0,
         width: prepared.width,
         height: prepared.height,
         sortOrder,
@@ -380,31 +342,38 @@ async function storeMediaFile(
   } catch (error) {
     // R2 への保存が一部失敗した場合や行の作成に失敗した場合は、R2 に置いたオブジェクトを片付ける
     // （存在しないキーの削除は何もしないので、両方まとめて消してよい。失敗しても元のエラーを優先する）
-    await bucket.delete([objectKey, thumbnailObjectKey]).catch(() => {});
+    await bucket
+      .delete([objectKey, videoFrameObjectKeyOf(objectKey)])
+      .catch(() => {});
     throw error;
   }
 }
 
 /**
  * R2 に保存したメディアの元データを読み出す。オブジェクトがなければ null。
- * 共通のごはん商品を家に追加するときに、その画像を家の商品の画像として保存し直すために使う
+ * 共通のごはん商品を家に追加するときに、その画像を家の商品の画像として保存し直すためと、
+ * サムネイルを作るために使う
  */
-export async function readMediaObject(objectKey: string): Promise<Blob | null> {
-  const object = await getBucket().get(objectKey);
+export async function readMediaObject(
+  objectKey: string,
+  env: MediaEnv,
+): Promise<Blob | null> {
+  const object = await env.MEDIA_BUCKET.get(objectKey);
   return object ? object.blob() : null;
 }
 
-function objectKeysOf(
-  assets: Pick<MediaAsset, "objectKey" | "thumbnailObjectKey">[],
-) {
-  const keys: string[] = [];
-  for (const asset of assets) {
-    keys.push(asset.objectKey);
-    if (asset.thumbnailObjectKey) {
-      keys.push(asset.thumbnailObjectKey);
-    }
+/** R2 の写真・動画だけを消す。`media_assets` の行を先に消したときに使う。存在しないキーは無視される */
+export async function deleteMediaObjects(
+  objectKeys: string[],
+  env: MediaEnv,
+): Promise<void> {
+  if (objectKeys.length === 0) {
+    return;
   }
-  return keys;
+  const bucket = env.MEDIA_BUCKET;
+  for (const keys of chunk(objectKeys, R2_MAX_DELETE_KEYS)) {
+    await bucket.delete(keys);
+  }
 }
 
 /**
@@ -413,47 +382,44 @@ function objectKeysOf(
  */
 export async function deleteMediaAssetRows(
   assets: MediaAsset[],
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
   if (assets.length === 0) {
     return;
   }
-  const bucket = getBucket(env);
-  for (const keys of chunk(objectKeysOf(assets), R2_MAX_DELETE_KEYS)) {
-    await bucket.delete(keys);
-  }
-  const db = getDb(env?.DB);
+  await deleteMediaObjects(assets.flatMap(mediaObjectKeysOf), env);
+  const db = getDb(env.DB);
   const assetIds = assets.map((asset) => asset.id);
   // cats.profile_media_asset_id・users.icon_media_asset_id から参照されている行は先に参照を外す（外部キー制約）
-  await detachProfileImages(assetIds, env?.DB);
-  await detachUserIcons(assetIds, env?.DB);
+  await detachProfileImages(assetIds, env.DB);
+  await detachUserIcons(assetIds, env.DB);
   // D1 のバインドパラメーター上限を超えないよう分割して削除する
   for (const ids of chunkForBoundParameters(assetIds)) {
     await db.delete(mediaAssets).where(inArray(mediaAssets.id, ids));
   }
-}
-
-/** 1 件削除。存在しない場合は何もしない */
-export async function deleteMediaAsset(assetId: string): Promise<void> {
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(mediaAssets)
-    .where(eq(mediaAssets.id, assetId))
-    .limit(1);
-  await deleteMediaAssetRows(rows);
+  // サムネイルを作っている途中だったものは、上で R2 から消した後、行を消すまでの間に置かれることがある。
+  // 行を消した後に置かれたものは、作った側が消す
+  await deleteMediaObjects(
+    assets
+      .filter((asset) => asset.thumbnailAttempts !== null)
+      .flatMap(mediaObjectKeysOf),
+    env,
+  );
 }
 
 /**
  * 指定した猫に紐付くすべてのメディアを削除する。猫の削除時に呼ぶ
  */
-export async function deleteMediaAssetsByCat(catId: string): Promise<void> {
-  const db = getDb();
+export async function deleteMediaAssetsByCat(
+  catId: string,
+  env: MediaEnv,
+): Promise<void> {
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
     .where(eq(mediaAssets.catId, catId));
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
 
 /**
@@ -463,9 +429,9 @@ export async function deleteMediaAssetsByCat(catId: string): Promise<void> {
 export async function deleteMediaAssetsByRecord(
   recordType: string,
   recordId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb(env?.DB);
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -486,9 +452,10 @@ export async function deleteMediaAssetsByRecord(
 export async function deleteMediaAssetsByRecords(
   recordType: string,
   recordIds: string[],
+  env: MediaEnv,
 ): Promise<void> {
-  const grouped = await listMediaAssetsByRecords(recordType, recordIds);
-  await deleteMediaAssetRows([...grouped.values()].flat());
+  const grouped = await listMediaAssetsByRecords(recordType, recordIds, env.DB);
+  await deleteMediaAssetRows([...grouped.values()].flat(), env);
 }
 
 /**
@@ -499,8 +466,9 @@ export async function deleteMediaAssetsByRecords(
 export async function deletePendingMediaAsset(
   assetId: string,
   userId: string,
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb();
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -512,7 +480,7 @@ export async function deletePendingMediaAsset(
       ),
     )
     .limit(1);
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }
 
 /** 放置された下書きを削除するまでの猶予 */
@@ -524,8 +492,9 @@ export const PENDING_MEDIA_TTL_MS = 24 * 60 * 60 * 1000;
  */
 export async function deleteStalePendingMediaAssets(
   now: Date = new Date(),
+  env: MediaEnv,
 ): Promise<void> {
-  const db = getDb();
+  const db = getDb(env.DB);
   const rows = await db
     .select()
     .from(mediaAssets)
@@ -539,5 +508,5 @@ export async function deleteStalePendingMediaAssets(
       ),
     )
     .limit(100);
-  await deleteMediaAssetRows(rows);
+  await deleteMediaAssetRows(rows, env);
 }

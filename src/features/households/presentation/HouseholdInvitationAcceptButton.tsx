@@ -1,13 +1,17 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { addToast, Button } from "@/components/ui";
-import type { HouseholdMemberActionResult } from "./actions";
+import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/features/graphql/presentation/client/request";
+import { useRouter } from "@/features/navigation/router";
 
 type HouseholdInvitationAcceptButtonProps = {
   householdName: string;
-  action: () => Promise<HouseholdMemberActionResult>;
+  /** 参加する。できなければ `GraphqlRequestError` を投げる */
+  onAccept: () => Promise<void>;
+  /** 参加できなかったときに、招待が今も使えるかを読み直す */
+  onFailed: () => Promise<void>;
 };
 
 /**
@@ -16,24 +20,29 @@ type HouseholdInvitationAcceptButtonProps = {
  */
 export function HouseholdInvitationAcceptButton({
   householdName,
-  action,
+  onAccept,
+  onFailed,
 }: HouseholdInvitationAcceptButtonProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleAccept = () => {
     startTransition(async () => {
-      const result = await action();
-      if (result.error) {
-        addToast({ title: result.error, color: "error" });
-        router.refresh();
+      try {
+        await onAccept();
+      } catch (error) {
+        if (!(error instanceof GraphqlRequestError)) {
+          throw error;
+        }
+        addToast({ title: toToastMessage(error), color: "error" });
+        await onFailed();
         return;
       }
       addToast({
         title: `「${householdName}」に参加しました`,
         color: "success",
       });
-      router.replace(result.redirectTo ?? "/cats");
+      router.replace("/cats");
     });
   };
 

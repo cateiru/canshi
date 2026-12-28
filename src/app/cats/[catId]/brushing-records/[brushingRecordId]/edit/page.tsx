@@ -1,60 +1,19 @@
-import { notFound } from "next/navigation";
-import { Breadcrumb } from "@/components/ui";
-import { BrushingIcon } from "@/components/ui/RecordIcons/RecordIcons";
-import { getWritableCat } from "@/features/auth/presentation/session";
-import { getBrushingRecordById } from "@/features/brushing-records/infrastructure/queries";
-import { updateBrushingRecordAction } from "@/features/brushing-records/presentation/actions";
-import { BrushingRecordForm } from "@/features/brushing-records/presentation/BrushingRecordForm";
-import { catPageMetadata } from "@/features/cats/presentation/catPageMetadata";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import styles from "../../page.module.css";
+import { EditBrushingRecordPage } from "@/features/brushing-records/presentation/EditBrushingRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const dynamic = "force-dynamic";
+export const meta = pageMeta({ title: "ブラッシング記録を編集する" });
 
-export const generateMetadata = catPageMetadata(
-  (catName) => `${catName}のブラッシング記録を編集する`,
-);
-
-type EditBrushingRecordPageProps = {
-  params: Promise<{ catId: string; brushingRecordId: string }>;
+type PageProps = {
+  params: { catId: string; brushingRecordId: string };
 };
 
-export default async function EditBrushingRecordPage({
-  params,
-}: EditBrushingRecordPageProps) {
-  const { catId, brushingRecordId } = await params;
-  const [cat, brushingRecord] = await Promise.all([
-    getWritableCat(catId),
-    getBrushingRecordById(brushingRecordId),
-  ]);
-
-  if (!cat || !brushingRecord || brushingRecord.catId !== catId) {
-    notFound();
-  }
-
+export default function Page({ params }: PageProps) {
+  const { catId, brushingRecordId } = params;
   return (
-    <main className={styles.main}>
-      <Breadcrumb
-        items={[
-          { label: "トップ", href: "/home" },
-          { label: "ねこ一覧", href: "/cats" },
-          { label: cat.name, href: `/cats/${catId}` },
-          {
-            label: "ブラッシング記録",
-            href: `/cats/${catId}/brushing-records`,
-          },
-          { label: "編集する" },
-        ]}
-      />
-
-      <RecordPageHeading icon={BrushingIcon}>
-        {cat.name}のブラッシング記録を編集する
-      </RecordPageHeading>
-      <BrushingRecordForm
-        action={updateBrushingRecordAction.bind(null, catId, brushingRecord.id)}
-        brushingRecord={brushingRecord}
-        submitLabel="更新する"
-      />
-    </main>
+    <EditBrushingRecordPage
+      key={brushingRecordId}
+      catId={catId}
+      brushingRecordId={brushingRecordId}
+    />
   );
 }

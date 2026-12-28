@@ -38,16 +38,17 @@ export interface McpConnection {
  * 同意画面で許可した接続の一覧を、新しい順に返す。
  *
  * OAuth のデータは `@cloudflare/workers-oauth-provider` が `oauth_kv_entries` に保存している。
- * ライブラリは `cloudflare:workers` に依存し Next.js のバンドルに含められず、
+ * ライブラリは `cloudflare:workers` に依存し、開発サーバー（Node.js）では読み込めず、
  * `OAuthHelpers.listUserGrants()` を使えないため、同じキー（1.2.4 時点で
  * `grant:{userId}:{grantId}`・`client:{clientId}`）を直接読む。
- * ライブラリを更新したときは、キーの形式が変わっていないか確かめること。
+ * ライブラリを更新したときは、キーの形式が変わっていないか確かめること（管理画面の
+ * `packages/admin/src/db/mcpConnections.ts` も同じキーを読む）。
  * CIMD のクライアントは `client:{clientId}` が無いため、同意したときに grant に残した
  * 名前（`../presentation/authorize.ts`）を使う
  */
 export async function listUserMcpConnections(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<McpConnection[]> {
   const store = new D1KvStore(d1);
   const grants: StoredGrant[] = [];
@@ -91,7 +92,7 @@ export async function listUserMcpConnections(
 export async function getUserMcpConnection(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<McpConnection | null> {
   const connections = await listUserMcpConnections(userId, d1);
   return connections.find((connection) => connection.id === grantId) ?? null;
@@ -104,7 +105,7 @@ export async function getUserMcpConnection(
 export async function getGrantClientId(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   // キーの区切り（`:`）を含む ID でほかの grant のキーを指せないよう、
   // ライブラリが発行する形式（英数字と `-`・`_`）以外は受け付けない
@@ -127,7 +128,7 @@ export async function getGrantClientId(
 export async function revokeUserMcpConnection(
   userId: string,
   grantId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   // キーの区切り（`:`）を含む ID でほかの grant のキーを指せないよう、
   // ライブラリが発行する形式（英数字と `-`・`_`）以外は受け付けない
@@ -164,10 +165,10 @@ export async function revokeUserMcpConnection(
   // grant が無いと書き込まれない（`./usages.ts` の `recordMcpConnectionUsage`）
   await deleteMcpConnectionUsage(userId, grantId, d1);
 
-  // 読み取りの範囲も消す。もう一度接続したときは、すべて読み取れる状態から選び直す。
+  // 読み取りの範囲も消す。もう一度接続したときは、何も許可していない状態から選び直す。
   // CIMD のクライアントは同じアプリのすべての接続で ID が同じため、同じユーザーが同じアプリと
   // ほかにも接続している（戻り先の違う grant が残っている）ときは、範囲をその接続と共有して
-  // いるため消さない。消すと、残った接続の範囲がすべて読み取れる状態に戻ってしまう
+  // いるため消さない。消すと、残った接続の範囲が何も許可していない状態に戻ってしまう
   const clientId = parseStoredGrant(grant)?.clientId;
   if (clientId) {
     const remaining = await listUserMcpConnections(userId, d1);
@@ -186,23 +187,72 @@ export interface McpClientSummary {
   app: McpClientApp | null;
 }
 
+/** ユーザーと、そのユーザーが許可した接続のクライアント */
+export interface McpClientRef {
+  userId: string;
+  clientId: string;
+}
+
+/** `getMcpClientSummaries` の結果のキー */
+export function mcpClientSummaryKey({ userId, clientId }: McpClientRef) {
+  return `${userId}\0${clientId}`;
+}
+
 /**
- * ユーザーが許可した接続のクライアントの名前とアプリを返す。記録の作成・編集者のアイコンに使う。
+ * ユーザーが許可した接続のクライアントの名前とアプリを、まとめて返す（キーは `mcpClientSummaryKey`）。
+ * 記録の作成・編集者のアイコンに使う。接続が増えても、D1 への往復は増えない。
  *
  * アプリは、ユーザーの grant の認可コードの渡し先（実際に使われた渡し先）から決める。接続を
  * 解除して grant が無いときは、登録された渡し先がすべて同じアプリのものならそのアプリにする
  * （登録の渡し先は自己申告のため、ほかのアプリの渡し先を混ぜて名乗れないようにする）。
  * CIMD のクライアントは、ID の URL（そのドメインから情報を取得している）から決める
  */
-export async function getMcpClientSummary(
-  userId: string,
-  clientId: string,
-  d1?: D1Database,
-): Promise<McpClientSummary> {
+export async function getMcpClientSummaries(
+  refs: readonly McpClientRef[],
+  d1: D1Database,
+): Promise<Map<string, McpClientSummary>> {
+  if (refs.length === 0) {
+    return new Map();
+  }
   const store = new D1KvStore(d1);
-  const grant = await findUserGrantOfClient(store, userId, clientId);
-  const client = await store.get(`client:${clientId}`, "json");
+  const [grantEntries, clients] = await Promise.all([
+    store.getEntries({
+      prefixes: [...new Set(refs.map(({ userId }) => grantKeyPrefix(userId)))],
+    }),
+    store.getEntries({
+      keys: [...new Set(refs.map(({ clientId }) => `client:${clientId}`))],
+    }),
+  ]);
+  const grants = [...grantEntries].map(([key, value]) => ({
+    key,
+    grant: parseStoredGrant(value),
+  }));
 
+  return new Map(
+    refs.map((ref) => {
+      const prefix = grantKeyPrefix(ref.userId);
+      const grant = grants.find(
+        (entry) =>
+          entry.key.startsWith(prefix) &&
+          entry.grant?.clientId === ref.clientId,
+      )?.grant;
+      return [
+        mcpClientSummaryKey(ref),
+        summarizeMcpClient(
+          ref.clientId,
+          grant ?? null,
+          clients.get(`client:${ref.clientId}`),
+        ),
+      ];
+    }),
+  );
+}
+
+function summarizeMcpClient(
+  clientId: string,
+  grant: StoredGrant | null,
+  client: unknown,
+): McpClientSummary {
   let app = detectMcpClientApp(grant?.redirectUri);
   if (!app && !grant?.redirectUri) {
     const apps = parseRedirectUris(client).map(detectMcpClientApp);
@@ -212,26 +262,6 @@ export async function getMcpClientSummary(
     clientName: parseClientName(client) ?? grant?.clientName ?? null,
     app: app ?? detectMcpClientApp(clientId),
   };
-}
-
-/** ユーザーの grant のうち、指定したクライアントのもの（期限切れも含む）。無ければ null */
-async function findUserGrantOfClient(
-  store: D1KvStore,
-  userId: string,
-  clientId: string,
-): Promise<StoredGrant | null> {
-  let cursor: string | undefined;
-  do {
-    const page = await store.list({ prefix: grantKeyPrefix(userId), cursor });
-    for (const { name } of page.keys) {
-      const grant = parseStoredGrant(await store.get(name, "json"));
-      if (grant?.clientId === clientId) {
-        return grant;
-      }
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return null;
 }
 
 /** 登録済みのクライアントの情報から、認可コードの渡し先だけを取り出す */

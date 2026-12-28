@@ -1,0 +1,117 @@
+# うんちの記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query PoopRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    poopRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          consistency
+          amount
+          color
+          hasBlood
+          hasForeignObject
+          appetiteNote
+          energyNote
+          memo
+          media {
+            ...MediaAssetFields
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 一覧とは別に、グラフを開いたときに読む
+query PoopRecordChart($catId: ID!, $from: LocalDate!) {
+  cat(id: $catId) {
+    id
+    poopChart(from: $from) {
+      recordId
+      date
+      time
+      consistency
+    }
+  }
+}
+
+query NewPoopRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+}
+
+query EditPoopRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+  }
+  poopRecord(catId: $catId, id: $id) {
+    ...PoopRecordFormValues
+  }
+}
+
+fragment PoopRecordFormValues on PoopRecord {
+  id
+  occurredDate
+  occurredTime
+  consistency
+  amount
+  color
+  hasBlood
+  hasForeignObject
+  appetiteNote
+  energyNote
+  memo
+  media {
+    ...MediaAssetFields
+  }
+}
+
+mutation CreatePoopRecord($catId: ID!, $input: CreatePoopRecordInput!) {
+  createPoopRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdatePoopRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdatePoopRecordInput!
+) {
+  updatePoopRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeletePoopRecord($catId: ID!, $id: ID!) {
+  deletePoopRecord(catId: $catId, id: $id)
+}

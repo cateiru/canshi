@@ -1,0 +1,216 @@
+# タイムラインの画面が使うクエリ。日を選んでもカレンダーは変わらないため、一覧とは別に読む
+
+query TimelineCalendar($catId: ID!, $from: LocalDate!, $to: LocalDate!) {
+  cat(id: $catId) {
+    id
+    timelineCalendar(from: $from, to: $to) {
+      date
+      types
+    }
+  }
+}
+
+query TimelineEntries(
+  $catId: ID!
+  $from: LocalDate!
+  $to: LocalDate!
+  $first: Int
+  $after: String
+  $last: Int
+  $before: String
+) {
+  cat(id: $catId) {
+    id
+    timeline(
+      from: $from
+      to: $to
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+    ) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          type
+          occurredDate
+          occurredTime
+          record {
+            __typename
+            ... on TimelineBirthday {
+              date
+              ageMonths
+            }
+            ... on TimelineAdoption {
+              date
+              years
+            }
+            ... on FeedingRecord {
+              id
+              mode
+              memo
+              totals {
+                intakeG
+                intakeMl
+                kcal
+              }
+              items {
+                id
+                foodProductName
+                ...FeedingItemAmounts
+                foodProduct {
+                  id
+                  image {
+                    id
+                    thumbnailUrl
+                  }
+                }
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on PoopRecord {
+              id
+              consistency
+              hasBlood
+              hasForeignObject
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on WeightRecord {
+              id
+              catWeightKg
+              bcs
+              memo
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on VomitRecord {
+              id
+              hasBlood
+              hasForeignObject
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on WaterRecord {
+              id
+              suppliedAmountMl
+              estimatedIntakeMl
+              hasSpill
+              subjectiveAmount
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on ShampooRecord {
+              id
+              memo
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on BrushingRecord {
+              id
+              durationMinutes
+              shedAmount
+              hasMats
+              hasSkinIssue
+              memo
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on CleaningRecord {
+              id
+              memo
+              cleaningTarget {
+                id
+                name
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on Symptom {
+              id
+              symptomType
+              status
+              hospitalVisitId
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on MedicationDose {
+              id
+              medicationId
+              wasAdministered
+              medication {
+                id
+                name
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on HospitalVisit {
+              id
+              reason
+              symptomId
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on Expense {
+              id
+              category
+              amountYen
+              memo
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+            ... on MemoRecord {
+              id
+              content
+              labels {
+                id
+                name
+              }
+              media {
+                ...MediaAssetFields
+              }
+              contributions {
+                ...RecordContributionsFields
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

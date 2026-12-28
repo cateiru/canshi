@@ -7,6 +7,7 @@ import {
   getLocalNowParts,
   getNaiveUtcNow,
   getRelativeDayLabelUtc,
+  naiveUtcToInstant,
   splitDateTimeUtc,
 } from "./datetime";
 
@@ -41,8 +42,8 @@ describe("formatDateHeadingUtc", () => {
 describe("getRelativeDayLabelUtc", () => {
   it("今日と昨日だけにラベルを付ける", () => {
     const now = new Date("2026-09-23T00:30:00.000Z");
-    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("今日");
-    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("昨日");
+    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("きょう");
+    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("きのう");
     expect(getRelativeDayLabelUtc("2026-09-21", now)).toBeNull();
     expect(getRelativeDayLabelUtc("2026-09-24", now)).toBeNull();
   });
@@ -53,13 +54,13 @@ describe("getRelativeDayLabelUtc", () => {
         "2025-12-31",
         new Date("2026-01-01T00:30:00.000Z"),
       ),
-    ).toBe("昨日");
+    ).toBe("きのう");
   });
 
   it("JST の日付が変わった直後も今日を判定できる", () => {
     const now = getNaiveUtcNow(new Date("2026-09-22T15:30:00.000Z"));
-    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("今日");
-    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("昨日");
+    expect(getRelativeDayLabelUtc("2026-09-23", now)).toBe("きょう");
+    expect(getRelativeDayLabelUtc("2026-09-22", now)).toBe("きのう");
   });
 });
 
@@ -90,6 +91,19 @@ describe("getNaiveUtcNow", () => {
     // 「9/11 08:00 の記録」と同じ日付として比較できることを確認する
     const result = getNaiveUtcNow(new Date("2026-09-10T23:00:00.000Z"));
     expect(result.toISOString().slice(0, 10)).toBe("2026-09-11");
+  });
+});
+
+describe("naiveUtcToInstant", () => {
+  it("naive UTC の日時から JST のオフセット（9時間）を引いた、実際の日時を返す", () => {
+    // 日本時間 9/11 08:00 として保存した値は、実UTCでは 9/10 23:00
+    const result = naiveUtcToInstant(new Date("2026-09-11T08:00:00.000Z"));
+    expect(result.toISOString()).toBe("2026-09-10T23:00:00.000Z");
+  });
+
+  it("getNaiveUtcNow の逆になる", () => {
+    const now = new Date("2026-09-10T20:00:00.000Z");
+    expect(naiveUtcToInstant(getNaiveUtcNow(now))).toEqual(now);
   });
 });
 

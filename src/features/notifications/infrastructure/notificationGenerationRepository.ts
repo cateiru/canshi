@@ -343,10 +343,10 @@ export async function insertSymptomOngoingNotification(
 }
 
 /**
- * D1 を読み書きする `NotificationGenerationRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う
+ * D1 を読み書きする `NotificationGenerationRepository`
  */
 export function createNotificationGenerationRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): NotificationGenerationRepository {
   const db = getDb(d1);
   return {

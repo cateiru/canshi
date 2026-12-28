@@ -1,6 +1,4 @@
-"use client";
-
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 import { SegmentedControl } from "@/components/ui";
 import { Surface } from "@/features/shared/Surface";
@@ -8,10 +6,10 @@ import {
   ACCENT_LABEL,
   ACCENTS,
   type Accent,
-  type Appearance,
   CONTRAST_LABEL,
   CONTRASTS,
   type Contrast,
+  DEFAULT_APPEARANCE,
   FONT_SIZE_LABEL,
   FONT_SIZES,
   type FontSize,
@@ -20,12 +18,8 @@ import {
   type Theme,
 } from "../domain/preferences";
 import styles from "./AppearanceSettings.module.css";
-import {
-  saveAccentAction,
-  saveContrastAction,
-  saveFontSizeAction,
-  saveThemeAction,
-} from "./actions";
+import { saveAppearance } from "./saveAppearance";
+import { useAppearance } from "./useAppearance";
 
 const THEME_DESCRIPTION: Record<Theme, string> = {
   light: "明るい背景で表示します。",
@@ -125,22 +119,21 @@ function AppearanceOption<T extends string>({
 }
 
 /**
- * テーマ・アクセントカラー・コントラスト・文字サイズの切り替え。表示中のページには <html> の data 属性を直接書き換えて
- * すぐに反映し、選んだ値は Server Action で cookie に保存する（以降のサーバー描画で
- * RootLayout が <html> に出力する）。
+ * テーマ・アクセントカラー・コントラスト・文字サイズの切り替え。表示中のページにすぐに反映し、選んだ値は
+ * ブラウザで cookie に保存する（以降は、ページを開いたときの最初の描画から反映する）。
  */
-export function AppearanceSettings({
-  initialAppearance,
-}: {
-  initialAppearance: Appearance;
-}) {
-  const [theme, setTheme] = useState(initialAppearance.theme);
-  const [accent, setAccent] = useState(initialAppearance.accent);
-  const [contrast, setContrast] = useState(initialAppearance.contrast);
-  const [fontSize, setFontSize] = useState(initialAppearance.fontSize);
+export function AppearanceSettings() {
+  const appearance = useAppearance();
+  const { theme, accent, contrast, fontSize } =
+    appearance ?? DEFAULT_APPEARANCE;
 
   return (
-    <>
+    // 設定がわかるまでは、既定の値を選んでいるように見せず、場所だけ取っておく
+    <div
+      className={styles.settings}
+      data-loading={appearance === null || undefined}
+      aria-busy={appearance === null}
+    >
       <Surface title="テーマ">
         <AppearanceOption
           label="テーマ"
@@ -148,22 +141,14 @@ export function AppearanceSettings({
           labels={THEME_LABEL}
           descriptions={THEME_DESCRIPTION}
           value={theme}
-          onChange={(next) => {
-            document.documentElement.dataset.theme = next;
-            setTheme(next);
-            void saveThemeAction(next);
-          }}
+          onChange={(next) => saveAppearance("theme", next)}
         />
       </Surface>
 
       <Surface title="アクセントカラー">
         <AccentOption
           value={accent}
-          onChange={(next) => {
-            document.documentElement.dataset.accent = next;
-            setAccent(next);
-            void saveAccentAction(next);
-          }}
+          onChange={(next) => saveAppearance("accent", next)}
         />
       </Surface>
 
@@ -174,11 +159,7 @@ export function AppearanceSettings({
           labels={CONTRAST_LABEL}
           descriptions={CONTRAST_DESCRIPTION}
           value={contrast}
-          onChange={(next) => {
-            document.documentElement.dataset.contrast = next;
-            setContrast(next);
-            void saveContrastAction(next);
-          }}
+          onChange={(next) => saveAppearance("contrast", next)}
         />
       </Surface>
 
@@ -189,13 +170,9 @@ export function AppearanceSettings({
           labels={FONT_SIZE_LABEL}
           descriptions={FONT_SIZE_DESCRIPTION}
           value={fontSize}
-          onChange={(next) => {
-            document.documentElement.dataset.fontSize = next;
-            setFontSize(next);
-            void saveFontSizeAction(next);
-          }}
+          onChange={(next) => saveAppearance("fontSize", next)}
         />
       </Surface>
-    </>
+    </div>
   );
 }

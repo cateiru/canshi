@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import { TbList, TbPlus } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
 import {
@@ -12,23 +10,20 @@ import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpScreenshot } from "@/features/help/HelpScreenshot";
 import { getHelpTopic } from "@/features/help/topics";
+import { Link } from "@/features/navigation/Link";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "feeding-presets";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
-type FeedingPresetsHelpPageProps = {
-  // ごはん記録の画面から来たときは、その猫の家のプリセットの登録・一覧へ進めるようにする
-  searchParams: Promise<{ householdId?: string | string[] }>;
-};
-
-export default async function FeedingPresetsHelpPage({
-  searchParams,
-}: FeedingPresetsHelpPageProps) {
-  const { householdId } = await searchParams;
+export default function FeedingPresetsHelpPage() {
+  const { householdId } = useSearchParamsRecord();
   // 家の ID はそのまま登録・一覧の画面へ渡し、所属しているかどうかはそちらで判断する
   const householdQuery =
     typeof householdId === "string"
@@ -51,7 +46,7 @@ export default async function FeedingPresetsHelpPage({
             ごはんを記録する画面の「プリセット」から使いたいプリセットを選ぶと、商品・与えた量・記録方法がプリセットの内容で入力されます。
           </li>
           <li>
-            残した量は毎回変わるため、プリセットには登録しません。プリセットを選ぶと、残した量は「0g」（
+            残した量は毎回変わるため、プリセットには登録しません。プリセットを選ぶと、残した量は「0」（
             {FEEDING_MODE_LABEL.approximate}では「{LEFTOVER_LEVEL_LABEL.none}
             」）で入力されます。
           </li>
@@ -72,7 +67,7 @@ export default async function FeedingPresetsHelpPage({
             {FEEDING_MODE_LABEL.approximate}
             」）。あいまいモードでは、与えた量を「
             {Object.values(GIVEN_AMOUNT_LEVEL_LABEL).join("・")}
-            」の段階で登録します。記録方法の違いは
+            」の段階で、基準量・増減率と合わせて登録します。記録方法の違いは
             <Link href={FEEDING_MODE_HELP_HREF} className={styles.inlineLink}>
               「{FEEDING_MODE_LABEL.strict}」「{FEEDING_MODE_LABEL.approximate}
               」とは？

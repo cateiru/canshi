@@ -28,32 +28,34 @@ type AccessCheckedAsset = Pick<
 export async function canAccessMediaRecordOwner(
   userId: string,
   owner: MediaRecordOwner,
+  d1: D1Database,
 ): Promise<boolean> {
   if (owner.householdId !== undefined) {
     return (
       owner.householdId != null &&
-      (await getHouseholdForUser(userId, owner.householdId)) != null
+      (await getHouseholdForUser(userId, owner.householdId, d1)) != null
     );
   }
   if (owner.catId != null) {
-    return (await getCatForUser(userId, owner.catId)) != null;
+    return (await getCatForUser(userId, owner.catId, d1)) != null;
   }
   return true;
 }
 
 /**
  * ユーザーが添付先のレコードに、新しく添付を加えてよいかを判定する。参照できるレコードのうち、
- * メモリーへ移した猫に紐付くレコードには加えない
+ * メモリーへ移した猫に紐付くレコード・保管庫のごはん商品には加えない
  */
 export async function canAttachToMediaRecordOwner(
   userId: string,
   owner: MediaRecordOwner,
+  d1: D1Database,
 ): Promise<boolean> {
   if (owner.householdId === undefined && owner.catId != null) {
-    const cat = await getCatForUser(userId, owner.catId);
+    const cat = await getCatForUser(userId, owner.catId, d1);
     return cat != null && !isMemorialCat(cat);
   }
-  return canAccessMediaRecordOwner(userId, owner);
+  return !owner.isReadOnly && canAccessMediaRecordOwner(userId, owner, d1);
 }
 
 /**
@@ -69,12 +71,13 @@ export async function canAttachToMediaRecordOwner(
 export async function canAccessMediaAsset(
   userId: string,
   asset: AccessCheckedAsset,
+  d1: D1Database,
 ): Promise<boolean> {
   if (asset.recordType === PENDING_MEDIA_RECORD_TYPE) {
     return asset.uploadedByUserId === userId;
   }
   if (asset.recordType === USER_ICON_MEDIA_TYPE) {
-    return sharesHousehold(userId, asset.recordId);
+    return sharesHousehold(userId, asset.recordId, d1);
   }
   if (asset.recordType === CATALOG_FOOD_PRODUCT_MEDIA_TYPE) {
     return true;
@@ -86,24 +89,27 @@ export async function canAccessMediaAsset(
     const owner = await resolveMediaRecordOwner(
       asset.recordType,
       asset.recordId,
+      d1,
     );
-    return owner != null && canAccessMediaRecordOwner(userId, owner);
+    return owner != null && canAccessMediaRecordOwner(userId, owner, d1);
   }
   if (asset.catId == null) {
     return true;
   }
-  return (await getCatForUser(userId, asset.catId)) != null;
+  return (await getCatForUser(userId, asset.catId, d1)) != null;
 }
 
 /**
  * ユーザーがメディアを削除してよいかを判定する。ユーザーのアイコン画像は、同じ家のメンバーでも
  * 本人以外には削除させない。共通のごはん商品の画像は管理画面（と、AI との接続での差し替え）
- * だけが削除し、メインアプリのユーザーには削除させない。メモリーへ移した猫のメディアも削除させない。
+ * だけが削除し、メインアプリのユーザーには削除させない。メモリーへ移した猫のメディアと、保管庫の
+ * ごはん商品の画像も削除させない。
  * それ以外は参照できるメディアなら削除できる
  */
 export async function canDeleteMediaAsset(
   userId: string,
   asset: AccessCheckedAsset,
+  d1: D1Database,
 ): Promise<boolean> {
   if (asset.recordType === CATALOG_FOOD_PRODUCT_MEDIA_TYPE) {
     return false;
@@ -113,10 +119,19 @@ export async function canDeleteMediaAsset(
   }
   // メモリーへ移した猫の記録・プロフィールの写真は、参照はできても削除はさせない
   if (asset.catId != null) {
-    const cat = await getCatForUser(userId, asset.catId);
+    const cat = await getCatForUser(userId, asset.catId, d1);
     if (cat != null && isMemorialCat(cat)) {
       return false;
     }
   }
-  return canAccessMediaAsset(userId, asset);
+  // 保管庫のごはん商品の画像も、参照はできても、保管庫から戻すまで削除はさせない
+  if (asset.recordType === FOOD_PRODUCT_MEDIA_TYPE) {
+    const owner = await resolveMediaRecordOwner(
+      asset.recordType,
+      asset.recordId,
+      d1,
+    );
+    return owner != null && canAttachToMediaRecordOwner(userId, owner, d1);
+  }
+  return canAccessMediaAsset(userId, asset, d1);
 }

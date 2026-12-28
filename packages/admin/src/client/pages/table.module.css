@@ -1,0 +1,34 @@
+/* 一覧の表のセルの中身 */
+
+.name {
+  display: block;
+  font-weight: var(--font-weight-bold);
+}
+
+.compactSelect {
+  min-width: 10rem;
+}
+
+/*
+ * 表の中の入力欄は、見出しの列名などで何を入力するか分かるため、ラベルを読み上げだけにする。
+ * ラベルは部品の先頭の子（Select では label ではなく span で描かれる）
+ */
+.hiddenLabel > :first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * 名前・所属などの文字の列。日本語は 1 文字ごとに折り返せるため、操作の列がない表では狭い画面で
+ * 1 文字ずつ折り返すほど縮んでしまう。最小幅を持たせ、収まらないときは表を横にスクロールさせる
+ */
+.textColumn {
+  min-width: 10rem;
+}

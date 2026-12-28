@@ -1,0 +1,17 @@
+# プロバイダのキャッシュ
+.terraform/
+
+# state（Access のポリシーのメールアドレスなどが入るため、コミットしない）
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+
+# 公開しない値（アカウント ID・メールアドレス）。terraform.tfvars.example を写して作る
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# plan の出力
+*.tfplan
+crash.log
+crash.*.log

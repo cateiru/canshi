@@ -4,8 +4,19 @@
 interface __BaseEnv_Env {
 	MEDIA_BUCKET: R2Bucket;
 	DB: D1Database;
+	EMAIL: SendEmail;
+	OAUTH_REGISTER_RATE_LIMITER: RateLimit;
+	AUTH_RATE_LIMITER: RateLimit;
+	MEDIA_UPLOAD_RATE_LIMITER: RateLimit;
+	EXTERNAL_ACCESS_RATE_LIMITER: RateLimit;
+	ACTION_RATE_LIMITER: RateLimit;
+	APP_API_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
+	APP_ORIGIN: "https://canshi.app";
+	NOTIFICATION_EMAIL_FROM: "noreply@canshi.app";
+	IMAGE_PROCESSOR: Fetcher /* canshi-image */;
 	NOTIFICATION_WORKFLOW: Workflow<Parameters<import("./src/worker").NotificationWorkflow['run']>[0]['payload']>;
+	RECORD_EXPORT_WORKFLOW: Workflow<Parameters<import("./src/worker").RecordExportWorkflow['run']>[0]['payload']>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

@@ -1,6 +1,3 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { TbTrash } from "react-icons/tb";
 import {
@@ -10,7 +7,8 @@ import {
   IconButton,
   Modal,
 } from "@/components/ui";
-import type { HouseholdMemberActionResult } from "./actions";
+import { useRouter } from "@/features/navigation/router";
+import type { SubmitRedirect } from "@/features/navigation/types";
 import styles from "./HouseholdMemberActionButton.module.css";
 
 type HouseholdMemberActionButtonProps = {
@@ -23,7 +21,11 @@ type HouseholdMemberActionButtonProps = {
   /** 確認ダイアログの実行ボタンの見た目。取り消せない操作は danger にする */
   variant?: ButtonVariant;
   successMessage: string;
-  action: () => Promise<HouseholdMemberActionResult>;
+  /**
+   * 実行する操作。できたかどうかを返す（`useGraphqlAction`・`useGraphqlDelete`）。失敗したことは、返す前に知らせておく。
+   * できた後に別の画面へ移るなら、移る先を返す
+   */
+  action: () => Promise<boolean | Required<SubmitRedirect>>;
   /** 削除操作のボタンをアイコンのみで表示する */
   iconOnly?: boolean;
   /** アイコンのみのボタンに付ける、対象を含めた操作名 */
@@ -32,7 +34,7 @@ type HouseholdMemberActionButtonProps = {
 
 /**
  * 家のメンバーに対する操作（外す・オーナーを移譲する・家から抜ける）のボタン。
- * 確認ダイアログを挟んでから実行し、成功したら画面を取り直す（`redirectTo` があればそこへ移る）
+ * 確認ダイアログを挟んでから実行する
  */
 export function HouseholdMemberActionButton({
   label,
@@ -52,15 +54,12 @@ export function HouseholdMemberActionButton({
     startTransition(async () => {
       const result = await action();
       setOpen(false);
-      if (result.error) {
-        addToast({ title: result.error, color: "error" });
+      if (!result) {
         return;
       }
       addToast({ title: successMessage, color: "success" });
-      if (result.redirectTo) {
+      if (result !== true) {
         router.replace(result.redirectTo);
-      } else {
-        router.refresh();
       }
     });
   };

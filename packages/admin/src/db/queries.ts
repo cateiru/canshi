@@ -1,143 +1,111 @@
 /**
  * 管理画面が表示するデータを D1 から読み出すクエリ。
  *
- * メインアプリの Drizzle スキーマ（`src/db/schema`）は import しない。パッケージ境界を
- * またぐと Next.js 向けの tsconfig・パスエイリアスに連鎖的に依存してしまうため
- * ため、生の SQL で書く。
- * そのため、メインアプリでテーブル・列を変更したときはここも合わせて更新すること
- * （`queries.test.ts` はリポジトリルートの `drizzle/` のマイグレーションを適用した DB で
- * 実行するため、列名の食い違いはテストで検出できる）。
+ * メインアプリの Drizzle スキーマ（`./schema`）を使い、SQL を文字列で組み立てない
+ * （値はすべてバインドパラメーターで渡す）。`queries.test.ts` はリポジトリルートの `drizzle/` の
+ * マイグレーションを適用した DB で実行するため、スキーマとマイグレーションの食い違いもテストで検出できる。
  *
  * 管理画面は基本的に閲覧用で、書き込みはユーザーの権限の変更と、ユーザーのセッションの削除
  * （すべての端末からログアウトさせる）、家へのメンバーの追加・削除、共通のごはん商品の
- * 登録・編集・削除（`catalogFoodProducts.ts`）、共通のごはん商品のリクエストの完了と、
- * そのときの通知の作成（`catalogFoodProductRequests.ts`）だけにする。
+ * 登録・編集・削除（`catalogFoodProducts.ts`）、お問い合わせへの返信と、そのときの通知の作成
+ * （`inquiries.ts`）だけにする。
  */
 
-/** このファイルのクエリが使う D1 の機能（テストで sql.js に差し替えるため最小限にする） */
-export type AdminDb = Pick<D1Database, "prepare" | "batch">;
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  isNull,
+  max,
+  notExists,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import { insertWhere } from "../../../../src/db/conditionalInsert";
+import { formatDeviceName } from "../../../../src/features/auth/domain/deviceName";
+import {
+  type AdminHousehold,
+  type AdminHouseholdDetail,
+  type AdminUser,
+  type AdminUserDetail,
+  type HouseholdInvitationStatus,
+  type HouseholdMember,
+  isUserRole,
+  type Overview,
+  type UserMembership,
+  type UserOption,
+} from "../models";
+import type { AdminDb } from "./client";
+import {
+  cats,
+  householdInvitations,
+  householdMembers,
+  households,
+  pushSubscriptions,
+  sessions,
+  users,
+} from "./schema";
 
-export interface Overview {
-  userCount: number;
-  householdCount: number;
-  catCount: number;
-  /** 家に所属していない猫の数。0 でなければ `household:link` の実行漏れの可能性がある */
-  unassignedCatCount: number;
+export type {
+  AdminHousehold,
+  AdminHouseholdDetail,
+  AdminUser,
+  AdminUserDetail,
+  HouseholdMember,
+  Overview,
+  UserMembership,
+  UserOption,
+  UserRole,
+} from "../models";
+export { isUserRole, USER_ROLES } from "../models";
+export type { AdminDb } from "./client";
+
+/** 家のメンバーの並び（オーナーを先にし、家に加わった順） */
+const MEMBERSHIP_ORDER = [
+  desc(eq(householdMembers.role, "owner")),
+  asc(householdMembers.createdAt),
+  asc(householdMembers.householdId),
+  asc(householdMembers.userId),
+];
+
+/** 家のメンバーの一覧（オーナーを先にし、家に加わった順）。`where` で家・ユーザーを絞り込む */
+function listMemberships(db: AdminDb, where?: SQL) {
+  return db
+    .select({
+      householdId: householdMembers.householdId,
+      householdName: households.name,
+      userId: householdMembers.userId,
+      userName: users.name,
+      role: householdMembers.role,
+      joinedAt: householdMembers.createdAt,
+    })
+    .from(householdMembers)
+    .innerJoin(households, eq(households.id, householdMembers.householdId))
+    .innerJoin(users, eq(users.id, householdMembers.userId))
+    .where(where)
+    .orderBy(...MEMBERSHIP_ORDER);
 }
 
-/**
- * ユーザーのアプリ全体の権限（`users.role`）として選べる値。メインアプリのスキーマ
- * （`src/db/schema/users.ts`）の enum と揃える。Drizzle の enum は D1 に CHECK 制約を
- * 作らないため、ここに無い値は書き込む前に断る
- */
-export const USER_ROLES = ["admin", "member"] as const;
-
-export type UserRole = (typeof USER_ROLES)[number];
-
-export function isUserRole(value: unknown): value is UserRole {
-  return USER_ROLES.some((role) => role === value);
-}
-
-export interface UserMembership {
-  householdId: string;
-  householdName: string;
-  role: string;
-}
-
-export interface AdminUser {
-  id: string;
-  name: string;
-  role: string;
-  createdAt: Date;
-  /** 有効期限内のログインセッションの数 */
-  activeSessionCount: number;
-  /** 有効期限内のセッションのうち、最も遅い有効期限 */
-  latestSessionExpiresAt: Date | null;
-  households: UserMembership[];
-}
-
-export interface HouseholdMember {
-  userId: string;
-  userName: string;
-  role: string;
-}
-
-export interface AdminHousehold {
-  id: string;
-  name: string;
-  createdAt: Date;
-  catCount: number;
-  members: HouseholdMember[];
-}
-
-type OverviewRow = {
-  user_count: number;
-  household_count: number;
-  cat_count: number;
-  unassigned_cat_count: number;
-};
-
-type UserRow = {
-  id: string;
-  name: string;
-  role: string;
-  created_at: number;
-  active_session_count: number;
-  latest_session_expires_at: number | null;
-};
-
-type HouseholdRow = {
-  id: string;
-  name: string;
-  created_at: number;
-  cat_count: number;
-};
-
-type MembershipRow = {
-  household_id: string;
-  household_name: string;
-  user_id: string;
-  user_name: string;
-  role: string;
-};
-
-/** D1 の `integer(..., { mode: "timestamp" })` 列（unix 秒）を Date にする */
-function fromUnixSeconds(value: number) {
-  return new Date(value * 1000);
-}
-
-function toUnixSeconds(date: Date) {
-  return Math.floor(date.getTime() / 1000);
-}
-
-const MEMBERSHIPS_SQL = `
-SELECT
-  hm.household_id,
-  h.name AS household_name,
-  hm.user_id,
-  u.name AS user_name,
-  hm.role
-FROM household_members hm
-JOIN households h ON h.id = hm.household_id
-JOIN users u ON u.id = hm.user_id
-ORDER BY hm.role = 'owner' DESC, hm.created_at, hm.user_id`;
+/** アカウントを削除していないユーザー。行は、記録の履歴に名前を残すために残っている */
+const isActiveUser = isNull(users.deletedAt);
 
 export async function getOverview(db: AdminDb): Promise<Overview> {
-  const { results } = await db
-    .prepare(
-      `SELECT
-        (SELECT COUNT(*) FROM users) AS user_count,
-        (SELECT COUNT(*) FROM households) AS household_count,
-        (SELECT COUNT(*) FROM cats) AS cat_count,
-        (SELECT COUNT(*) FROM cats WHERE household_id IS NULL) AS unassigned_cat_count`,
-    )
-    .all<OverviewRow>();
-  const row = results[0];
+  const [[user], [household], [cat], [unassignedCat]] = await Promise.all([
+    db.select({ count: count() }).from(users).where(isActiveUser),
+    db.select({ count: count() }).from(households),
+    db.select({ count: count() }).from(cats),
+    db.select({ count: count() }).from(cats).where(isNull(cats.householdId)),
+  ]);
   return {
-    userCount: row.user_count,
-    householdCount: row.household_count,
-    catCount: row.cat_count,
-    unassignedCatCount: row.unassigned_cat_count,
+    userCount: user.count,
+    householdCount: household.count,
+    catCount: cat.count,
+    unassignedCatCount: unassignedCat.count,
   };
 }
 
@@ -149,79 +117,237 @@ export async function listUsers(
   db: AdminDb,
   now: Date = new Date(),
 ): Promise<AdminUser[]> {
-  const [users, memberships] = await db.batch([
+  const [userRows, memberships] = await Promise.all([
     db
-      .prepare(
-        `SELECT
-          u.id,
-          u.name,
-          u.role,
-          u.created_at,
-          COUNT(s.user_id) AS active_session_count,
-          MAX(s.expires_at) AS latest_session_expires_at
-        FROM users u
-        LEFT JOIN sessions s ON s.user_id = u.id AND s.expires_at > ?1
-        GROUP BY u.id
-        ORDER BY u.created_at, u.id`,
+      .select({
+        id: users.id,
+        name: users.name,
+        role: users.role,
+        createdAt: users.createdAt,
+        activeSessionCount: count(sessions.userId),
+        latestSessionExpiresAt: max(sessions.expiresAt),
+      })
+      .from(users)
+      .leftJoin(
+        sessions,
+        and(eq(sessions.userId, users.id), gt(sessions.expiresAt, now)),
       )
-      .bind(toUnixSeconds(now)),
-    db.prepare(MEMBERSHIPS_SQL),
+      .where(isActiveUser)
+      .groupBy(users.id)
+      .orderBy(asc(users.createdAt), asc(users.id)),
+    listMemberships(db),
   ]);
 
   const householdsByUser = new Map<string, UserMembership[]>();
-  for (const row of memberships.results as MembershipRow[]) {
-    const list = householdsByUser.get(row.user_id) ?? [];
+  for (const row of memberships) {
+    const list = householdsByUser.get(row.userId) ?? [];
     list.push({
-      householdId: row.household_id,
-      householdName: row.household_name,
+      householdId: row.householdId,
+      householdName: row.householdName,
       role: row.role,
     });
-    householdsByUser.set(row.user_id, list);
+    householdsByUser.set(row.userId, list);
   }
 
-  return (users.results as UserRow[]).map((row) => ({
-    id: row.id,
-    name: row.name,
-    role: row.role,
-    createdAt: fromUnixSeconds(row.created_at),
-    activeSessionCount: row.active_session_count,
-    latestSessionExpiresAt:
-      row.latest_session_expires_at === null
-        ? null
-        : fromUnixSeconds(row.latest_session_expires_at),
+  return userRows.map((row) => ({
+    ...row,
     households: householdsByUser.get(row.id) ?? [],
   }));
 }
 
 /** 家の一覧（作成順）。メンバーはオーナーを先にする */
 export async function listHouseholds(db: AdminDb): Promise<AdminHousehold[]> {
-  const [households, memberships] = await db.batch([
-    db.prepare(
-      `SELECT
-        h.id,
-        h.name,
-        h.created_at,
-        (SELECT COUNT(*) FROM cats c WHERE c.household_id = h.id) AS cat_count
-      FROM households h
-      ORDER BY h.created_at, h.id`,
-    ),
-    db.prepare(MEMBERSHIPS_SQL),
+  const [householdRows, memberships] = await Promise.all([
+    db
+      .select({
+        id: households.id,
+        name: households.name,
+        createdAt: households.createdAt,
+        catCount: count(cats.id),
+      })
+      .from(households)
+      .leftJoin(cats, eq(cats.householdId, households.id))
+      .groupBy(households.id)
+      .orderBy(asc(households.createdAt), asc(households.id)),
+    listMemberships(db),
   ]);
 
   const membersByHousehold = new Map<string, HouseholdMember[]>();
-  for (const row of memberships.results as MembershipRow[]) {
-    const list = membersByHousehold.get(row.household_id) ?? [];
-    list.push({ userId: row.user_id, userName: row.user_name, role: row.role });
-    membersByHousehold.set(row.household_id, list);
+  for (const row of memberships) {
+    const list = membersByHousehold.get(row.householdId) ?? [];
+    list.push({ userId: row.userId, userName: row.userName, role: row.role });
+    membersByHousehold.set(row.householdId, list);
   }
 
-  return (households.results as HouseholdRow[]).map((row) => ({
-    id: row.id,
-    name: row.name,
-    createdAt: fromUnixSeconds(row.created_at),
-    catCount: row.cat_count,
+  return householdRows.map((row) => ({
+    ...row,
     members: membersByHousehold.get(row.id) ?? [],
   }));
+}
+
+/** 全ユーザーの名前（登録順）。家のメンバーとして追加する候補に使う */
+export async function listUserOptions(db: AdminDb): Promise<UserOption[]> {
+  return db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(isActiveUser)
+    .orderBy(asc(users.createdAt), asc(users.id));
+}
+
+/**
+ * ユーザー 1 人の詳細。見つからなければ null。セッションのトークン（ハッシュ）と、
+ * 通知の購読の送り先・鍵は読み出さない
+ */
+export async function getUserDetail(
+  db: AdminDb,
+  userId: string,
+  now: Date = new Date(),
+): Promise<AdminUserDetail | null> {
+  const [[user], memberships, sessionRows, subscriptionRows] =
+    await Promise.all([
+      db
+        .select({
+          id: users.id,
+          name: users.name,
+          role: users.role,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+        })
+        .from(users)
+        .where(and(eq(users.id, userId), isActiveUser)),
+      listMemberships(db, eq(householdMembers.userId, userId)),
+      db
+        .select({
+          id: sessions.id,
+          userAgent: sessions.userAgent,
+          createdAt: sessions.createdAt,
+          expiresAt: sessions.expiresAt,
+        })
+        .from(sessions)
+        .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, now)))
+        .orderBy(desc(sessions.createdAt), asc(sessions.id)),
+      db
+        .select({
+          id: pushSubscriptions.id,
+          userAgent: pushSubscriptions.userAgent,
+          createdAt: pushSubscriptions.createdAt,
+          lastUsedAt: pushSubscriptions.lastUsedAt,
+          failureCount: pushSubscriptions.failureCount,
+        })
+        .from(pushSubscriptions)
+        .where(eq(pushSubscriptions.userId, userId))
+        .orderBy(desc(pushSubscriptions.createdAt), asc(pushSubscriptions.id)),
+    ]);
+  if (!user) {
+    return null;
+  }
+  return {
+    ...user,
+    households: memberships.map((row) => ({
+      householdId: row.householdId,
+      householdName: row.householdName,
+      role: row.role,
+      joinedAt: row.joinedAt,
+    })),
+    sessions: sessionRows.map(({ userAgent, ...row }) => ({
+      ...row,
+      deviceName: formatDeviceName(userAgent),
+    })),
+    pushSubscriptions: subscriptionRows.map(({ userAgent, ...row }) => ({
+      ...row,
+      deviceName: formatDeviceName(userAgent),
+    })),
+  };
+}
+
+/** 招待の状態。メインアプリと同じく、期限ちょうどの招待はもう使えない */
+function invitationStatus(
+  invitation: { acceptedByUserId: string | null; expiresAt: Date },
+  now: Date,
+): HouseholdInvitationStatus {
+  if (invitation.acceptedByUserId !== null) {
+    return "accepted";
+  }
+  return invitation.expiresAt <= now ? "expired" : "pending";
+}
+
+/** 家 1 件の詳細。見つからなければ null。招待の URL のトークン（ハッシュ）は読み出さない */
+export async function getHouseholdDetail(
+  db: AdminDb,
+  householdId: string,
+  now: Date = new Date(),
+): Promise<AdminHouseholdDetail | null> {
+  const creators = alias(users, "creators");
+  const acceptors = alias(users, "acceptors");
+  const [[household], memberships, catRows, invitationRows] = await Promise.all(
+    [
+      db
+        .select({
+          id: households.id,
+          name: households.name,
+          createdAt: households.createdAt,
+          updatedAt: households.updatedAt,
+        })
+        .from(households)
+        .where(eq(households.id, householdId)),
+      listMemberships(db, eq(householdMembers.householdId, householdId)),
+      db
+        .select({
+          id: cats.id,
+          name: cats.name,
+          sex: cats.sex,
+          birthDate: cats.birthDate,
+          birthDatePrecision: cats.birthDatePrecision,
+          memorialDate: cats.memorialDate,
+          createdAt: cats.createdAt,
+        })
+        .from(cats)
+        .where(eq(cats.householdId, householdId))
+        .orderBy(asc(cats.createdAt), asc(cats.id)),
+      db
+        .select({
+          id: householdInvitations.id,
+          createdByUserId: householdInvitations.createdByUserId,
+          createdByUserName: creators.name,
+          createdAt: householdInvitations.createdAt,
+          expiresAt: householdInvitations.expiresAt,
+          acceptedByUserId: householdInvitations.acceptedByUserId,
+          acceptedByUserName: acceptors.name,
+          acceptedAt: householdInvitations.acceptedAt,
+        })
+        .from(householdInvitations)
+        .innerJoin(
+          creators,
+          eq(creators.id, householdInvitations.createdByUserId),
+        )
+        .leftJoin(
+          acceptors,
+          eq(acceptors.id, householdInvitations.acceptedByUserId),
+        )
+        .where(eq(householdInvitations.householdId, householdId))
+        .orderBy(
+          desc(householdInvitations.createdAt),
+          asc(householdInvitations.id),
+        ),
+    ],
+  );
+  if (!household) {
+    return null;
+  }
+  return {
+    ...household,
+    members: memberships.map((row) => ({
+      userId: row.userId,
+      userName: row.userName,
+      role: row.role,
+      joinedAt: row.joinedAt,
+    })),
+    cats: catRows,
+    invitations: invitationRows.map((row) => ({
+      ...row,
+      status: invitationStatus(row, now),
+    })),
+  };
 }
 
 /**
@@ -233,11 +359,11 @@ export async function deleteUserSessions(
   db: AdminDb,
   userId: string,
 ): Promise<number> {
-  const result = await db
-    .prepare("DELETE FROM sessions WHERE user_id = ?1")
-    .bind(userId)
-    .run();
-  return result.meta.changes;
+  const deleted = await db
+    .delete(sessions)
+    .where(eq(sessions.userId, userId))
+    .returning({ tokenHash: sessions.tokenHash });
+  return deleted.length;
 }
 
 export type UserRoleChangeResult = { ok: true } | { ok: false; error: string };
@@ -255,21 +381,19 @@ export async function updateUserRole(
   if (!isUserRole(role)) {
     return { ok: false, error: `権限 ${role} は選べません` };
   }
-  const result = await db
-    .prepare(
-      "UPDATE users SET role = ?2, updated_at = unixepoch() WHERE id = ?1",
-    )
-    .bind(userId, role)
-    .run();
-  if (result.meta.changes === 0) {
+  const updated = await db
+    .update(users)
+    .set({ role, updatedAt: sql`(unixepoch())` })
+    .where(and(eq(users.id, userId), isActiveUser))
+    .returning({ id: users.id });
+  if (updated.length === 0) {
     return { ok: false, error: "権限を変えるユーザーが見つかりませんでした" };
   }
   return { ok: true };
 }
 
 export type HouseholdMemberChangeResult =
-  | { ok: true }
-  | { ok: false; error: string };
+  { ok: true } | { ok: false; error: string };
 
 /**
  * ユーザーを家のメンバー（`member`）として追加する。家・ユーザーが存在し、まだその家の
@@ -281,19 +405,37 @@ export async function addHouseholdMember(
   householdId: string,
   userId: string,
 ): Promise<HouseholdMemberChangeResult> {
-  const result = await db
-    .prepare(
-      `INSERT INTO household_members (household_id, user_id, role)
-      SELECT ?1, ?2, 'member'
-      WHERE EXISTS (SELECT 1 FROM households WHERE id = ?1)
-        AND EXISTS (SELECT 1 FROM users WHERE id = ?2)
-        AND NOT EXISTS (
-          SELECT 1 FROM household_members WHERE household_id = ?1 AND user_id = ?2
-        )`,
-    )
-    .bind(householdId, userId)
-    .run();
-  if (result.meta.changes === 0) {
+  const inserted = await insertWhere(
+    db,
+    householdMembers,
+    { householdId, userId, role: "member" },
+    and(
+      exists(
+        db
+          .select({ id: households.id })
+          .from(households)
+          .where(eq(households.id, householdId)),
+      ),
+      exists(
+        db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.id, userId), isActiveUser)),
+      ),
+      notExists(
+        db
+          .select({ userId: householdMembers.userId })
+          .from(householdMembers)
+          .where(
+            and(
+              eq(householdMembers.householdId, householdId),
+              eq(householdMembers.userId, userId),
+            ),
+          ),
+      ),
+    ),
+  ).returning({ userId: householdMembers.userId });
+  if (inserted.length === 0) {
     return {
       ok: false,
       error:
@@ -313,14 +455,17 @@ export async function removeHouseholdMember(
   householdId: string,
   userId: string,
 ): Promise<HouseholdMemberChangeResult> {
-  const result = await db
-    .prepare(
-      `DELETE FROM household_members
-      WHERE household_id = ?1 AND user_id = ?2 AND role = 'member'`,
+  const deleted = await db
+    .delete(householdMembers)
+    .where(
+      and(
+        eq(householdMembers.householdId, householdId),
+        eq(householdMembers.userId, userId),
+        eq(householdMembers.role, "member"),
+      ),
     )
-    .bind(householdId, userId)
-    .run();
-  if (result.meta.changes === 0) {
+    .returning({ userId: householdMembers.userId });
+  if (deleted.length === 0) {
     return {
       ok: false,
       error:

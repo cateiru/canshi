@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { TbCheck } from "react-icons/tb";
 import {
@@ -9,15 +7,14 @@ import {
   FormRow,
   Textarea,
 } from "@/components/ui";
-import type { VomitRecord } from "@/db/schema";
-import type { MediaLimits } from "@/features/media/domain/limits";
-import type { MediaAssetView } from "@/features/media/domain/view";
+import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
-import { getLocalNowParts, splitDateTimeUtc } from "@/features/shared/datetime";
-import type { VomitRecordFormState } from "./actions";
+import { getLocalNowParts } from "@/features/shared/datetime";
+import type { VomitRecordFormState } from "./saveVomitRecord";
 import styles from "./VomitRecordForm.module.css";
+import type { VomitRecordFormValuesFragment } from "./vomitRecords.generated";
 
 type FormAction = (
   state: VomitRecordFormState,
@@ -28,7 +25,7 @@ type VomitRecordFormProps = {
   catId: string;
   action: FormAction;
   /**
-   * 新規作成でアップロードだけ失敗したときの再送信に使う更新 Action（記録 ID を除いて bind したもの）。
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
    * 編集フォームでは不要
    */
   updateAction?: (
@@ -36,9 +33,7 @@ type VomitRecordFormProps = {
     state: VomitRecordFormState,
     formData: FormData,
   ) => Promise<VomitRecordFormState>;
-  vomitRecord?: VomitRecord;
-  mediaAssets?: MediaAssetView[];
-  mediaLimits: MediaLimits;
+  vomitRecord?: VomitRecordFormValuesFragment;
   submitLabel: string;
 };
 
@@ -49,13 +44,10 @@ export function VomitRecordForm({
   action,
   updateAction,
   vomitRecord,
-  mediaAssets,
-  mediaLimits,
   submitLabel,
 }: VomitRecordFormProps) {
   const media = useMediaAttachments({
-    initial: mediaAssets,
-    limits: mediaLimits,
+    initial: toMediaAssetViews(vomitRecord?.media ?? []),
   });
   const [state, formAction, isPending] = useMediaFormAction({
     action,
@@ -67,8 +59,8 @@ export function VomitRecordForm({
     redirectTo: `/cats/${catId}/vomit-records`,
   });
   const [now] = useState(() => new Date());
-  const { date: defaultDate, time: defaultTime } = vomitRecord?.occurredAt
-    ? splitDateTimeUtc(vomitRecord.occurredAt)
+  const { date: defaultDate, time: defaultTime } = vomitRecord
+    ? { date: vomitRecord.occurredDate, time: vomitRecord.occurredTime }
     : getLocalNowParts(now);
 
   return (

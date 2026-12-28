@@ -1,5 +1,3 @@
-"use client";
-
 import type { MouseEvent, ReactNode } from "react";
 import { markReplaceNavigation, toPathname } from "./history";
 
@@ -19,8 +17,7 @@ function opensElsewhere(event: MouseEvent) {
  * 移動することを、`NavigationTracker` に伝える。`href` と同じページへのリンクを押したときだけ伝えるため、
  * ほかのリンクを含むまとまり（パンくずなど）をまとめて包んでもよい。移動元のページを履歴にも、送信後の遷移の判断
  * （`useNavigateAfterSubmit`）にも残さない。
- * アイコンなどのコンポーネントを受け取るリンクを Server Component のまま描画できるよう、
- * リンク自体は包まず、クリックだけを受け取る（レイアウトに影響しないよう `display: contents`）
+ * どのリンクの部品でも使えるよう、リンク自体は作らず、クリックだけを受け取る（レイアウトに影響しないよう `display: contents`）
  */
 export function ReplaceNavigation({
   href,

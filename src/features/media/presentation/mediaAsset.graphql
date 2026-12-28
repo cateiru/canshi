@@ -1,0 +1,20 @@
+# 写真・動画の表示に使う項目。記録のクエリの `media` に `...MediaAssetFields` と書き、
+# `toMediaAssetViews`（graphqlMedia.ts）で `MediaGallery` や記録のフォームに渡す
+fragment MediaAssetFields on MediaAsset {
+  id
+  kind
+  mimeType
+  url
+  thumbnailUrl
+  width
+  height
+}
+
+# 記録に付ける前に取り消した下書きを消す
+mutation DiscardPendingMedia($id: ID!) {
+  discardPendingMedia(id: $id)
+}
+
+mutation DeleteMediaAsset($id: ID!) {
+  deleteMediaAsset(id: $id)
+}

@@ -1,0 +1,170 @@
+# ごはんの記録の画面（一覧・登録・編集・家の通知から開く画面）が使うクエリ
+
+query FeedingRecordsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    feedingRecords(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          occurredDate
+          occurredTime
+          mode
+          memo
+          totals {
+            intakeG
+            intakeMl
+            kcal
+          }
+          items {
+            id
+            foodProductName
+            ...FeedingItemAmounts
+            foodProduct {
+              id
+              image {
+                id
+                thumbnailUrl
+              }
+            }
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+# 一覧とは別に、グラフを開いたときに読む
+query FeedingChart($catId: ID!) {
+  cat(id: $catId) {
+    id
+    feedingChart {
+      date
+      totals {
+        intakeG
+        intakeMl
+        kcal
+      }
+    }
+  }
+}
+
+query NewFeedingRecordPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    recentFoodProducts {
+      id
+    }
+    household {
+      ...FeedingRecordFormChoices
+    }
+  }
+}
+
+query EditFeedingRecordPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    household {
+      ...FeedingRecordFormChoices
+    }
+  }
+  feedingRecord(catId: $catId, id: $id) {
+    ...FeedingRecordFormValues
+  }
+}
+
+# 家についてのごはんの通知から開く画面で、記録するねこを決める
+query HouseholdFeedingRecordPage {
+  cats {
+    id
+    memorialDate
+    household {
+      id
+    }
+  }
+}
+
+mutation CreateFeedingRecord($catId: ID!, $input: CreateFeedingRecordInput!) {
+  createFeedingRecord(catId: $catId, input: $input) {
+    record {
+      id
+    }
+  }
+}
+
+mutation DeleteFeedingRecord($catId: ID!, $id: ID!) {
+  deleteFeedingRecord(catId: $catId, id: $id)
+}
+
+mutation UpdateFeedingRecord(
+  $catId: ID!
+  $id: ID!
+  $input: UpdateFeedingRecordInput!
+) {
+  updateFeedingRecord(catId: $catId, id: $id, input: $input) {
+    record {
+      ...FeedingRecordFormValues
+    }
+  }
+}
+
+# `formatFeedingItemAmountsOf`（feedingItemAmounts.ts）で、表示する文字にする
+fragment FeedingItemAmounts on FeedingRecordItem {
+  amountUnit
+  givenAmountG
+  leftoverAmountG
+  givenAmountLevel
+  leftoverLevel
+}
+
+# フォームで選べる商品とプリセット
+fragment FeedingRecordFormChoices on Household {
+  id
+  foodProducts {
+    ...FoodProductOptionFields
+  }
+  feedingPresets {
+    ...FeedingPresetFields
+  }
+}
+
+# `toFeedingRecordFormValues` で、フォームに渡す形にする
+fragment FeedingRecordFormValues on FeedingRecord {
+  id
+  occurredDate
+  occurredTime
+  mode
+  givenAmountRate
+  leftoverRate
+  memo
+  items {
+    id
+    foodProductId
+    givenAmountG
+    leftoverAmountG
+    givenAmountLevel
+    leftoverLevel
+    baseAmount
+    foodProduct {
+      ...FoodProductOptionFields
+      household {
+        id
+      }
+    }
+  }
+}

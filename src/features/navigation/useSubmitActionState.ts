@@ -1,5 +1,3 @@
-"use client";
-
 import { useActionState } from "react";
 import type { SubmitRedirect } from "./types";
 import { useNavigateAfterSubmit } from "./useNavigateAfterSubmit";

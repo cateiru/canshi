@@ -1,0 +1,24 @@
+.form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.typeList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.typeList > * {
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 出力するボタンは、ほかのフォームの保存ボタンと同じく横長にする */
+.footer {
+  display: flex;
+  flex-direction: column;
+}

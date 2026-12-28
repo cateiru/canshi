@@ -2,10 +2,11 @@ import type { ComponentType } from "react";
 import type { IconBaseProps } from "react-icons";
 import {
   TbChartDots,
-  TbComponents,
   TbConfetti,
   TbError404,
+  TbFileDiff,
   TbIcons,
+  TbLogin,
   TbNews,
   TbScale,
   TbUpload,
@@ -24,13 +25,6 @@ export type DevPage = {
  * ページを追加したらここにも追加する（`devPages.test.ts` で、ディレクトリとの食い違いを確かめる）
  */
 export const DEV_PAGES: readonly DevPage[] = [
-  {
-    slug: "components",
-    title: "コンポーネントプレビュー",
-    description:
-      "ボタン・フォーム・モーダルなどの共通部品と、色・余白・文字の大きさのトークンを並べます。",
-    icon: TbComponents,
-  },
   {
     slug: "modals",
     title: "モーダル",
@@ -72,6 +66,20 @@ export const DEV_PAGES: readonly DevPage[] = [
     description:
       "うんち記録のグラフを、固定の今日・記録で表示します。VRT で撮るページです。",
     icon: TbChartDots,
+  },
+  {
+    slug: "legal-changes",
+    title: "規約・ポリシーの差分（固定データ）",
+    description:
+      "改定前と改定後の差分のページを、前後の改定があるダミーデータで表示します。VRT で撮るページです。",
+    icon: TbFileDiff,
+  },
+  {
+    slug: "login-page",
+    title: "ログイン画面（Auth0）",
+    description:
+      "Auth0 でログインするときのログイン画面を、開発用のログインに切り替えずに表示します。VRT で撮るページです。",
+    icon: TbLogin,
   },
   {
     slug: "error-page",

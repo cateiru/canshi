@@ -1,0 +1,115 @@
+.main {
+  composes: page from "../../shared/PageLayout.module.css";
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 64px var(--space-6);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.brand {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.16em;
+}
+
+.description {
+  color: var(--color-ink-muted);
+}
+
+.alert {
+  width: 100%;
+  max-width: 360px;
+  text-align: left;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 360px;
+  margin-top: var(--space-2);
+  text-align: left;
+}
+
+.methods {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 360px;
+}
+
+.methodsDescription {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  /* 「ログインしま／す」のように語の途中で折り返さないよう、文節で折り返す（対応していないブラウザでは今までどおり） */
+  word-break: auto-phrase;
+}
+
+.methods .form {
+  margin-top: 0;
+}
+
+.field {
+  align-self: stretch;
+}
+
+.button {
+  min-height: 48px;
+  min-width: 160px;
+}
+
+.methodButton {
+  width: 100%;
+  min-height: 48px;
+}
+
+.agreement {
+  width: 100%;
+  max-width: 360px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  word-break: auto-phrase;
+}
+
+.termsLink {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.appearanceLink {
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.appearanceLink:hover {
+  color: var(--color-ink);
+}
+
+@media (max-width: 600px) {
+  .welcome {
+    padding: var(--space-8) var(--space-4);
+  }
+}

@@ -1,24 +1,25 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import { TbSend } from "react-icons/tb";
-import { Alert, Button, Checkbox } from "@/components/ui";
-import { getLocalNowParts } from "@/features/shared/datetime";
+import { Alert, addToast } from "@/components/ui";
+import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/features/graphql/presentation/client/request";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
+import {
+  formatScheduledTime,
+  NotificationChannelToggle,
+} from "@/features/notifications/presentation/NotificationChannelToggle";
 import styles from "./PushSubscriptionToggle.module.css";
 import {
-  requestTestPushAction,
-  subscribeToPushAction,
-  unsubscribeFromPushAction,
-} from "./subscriptionActions";
+  RequestTestPushDocument,
+  SubscribeToPushDocument,
+  UnsubscribeFromPushDocument,
+} from "./push.generated";
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+const VAPID_PUBLIC_KEY = import.meta.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
 type SupportState =
-  | "checking"
-  | "unsupported"
-  | "ios-not-installed"
-  | "unconfigured"
-  | "ready";
+  "checking" | "unsupported" | "ios-not-installed" | "unconfigured" | "ready";
 
 function isIosSafari(): boolean {
   const ua = navigator.userAgent;
@@ -54,21 +55,31 @@ function subscriptionToPayload(subscription: PushSubscription) {
   };
 }
 
+/** 通知の設定やテスト通知の予約に失敗したことを、トーストで知らせる */
+function showError(message: string) {
+  addToast({ title: message, color: "error" });
+}
+
+/** サーバーが断ったならその理由を、ブラウザの購読の処理で失敗したなら `fallback` を知らせる */
+function showFailure(error: unknown, fallback: string) {
+  showError(
+    error instanceof GraphqlRequestError ? toToastMessage(error) : fallback,
+  );
+}
+
 /**
  * この端末の Push 購読を登録・解除するトグル。`Notification.permission` と
  * PWA としての起動状態（`display-mode: standalone`）を見て、iOS Safari から
  * タブで開いている場合は購読できない旨を案内する
  */
 export function PushSubscriptionToggle() {
+  const subscribeToPush = useGraphqlMutation(SubscribeToPushDocument);
+  const unsubscribeFromPush = useGraphqlMutation(UnsubscribeFromPushDocument);
+  const requestTestPush = useGraphqlMutation(RequestTestPushDocument);
   const [supportState, setSupportState] = useState<SupportState>("checking");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isTestPending, setIsTestPending] = useState(false);
-  // テスト通知が届く予定の時刻（この端末の時計での HH:MM）
-  const [testScheduledTime, setTestScheduledTime] = useState<string | null>(
-    null,
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -111,8 +122,6 @@ export function PushSubscriptionToggle() {
     if (!VAPID_PUBLIC_KEY) {
       return;
     }
-    setError(null);
-    setTestScheduledTime(null);
     setIsPending(true);
     try {
       const registration = await navigator.serviceWorker.ready;
@@ -120,7 +129,7 @@ export function PushSubscriptionToggle() {
       if (nextEnabled) {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          setError(
+          showError(
             "通知が許可されませんでした。ブラウザの設定から通知を許可してください",
           );
           return;
@@ -129,56 +138,45 @@ export function PushSubscriptionToggle() {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
         });
-        const result = await subscribeToPushAction(
-          subscriptionToPayload(subscription),
-        );
-        if (result.error) {
-          setError(result.error);
-          return;
-        }
+        await subscribeToPush({ input: subscriptionToPayload(subscription) });
         setIsSubscribed(true);
       } else {
         const subscription = await registration.pushManager.getSubscription();
         if (subscription) {
           const endpoint = subscription.endpoint;
           await subscription.unsubscribe();
-          const result = await unsubscribeFromPushAction(endpoint);
-          if (result.error) {
-            setError(result.error);
-            return;
-          }
+          await unsubscribeFromPush({ endpoint });
         }
         setIsSubscribed(false);
       }
-    } catch {
-      setError("通知の設定に失敗しました");
+    } catch (error) {
+      showFailure(error, "通知の設定に失敗しました");
     } finally {
       setIsPending(false);
     }
   }
 
   async function handleTestPush() {
-    setError(null);
-    setTestScheduledTime(null);
     setIsTestPending(true);
     try {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
         setIsSubscribed(false);
-        setError(
+        showError(
           "この端末の通知の登録が見つかりませんでした。通知をオンにしてください",
         );
         return;
       }
-      const result = await requestTestPushAction(subscription.endpoint);
-      if ("error" in result) {
-        setError(result.error);
-        return;
-      }
-      setTestScheduledTime(getLocalNowParts(new Date(result.scheduledAt)).time);
-    } catch {
-      setError("テスト通知の予約に失敗しました");
+      const { scheduledAt } = (
+        await requestTestPush({ endpoint: subscription.endpoint })
+      ).requestTestPush;
+      addToast({
+        title: `テスト通知を予約しました。${formatScheduledTime(scheduledAt)}ごろにこの端末へ届きます（数分遅れることがあります）。`,
+        color: "success",
+      });
+    } catch (error) {
+      showFailure(error, "テスト通知の予約に失敗しました");
     } finally {
       setIsTestPending(false);
     }
@@ -217,36 +215,14 @@ export function PushSubscriptionToggle() {
   }
 
   return (
-    <div className={styles.container}>
-      <Checkbox
-        className={styles.toggle}
-        isSelected={isSubscribed}
-        isDisabled={isPending}
-        onChange={handleChange}
-      >
-        <span className={styles.label}>この端末で通知を受け取る</span>
-        <span className={styles.state} aria-hidden="true">
-          {isPending ? "変更中…" : isSubscribed ? "オン" : "オフ"}
-        </span>
-      </Checkbox>
-      {isSubscribed ? (
-        <div className={styles.testPush}>
-          <Button
-            leftIcon={TbSend}
-            isDisabled={isPending || isTestPending}
-            onPress={handleTestPush}
-          >
-            {isTestPending ? "予約しています…" : "テスト通知を送る"}
-          </Button>
-        </div>
-      ) : null}
-      {testScheduledTime ? (
-        <Alert color="success" role="status">
-          テスト通知を予約しました。{testScheduledTime}
-          ごろにこの端末へ届きます（数分遅れることがあります）。
-        </Alert>
-      ) : null}
-      {error ? <Alert color="error">{error}</Alert> : null}
-    </div>
+    <NotificationChannelToggle
+      label="この端末で通知を受け取る"
+      isSelected={isSubscribed}
+      isPending={isPending}
+      onChange={handleChange}
+      testLabel="テスト通知を送る"
+      isTestPending={isTestPending}
+      onTest={handleTestPush}
+    />
   );
 }

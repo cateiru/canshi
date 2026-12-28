@@ -1,14 +1,15 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
 import type { MediaAssetRepository } from "../domain/mediaAssetRepository";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
+import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
 import { liveMediaRecordCondition } from "./recordOwner";
 
-/** D1 に保存する `MediaAssetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `MediaAssetRepository` */
 export function createMediaAssetRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): MediaAssetRepository {
   return {
     async listPendingForUser(ids, userId) {
@@ -68,6 +69,33 @@ export function createMediaAssetRepository(
         assignedIds.push(...updated.map((row) => row.id));
       }
       return assignedIds;
+    },
+
+    async completeThumbnail(id, { objectKey, sizeBytes }) {
+      const updated = await getDb(d1)
+        .update(mediaAssets)
+        .set({
+          thumbnailObjectKey: objectKey,
+          thumbnailSizeBytes: sizeBytes,
+          thumbnailAttempts: null,
+        })
+        .where(eq(mediaAssets.id, id))
+        .returning({ id: mediaAssets.id });
+      return updated.length > 0;
+    },
+
+    async failThumbnail(id, { giveUp }) {
+      await getDb(d1)
+        .update(mediaAssets)
+        .set({
+          thumbnailAttempts: giveUp
+            ? MAX_THUMBNAIL_ATTEMPTS
+            : sql`${mediaAssets.thumbnailAttempts} + 1`,
+        })
+        // 同時に作っていたほかの処理が、先に作り終えていたら変えない
+        .where(
+          and(eq(mediaAssets.id, id), isNotNull(mediaAssets.thumbnailAttempts)),
+        );
     },
   };
 }

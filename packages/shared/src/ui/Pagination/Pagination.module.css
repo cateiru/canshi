@@ -1,0 +1,52 @@
+/*
+ * 前後のリンクとページ番号を 3 列に並べる。前後の列を同じ幅にして、片方のリンクが
+ * 無くてもページ番号を中央に保つ
+ */
+.pagination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.slot {
+  display: flex;
+  min-width: 0;
+}
+
+.slot:last-child {
+  justify-content: flex-end;
+}
+
+.pageLabel {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * 狭い画面では 3 列に収めると前後のリンクの文字が折り返すため、ページ番号を上の行に、
+ * 前後のリンクを下の行に分ける。文字や操作領域は縮めない
+ */
+@media (max-width: 480px) {
+  .pagination {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pageLabel {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+.cursorPagination {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 「前のページ」がなくても右端に置く */
+.next {
+  margin-left: auto;
+}

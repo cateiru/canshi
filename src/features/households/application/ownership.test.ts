@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,7 @@ import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { householdMembers, households, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { transferHouseholdOwnership } from "./ownership";
 
 // `src/features/notifications/queries.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
@@ -48,26 +50,32 @@ async function getOwners() {
 
 describe("transferHouseholdOwnership", () => {
   it("オーナーは同じ家のメンバーへオーナーを移譲できる", async () => {
-    expect(await transferHouseholdOwnership("home", "owner", "member")).toEqual(
-      { ok: true },
-    );
+    expect(
+      await transferHouseholdOwnership("home", "owner", "member", TEST_D1),
+    ).toEqual({ ok: true });
     expect(await getOwners()).toEqual(["member"]);
 
     // 移譲後は新しいオーナーがさらに移譲できる
-    expect(await transferHouseholdOwnership("home", "member", "owner")).toEqual(
-      { ok: true },
-    );
+    expect(
+      await transferHouseholdOwnership("home", "member", "owner", TEST_D1),
+    ).toEqual({ ok: true });
     expect(await getOwners()).toEqual(["owner"]);
   });
 
   it("オーナー以外は移譲できない", async () => {
-    const result = await transferHouseholdOwnership("home", "member", "member");
+    const result = await transferHouseholdOwnership(
+      "home",
+      "member",
+      "member",
+      TEST_D1,
+    );
     expect(result.ok).toBe(false);
 
     const byMember = await transferHouseholdOwnership(
       "home",
       "stranger",
       "member",
+      TEST_D1,
     );
     expect(byMember.ok).toBe(false);
     expect(await getOwners()).toEqual(["owner"]);
@@ -78,6 +86,7 @@ describe("transferHouseholdOwnership", () => {
       "home",
       "owner",
       "stranger",
+      TEST_D1,
     );
     expect(result.ok).toBe(false);
     expect(await getOwners()).toEqual(["owner"]);
@@ -90,7 +99,12 @@ describe("transferHouseholdOwnership", () => {
       .set({ role: "owner" })
       .where(eq(householdMembers.userId, "member"));
 
-    const result = await transferHouseholdOwnership("home", "owner", "member");
+    const result = await transferHouseholdOwnership(
+      "home",
+      "owner",
+      "member",
+      TEST_D1,
+    );
     expect(result.ok).toBe(false);
     expect((await getOwners()).sort()).toEqual(["member", "owner"]);
   });

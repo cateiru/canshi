@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -21,6 +22,7 @@ import {
   symptoms,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { createBrushingRecordRepository } from "@/features/brushing-records/infrastructure/brushingRecordRepository";
 import { createCatRepository } from "@/features/cats/infrastructure/catRepository";
 import { createCleaningRecordRepository } from "@/features/cleaning/infrastructure/cleaningRecordRepository";
@@ -48,8 +50,16 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
-const actor: RecordActor = { userId: "user-1", mcpClientId: null };
-const aiActor: RecordActor = { userId: "user-2", mcpClientId: "client-1" };
+const actor: RecordActor = {
+  userId: "user-1",
+  mcpClientId: null,
+  apiTokenId: null,
+};
+const aiActor: RecordActor = {
+  userId: "user-2",
+  mcpClientId: "client-1",
+  apiTokenId: null,
+};
 const at = new Date("2026-07-01T08:00:00Z");
 
 beforeEach(async () => {
@@ -165,7 +175,7 @@ describe("猫の記録（同じ形のリポジトリ）", () => {
     {
       recordType: "memo_record",
       repository: createMemoRecordRepository,
-      values: { content: "メモ" },
+      values: { content: "メモ", labelIds: [], labelNames: [] },
     },
   ] as const;
 
@@ -173,7 +183,7 @@ describe("猫の記録（同じ形のリポジトリ）", () => {
     "$recordType",
     ({ recordType, repository, values }) => {
       it("作成・編集・削除した人を残す", async () => {
-        const repo = repository();
+        const repo = repository(TEST_D1);
         const id = await repo.add("tama", content(values), actor);
         if (id == null) throw new Error("追加できなかった");
         expect(await repo.update("tama", id, content(values), aiActor)).toBe(
@@ -189,7 +199,7 @@ describe("猫の記録（同じ形のリポジトリ）", () => {
       });
 
       it("書き込みが断られたときは残さない", async () => {
-        const repo = repository();
+        const repo = repository(TEST_D1);
         const id = await repo.add("tama", content(values), actor);
         if (id == null) throw new Error("追加できなかった");
         await db.delete(recordChangeLogs);
@@ -218,12 +228,14 @@ describe("ごはんの記録", () => {
   const feeding = () => ({
     occurredAt: at,
     mode: "approximate" as const,
+    givenAmountRate: 5,
+    leftoverRate: 5,
     memo: null,
     items: [],
   });
 
   it("作成・編集・削除した人を残す", async () => {
-    const repo = createFeedingRecordRepository();
+    const repo = createFeedingRecordRepository(TEST_D1);
     const id = await repo.addWhileCatInHousehold(
       "tama",
       "house",
@@ -252,7 +264,7 @@ describe("ごはんの記録", () => {
   });
 
   it("猫が別の家へ移ったときは残さない", async () => {
-    const repo = createFeedingRecordRepository();
+    const repo = createFeedingRecordRepository(TEST_D1);
     const id = await repo.addWhileCatInHousehold(
       "tama",
       "house",
@@ -288,7 +300,7 @@ describe("ごはんの記録", () => {
 
 describe("掃除の記録", () => {
   it("作成・編集・削除した人を残す", async () => {
-    const repo = createCleaningRecordRepository();
+    const repo = createCleaningRecordRepository(TEST_D1);
     const values = { performedAt: at, memo: null };
     const id = await repo.add("tama", "target", values, null, actor);
     if (id == null) throw new Error("追加できなかった");
@@ -317,7 +329,7 @@ describe("症状の記録", () => {
     });
 
   it("作成・編集・削除した人を残す", async () => {
-    const repo = createSymptomRepository();
+    const repo = createSymptomRepository(TEST_D1);
     const id = await repo.add("tama", values(), actor);
     if (id == null) throw new Error("追加できなかった");
     expect(await repo.update("tama", id, values(), aiActor)).toBe(true);
@@ -338,7 +350,7 @@ describe("症状の記録", () => {
       reason: "健康診断",
       deletedAt: at,
     });
-    const repo = createSymptomRepository();
+    const repo = createSymptomRepository(TEST_D1);
     expect(await repo.add("tama", values("deleted-visit"), actor)).toBeNull();
     const id = await repo.add("tama", values(), actor);
     if (id == null) throw new Error("追加できなかった");
@@ -351,7 +363,7 @@ describe("症状の記録", () => {
   });
 
   it("削除済みの症状をもう一度削除しても残さない", async () => {
-    const repo = createSymptomRepository();
+    const repo = createSymptomRepository(TEST_D1);
     const id = await repo.add("tama", values(), actor);
     if (id == null) throw new Error("追加できなかった");
     await repo.remove("tama", id, actor);
@@ -375,7 +387,7 @@ describe("服薬予定と投薬実績", () => {
   const dose = { occurredAt: at, wasAdministered: true, memo: null };
 
   it("服薬予定の作成・編集・服薬歴への移動・削除した人を残す", async () => {
-    const repo = createMedicationRepository();
+    const repo = createMedicationRepository(TEST_D1);
     const id = await repo.add("tama", values(), actor);
     if (id == null) throw new Error("追加できなかった");
     expect(await repo.update("tama", id, values(), aiActor)).toBe(true);
@@ -399,7 +411,7 @@ describe("服薬予定と投薬実績", () => {
       status: "ongoing",
       deletedAt: at,
     });
-    const repo = createMedicationRepository();
+    const repo = createMedicationRepository(TEST_D1);
     expect(await repo.add("tama", values("deleted-symptom"), actor)).toBeNull();
     const id = await repo.add("tama", values(), actor);
     if (id == null) throw new Error("追加できなかった");
@@ -412,7 +424,7 @@ describe("服薬予定と投薬実績", () => {
   });
 
   it("投薬実績の作成・編集・削除した人を残す", async () => {
-    const medicationId = await createMedicationRepository().add(
+    const medicationId = await createMedicationRepository(TEST_D1).add(
       "tama",
       values(),
       actor,
@@ -420,7 +432,7 @@ describe("服薬予定と投薬実績", () => {
     if (medicationId == null) throw new Error("追加できなかった");
     await db.delete(recordChangeLogs);
 
-    const repo = createMedicationDoseRepository();
+    const repo = createMedicationDoseRepository(TEST_D1);
     const id = await repo.add("tama", medicationId, dose, actor);
     if (id == null) throw new Error("追加できなかった");
     expect(await repo.update("tama", medicationId, id, dose, aiActor)).toBe(
@@ -436,14 +448,14 @@ describe("服薬予定と投薬実績", () => {
   });
 
   it("服薬予定が削除済みで断られた投薬実績は残さない", async () => {
-    const medications_ = createMedicationRepository();
+    const medications_ = createMedicationRepository(TEST_D1);
     const medicationId = await medications_.add("tama", values(), actor);
     if (medicationId == null) throw new Error("追加できなかった");
     await medications_.remove("tama", medicationId, actor);
     await db.delete(recordChangeLogs);
 
     expect(
-      await createMedicationDoseRepository().add(
+      await createMedicationDoseRepository(TEST_D1).add(
         "tama",
         medicationId,
         dose,
@@ -454,7 +466,7 @@ describe("服薬予定と投薬実績", () => {
   });
 
   it("服薬予定を削除すると、削除されていない投薬実績の分も残す", async () => {
-    const repo = createMedicationRepository();
+    const repo = createMedicationRepository(TEST_D1);
     const medicationId = await repo.add("tama", values(), actor);
     if (medicationId == null) throw new Error("追加できなかった");
     await db.insert(medicationDoses).values([
@@ -502,7 +514,7 @@ describe("通院記録と病院代の支出", () => {
   }
 
   it("病院代の作成・更新・論理削除も、通院記録を保存した人として残す", async () => {
-    const repo = createHospitalVisitRepository();
+    const repo = createHospitalVisitRepository(TEST_D1);
     const id = await repo.add("tama", values(), expense(1000), actor);
     if (id == null) throw new Error("追加できなかった");
     const expenseId = await linkedExpenseId();
@@ -531,7 +543,7 @@ describe("通院記録と病院代の支出", () => {
   });
 
   it("通院記録の削除では、支出記録を残すため支出の履歴は増えない", async () => {
-    const repo = createHospitalVisitRepository();
+    const repo = createHospitalVisitRepository(TEST_D1);
     const id = await repo.add("tama", values(), expense(1000), actor);
     if (id == null) throw new Error("追加できなかった");
     await db.delete(recordChangeLogs);
@@ -551,7 +563,7 @@ describe("通院記録と病院代の支出", () => {
       status: "ongoing",
       deletedAt: at,
     });
-    const repo = createHospitalVisitRepository();
+    const repo = createHospitalVisitRepository(TEST_D1);
     expect(
       await repo.add("tama", values("deleted-symptom"), expense(1000), actor),
     ).toBeNull();
@@ -573,7 +585,7 @@ describe("通院記録と病院代の支出", () => {
   });
 
   it("削除済みの通院記録の更新は、通院記録も支出も残さない", async () => {
-    const repo = createHospitalVisitRepository();
+    const repo = createHospitalVisitRepository(TEST_D1);
     const id = await repo.add("tama", values(), expense(1000), actor);
     if (id == null) throw new Error("追加できなかった");
     await repo.remove("tama", id, actor);
@@ -596,7 +608,7 @@ describe("支出記録", () => {
   const links = { catIds: ["tama"], hospitalVisitIds: [] };
 
   it("作成・編集・削除した人を残す", async () => {
-    const repo = createExpenseRecordRepository();
+    const repo = createExpenseRecordRepository(TEST_D1);
     const id = await repo.add("house", values, links, actor);
     await repo.update("house", id, values, links, aiActor);
     await repo.remove(id, actor);
@@ -609,7 +621,7 @@ describe("支出記録", () => {
   });
 
   it("別の家の更新・削除済みの更新と削除では残さない", async () => {
-    const repo = createExpenseRecordRepository();
+    const repo = createExpenseRecordRepository(TEST_D1);
     const id = await repo.add("house", values, links, actor);
     await db.delete(recordChangeLogs);
 
@@ -639,7 +651,11 @@ describe("通知からの操作", () => {
     });
 
     expect(
-      await markCleaningNotificationDone("user-1", "cleaning-notification"),
+      await markCleaningNotificationDone(
+        "user-1",
+        "cleaning-notification",
+        TEST_D1,
+      ),
     ).toBe("done");
     const [log1, ...rest] = await logs();
     expect(rest).toEqual([]);
@@ -650,7 +666,11 @@ describe("通知からの操作", () => {
       mcpClientId: null,
     });
 
-    await markCleaningNotificationDone("user-1", "cleaning-notification");
+    await markCleaningNotificationDone(
+      "user-1",
+      "cleaning-notification",
+      TEST_D1,
+    );
     expect(await logs()).toHaveLength(1);
   });
 
@@ -674,17 +694,17 @@ describe("通知からの操作", () => {
       dueAt: at,
     });
 
-    await resolveSymptomNotification("user-1", "symptom-notification");
+    await resolveSymptomNotification("user-1", "symptom-notification", TEST_D1);
     expect(await logs()).toEqual([log("symptom", "symptom", "update")]);
 
-    await resolveSymptomNotification("user-1", "symptom-notification");
+    await resolveSymptomNotification("user-1", "symptom-notification", TEST_D1);
     expect(await logs()).toHaveLength(1);
   });
 });
 
 describe("物理削除", () => {
   it("猫を削除すると、その猫の記録の履歴も消す。支出の履歴は残す", async () => {
-    const poop = createPoopRecordRepository();
+    const poop = createPoopRecordRepository(TEST_D1);
     const tamaRecord = await poop.add(
       "tama",
       content({ occurredAt: at, consistency: "normal" }),
@@ -698,12 +718,12 @@ describe("物理削除", () => {
     if (tamaRecord == null || kuroRecord == null) {
       throw new Error("追加できなかった");
     }
-    const symptom = await createSymptomRepository().add(
+    const symptom = await createSymptomRepository(TEST_D1).add(
       "tama",
       content({ symptomType: "くしゃみ", onsetAt: at, status: "ongoing" }),
       actor,
     );
-    const expense = await createExpenseRecordRepository().add(
+    const expense = await createExpenseRecordRepository(TEST_D1).add(
       "house",
       { spentAt: at, amountYen: 1000, category: "food", memo: null },
       { catIds: ["tama"], hospitalVisitIds: [] },
@@ -711,7 +731,7 @@ describe("物理削除", () => {
     );
     expect(symptom).not.toBeNull();
 
-    await createCatRepository().removeForUser("user-1", "tama");
+    await createCatRepository(TEST_D1).removeForUser("user-1", "tama");
 
     expect(await logs()).toEqual(
       expect.arrayContaining([
@@ -733,13 +753,13 @@ describe("物理削除", () => {
       frequencyValue: 1,
       frequencyUnit: "days",
     });
-    const repo = createCleaningRecordRepository();
+    const repo = createCleaningRecordRepository(TEST_D1);
     const values = { performedAt: at, memo: null };
     await repo.add("tama", "target", values, null, actor);
     const otherId = await repo.add("tama", "other-target", values, null, actor);
     if (otherId == null) throw new Error("追加できなかった");
 
-    await createCleaningTargetRepository().remove("tama", "target");
+    await createCleaningTargetRepository(TEST_D1).remove("tama", "target");
 
     expect(await logs()).toEqual([log("cleaning_record", otherId, "create")]);
   });
@@ -748,14 +768,14 @@ describe("物理削除", () => {
 describe("外部キー", () => {
   it("存在しないユーザーの履歴は保存できず、ユーザーの物理削除も防ぐ", async () => {
     await expect(
-      createPoopRecordRepository().add(
+      createPoopRecordRepository(TEST_D1).add(
         "tama",
         content({ occurredAt: at, consistency: "normal" }),
-        { userId: "unknown", mcpClientId: null },
+        { userId: "unknown", mcpClientId: null, apiTokenId: null },
       ),
     ).rejects.toThrow();
 
-    await createPoopRecordRepository().add(
+    await createPoopRecordRepository(TEST_D1).add(
       "tama",
       content({ occurredAt: at, consistency: "normal" }),
       actor,

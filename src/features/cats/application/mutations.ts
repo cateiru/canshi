@@ -1,9 +1,12 @@
-import { deleteMediaAssetsByCat } from "@/features/media/infrastructure/storage";
+import {
+  deleteMediaAssetsByCat,
+  type MediaEnv,
+} from "@/features/media/infrastructure/storage";
 import type { CatValues, NewCatValues } from "../domain/cat";
 import { createCatRepository } from "../infrastructure/catRepository";
 
 /*
- * 猫の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の両方から使う
+ * 猫の保存（ユースケース）。画面が使う GraphQL（`../presentation/graphql.ts`）と、AI との接続（MCP）の両方から使う
  */
 
 /**
@@ -13,7 +16,7 @@ import { createCatRepository } from "../infrastructure/catRepository";
 export async function createCatForUser(
   userId: string,
   values: NewCatValues,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return createCatRepository(d1).addForMember(userId, values);
 }
@@ -26,7 +29,7 @@ export async function updateCatForUser(
   catId: string,
   userId: string,
   values: CatValues,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).updateForMember(userId, catId, values);
 }
@@ -40,7 +43,7 @@ export async function memorializeCatForUser(
   catId: string,
   userId: string,
   memorialDate: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).memorializeForMember(
     userId,
@@ -56,7 +59,7 @@ export async function memorializeCatForUser(
 export async function restoreCatFromMemorialForUser(
   catId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).restoreFromMemorialForMember(userId, catId);
 }
@@ -68,7 +71,7 @@ export async function restoreCatFromMemorialForUser(
 export async function markCatNeuteredForUser(
   catId: string,
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCatRepository(d1).markNeuteredForMember(userId, catId);
 }
@@ -81,9 +84,10 @@ export async function markCatNeuteredForUser(
 export async function deleteCatForUser(
   userId: string,
   id: string,
+  env: MediaEnv,
 ): Promise<void> {
   // media_assets.cat_id が cats.id を参照しているため、猫に紐付くメディア（R2 のオブジェクトと行）を
   // 先に削除する。R2 の削除に失敗した場合はここで例外になり、猫と記録は残る
-  await deleteMediaAssetsByCat(id);
-  await createCatRepository().removeForUser(userId, id);
+  await deleteMediaAssetsByCat(id, env);
+  await createCatRepository(env.DB).removeForUser(userId, id);
 }

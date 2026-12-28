@@ -1,0 +1,8 @@
+query AnnouncementPage($id: ID!) {
+  announcement(id: $id) {
+    id
+    title
+    body
+    sentAt
+  }
+}

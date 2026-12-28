@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  catalogPackageSizes,
-  formatPackageSize,
-  parsePackageSizeValue,
-  toPackageSizeValue,
-} from "./packageSizes";
+import { catalogPackageSizes, formatPackageSize } from "./packageSizes";
 
 describe("catalogPackageSizes", () => {
   it("先頭の候補は元の内容量の列から取り、2 件目以降を候補の列から取る", () => {
@@ -56,34 +51,11 @@ describe("catalogPackageSizes", () => {
 
 describe("formatPackageSize", () => {
   it("家のごはん商品と同じ表記にする", () => {
-    expect(formatPackageSize({ amountG: 1500, unit: null })).toBe("1.5kg");
-    expect(formatPackageSize({ amountG: 14, unit: "本" })).toBe("14g/本");
-  });
-});
-
-describe("parsePackageSizeValue", () => {
-  it("toPackageSizeValue で作った値を読み戻す", () => {
-    for (const size of [
-      { amountG: 12.3, unit: "本" },
-      { amountG: 500, unit: null },
-    ]) {
-      expect(parsePackageSizeValue(toPackageSizeValue(size))).toEqual(size);
-    }
+    expect(formatPackageSize({ amountG: 1500, unit: null }, "g")).toBe("1.5kg");
+    expect(formatPackageSize({ amountG: 14, unit: "本" }, "g")).toBe("14g/本");
   });
 
-  it("形の違う値は null", () => {
-    for (const value of [
-      null,
-      "",
-      "70",
-      "[70]",
-      '["70",null]',
-      "[0,null]",
-      "[-1,null]",
-      "[70,1]",
-      "{",
-    ]) {
-      expect(parsePackageSizeValue(value)).toBeNull();
-    }
+  it("ml の商品は ml で表示する", () => {
+    expect(formatPackageSize({ amountG: 200, unit: null }, "ml")).toBe("200ml");
   });
 });

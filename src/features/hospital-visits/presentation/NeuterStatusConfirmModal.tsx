@@ -1,11 +1,13 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Modal } from "@/components/ui";
-import { markCatNeuteredAction } from "@/features/cats/presentation/actions";
+import {
+  toGraphqlFormErrors,
+  useGraphqlMutation,
+} from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { markReplaceNavigation } from "@/features/navigation/history";
+import { useRouter } from "@/features/navigation/router";
 import styles from "./HospitalVisitForm.module.css";
+import { MarkCatNeuteredDocument } from "./hospitalVisits.generated";
 import { hospitalVisitsHref } from "./neuterConfirm";
 
 type NeuterStatusConfirmModalProps = {
@@ -26,6 +28,7 @@ export function NeuterStatusConfirmModal({
   term,
 }: NeuterStatusConfirmModalProps) {
   const router = useRouter();
+  const markCatNeutered = useGraphqlMutation(MarkCatNeuteredDocument);
   const [open, setOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -40,11 +43,10 @@ export function NeuterStatusConfirmModal({
   const markNeutered = () => {
     setError(null);
     startTransition(async () => {
-      const result = await markCatNeuteredAction(catId).catch(() => ({
-        error: "保存できませんでした。もう一度お試しください",
-      }));
-      if (result.error) {
-        setError(result.error);
+      try {
+        await markCatNeutered({ id: catId });
+      } catch (error) {
+        setError(toGraphqlFormErrors(error).formError ?? null);
         return;
       }
       close();

@@ -16,7 +16,7 @@ export const CALENDAR_COLORS = [
 ];
 
 /**
- * listCleaningRecords() の結果を、Nivo の Calendar グラフ用に
+ * 記録の実施日時を、実施日カレンダー用に
  * 「日付ごとの実施回数」の形式へ変換する。
  */
 export function toCleaningRecordCalendarData(
@@ -42,18 +42,4 @@ export function getLastYearRange(now: Date): CalendarDateRange {
   from.setUTCFullYear(from.getUTCFullYear() - 1);
   from.setUTCDate(from.getUTCDate() + 1);
   return { from: splitDateTimeUtc(from).date, to };
-}
-
-/**
- * 指定した日付範囲のデータだけに絞り込む。Nivo の Calendar は色の濃淡の基準（最大値）を
- * from/to の範囲ではなく渡した data 全体から計算するため、表示範囲外の件数に
- * 色の濃淡が引っ張られないよう、範囲内のデータだけを渡す
- */
-export function filterCalendarDataToRange(
-  data: CleaningRecordCalendarDatum[],
-  range: CalendarDateRange,
-): CleaningRecordCalendarDatum[] {
-  return data.filter(
-    (datum) => datum.day >= range.from && datum.day <= range.to,
-  );
 }

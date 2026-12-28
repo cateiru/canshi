@@ -12,9 +12,8 @@ import type {
 import { createExpenseRecordRepository } from "../infrastructure/expenseRecordRepository";
 
 /*
- * 支出記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。支出の家を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 支出記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の
+ * 両方から使う。支出の家を参照できるかは呼び出し側で確かめる
  */
 
 export type SaveExpenseResult =
@@ -61,7 +60,7 @@ export async function createExpense(
   householdId: string,
   data: ExpenseFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveExpenseResult> {
   const repository = createExpenseRecordRepository(d1);
   const links = await resolveLinks(repository, householdId, data, null);
@@ -83,7 +82,7 @@ export async function updateExpense(
   id: string,
   data: ExpenseFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveExpenseResult> {
   const repository = createExpenseRecordRepository(d1);
   if (!(await repository.findForHousehold(householdId, id))) {
@@ -113,7 +112,7 @@ export async function deleteExpense(
   householdId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createExpenseRecordRepository(d1);
   if (!(await repository.findForHousehold(householdId, id))) return false;

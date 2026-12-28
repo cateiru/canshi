@@ -14,8 +14,9 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { dismissFeedingNotificationsOfCatlessHouseholds } from "../infrastructure/feedingScheduleRepository";
-import { listFeedingSchedules } from "../infrastructure/queries";
+import { listFeedingSchedulesByHouseholdIds } from "../infrastructure/queries";
 import {
   createFeedingSchedule,
   deleteFeedingSchedule,
@@ -59,23 +60,36 @@ beforeEach(async () => {
 
 const enabled = { notifyAtTime: true, remindIfNotRecorded: true };
 
+const listSchedules = (householdId: string) =>
+  listFeedingSchedulesByHouseholdIds([householdId], TEST_D1);
+
 describe("createFeedingSchedule", () => {
   it("家のメンバーはごはんの時間を追加でき、時刻順に並ぶ", async () => {
     expect(
-      await createFeedingSchedule("home", "member", {
-        time: "19:00",
-        ...enabled,
-      }),
+      await createFeedingSchedule(
+        "home",
+        "member",
+        {
+          time: "19:00",
+          ...enabled,
+        },
+        TEST_D1,
+      ),
     ).toEqual({ ok: true });
     expect(
-      await createFeedingSchedule("home", "member", {
-        time: "07:00",
-        notifyAtTime: false,
-        remindIfNotRecorded: true,
-      }),
+      await createFeedingSchedule(
+        "home",
+        "member",
+        {
+          time: "07:00",
+          notifyAtTime: false,
+          remindIfNotRecorded: true,
+        },
+        TEST_D1,
+      ),
     ).toEqual({ ok: true });
 
-    const schedules = await listFeedingSchedules("home");
+    const schedules = await listSchedules("home");
     expect(
       schedules.map(({ time, notifyAtTime, remindIfNotRecorded }) => ({
         time,
@@ -89,27 +103,46 @@ describe("createFeedingSchedule", () => {
   });
 
   it("同じ家に同じ時刻は追加できない", async () => {
-    await createFeedingSchedule("home", "member", {
-      time: "07:00",
-      ...enabled,
-    });
-    expect(
-      await createFeedingSchedule("home", "member", {
+    await createFeedingSchedule(
+      "home",
+      "member",
+      {
         time: "07:00",
         ...enabled,
-      }),
-    ).toEqual({ ok: false, error: "07:00はすでに追加されています" });
-    expect(await listFeedingSchedules("home")).toHaveLength(1);
+      },
+      TEST_D1,
+    );
+    expect(
+      await createFeedingSchedule(
+        "home",
+        "member",
+        {
+          time: "07:00",
+          ...enabled,
+        },
+        TEST_D1,
+      ),
+    ).toEqual({
+      ok: false,
+      error: "07:00はすでに追加されています",
+      field: "time",
+    });
+    expect(await listSchedules("home")).toHaveLength(1);
   });
 
   it("家のメンバーでなければ追加できない", async () => {
     expect(
-      await createFeedingSchedule("home", "outsider", {
-        time: "07:00",
-        ...enabled,
-      }),
+      await createFeedingSchedule(
+        "home",
+        "outsider",
+        {
+          time: "07:00",
+          ...enabled,
+        },
+        TEST_D1,
+      ),
     ).toEqual({ ok: false, error: "07:00を追加できませんでした" });
-    expect(await listFeedingSchedules("home")).toEqual([]);
+    expect(await listSchedules("home")).toEqual([]);
   });
 });
 
@@ -123,12 +156,18 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
 
   it("家のメンバーは通知の設定を変えられる", async () => {
     expect(
-      await updateFeedingScheduleNotify("home", "member", "home-morning", {
-        notifyAtTime: false,
-        remindIfNotRecorded: false,
-      }),
+      await updateFeedingScheduleNotify(
+        "home",
+        "member",
+        "home-morning",
+        {
+          notifyAtTime: false,
+          remindIfNotRecorded: false,
+        },
+        TEST_D1,
+      ),
     ).toEqual({ ok: true });
-    const [schedule] = await listFeedingSchedules("home");
+    const [schedule] = await listSchedules("home");
     expect(schedule).toMatchObject({
       notifyAtTime: false,
       remindIfNotRecorded: false,
@@ -137,16 +176,22 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
 
   it("別の家のごはんの時間は、自分の家の ID と組み合わせても変更・削除できない", async () => {
     expect(
-      await updateFeedingScheduleNotify("home", "member", "other-morning", {
-        notifyAtTime: false,
-        remindIfNotRecorded: false,
-      }),
+      await updateFeedingScheduleNotify(
+        "home",
+        "member",
+        "other-morning",
+        {
+          notifyAtTime: false,
+          remindIfNotRecorded: false,
+        },
+        TEST_D1,
+      ),
     ).toMatchObject({ ok: false });
     expect(
-      await deleteFeedingSchedule("home", "member", "other-morning"),
+      await deleteFeedingSchedule("home", "member", "other-morning", TEST_D1),
     ).toMatchObject({ ok: false });
 
-    const [schedule] = await listFeedingSchedules("other");
+    const [schedule] = await listSchedules("other");
     expect(schedule).toMatchObject({
       id: "other-morning",
       notifyAtTime: true,
@@ -156,9 +201,9 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
 
   it("家のメンバーでなければ変更・削除できない", async () => {
     expect(
-      await deleteFeedingSchedule("home", "outsider", "home-morning"),
+      await deleteFeedingSchedule("home", "outsider", "home-morning", TEST_D1),
     ).toMatchObject({ ok: false });
-    expect(await listFeedingSchedules("home")).toHaveLength(1);
+    expect(await listSchedules("home")).toHaveLength(1);
   });
 
   async function addNotification(
@@ -202,20 +247,32 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
     );
 
     expect(
-      await updateFeedingScheduleNotify("home", "member", "home-morning", {
-        notifyAtTime: false,
-        remindIfNotRecorded: true,
-      }),
+      await updateFeedingScheduleNotify(
+        "home",
+        "member",
+        "home-morning",
+        {
+          notifyAtTime: false,
+          remindIfNotRecorded: true,
+        },
+        TEST_D1,
+      ),
     ).toEqual({ ok: true });
     expect(await statusOf("time")).toBe("dismissed");
     // 対応済みの通知と、オンのままの種類の通知はそのまま
     expect(await statusOf("time-done")).toBe("done");
     expect(await statusOf("reminder")).toBe("snoozed");
 
-    await updateFeedingScheduleNotify("home", "member", "home-morning", {
-      notifyAtTime: false,
-      remindIfNotRecorded: false,
-    });
+    await updateFeedingScheduleNotify(
+      "home",
+      "member",
+      "home-morning",
+      {
+        notifyAtTime: false,
+        remindIfNotRecorded: false,
+      },
+      TEST_D1,
+    );
     expect(await statusOf("reminder")).toBe("dismissed");
   });
 
@@ -225,17 +282,29 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
 
     // 家のメンバーでない
     expect(
-      await updateFeedingScheduleNotify("home", "outsider", "home-morning", {
-        notifyAtTime: false,
-        remindIfNotRecorded: false,
-      }),
+      await updateFeedingScheduleNotify(
+        "home",
+        "outsider",
+        "home-morning",
+        {
+          notifyAtTime: false,
+          remindIfNotRecorded: false,
+        },
+        TEST_D1,
+      ),
     ).toMatchObject({ ok: false });
     // 別の家のごはんの時間を、自分の家の ID と組み合わせる
     expect(
-      await updateFeedingScheduleNotify("home", "member", "other-morning", {
-        notifyAtTime: false,
-        remindIfNotRecorded: false,
-      }),
+      await updateFeedingScheduleNotify(
+        "home",
+        "member",
+        "other-morning",
+        {
+          notifyAtTime: false,
+          remindIfNotRecorded: false,
+        },
+        TEST_D1,
+      ),
     ).toMatchObject({ ok: false });
 
     expect(await statusOf("time")).toBe("pending");
@@ -249,9 +318,9 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
     await addNotification("other", "other", "other-morning", "pending");
 
     expect(
-      await deleteFeedingSchedule("home", "member", "home-morning"),
+      await deleteFeedingSchedule("home", "member", "home-morning", TEST_D1),
     ).toEqual({ ok: true });
-    expect(await listFeedingSchedules("home")).toEqual([]);
+    expect(await listSchedules("home")).toEqual([]);
 
     expect(await statusOf("pending")).toBe("dismissed");
     expect(await statusOf("snoozed")).toBe("dismissed");
@@ -264,7 +333,7 @@ describe("updateFeedingScheduleNotify・deleteFeedingSchedule", () => {
     await addNotification("pending", "home", "home-morning", "pending");
 
     expect(
-      await deleteFeedingSchedule("home", "outsider", "home-morning"),
+      await deleteFeedingSchedule("home", "outsider", "home-morning", TEST_D1),
     ).toMatchObject({ ok: false });
     expect(await statusOf("pending")).toBe("pending");
   });

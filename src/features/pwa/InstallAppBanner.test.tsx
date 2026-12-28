@@ -1,12 +1,13 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { InstallAppBanner } from "./InstallAppBanner";
 import { INSTALL_BANNER_DISMISSED_STORAGE_KEY } from "./installBanner";
 import { clearInstallPrompt } from "./installPromptStore";
 
 const pathname = { current: "/cats" };
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   usePathname: () => pathname.current,
 }));
 
@@ -62,7 +63,7 @@ describe("InstallAppBanner", () => {
   it("iOS では、追加方法のヘルプへのリンクを出す", async () => {
     stubUserAgent(IPHONE_UA);
 
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
 
     const link = await screen.findByRole("link", { name: "追加方法" });
     expect(link).toHaveAttribute("href", "/help/add-to-home-screen");
@@ -70,7 +71,7 @@ describe("InstallAppBanner", () => {
 
   it("Android では、押すとその場で追加の案内を出す", async () => {
     stubUserAgent(ANDROID_UA);
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
     // 追加できるとわかるまでは出さない
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
 
@@ -87,7 +88,7 @@ describe("InstallAppBanner", () => {
     stubUserAgent(IPHONE_UA);
     stubStandalone(true);
 
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
     fireBeforeInstallPrompt();
 
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
@@ -97,14 +98,14 @@ describe("InstallAppBanner", () => {
     stubUserAgent(IPHONE_UA);
     pathname.current = "/help/add-to-home-screen";
 
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
 
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
   it("閉じると、次に開いたときも出さない", async () => {
     stubUserAgent(IPHONE_UA);
-    const { unmount } = render(<InstallAppBanner />);
+    const { unmount } = renderWithRouter(<InstallAppBanner />);
 
     fireEvent.click(await screen.findByRole("button", { name: "閉じる" }));
 
@@ -114,7 +115,7 @@ describe("InstallAppBanner", () => {
     ).not.toBeNull();
 
     unmount();
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
@@ -123,7 +124,7 @@ describe("InstallAppBanner", () => {
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) Gecko/20100101 Firefox/130.0",
     );
 
-    render(<InstallAppBanner />);
+    renderWithRouter(<InstallAppBanner />);
 
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });

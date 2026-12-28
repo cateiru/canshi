@@ -1,95 +1,64 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SubmitRedirect } from "@/features/navigation/types";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
-import type { AddCatalogFoodProductState } from "./actions";
 
-// useSubmitActionState・DropdownMenu が使う App Router のフックをテスト用に差し替える
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-}));
+const router = vi.hoisted(() => ({ replace: vi.fn(), back: vi.fn() }));
+vi.mock("@/features/navigation/router", () => ({ useRouter: () => router }));
 
-function createAction() {
-  return vi.fn(
-    async (
-      _state: AddCatalogFoodProductState,
-      _formData: FormData,
-    ): Promise<AddCatalogFoodProductState> => ({}),
-  );
-}
+const STICK = { size: { amountG: 14, unit: "本" }, label: "14g/本" };
+const BAG = { size: { amountG: 1500, unit: null }, label: "1.5kg" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("AddCatalogFoodProductButton", () => {
-  it("内容量の候補が複数あるときは、メニューで選んだ内容量で追加する", async () => {
-    const action = createAction();
+  it("内容量の候補が複数あるときは、メニューで選んだ内容量で追加し、一覧へ移動する", async () => {
+    const onAdd = vi.fn(
+      async (): Promise<SubmitRedirect> => ({ redirectTo: "/food-products" }),
+    );
     render(
       <AddCatalogFoodProductButton
-        action={action}
-        householdId="household-1"
-        returnToHousehold
+        onAdd={onAdd}
         productName="ちゃおちゅーる"
-        packageSizes={[
-          { value: '[14,"本"]', label: "14g/本" },
-          { value: "[70,null]", label: "70g" },
-        ]}
+        packageSizes={[STICK, BAG]}
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "ちゃおちゅーるを追加する" }),
-    );
-    fireEvent.click(screen.getByRole("menuitem", { name: "70g" }));
+    const button = screen.getByRole("button", {
+      name: "ちゃおちゅーるを追加する",
+    });
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("menuitem", { name: "1.5kg" }));
 
-    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    const formData = action.mock.calls[0][1];
-    expect(formData.get("packageSize")).toBe("[70,null]");
-    expect(formData.get("householdId")).toBe("household-1");
-    expect(formData.get("returnToHousehold")).toBe("1");
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/food-products"),
+    );
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(BAG.size);
+    // 移動が終わるまでは、重ねて追加できない
+    expect(button).toBeDisabled();
   });
 
   it("内容量の候補が 1 つのときは、メニューを開かずにその内容量で追加する", async () => {
-    const action = createAction();
+    const onAdd = vi.fn(async (): Promise<SubmitRedirect> => ({}));
     render(
       <AddCatalogFoodProductButton
-        action={action}
-        householdId="household-1"
-        returnToHousehold={false}
+        onAdd={onAdd}
         productName="カリカリ"
-        packageSizes={[{ value: "[1500,null]", label: "1500g" }]}
+        packageSizes={[BAG]}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "カリカリを追加する" }));
+    const button = screen.getByRole("button", { name: "カリカリを追加する" });
+    fireEvent.click(button);
 
-    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledExactlyOnceWith(BAG.size),
+    );
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    expect(action.mock.calls[0][1].get("packageSize")).toBe("[1500,null]");
-  });
-
-  it("追加できなかったときはエラーを表示する", async () => {
-    const action = vi.fn(
-      async (): Promise<AddCatalogFoodProductState> => ({
-        error: "内容量を選び直してください",
-      }),
-    );
-    render(
-      <AddCatalogFoodProductButton
-        action={action}
-        householdId="household-1"
-        returnToHousehold={false}
-        productName="ちゃおちゅーる"
-        packageSizes={[
-          { value: '[14,"本"]', label: "14g/本" },
-          { value: "[70,null]", label: "70g" },
-        ]}
-      />,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "ちゃおちゅーるを追加する" }),
-    );
-    fireEvent.click(screen.getByRole("menuitem", { name: "14g/本" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "内容量を選び直してください",
-    );
+    // 追加できなかったときは、画面に残って押し直せる
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

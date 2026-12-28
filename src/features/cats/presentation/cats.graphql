@@ -1,0 +1,100 @@
+# ねこの画面（一覧・詳細・トップ・ねこのページの共通の枠）が使うクエリ
+
+# 一覧で読んだものだけで詳細も描けるよう、同じ項目を読む。一覧から詳細へ移ると、読み直すのを待たずに表示でき、
+# 画像と名前が一覧の位置から動く
+query CatsPage {
+  households {
+    id
+    name
+    cats {
+      ...CatProfileFields
+    }
+  }
+}
+
+query CatDetailPage($id: ID!) {
+  cat(id: $id) {
+    ...CatProfileFields
+  }
+}
+
+# 登録するとき、ねこを飼う家を選ぶ
+query NewCatPage {
+  households {
+    id
+    name
+  }
+}
+
+query EditCatPage($id: ID!) {
+  cat(id: $id) {
+    ...CatProfileFields
+  }
+}
+
+# ねこのページの共通の枠。アイコンの毛色に使う。タイムラインも、どの月を出すかを決めるのに同じクエリを読む
+# （同じ画面で読むため、通信は 1 回で済む）
+query CatPageScope($id: ID!) {
+  cat(id: $id) {
+    id
+    name
+    coatColor
+    memorialDate
+  }
+}
+
+mutation CreateCat($input: CreateCatInput!) {
+  createCat(input: $input) {
+    cat {
+      ...CatProfileFields
+    }
+  }
+}
+
+mutation UpdateCat($id: ID!, $input: UpdateCatInput!) {
+  updateCat(id: $id, input: $input) {
+    cat {
+      ...CatProfileFields
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation MemorializeCat($id: ID!, $memorialDate: LocalDate!) {
+  memorializeCat(id: $id, memorialDate: $memorialDate) {
+    cat {
+      ...CatProfileFields
+    }
+  }
+}
+
+mutation RestoreCatFromMemorial($id: ID!) {
+  restoreCatFromMemorial(id: $id) {
+    cat {
+      ...CatProfileFields
+    }
+  }
+}
+
+mutation DeleteCat($id: ID!) {
+  deleteCat(id: $id)
+}
+
+# `toCatView`（catView.ts）で、画面の部品に渡す形にする
+fragment CatProfileFields on Cat {
+  id
+  name
+  sex
+  birthDate
+  birthDatePrecision
+  breed
+  adoptedAt
+  neuterStatus
+  coatColor
+  memorialDate
+  profileImage {
+    id
+  }
+}

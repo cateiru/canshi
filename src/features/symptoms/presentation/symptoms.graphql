@@ -1,0 +1,118 @@
+# 症状の記録の 3 画面（一覧・追加・編集）が使うクエリ
+
+query SymptomsPage($catId: ID!, $after: String, $before: String) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    symptoms(after: $after, before: $before) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      edges {
+        node {
+          id
+          symptomType
+          onsetDate
+          onsetTime
+          frequencyOrSeverity
+          status
+          appetiteNote
+          energyNote
+          hospitalVisitId
+          hospitalVisit {
+            ...HospitalVisitOption
+          }
+          memo
+          media {
+            ...MediaAssetFields
+          }
+          contributions {
+            ...RecordContributionsFields
+          }
+        }
+      }
+    }
+  }
+}
+
+query NewSymptomPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    hospitalVisits(first: 100) {
+      edges {
+        node {
+          ...HospitalVisitOption
+        }
+      }
+    }
+  }
+}
+
+query EditSymptomPage($catId: ID!, $id: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    memorialDate
+    hospitalVisits(first: 100) {
+      edges {
+        node {
+          ...HospitalVisitOption
+        }
+      }
+    }
+  }
+  symptom(catId: $catId, id: $id) {
+    ...SymptomFormValues
+  }
+}
+
+fragment SymptomFormValues on Symptom {
+  id
+  symptomType
+  onsetDate
+  onsetTime
+  frequencyOrSeverity
+  status
+  appetiteNote
+  energyNote
+  hospitalVisitId
+  hospitalVisit {
+    ...HospitalVisitOption
+  }
+  memo
+  media {
+    ...MediaAssetFields
+  }
+}
+
+mutation CreateSymptom($catId: ID!, $input: CreateSymptomInput!) {
+  createSymptom(catId: $catId, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation UpdateSymptom($catId: ID!, $id: ID!, $input: UpdateSymptomInput!) {
+  updateSymptom(catId: $catId, id: $id, input: $input) {
+    record {
+      id
+    }
+    mediaError {
+      message
+    }
+  }
+}
+
+mutation DeleteSymptom($catId: ID!, $id: ID!) {
+  deleteSymptom(catId: $catId, id: $id)
+}

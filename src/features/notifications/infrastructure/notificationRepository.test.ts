@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -13,6 +14,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { createNotificationRepository } from "./notificationRepository";
 
 let db: ReturnType<typeof getDb>;
@@ -72,7 +74,7 @@ beforeEach(async () => {
 
 describe("メモリーへ移した猫の通知", () => {
   it("閉じた通知を延期しても、届け直さない", async () => {
-    const repository = createNotificationRepository();
+    const repository = createNotificationRepository(TEST_D1);
     const until = new Date("2026-08-01T09:00:00Z");
 
     await repository.snooze("sora-cleaning", until);
@@ -116,7 +118,7 @@ describe("メモリーへ移した猫の通知", () => {
         status: "dismissed" as const,
       })),
     );
-    const repository = createNotificationRepository();
+    const repository = createNotificationRepository(TEST_D1);
     const until = new Date("2026-08-01T09:00:00Z");
 
     await repository.snooze("memorial-home-feeding", until);
@@ -132,16 +134,18 @@ describe("メモリーへ移した猫の通知", () => {
   });
 
   it("掃除の通知を完了にしても、掃除の記録を追加しない", async () => {
-    const repository = createNotificationRepository();
+    const repository = createNotificationRepository(TEST_D1);
     const now = new Date("2026-08-01T09:00:00Z");
 
     await repository.completeWithCleaningRecord("sora-cleaning", now, {
       userId: "user-1",
       mcpClientId: null,
+      apiTokenId: null,
     });
     await repository.completeWithCleaningRecord("tama-cleaning", now, {
       userId: "user-1",
       mcpClientId: null,
+      apiTokenId: null,
     });
 
     expect(

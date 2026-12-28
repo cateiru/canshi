@@ -6,15 +6,10 @@ import { MediaGallery } from "./MediaGallery";
 function asset(id: string, kind: "image" | "video" = "image"): MediaAssetView {
   return {
     id,
-    recordType: "poop_record",
-    recordId: "rec-1",
-    catId: "cat-1",
     mimeType: kind === "video" ? "video/mp4" : "image/jpeg",
     kind,
-    sizeBytes: 100,
     width: 640,
     height: 480,
-    sortOrder: 0,
     url: `/media/${id}`,
     thumbnailUrl: `/media/${id}/thumbnail`,
   };

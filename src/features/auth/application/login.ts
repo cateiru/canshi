@@ -12,10 +12,27 @@ import {
  * `isNewUser` は、このログインでユーザーを新しく作ったか（はじめてのログインか）。
  * はじめてガイドをはじめるかどうかの判断に使う
  */
-export async function loginWithEmail(email: string, userAgent: string | null) {
-  const normalized = normalizeEmail(email);
-  const isNewUser = (await findUserByEmail(normalized)) === null;
-  const user = await findOrCreateUserByEmail(normalized);
-  const session = await createSession(user.id, { userAgent });
+export async function loginWithEmail(
+  email: string,
+  userAgent: string | null,
+  d1: D1Database,
+) {
+  const { user, isNewUser } = await findOrCreateLoginUser(email, d1);
+  const session = await createSession(user.id, { userAgent }, d1);
   return { ...session, userId: user.id, isNewUser };
+}
+
+/** 認証済みのメールアドレスのユーザーを探し、いなければ作る */
+export async function findOrCreateLoginUser(
+  verifiedEmail: string,
+  d1: D1Database,
+) {
+  const email = normalizeEmail(verifiedEmail);
+  const user = await findUserByEmail(email, d1);
+  if (user) {
+    return { user, isNewUser: false };
+  }
+  // 同時に同じメールアドレスでログインした場合は、もう一方が作ったユーザーが返る
+  const created = await findOrCreateUserByEmail(email, d1);
+  return { user: created, isNewUser: true };
 }

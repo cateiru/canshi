@@ -10,9 +10,9 @@ import {
 } from "@/db/schema";
 import type { CleaningTargetRepository } from "../domain/cleaningTargetRepository";
 
-/** D1 に保存する `CleaningTargetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `CleaningTargetRepository` */
 export function createCleaningTargetRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): CleaningTargetRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>
@@ -53,12 +53,13 @@ export function createCleaningTargetRepository(
     },
     async add(catId, content) {
       // メモリーへ移した猫には追加しない
-      await insertWhere(
+      const [created] = await insertWhere(
         db,
         cleaningTargets,
         { catId, ...content, sortOrder: await nextSortOrder(catId) },
         writableCatCondition(catId),
-      );
+      ).returning({ id: cleaningTargets.id });
+      return created?.id ?? null;
     },
     async update(catId, id, content) {
       const result = await db

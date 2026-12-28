@@ -1,51 +1,73 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { type ComponentType, useMemo, useState } from "react";
-import type { IconBaseProps } from "react-icons";
-import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
   CalorieIcon,
   FeedingIcon,
-} from "@/components/ui/RecordIcons/RecordIcons";
-import { ScaledIcon } from "@/components/ui/ScaledIcon/ScaledIcon";
+  WaterIcon,
+} from "@canshi/shared/ui/RecordIcons";
+import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import {
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useMemo,
+  useState,
+} from "react";
+import type { IconBaseProps } from "react-icons";
+import { Collapsible, SegmentedControl } from "@/components/ui";
+import {
+  availableFeedingChartMetrics,
   FEEDING_CHART_METRIC_LABEL,
   FEEDING_CHART_PERIOD_LABEL,
   type FeedingChartMetric,
   type FeedingChartPeriod,
   type FeedingChartPoint,
+  filterByMetric,
   filterByPeriod,
 } from "./chart";
 import styles from "./FeedingChart.module.css";
 
-const FeedingChartCanvas = dynamic(() => import("./FeedingChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const FeedingChartCanvas = lazy(() => import("./FeedingChartCanvas"));
 
 const PERIOD_ORDER: FeedingChartPeriod[] = ["1m", "3m", "all"];
 
-const METRIC_ORDER: FeedingChartMetric[] = ["intake", "kcal"];
-
 const METRIC_ICON: Record<FeedingChartMetric, ComponentType<IconBaseProps>> = {
   intake: FeedingIcon,
+  intakeMl: WaterIcon,
   kcal: CalorieIcon,
 };
 
 type FeedingChartProps = {
   points: FeedingChartPoint[];
   now: string;
+  /** グラフを開いたときに呼ぶ */
+  onOpen?: () => void;
+  /** 記録を読んでいるあいだと、読めなかったときに、グラフの代わりに出すもの */
+  fallback?: ReactNode;
 };
 
-export function FeedingChart({ points, now }: FeedingChartProps) {
+/** ごはんの推移のグラフの見た目。猫の記録を読むのは `CatFeedingChart` */
+export function FeedingChart({
+  points,
+  now,
+  onOpen,
+  fallback,
+}: FeedingChartProps) {
   const [period, setPeriod] = useState<FeedingChartPeriod>("3m");
-  // 食べた量とカロリーはほぼ同じ形のグラフになるため、並べずに切り替えて 1 つだけ表示する
-  const [metric, setMetric] = useState<FeedingChartMetric>("intake");
+  // 食べた量とカロリーはほぼ同じ形のグラフになるため、並べずに切り替えて 1 つだけ表示する。
+  // 飲んだ量（ml の商品）は、ml の商品を記録したときだけ選べる
+  const metrics = useMemo(() => availableFeedingChartMetrics(points), [points]);
+  const [selectedMetric, setMetric] = useState<FeedingChartMetric>("intake");
+  // 選べない値（g の商品を記録していないときの食べた量など）が選ばれていたら、先頭の値を表示する
+  const metric = metrics.includes(selectedMetric) ? selectedMetric : metrics[0];
 
+  // 食べた量・飲んだ量は、その単位の商品を記録した日の点だけを描く
+  const metricPoints = useMemo(
+    () => filterByMetric(points, metric),
+    [points, metric],
+  );
   const filtered = useMemo(
-    () => filterByPeriod(points, period, new Date(now)),
-    [points, period, now],
+    () => filterByPeriod(metricPoints, period, new Date(now)),
+    [metricPoints, period, now],
   );
 
   return (
@@ -54,11 +76,12 @@ export function FeedingChart({ points, now }: FeedingChartProps) {
       defaultExpanded={false}
       storageKey="canshi:feeding-chart-expanded"
       reserveExpandedSpace
+      onOpen={onOpen}
     >
       <div className={styles.header}>
         <SegmentedControl
           size="sm"
-          options={METRIC_ORDER}
+          options={metrics}
           labels={FEEDING_CHART_METRIC_LABEL}
           value={metric}
           onChange={setMetric}
@@ -74,7 +97,9 @@ export function FeedingChart({ points, now }: FeedingChartProps) {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {fallback ? (
+        <div className={styles.placeholder}>{fallback}</div>
+      ) : filtered.length === 0 ? (
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <>
@@ -87,11 +112,15 @@ export function FeedingChart({ points, now }: FeedingChartProps) {
             {FEEDING_CHART_METRIC_LABEL[metric]}（推定）
           </h3>
           <div className={styles.canvas}>
-            <FeedingChartCanvas
-              points={filtered}
-              allPoints={points}
-              metric={metric}
-            />
+            <Suspense
+              fallback={<div className={styles.placeholder} aria-busy="true" />}
+            >
+              <FeedingChartCanvas
+                points={filtered}
+                allPoints={metricPoints}
+                metric={metric}
+              />
+            </Suspense>
           </div>
         </>
       )}

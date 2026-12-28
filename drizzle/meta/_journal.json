@@ -495,8 +495,113 @@
     {
       "idx": 70,
       "version": "6",
-      "when": 1795139647711,
-      "tag": "0070_drop_users_email_hash",
+      "when": 1795332692504,
+      "tag": "0070_record_exports",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1795404536945,
+      "tag": "0071_food_amount_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1795483537583,
+      "tag": "0072_api_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1795604978392,
+      "tag": "0073_memo_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1795919887495,
+      "tag": "0074_permission_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1795934246763,
+      "tag": "0075_inquiries",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1796352540845,
+      "tag": "0076_calendar_feeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796956744970,
+      "tag": "0077_drop_catalog_food_product_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796961946269,
+      "tag": "0078_inquiry_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1797728077346,
+      "tag": "0079_email_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1797754994758,
+      "tag": "0080_announcements",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1797855887283,
+      "tag": "0081_food_product_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1797990833275,
+      "tag": "0082_feeding_base_amount",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1798205307170,
+      "tag": "0083_app_login_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "6",
+      "when": 1798206644567,
+      "tag": "0084_user_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "6",
+      "when": 1798293732080,
+      "tag": "0085_media_thumbnail_attempts",
       "breakpoints": true
     }
   ]

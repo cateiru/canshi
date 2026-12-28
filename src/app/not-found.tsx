@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui";
-import { ErrorView } from "@/features/shared/ErrorView/ErrorView";
+import { ButtonLink, ErrorView } from "@/components/ui";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "ページが見つかりません",
-};
+});
 
 /** 存在しない URL と、`notFound()` を呼んだページ（見られない猫・記録など）で表示する */
 export default function NotFound() {

@@ -1,8 +1,7 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { logoutSessionAction } from "./actions";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
+import { LogoutSessionDocument } from "./account.generated";
 import styles from "./SessionLogoutButton.module.css";
 
 type SessionLogoutButtonProps = {
@@ -11,28 +10,33 @@ type SessionLogoutButtonProps = {
   deviceName: string;
   /** 確認ダイアログに表示するログイン日時。同じ端末名が並んだときに見分けるため */
   loggedInAt: string;
+  /** 端末の一覧を読み直す */
+  reload: () => Promise<void>;
 };
 
 /**
- * 端末一覧で、指定した端末をログアウトさせるボタン。確認ダイアログを挟んでから実行する。
- * 一覧はアクションの `revalidatePath` で取り直される
+ * 端末一覧で、指定した端末をログアウトさせるボタン。確認ダイアログを挟んでから実行する
  */
 export function SessionLogoutButton({
   sessionId,
   deviceName,
   loggedInAt,
+  reload,
 }: SessionLogoutButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const logoutSession = useGraphqlDelete(LogoutSessionDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await logoutSessionAction(sessionId);
+      const isLoggedOut = await logoutSession({ id: sessionId });
       setOpen(false);
-      addToast({
-        title: `「${deviceName}」をログアウトしました`,
-        color: "success",
-      });
+      if (isLoggedOut) {
+        addToast({
+          title: `「${deviceName}」をログアウトしました`,
+          color: "success",
+        });
+      }
     });
   };
 

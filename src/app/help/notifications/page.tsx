@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpShortcuts } from "@/features/help/HelpShortcuts";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
 import { NOTIFY_TIME } from "@/features/notifications/domain/defaults";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "notifications";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function NotificationsHelpPage() {
   return (
@@ -24,7 +25,7 @@ export default function NotificationsHelpPage() {
             は、ごはんの時間や記念日、お手入れの時期などをお知らせします。お知らせは画面右上のベルのアイコンからいつでも確認できます。
           </p>
           <p>
-            端末の通知をオンにすると、アプリを開いていないときもスマートフォンやパソコンにお知らせが届きます。
+            端末の通知をオンにすると、アプリを開いていないときもスマートフォンやパソコンにお知らせが届きます。メールで受け取ることもできます。
           </p>
         </>
       }
@@ -69,6 +70,47 @@ export default function NotificationsHelpPage() {
         </ul>
       </Surface>
 
+      <Surface title="メールで受け取る" gap="md">
+        <HelpSteps
+          steps={[
+            {
+              title: "設定の「通知設定」を開きます",
+              action: <HelpShortcuts target="notification-settings" />,
+            },
+            {
+              title: "「メールでも受け取る」をオンにします",
+              body: (
+                <>
+                  <p>
+                    ログインに使っているメールアドレスにお知らせが届きます。端末の通知とは別の設定で、どちらか片方だけをオンにすることもできます。
+                  </p>
+                  <p>
+                    オンにした後、「テストメールを送る」で、メールが届くかを確かめられます。
+                  </p>
+                </>
+              ),
+              screenshot: {
+                name: "email-notification-settings",
+                alt: "通知設定の画面の「メールでの通知」。「メールでも受け取る」がオンになっていて、その下に「テストメールを送る」のボタンがある",
+              },
+            },
+          ]}
+        />
+        <ul className={styles.points}>
+          <li>同じ時間に出たお知らせは、1 通のメールにまとめて届きます。</li>
+          <li>
+            メールが届かないときは、迷惑メールのフォルダーに入っていないかを確かめてください。noreply@canshi.app
+            から届きます。
+          </li>
+          <li>
+            受け取りをやめるときは、「メールでも受け取る」をオフにするか、メールの最後にある配信停止のページを開いて止めてください。メールから止めるときは、ログインはいりません。メールアプリに「配信停止」のボタンが出ていれば、そこからも止められます。
+          </li>
+          <li>
+            迷惑メールとして報告すると、ログインのコードのメールも届かなくなることがあります。
+          </li>
+        </ul>
+      </Surface>
+
       <Surface title="届くお知らせ" gap="md">
         <p>
           ねこのお知らせは、毎日 {NOTIFY_TIME}
@@ -104,6 +146,12 @@ export default function NotificationsHelpPage() {
           <div>
             <dt>掃除</dt>
             <dd>掃除の対象ごとに、次の予定日になるとお知らせします。</dd>
+          </div>
+          <div>
+            <dt>CANSHI からのお知らせ</dt>
+            <dd>
+              新しい機能、利用規約などの変更、メンテナンスの予定をお知らせします。「詳細を見る」を押すと全文を読めます。
+            </dd>
           </div>
         </dl>
       </Surface>

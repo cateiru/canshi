@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -17,12 +18,16 @@ import {
   householdMembers,
   households,
   mediaAssets,
+  memoLabels,
   notifications,
   pushDeliveries,
   pushSubscriptions,
   recordChangeLogs,
+  recordExports,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import { HOUSEHOLD_HAS_CATS_MESSAGE } from "../domain/labels";
 import {
   createHousehold,
@@ -47,9 +52,7 @@ const bucket = {
     }
   }),
 };
-vi.mock("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env: { MEDIA_BUCKET: bucket } }),
-}));
+const ENV = { DB: TEST_D1, MEDIA_BUCKET: bucket } as unknown as MediaEnv;
 
 beforeEach(async () => {
   const SQL = await initSqlJs();
@@ -103,7 +106,11 @@ async function getMemberIds(householdId: string) {
 
 describe("createHousehold", () => {
   it("家を作成し、作成したユーザーをオーナーにする", async () => {
-    const { householdId } = await createHousehold("member", "ねこの家");
+    const { householdId } = await createHousehold(
+      "member",
+      "ねこの家",
+      TEST_D1,
+    );
 
     expect(await getHouseholdName(householdId)).toBe("ねこの家");
     const members = await db
@@ -114,7 +121,7 @@ describe("createHousehold", () => {
   });
 
   it("すでに家に所属していても、別の家を作成できる", async () => {
-    const { householdId } = await createHousehold("owner", "別宅");
+    const { householdId } = await createHousehold("owner", "別宅", TEST_D1);
 
     expect(householdId).not.toBe("home");
     expect(await getMemberIds("home")).toEqual(["member", "owner"]);
@@ -123,49 +130,56 @@ describe("createHousehold", () => {
 
   it("家とオーナーの追加は、1 つの batch（トランザクション）で行う", async () => {
     const batch = vi.spyOn(db, "batch");
-    await createHousehold("member", "ねこの家");
+    await createHousehold("member", "ねこの家", TEST_D1);
     expect(batch).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("renameHousehold", () => {
   it("オーナーは家の名前を変えられる", async () => {
-    expect(await renameHousehold("home", "owner", "ねこの家")).toEqual({
-      ok: true,
-    });
+    expect(await renameHousehold("home", "owner", "ねこの家", TEST_D1)).toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(await getHouseholdName("home")).toBe("ねこの家");
   });
 
   it("オーナー以外のメンバー・別の家のオーナーは変えられない", async () => {
-    expect((await renameHousehold("home", "member", "変更")).ok).toBe(false);
-    expect((await renameHousehold("home", "other-owner", "変更")).ok).toBe(
+    expect((await renameHousehold("home", "member", "変更", TEST_D1)).ok).toBe(
       false,
     );
+    expect(
+      (await renameHousehold("home", "other-owner", "変更", TEST_D1)).ok,
+    ).toBe(false);
     expect(await getHouseholdName("home")).toBe("わが家");
   });
 });
 
 describe("removeHouseholdMember", () => {
   it("オーナーはメンバーを家から外せる", async () => {
-    expect(await removeHouseholdMember("home", "owner", "member")).toEqual({
+    expect(
+      await removeHouseholdMember("home", "owner", "member", TEST_D1),
+    ).toEqual({
       ok: true,
     });
     expect(await getMemberIds("home")).toEqual(["owner"]);
   });
 
   it("オーナー以外は外せず、オーナー自身も外せない", async () => {
-    expect((await removeHouseholdMember("home", "member", "member")).ok).toBe(
-      false,
-    );
-    expect((await removeHouseholdMember("home", "member", "owner")).ok).toBe(
-      false,
-    );
-    expect((await removeHouseholdMember("home", "owner", "owner")).ok).toBe(
-      false,
-    );
+    expect(
+      (await removeHouseholdMember("home", "member", "member", TEST_D1)).ok,
+    ).toBe(false);
+    expect(
+      (await removeHouseholdMember("home", "member", "owner", TEST_D1)).ok,
+    ).toBe(false);
+    expect(
+      (await removeHouseholdMember("home", "owner", "owner", TEST_D1)).ok,
+    ).toBe(false);
     // 別の家のオーナーは、この家のメンバーを外せない
     expect(
-      (await removeHouseholdMember("home", "other-owner", "member")).ok,
+      (await removeHouseholdMember("home", "other-owner", "member", TEST_D1))
+        .ok,
     ).toBe(false);
     expect(await getMemberIds("home")).toEqual(["member", "owner"]);
   });
@@ -176,7 +190,7 @@ describe("removeHouseholdMember", () => {
       .values({ householdId: "other", userId: "member" });
 
     expect(
-      (await removeHouseholdMember("home", "owner", "other-owner")).ok,
+      (await removeHouseholdMember("home", "owner", "other-owner", TEST_D1)).ok,
     ).toBe(false);
     expect(await getMemberIds("other")).toEqual(["member", "other-owner"]);
   });
@@ -184,12 +198,14 @@ describe("removeHouseholdMember", () => {
 
 describe("leaveHousehold", () => {
   it("メンバーは家から抜けられる", async () => {
-    expect(await leaveHousehold("home", "member")).toEqual({ ok: true });
+    expect(await leaveHousehold("home", "member", TEST_D1)).toEqual({
+      ok: true,
+    });
     expect(await getMemberIds("home")).toEqual(["owner"]);
   });
 
   it("オーナーは抜けられない", async () => {
-    expect((await leaveHousehold("home", "owner")).ok).toBe(false);
+    expect((await leaveHousehold("home", "owner", TEST_D1)).ok).toBe(false);
     const owners = await db
       .select({ userId: householdMembers.userId })
       .from(householdMembers)
@@ -203,7 +219,7 @@ describe("leaveHousehold", () => {
   });
 
   it("所属していない家からは抜けられない", async () => {
-    expect((await leaveHousehold("other", "member")).ok).toBe(false);
+    expect((await leaveHousehold("other", "member", TEST_D1)).ok).toBe(false);
   });
 });
 
@@ -246,6 +262,7 @@ describe("deleteHousehold", () => {
     await db
       .insert(feedingSchedules)
       .values({ id: `${householdId}-schedule`, householdId, time: "07:00" });
+    await db.insert(memoLabels).values({ householdId, name: "お手入れ" });
     await db.insert(householdInvitations).values({
       householdId,
       tokenHash: `${householdId}-token`,
@@ -259,12 +276,21 @@ describe("deleteHousehold", () => {
       dedupeKey: `${householdId}-feeding`,
       title: "ごはんの時間です",
       body: "",
-      url: "/home",
+      url: "/cats",
       dueAt: new Date("2024-06-01T00:00:00Z"),
     });
     await db.insert(pushDeliveries).values({
       notificationId: `${householdId}-notification`,
       subscriptionId: "subscription",
+    });
+    await db.insert(recordExports).values({
+      id: `${householdId}-export`,
+      householdId,
+      requestedByUserId: "owner",
+      recordTypes: ["expense"],
+      status: "completed",
+      objectKey: `record_exports/${householdId}-export.zip`,
+      sizeBytes: 100,
     });
   }
 
@@ -311,6 +337,12 @@ describe("deleteHousehold", () => {
           .from(feedingSchedules)
           .where(eq(feedingSchedules.householdId, householdId)),
       ),
+      memoLabels: await count(
+        db
+          .select()
+          .from(memoLabels)
+          .where(eq(memoLabels.householdId, householdId)),
+      ),
       invitations: await count(
         db
           .select()
@@ -331,6 +363,12 @@ describe("deleteHousehold", () => {
             eq(pushDeliveries.notificationId, `${householdId}-notification`),
           ),
       ),
+      recordExports: await count(
+        db
+          .select()
+          .from(recordExports)
+          .where(eq(recordExports.householdId, householdId)),
+      ),
     };
   }
 
@@ -343,9 +381,11 @@ describe("deleteHousehold", () => {
     presets: 1,
     presetItems: 1,
     schedules: 1,
+    memoLabels: 1,
     invitations: 1,
     notifications: 1,
     pushDeliveries: 1,
+    recordExports: 1,
   };
 
   beforeEach(async () => {
@@ -428,6 +468,8 @@ describe("deleteHousehold", () => {
       // 家のごはん商品は共通のごはん商品から追加したもの、という想定。共通のごはん商品の画像は
       // 家の商品とは別の行・オブジェクトで、家を削除しても消さない
       await seedMedia("catalog-image", "catalog_food_product", "catalog-food");
+      // 記録の出力の zip
+      objects.set("record_exports/home-export.zip", true);
     });
 
     const KEPT = [
@@ -442,8 +484,8 @@ describe("deleteHousehold", () => {
       "home-food-image",
     ].sort();
 
-    it("家のごはん商品・支出の画像を、R2 と media_assets の両方から削除する", async () => {
-      expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+    it("家のごはん商品・支出の画像と記録の出力の zip を、R2 と DB の両方から削除する", async () => {
+      expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
 
       expect(await mediaIds()).toEqual(KEPT);
       expect([...objects.keys()].sort()).toEqual(
@@ -463,14 +505,14 @@ describe("deleteHousehold", () => {
         sex: "female",
       });
 
-      expect((await deleteHousehold("home", "owner")).ok).toBe(false);
+      expect((await deleteHousehold("home", "owner", ENV)).ok).toBe(false);
       expect(await mediaIds()).toEqual(ALL);
-      expect(objects.size).toBe(ALL.length * 2);
+      expect(objects.size).toBe(ALL.length * 2 + 1);
       expect(bucket.delete).not.toHaveBeenCalled();
     });
 
     it("オーナーでなく削除できなければ、画像を削除しない", async () => {
-      expect((await deleteHousehold("home", "member")).ok).toBe(false);
+      expect((await deleteHousehold("home", "member", ENV)).ok).toBe(false);
       expect(await mediaIds()).toEqual(ALL);
       expect(bucket.delete).not.toHaveBeenCalled();
     });
@@ -481,7 +523,7 @@ describe("deleteHousehold", () => {
         .mockImplementation(() => {});
       bucket.delete.mockRejectedValueOnce(new Error("R2 failed"));
 
-      expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+      expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
       expect(await getHouseholdName("home")).toBeUndefined();
       expect(await mediaIds()).toEqual(ALL);
       expect(consoleError).toHaveBeenCalled();
@@ -490,7 +532,7 @@ describe("deleteHousehold", () => {
   });
 
   it("オーナーは、猫のいない家を家に属するデータごと削除できる", async () => {
-    expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
 
     expect(await countRows("home")).toEqual({
       households: 0,
@@ -501,9 +543,11 @@ describe("deleteHousehold", () => {
       presets: 0,
       presetItems: 0,
       schedules: 0,
+      memoLabels: 0,
       invitations: 0,
       notifications: 0,
       pushDeliveries: 0,
+      recordExports: 0,
     });
     // ほかの家は消さない
     expect(await getHouseholdName("other")).toBe("別の家");
@@ -528,7 +572,7 @@ describe("deleteHousehold", () => {
       .insert(expenseRecordCats)
       .values({ expenseRecordId: "home-expense", catId: "other-cat" });
 
-    expect(await deleteHousehold("home", "owner")).toEqual({ ok: true });
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({ ok: true });
     expect(await getHouseholdName("home")).toBeUndefined();
     expect(await db.select().from(expenseRecordCats)).toEqual([]);
   });
@@ -541,7 +585,7 @@ describe("deleteHousehold", () => {
       sex: "female",
     });
 
-    expect(await deleteHousehold("home", "owner")).toEqual({
+    expect(await deleteHousehold("home", "owner", ENV)).toEqual({
       ok: false,
       error: HOUSEHOLD_HAS_CATS_MESSAGE,
     });
@@ -549,7 +593,7 @@ describe("deleteHousehold", () => {
   });
 
   it("オーナーでないメンバーは、何も削除できない", async () => {
-    expect(await deleteHousehold("home", "member")).toEqual({
+    expect(await deleteHousehold("home", "member", ENV)).toEqual({
       ok: false,
       error: "家を削除できるのはオーナーだけです",
     });
@@ -557,7 +601,7 @@ describe("deleteHousehold", () => {
   });
 
   it("ほかの家のオーナーは、何も削除できない", async () => {
-    expect((await deleteHousehold("home", "other-owner")).ok).toBe(false);
+    expect((await deleteHousehold("home", "other-owner", ENV)).ok).toBe(false);
     expect(await countRows("home")).toEqual(SEEDED);
   });
 
@@ -576,7 +620,7 @@ describe("deleteHousehold", () => {
         ),
       );
 
-    expect((await deleteHousehold("home", "owner")).ok).toBe(false);
+    expect((await deleteHousehold("home", "owner", ENV)).ok).toBe(false);
     expect(await countRows("home")).toEqual(SEEDED);
   });
 });

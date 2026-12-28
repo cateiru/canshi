@@ -9,9 +9,9 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { poopRecords } from "@/db/schema";
 import type { PoopRecordRepository } from "../domain/poopRecordRepository";
 
-/** D1 に保存する `PoopRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `PoopRecordRepository` */
 export function createPoopRecordRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): PoopRecordRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

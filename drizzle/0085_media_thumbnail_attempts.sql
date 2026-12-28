@@ -1,0 +1,2 @@
+ALTER TABLE `media_assets` ADD `thumbnail_attempts` integer;--> statement-breakpoint
+CREATE INDEX `media_assets_thumbnail_attempts_idx` ON `media_assets` (`thumbnail_attempts`,`created_at`) WHERE "media_assets"."thumbnail_attempts" IS NOT NULL;

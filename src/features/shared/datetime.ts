@@ -30,18 +30,21 @@ export function formatDateHeadingUtc(date: Date): string {
   return `${year}年${month}月${day}日（${weekday}）`;
 }
 
-/** 記録の日付と、同じ naive UTC 基準の現在日時を比較する。 */
+/**
+ * 記録一覧の日付区切り見出しで、きょう・きのうの日付の代わりに出す文字を返す。それ以外の日は `null`。
+ * `now` は記録の日付と同じ naive UTC 基準の現在日時（`getNaiveUtcNow`）を渡す
+ */
 export function getRelativeDayLabelUtc(
   dateKey: string,
   now: Date,
-): "今日" | "昨日" | null {
+): "きょう" | "きのう" | null {
   if (dateKey === splitDateTimeUtc(now).date) {
-    return "今日";
+    return "きょう";
   }
 
   const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   if (dateKey === splitDateTimeUtc(yesterday).date) {
-    return "昨日";
+    return "きのう";
   }
 
   return null;
@@ -69,7 +72,11 @@ export function getLocalNowParts(date: Date): { date: string; time: string } {
 
 export const TIME_STRING_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+/**
+ * 日本時間と UTC の差（ミリ秒）。実際の日時（`unixepoch()` で保存した作成・編集の日時など）に
+ * 足すと、記録の発生日時と同じ naive UTC（日本時間の時計の数字を UTC として持つ値）になる
+ */
+export const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 /**
  * 記録の発生日時（フォーム入力のローカル時計の数字をそのまま UTC として保存した値）と
@@ -81,6 +88,14 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
  */
 export function getNaiveUtcNow(now: Date = new Date()): Date {
   return new Date(now.getTime() + JST_OFFSET_MS);
+}
+
+/**
+ * `getNaiveUtcNow` の逆。naive UTC の日時（日本時間の時計の数字を UTC として持つ値）を、
+ * それが指す実際の日時にする。アプリの外（カレンダーアプリなど）へ瞬間として渡すときに使う
+ */
+export function naiveUtcToInstant(naive: Date): Date {
+  return new Date(naive.getTime() - JST_OFFSET_MS);
 }
 
 /**
