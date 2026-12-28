@@ -1,3 +1,4 @@
+import { keepTourWrites } from "@/features/tour/presentation/tourState";
 import {
   COOKIE_RENEWAL_PATH,
   needsCookieRenewal,
@@ -27,10 +28,12 @@ export async function renewCookies(): Promise<boolean> {
   const countsBefore = new Map(
     KEYS.map((key) => [key, appearanceChangeCount(key)]),
   );
+  const restoreTourWrites = keepTourWrites();
   const response = await fetch(COOKIE_RENEWAL_PATH, { method: "POST" });
   if (!response.ok) {
     return false;
   }
+  restoreTourWrites();
   const { dataset } = document.documentElement;
   const saved = readSavedAppearance(readCookie);
   for (const key of KEYS) {
