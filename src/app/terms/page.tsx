@@ -1,10 +1,10 @@
 import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
+import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import {
   TERMS_CHANGES_PATH,
   TERMS_ENACTED_ON,
 } from "@/features/legal/constants";
-import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
 import { TERMS_ARTICLES, TERMS_PREAMBLE } from "@/features/legal/terms";
 import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
@@ -40,7 +40,7 @@ export default async function TermsPage({ searchParams }: TermsPageProps) {
         amendment: TERMS_AMENDMENTS[0],
         changesPath: TERMS_CHANGES_PATH,
       }}
-      loginHref={await guestLoginHref(callbackUrl)}
+      callbackUrl={sanitizeCallbackUrl(callbackUrl)}
     />
   );
 }

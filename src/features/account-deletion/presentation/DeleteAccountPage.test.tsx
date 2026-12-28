@@ -70,7 +70,7 @@ const PARENTS = household("LEAVE", "実家");
 async function openPage(response: Response) {
   fetchMock.mockResolvedValueOnce(response);
   render(
-    <GraphqlProvider userId="me">
+    <GraphqlProvider>
       <DeleteAccountPage />
     </GraphqlProvider>,
   );

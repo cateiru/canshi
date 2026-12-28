@@ -1,0 +1,6 @@
+query LayoutViewer {
+  viewer {
+    id
+    unreadNotificationCount
+  }
+}

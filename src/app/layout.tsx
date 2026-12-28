@@ -1,17 +1,15 @@
 import { watchScrollbarWidthScript } from "@canshi/shared/styles/scrollbarWidth";
-import { SettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { Footer, IconButtonLink, ToastRegionRoot } from "@/components/ui";
+import { Footer, ToastRegionRoot } from "@/components/ui";
 import { applyAppearanceScript } from "@/features/appearance/domain/cookies";
-import { getAppearance } from "@/features/appearance/infrastructure/queries";
-import { getCurrentUser } from "@/features/auth/presentation/session";
+import { ViewerProvider } from "@/features/auth/presentation/ViewerProvider";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
+import { AppHeader } from "@/features/navigation/AppHeader";
 import { NavigationProgress } from "@/features/navigation/NavigationProgress";
 import { NavigationTracker } from "@/features/navigation/NavigationTracker";
 import { PageTransition } from "@/features/navigation/PageTransition";
-import { NotificationBadge } from "@/features/notifications/presentation/NotificationBadge";
 import { InstallAppBanner } from "@/features/pwa/InstallAppBanner";
 import { ServiceWorkerRegistration } from "@/features/pwa/ServiceWorkerRegistration";
 import { TourGuideLoader } from "@/features/tour/presentation/TourGuideLoader";
@@ -73,27 +71,17 @@ export const viewport: Viewport = {
   themeColor: "#ec995a",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // 見た目設定は @canshi/shared の tokens.css（packages/shared/src/styles/tokens.css）が <html> の data 属性で切り替える
-  const [{ theme, accent, contrast, fontSize }, user] = await Promise.all([
-    getAppearance(),
-    getCurrentUser(),
-  ]);
-
   return (
     // <head> のスクリプトが見た目設定の data 属性と、style の --scrollbar-width を入れるため、違いは警告しない
-    <html
-      lang="ja"
-      data-theme={theme}
-      data-accent={accent}
-      data-contrast={contrast}
-      data-font-size={fontSize}
-      suppressHydrationWarning
-    >
+    <html lang="ja" suppressHydrationWarning>
       <head>
-        {/* 見た目設定を、サーバーが data 属性を付けていない HTML でも、最初の描画の前に反映する */}
+        {/*
+          見た目設定を、最初の描画の前に反映する。@canshi/shared の tokens.css
+          （packages/shared/src/styles/tokens.css）が <html> の data 属性で切り替える
+        */}
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: 自前の固定の文字列で、利用者の入力を含まない
           dangerouslySetInnerHTML={{ __html: applyAppearanceScript }}
@@ -107,37 +95,20 @@ export default async function RootLayout({
       <body>
         <div className={styles.statusBarEdge} aria-hidden="true" />
         <NavigationProgress />
-        <div className={styles.page}>
-          <header className={styles.header}>
-            {/* 未ログイン（`/login`）では通知・設定へのリンクを出さない */}
-            {user ? (
-              <>
-                <NotificationBadge
-                  userId={user.id}
-                  className={styles.iconLink}
-                />
-                <IconButtonLink
-                  href="/settings"
-                  icon={SettingsIcon}
-                  className={styles.iconLink}
-                  aria-label="設定"
-                  title="設定"
-                />
-              </>
-            ) : null}
-          </header>
-          {/* はじめてログインした直後はウェルカムモーダルを、はじめてガイドの途中は今のステップの案内を出す */}
-          {user ? <TourGuideLoader /> : null}
-          {/* 別のページへ移ったときに、ページの中身をクロスフェードする */}
-          <PageTransition>
-            <div className={styles.content}>
-              <GraphqlProvider userId={user?.id ?? null}>
-                {children}
-              </GraphqlProvider>
+        <GraphqlProvider>
+          <ViewerProvider>
+            <div className={styles.page}>
+              <AppHeader />
+              {/* はじめてログインした直後はウェルカムモーダルを、はじめてガイドの途中は今のステップの案内を出す */}
+              <TourGuideLoader />
+              {/* 別のページへ移ったときに、ページの中身をクロスフェードする */}
+              <PageTransition>
+                <div className={styles.content}>{children}</div>
+              </PageTransition>
+              <Footer />
             </div>
-          </PageTransition>
-          <Footer />
-        </div>
+          </ViewerProvider>
+        </GraphqlProvider>
         {/* ホーム画面から開いていないときに、画面の下に追加を勧める */}
         <InstallAppBanner />
         <ToastRegionRoot />

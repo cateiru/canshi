@@ -1,10 +1,10 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
+import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import {
   PRIVACY_CHANGES_PATH,
   PRIVACY_ENACTED_ON,
 } from "@/features/legal/constants";
-import { guestLoginHref } from "@/features/legal/guestLoginHref";
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
 import { PRIVACY_PREAMBLE, PRIVACY_SECTIONS } from "@/features/legal/privacy";
 import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
@@ -40,7 +40,7 @@ export default async function PrivacyPage({ searchParams }: PrivacyPageProps) {
         amendment: PRIVACY_AMENDMENTS[0],
         changesPath: PRIVACY_CHANGES_PATH,
       }}
-      loginHref={await guestLoginHref(callbackUrl)}
+      callbackUrl={sanitizeCallbackUrl(callbackUrl)}
     />
   );
 }

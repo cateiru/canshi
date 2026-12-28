@@ -1,4 +1,5 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
+import { DEFAULT_CALLBACK_URL } from "@/features/auth/domain/callbackUrl";
 import { type LegalAmendment, revised } from "@/features/legal/document";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 
@@ -50,6 +51,7 @@ export default function LegalChangesDevPage() {
       amendments={AMENDMENTS}
       amendment={AMENDMENTS[1]}
       getHref={() => "/dev/legal-changes"}
+      callbackUrl={DEFAULT_CALLBACK_URL}
     />
   );
 }

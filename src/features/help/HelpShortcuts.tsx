@@ -1,32 +1,12 @@
-import { cache } from "react";
+"use client";
+
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
-import { getCurrentUser } from "@/features/auth/presentation/session";
-import {
-  listCatsForUser,
-  listHouseholdsForUser,
-} from "@/features/households/infrastructure/queries";
+import { useViewer } from "@/features/auth/presentation/ViewerProvider";
+import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import styles from "./HelpShortcuts.module.css";
-import {
-  buildHelpShortcuts,
-  type HelpShortcutContext,
-  type HelpShortcutTarget,
-} from "./shortcuts";
-
-/** ログイン中のユーザーの家・ねこ。1 つの記事で複数の手順に導線を出すため、リクエストごとに 1 回だけ読む */
-const loadHelpShortcutContext = cache(
-  async (): Promise<HelpShortcutContext> => {
-    const user = await getCurrentUser();
-    if (!user) {
-      return null;
-    }
-    const [households, cats] = await Promise.all([
-      listHouseholdsForUser(user.id),
-      listCatsForUser(user.id),
-    ]);
-    return { households, cats };
-  },
-);
+import { HelpShortcutsDocument } from "./helpShortcuts.generated";
+import { buildHelpShortcuts, type HelpShortcutTarget } from "./shortcuts";
 
 type HelpShortcutsProps = {
   target: HelpShortcutTarget;
@@ -34,10 +14,24 @@ type HelpShortcutsProps = {
 
 /**
  * ヘルプの手順に添える、ログイン中のユーザーの家・ねこの画面への導線（`shortcuts.ts`）。
- * ログインしていないときや、開く先がないときは何も出さない
+ * ログインしていないときや、開く先がないとき、読めなかったときは何も出さない
  */
-export async function HelpShortcuts({ target }: HelpShortcutsProps) {
-  const shortcuts = buildHelpShortcuts(target, await loadHelpShortcutContext());
+export function HelpShortcuts({ target }: HelpShortcutsProps) {
+  const { viewer } = useViewer();
+  const query = useGraphqlQuery(
+    HelpShortcutsDocument,
+    {},
+    // 記事を開いているあいだにログインが切れても、ログイン画面へ移さず、導線だけを消す
+    { allowsGuest: true, enabled: viewer != null },
+  );
+  const shortcuts = buildHelpShortcuts(
+    target,
+    query.status === "success" ? query.data : null,
+  );
+  if (viewer && query.status === "loading") {
+    // 記事を読む邪魔にならないよう、読み込み中の表示は出さない
+    return <span aria-busy="true" />;
+  }
   if (shortcuts.length === 0) {
     return null;
   }

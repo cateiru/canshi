@@ -29,7 +29,7 @@ afterEach(() => {
 
 const renderChart = () =>
   render(
-    <GraphqlProvider userId="user-1">
+    <GraphqlProvider>
       <CatPoopRecordChart catId="cat-1" />
     </GraphqlProvider>,
   );

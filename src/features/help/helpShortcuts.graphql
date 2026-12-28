@@ -1,0 +1,12 @@
+query HelpShortcuts {
+  households {
+    id
+    name
+    viewerRole
+  }
+  cats {
+    id
+    name
+    memorialDate
+  }
+}

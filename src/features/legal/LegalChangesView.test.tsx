@@ -40,6 +40,7 @@ function renderView(amendments: LegalAmendment[], index: number) {
       amendments={amendments}
       amendment={amendments[index]}
       getHref={({ effectiveOn }) => `/document/changes/${effectiveOn}`}
+      callbackUrl="/"
     />,
   );
 }
