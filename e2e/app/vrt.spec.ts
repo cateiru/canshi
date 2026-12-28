@@ -1409,7 +1409,12 @@ test.describe("家の削除", () => {
 
     const dialog = page.getByRole("dialog", { name: "家の削除" });
     try {
-      // 押すときのスクロールでは、止まる位置が変わることがあるため、先に決まった位置へ動かす
+      // 押すときのスクロールでは、止まる位置が変わることがあるため、先に決まった位置へ動かす。
+      // ページを移った直後は、先頭へ戻すスクロールが後から効くことがあるため、開き直してから動かす
+      await page.goto(page.url());
+      await expect(
+        page.getByRole("button", { name: "家を削除する" }),
+      ).toBeVisible();
       await page.evaluate(() =>
         window.scrollTo({
           top: document.documentElement.scrollHeight,
