@@ -1860,7 +1860,17 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-// うんち記録の一覧のグラフは実行日を今日として期間を切り、VRT の固定データ（2024-06）が
+/**
+ * グラフが描かれるまで待つ。グラフは、開いてから部品を読み込み、描く場所の大きさを測った後に描かれる。
+ * ページの `svg` を待つだけでは、先に出ているヘッダーなどのアイコンに当たり、空のグラフを撮ることがある（#1120）
+ */
+async function expectChartDrawn(page: Page) {
+  await expect(
+    page.locator('[class*="canvas"] svg circle').first(),
+  ).toBeVisible();
+}
+
+// うんち記録の一覧のグラフは今日までの期間だけを描き、VRT の固定データ（2024-06）が
 // どの期間にも入らないため、固定の今日・記録で描く開発用ページ（src/app/dev/poop-chart）を撮る
 for (const period of ["1週間", "半年"]) {
   test(`うんちの時間帯のグラフ（${period}）の見た目`, async ({
@@ -1869,12 +1879,7 @@ for (const period of ["1週間", "半年"]) {
     await page.goto("/dev/poop-chart");
     await page.getByRole("button", { name: "うんちの時間帯" }).click();
     await page.getByRole("radio", { name: period }).click();
-    await expect(
-      page.locator('[class*="canvas"] svg circle').first(),
-    ).toBeVisible();
-    // Nivo のグラフ描画アニメーションが収まるのを待つ。点は記録ごとに 1週間の位置から
-    // 新しい位置へ長く動き、500ms では収まらないため長めに待つ
-    await page.waitForTimeout(1000);
+    await expectChartDrawn(page);
     await takeSnapshot(page, testInfo);
   });
 }
@@ -2080,6 +2085,8 @@ test("タイムライン（あいまいモードのごはん記録）の見た�
 test.describe("タイムライン（スマートフォン幅）", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
+  /** 選んだ期間に固定データが入らず、グラフの代わりに記録がないことの表示が出るか */
+  isChartPeriodEmpty?: boolean;
   test("1日の記録が多いケースの見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${BUSY_CAT}/timeline?ym=${YM}`);
     await expect(
@@ -2106,6 +2113,7 @@ type ChartRecordListCase = RecordListCase & {
   /**
    * 撮影前に選ぶ期間タブ。体重記録・ごはん記録は「全期間」で固定データを写す。
    * うんち記録のグラフは今日を右端にした日ごとの列で、全期間のタブがなく
+    isChartPeriodEmpty: true,
    * 固定データ（2024-06）がどの期間にも入らないため、「この期間の記録は
    * ありません。」の表示を撮る（グラフ本体は実行日に依存するため撮らない）
    */
@@ -2115,6 +2123,7 @@ type ChartRecordListCase = RecordListCase & {
 // 期間タブ付きのチャートを持つ記録一覧。「データがあるケース」では
 // 実行日時からの相対期間の外に固定データが出てしまうため、
 // chartPeriodLabel のタブに切り替えてから撮影する
+  isChartPeriodEmpty,
 const CHART_RECORD_LISTS: ChartRecordListCase[] = [
   {
     label: "体重記録",
@@ -2165,9 +2174,13 @@ for (const {
       await page.getByRole("button", { name: chartDisclosureTitle }).click();
     }
     await page.getByRole("radio", { name: chartPeriodLabel }).click();
-    await expect(page.locator("svg").first()).toBeVisible();
-    // Nivo のグラフ描画アニメーションが収まるのを待つ
-    await page.waitForTimeout(500);
+    if (isChartPeriodEmpty) {
+      await expect(
+        page.getByText("この期間の記録はありません。"),
+      ).toBeVisible();
+    } else {
+      await expectChartDrawn(page);
+    }
     await takeSnapshot(page, testInfo);
   });
 }
@@ -2186,9 +2199,7 @@ test("ごはん記録一覧（カロリーのグラフ）の見た目", async ({
   await expect(
     page.getByRole("heading", { name: "カロリー（推定）" }),
   ).toBeVisible();
-  await expect(page.locator("svg").first()).toBeVisible();
-  // Nivo のグラフ描画アニメーションが収まるのを待つ
-  await page.waitForTimeout(500);
+  await expectChartDrawn(page);
   await takeSnapshot(page, testInfo);
 });
 
@@ -2748,8 +2759,6 @@ test.describe("はじめてガイド", () => {
 
     /** 新しいユーザーでログインする。はじめてのログインのため、ウェルカムモーダルが出る */
     async function signUp(page: Page) {
-      // ウェルカムモーダルの紙吹雪（canvas）は撮るたびに違う見た目になるため、動きを減らす設定にして出さない
-      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/login");
       await fillAndKeep(
         page.getByLabel("メールアドレス（開発用）"),
@@ -2801,8 +2810,6 @@ test.describe("はじめてガイド", () => {
     test("ウェルカムモーダル（招待URLから登録したとき）の見た目", async ({
       page,
     }, testInfo) => {
-      // 紙吹雪（canvas）は撮るたびに違う見た目になるため、動きを減らす設定にして出さない
-      await page.emulateMedia({ reducedMotion: "reduce" });
       // ログインしていない状態で招待 URL を開き、新しいユーザーでログインすると招待のページへ戻る。
       // 背景の招待のページに新しいユーザーの名前が写らないよう、使えない招待にする
       await page.goto("/invitations/vrt-invitation-unknown");

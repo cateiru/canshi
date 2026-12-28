@@ -13,6 +13,14 @@ export default defineConfig({
   projects: [
     setupProject,
     {
+  use: {
+    ...baseConfig.use,
+    // グラフの描画や紙吹雪など、JavaScript のアニメーションの途中を撮らないよう、端末で動きを減らす設定のときと
+    // 同じく止める（CSS のアニメーションは、撮影するときに takeSnapshot が終わりまで進める）
+    reducedMotion: "reduce",
+    // 記録のフォームの日時の初期値は、端末のタイムゾーンの日時になる
+    timezoneId: "Asia/Tokyo",
+  },
       name: "vrt-setup",
       testMatch: /vrt\.setup\.ts$/,
       dependencies: ["setup"],

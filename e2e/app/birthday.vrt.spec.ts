@@ -2,8 +2,6 @@ import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import { showFixedText } from "./helpers";
 
 test.describe("誕生日のお祝い", () => {
-  test.use({ reducedMotion: "reduce", timezoneId: "Asia/Tokyo" });
-
   test("お祝いモーダルの見た目", async ({ page }, testInfo) => {
     // お祝いするかどうかは端末の日付で決まる。
     await page.clock.setFixedTime(new Date("2026-04-01T12:00:00+09:00"));
