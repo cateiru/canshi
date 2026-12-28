@@ -285,11 +285,11 @@ importers:
         specifier: 2.5.1
         version: 2.5.1
       '@pothos/core':
-        specifier: 4.18.1
-        version: 4.18.1(graphql@17.1.0)
+        specifier: 4.18.2
+        version: 4.18.2(graphql@17.1.0)
       '@pothos/plugin-complexity':
         specifier: 4.2.3
-        version: 4.2.3(@pothos/core@4.18.1(graphql@17.1.0))(graphql@17.1.0)
+        version: 4.2.3(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)
       '@react-spring/web':
         specifier: 10.1.2
         version: 10.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3023,8 +3023,8 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@pothos/core@4.18.1':
-    resolution: {integrity: sha512-BkrVQ9e50jL+hRiR7bF5LVhJ62uzgpMATM4wANsiLQXPCpBCOSw5OTT3cEJYob1j8YaZYJe/gm+2K9O0tPHOEw==}
+  '@pothos/core@4.18.2':
+    resolution: {integrity: sha512-eju80E+NDbCBlN6jW9rcaKWqSerqT0ahg+GRaMlEU5Mxe/7qRQB/fUUt8kFLD/XEMPpOZxxKNr5p5asyn/iaYw==}
     peerDependencies:
       graphql: ^16.10.0 || ^17.0.0
 
@@ -9390,13 +9390,13 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@pothos/core@4.18.1(graphql@17.1.0)':
+  '@pothos/core@4.18.2(graphql@17.1.0)':
     dependencies:
       graphql: 17.1.0
 
-  '@pothos/plugin-complexity@4.2.3(@pothos/core@4.18.1(graphql@17.1.0))(graphql@17.1.0)':
+  '@pothos/plugin-complexity@4.2.3(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)':
     dependencies:
-      '@pothos/core': 4.18.1(graphql@17.1.0)
+      '@pothos/core': 4.18.2(graphql@17.1.0)
       graphql: 17.1.0
 
   '@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
