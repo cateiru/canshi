@@ -1,7 +1,6 @@
-import { and, asc, eq, inArray, isNotNull, min } from "drizzle-orm";
+import { and, asc, eq, isNotNull, min } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { emailSubscriptions, notifications, users } from "@/db/schema";
-import { EMAIL_NOTIFICATION_ROLES } from "../domain/availability";
 import { MAX_NOTIFICATIONS_PER_EMAIL } from "../domain/defaults";
 import type { EmailNotification } from "../domain/emailMessage";
 import {
@@ -19,14 +18,10 @@ export type UnsentEmail = {
 /** 予約されたテストメールと、宛先 */
 export type EmailTestRequest = { address: string; requestedAt: Date };
 
-/**
- * メールを送れるユーザーに一致する条件。メールアドレスがあり、メールでの通知を使える権限
- * （`canUseEmailNotifications`）のユーザーに限る。使えない権限のユーザーがメールをオンにしていても送らない
- */
+/** メールを送れる（メールアドレスがある）ユーザーに一致する条件 */
 const recipientCondition = and(
   eq(users.id, emailSubscriptions.userId),
   isNotNull(users.email),
-  inArray(users.role, EMAIL_NOTIFICATION_ROLES),
 );
 
 /** 送る対象のお知らせがあるユーザーの ID を、待っている時間の長い順に `limit` 件まで返す */

@@ -16,25 +16,11 @@ import {
   requestTestEmail,
   setEmailNotificationEnabled,
 } from "../application/mutations";
-import { canUseEmailNotifications } from "../domain/availability";
 import { getEmailConfig } from "../infrastructure/emailSender";
 import { isSubscribedToEmail } from "../infrastructure/queries";
-import {
-  EMAIL_NOT_SUBSCRIBED_MESSAGE,
-  EMAIL_NOTIFICATION_UNAVAILABLE_MESSAGE,
-} from "./messages";
+import { EMAIL_NOT_SUBSCRIBED_MESSAGE } from "./messages";
 
 const settingsRef = graphqlObjectRef<User>("EmailNotificationSettings");
-
-/** メールでの通知を使えるユーザーであることを確かめる */
-function requireAvailable({ role }: User) {
-  if (!canUseEmailNotifications(role)) {
-    throw new AppGraphqlError(
-      "FORBIDDEN",
-      EMAIL_NOTIFICATION_UNAVAILABLE_MESSAGE,
-    );
-  }
-}
 
 export function defineEmailNotificationGraphql(builder: GraphqlBuilder) {
   builder.objectType(settingsRef(builder), {
@@ -55,11 +41,8 @@ export function defineEmailNotificationGraphql(builder: GraphqlBuilder) {
   builder.objectField(viewerRef(builder), "emailNotificationSettings", (t) =>
     t.field({
       type: settingsRef(builder),
-      nullable: true,
-      description:
-        "お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null",
-      resolve: (viewer) =>
-        canUseEmailNotifications(viewer.role) ? viewer : null,
+      description: "お知らせをメールでも受け取る設定",
+      resolve: (viewer) => viewer,
     }),
   );
 
@@ -74,7 +57,6 @@ export function defineEmailNotificationGraphql(builder: GraphqlBuilder) {
       description: "お知らせをメールでも受け取るかを変える",
       args: { isEnabled: t.arg.boolean({ required: true }) },
       resolve: async (_root, { isEnabled }, { user, env }) => {
-        requireAvailable(user);
         await setEmailNotificationEnabled(user.id, isEnabled, env.DB);
         return { item: user };
       },
@@ -87,7 +69,6 @@ export function defineEmailNotificationGraphql(builder: GraphqlBuilder) {
       description:
         "ログインに使っているメールアドレスへのテストメールを予約する",
       resolve: async (_root, _args, { user, env }) => {
-        requireAvailable(user);
         if (await isRateLimited("test-email", { userId: user.id }, { env })) {
           throw rateLimitedError();
         }

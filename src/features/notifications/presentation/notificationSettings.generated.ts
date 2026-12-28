@@ -33,7 +33,7 @@ export type UpdateCatNotificationSettingsInput = {
 export type NotificationSettingsPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type NotificationSettingsPageQuery = { viewer: { id: string, emailNotificationSettings: { isEnabled: boolean, isSendable: boolean } | null }, cats: Array<{ id: string, name: string, memorialDate: string | null, profileImage: { id: string } | null }> };
+export type NotificationSettingsPageQuery = { viewer: { id: string, emailNotificationSettings: { isEnabled: boolean, isSendable: boolean } }, cats: Array<{ id: string, name: string, memorialDate: string | null, profileImage: { id: string } | null }> };
 
 export type CatNotificationSettingsFieldsFragment = { birthdayYearlyEnabled: boolean, birthdayHalfYearEnabled: boolean, daysMilestoneEnabled: boolean, shampooElapsedEnabled: boolean, shampooElapsedMonths: number, weightMeasurementEnabled: boolean, weightMeasurementDays: number, symptomOngoingEnabled: boolean, cleaningTargets: Array<{ enabled: boolean, cleaningTarget: { id: string, name: string } }> };
 

@@ -3753,8 +3753,8 @@ type Viewer {
   """外部接続に、共通のごはん商品の操作を許可できるか。false なら選択肢を出さない"""
   canAllowCatalogOperations: Boolean!
 
-  """お知らせをメールでも受け取る設定。メールでの通知をまだ使えないユーザーでは null"""
-  emailNotificationSettings: EmailNotificationSettings
+  """お知らせをメールでも受け取る設定"""
+  emailNotificationSettings: EmailNotificationSettings!
 
   """アイコンの画像（正方形）"""
   iconImage: MediaAsset
