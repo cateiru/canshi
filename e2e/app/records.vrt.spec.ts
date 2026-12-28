@@ -1,5 +1,5 @@
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
-import { pressUntilVisible, showFixedText } from "./helpers";
+import { pressUntilVisible } from "./helpers";
 
 // どの記録にも e2e/fixtures/vrt-seed.sql の保存済みの値を使う。
 const CAT_PATH = "/cats/vrt-cat-populated";
@@ -64,11 +64,6 @@ for (const {
       record.getByRole("button", { name: "削除する", exact: true }),
       page.getByRole("dialog", { name: `${label}の削除` }),
     );
-    // 「前回のシャンプーから◯日経過」は撮影日で変わるため、固定の値に揃える（一覧の撮影と同じ値）
-    const elapsedDays = page.locator('[class*="elapsed"] strong');
-    if ((await elapsedDays.count()) > 0) {
-      await showFixedText(elapsedDays, "836");
-    }
     await takeSnapshot(page, testInfo, { fullPage: false });
   });
 }

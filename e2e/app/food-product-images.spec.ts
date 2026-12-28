@@ -59,24 +59,25 @@ test("ごはん商品の画像を登録・差し替え・削除できる", async
   ).toHaveAttribute("src", firstSrc);
 
   // プリセット一覧にも表示される
+  const presetName = `プリセット-${Date.now()}`;
   await page.goto("/feeding-presets/new");
-  await fillAndKeep(
-    page.getByLabel("プリセット名"),
-    `プリセット-${Date.now()}`,
-  );
+  await fillAndKeep(page.getByLabel("プリセット名"), presetName);
   await page.getByLabel("商品", { exact: true }).first().click();
   await page.getByRole("option", { name: productName }).click();
   await fillAndKeep(page.getByLabel("与える量（g）").first(), "30");
   await page.getByRole("button", { name: "登録する", exact: true }).click();
   await expect(page).toHaveURL(/feeding-presets$/);
+  const preset = page.getByRole("article", { name: presetName });
   await expect(
-    page.getByRole("img", { name: `${productName}の画像` }).first(),
+    preset.getByRole("img", { name: `${productName}の画像` }),
   ).toHaveAttribute("src", firstSrc);
-  await page.getByRole("button", { name: "削除する" }).first().click();
+  await preset.getByRole("button", { name: "削除する" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "削除する" })
     .click();
+  // 終わる前に画面を移ると、送った削除が取り消されてプリセットが残り、最後に商品を削除できない（#1120）
+  await expect(preset).toHaveCount(0);
 
   // 差し替えると旧画像は削除される
   await page.goto("/food-products");
