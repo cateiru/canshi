@@ -7,6 +7,7 @@
 
 - `terms.tsx`: 利用規約の本文（前文と条。見出しは「第 N 条（見出し）」）
 - `privacy.tsx`: プライバシーポリシーの本文（前文と節。見出しは「N. 見出し」）
+- `privacy-<日付>.tsx`: 過去の改定の後の本文（日付は、その改定の適用を始める日）。差分のページに残すためのもので、変えない
 - `constants.ts`: ページの URL・制定日・サービスを終了するときに予告する日数・メールでのお問い合わせ先
 - `document.ts`: 条・節の型、見出し（「第 N 条（見出し）」「N. 見出し」）・日付の表記、改定で変わった文の書き方（`revised`）
 - `LegalDocumentView.tsx`: ページの中身。条・節ごとに面（`Surface`）に分け、項は番号付きの一覧、号は箇条書きにする。
@@ -43,7 +44,7 @@
 `termsAmendments.tsx`、`PRIVACY_SECTIONS` を `TERMS_ARTICLES`、「プライバシーポリシーの改定…」を「利用規約の改定…」に読み替える。
 
 1. 今の本文を残す。`privacy.tsx` を `privacy-<最後の改定の適用を始める日>.tsx` に複製し、`privacyAmendments.tsx` の最後の改定の
-   `sections` を、複製したファイルの `PRIVACY_SECTIONS` に変える（複製は以後変えない）
+   `sections` を、複製したファイルの `PRIVACY_SECTIONS` に変える（複製は以後変えない。差分のページで使わない前文は、複製から消す）
 2. `privacy.tsx` の `revised` をすべて外し、改定後の文だけにする
 3. `privacy.tsx` の文を変え、変わったところに `revised` を付ける
 4. `privacyAmendments.tsx` の先頭に、新しい改定（適用を始める日・要約・`privacy.tsx` の `PRIVACY_SECTIONS`）を足す
