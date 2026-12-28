@@ -2297,9 +2297,11 @@ test.describe("記録一覧のページング", () => {
   // タイムラインも記録一覧と同じページ送りを使う。BUSY_CAT の 2024-01 は水の記録が
   // 31 件あり、1 ページ 20 件のため 2 ページになる
   test("タイムラインの最後のページの見た目", async ({ page }, testInfo) => {
-    await page.goto(`/cats/${BUSY_CAT}/timeline?page=2&ym=2024-01`);
+    await page.goto(`/cats/${BUSY_CAT}/timeline?ym=2024-01`);
+    await page.getByRole("link", { name: "次のページ" }).click();
+    await expect(page).toHaveURL(/timeline\?ym=2024-01&after=/);
     const pagination = page.getByRole("navigation", { name: "ページ" });
-    await expect(pagination).toHaveText(/2 \/ 2/);
+    await expect(pagination).toHaveText("前のページ");
     await pagination.scrollIntoViewIfNeeded();
     await takeSnapshot(page, testInfo, { fullPage: false });
   });

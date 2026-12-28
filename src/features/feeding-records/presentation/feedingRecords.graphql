@@ -27,11 +27,7 @@ query FeedingRecordsPage($catId: ID!, $after: String, $before: String) {
           items {
             id
             foodProductName
-            amountUnit
-            givenAmountG
-            leftoverAmountG
-            givenAmountLevel
-            leftoverLevel
+            ...FeedingItemAmounts
             foodProduct {
               id
               image {
@@ -125,6 +121,15 @@ mutation UpdateFeedingRecord(
       ...FeedingRecordFormValues
     }
   }
+}
+
+# `formatFeedingItemAmountsOf`（feedingItemAmounts.ts）で、表示する文字にする
+fragment FeedingItemAmounts on FeedingRecordItem {
+  amountUnit
+  givenAmountG
+  leftoverAmountG
+  givenAmountLevel
+  leftoverLevel
 }
 
 # フォームで選べる商品とプリセット

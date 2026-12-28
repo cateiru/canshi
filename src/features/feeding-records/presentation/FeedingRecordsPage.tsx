@@ -33,13 +33,10 @@ import {
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { listIntakeTotals } from "../domain/calculations";
-import {
-  FEEDING_INTAKE_LABEL,
-  FEEDING_MODE_LABEL,
-  formatFeedingItemAmounts,
-} from "../domain/labels";
+import { FEEDING_INTAKE_LABEL, FEEDING_MODE_LABEL } from "../domain/labels";
 import { CatFeedingChart } from "./CatFeedingChart";
 import styles from "./FeedingRecordsPage.module.css";
+import { formatFeedingItemAmountsOf } from "./feedingItemAmounts";
 import {
   DeleteFeedingRecordDocument,
   FeedingRecordsPageDocument,
@@ -238,15 +235,7 @@ function FeedingRecordCard({ record, actions }: FeedingRecordCardProps) {
       </div>
       <ul className={styles.itemsList}>
         {record.items.map((item) => {
-          const amounts = formatFeedingItemAmounts(mode, {
-            amountUnit: fromGraphqlEnum(item.amountUnit),
-            givenAmountG: item.givenAmountG,
-            leftoverAmountG: item.leftoverAmountG,
-            givenAmountLevel:
-              item.givenAmountLevel && fromGraphqlEnum(item.givenAmountLevel),
-            leftoverLevel:
-              item.leftoverLevel && fromGraphqlEnum(item.leftoverLevel),
-          });
+          const amounts = formatFeedingItemAmountsOf(mode, item);
           return (
             <li key={item.id} className={styles.product}>
               <span className={styles.productImage}>

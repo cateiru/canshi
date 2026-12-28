@@ -8,8 +8,10 @@ import {
   isNonNullType,
   isRequiredInputField,
   parse,
+  print,
   typeFromAST,
 } from "graphql";
+import { formatDocument } from "urql";
 import { describe, expect, it } from "vitest";
 import {
   MAX_QUERY_BREADTH,
@@ -27,7 +29,11 @@ const documents = Object.values(
 ).flatMap((module) =>
   Object.entries(module)
     .filter(([name]) => name.endsWith("Document"))
-    .map(([name, document]) => ({ name, query: String(document) })),
+    // urql は、キャッシュのためにどの項目にも `__typename` を足して送る
+    .map(([name, document]) => ({
+      name,
+      query: print(formatDocument(parse(String(document)))),
+    })),
 );
 
 const SCALAR_SAMPLES: Record<string, unknown> = {
