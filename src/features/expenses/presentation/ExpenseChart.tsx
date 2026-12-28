@@ -69,9 +69,7 @@ export function ExpenseChart({ months, onOpen, fallback }: ExpenseChartProps) {
         <>
           <div className={styles.canvas}>
             <Suspense
-              fallback={
-                <div className={styles.placeholder} aria-hidden="true" />
-              }
+              fallback={<div className={styles.placeholder} aria-busy="true" />}
             >
               <ExpenseChartCanvas months={visibleMonths} />
             </Suspense>

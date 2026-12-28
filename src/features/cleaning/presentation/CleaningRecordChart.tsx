@@ -46,7 +46,7 @@ export function CleaningRecordChart({
           <div className={styles.placeholder}>{fallback}</div>
         ) : (
           <Suspense
-            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+            fallback={<div className={styles.placeholder} aria-busy="true" />}
           >
             <CleaningRecordChartCanvas
               data={data}

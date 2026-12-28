@@ -61,7 +61,7 @@ export function WeightChart({
       ) : (
         <div className={styles.canvas}>
           <Suspense
-            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+            fallback={<div className={styles.placeholder} aria-busy="true" />}
           >
             <WeightChartCanvas points={filtered} allPoints={points} />
           </Suspense>

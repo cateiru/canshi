@@ -113,9 +113,7 @@ export function FeedingChart({
           </h3>
           <div className={styles.canvas}>
             <Suspense
-              fallback={
-                <div className={styles.placeholder} aria-hidden="true" />
-              }
+              fallback={<div className={styles.placeholder} aria-busy="true" />}
             >
               <FeedingChartCanvas
                 points={filtered}
