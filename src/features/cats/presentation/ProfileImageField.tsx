@@ -46,7 +46,7 @@ type Selection =
 /**
  * 猫のプロフィール画像・ユーザーのアイコン画像の入力欄。画像を選ぶと切り抜き用のモーダルを開き、
  * 正方形に切り抜いた画像をブラウザで作ってから下書きとしてアップロードする。
- * フォームの保存時に asset ID を送り、保存アクション（`updateCatAction` など）が画像として紐付ける
+ * フォームの保存時に asset ID を送り、保存の処理（`updateCat` など）が画像として紐付ける
  */
 export function ProfileImageField({
   currentAssetId,

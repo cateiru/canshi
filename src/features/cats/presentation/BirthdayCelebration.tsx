@@ -46,13 +46,15 @@ function markCelebrated(storageKey: string): void {
 /**
  * 猫の誕生日（1歳未満は毎月の記念日）にページを開くと、紙吹雪（ウェルカムモーダルと同じ）とお祝いのモーダルを表示する。
  * 節目かどうかは端末のローカル日付で判定し、猫・節目ごとに端末で1度だけ表示する。
- * 同じ日にお祝いする猫が複数いる場合は、閉じるたびに次の猫のお祝いを表示する
+ * 同じ日にお祝いする猫が複数いる場合は、閉じるたびに次の猫のお祝いを表示する。
+ * お祝いするかは画面を開いたときの `cats` で決め、後から読み直して変わっても、表示中のお祝いを閉じない
  */
 export function BirthdayCelebration({
-  cats,
+  cats: currentCats,
 }: {
   cats: BirthdayCelebrationCat[];
 }) {
+  const [cats] = useState(currentCats);
   const [queue, setQueue] = useState<Celebration[]>([]);
 
   // 端末のローカル日付と localStorage はサーバーでは分からないため、マウント後に判定する

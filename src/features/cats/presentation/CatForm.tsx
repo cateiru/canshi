@@ -13,24 +13,24 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
-import type { Cat } from "@/db/schema";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { Surface } from "@/features/shared/Surface";
 import { CAT_BREEDS, matchesBreed } from "../domain/breeds";
 import { NEUTER_STATUS_LABEL, NEUTER_TERM } from "../domain/labels";
 import type { CatFormFieldErrors } from "../domain/schema";
 import type { SubmittedCatChoices } from "../domain/submittedChoices";
-import type { CatFormState } from "./actions";
 import { BirthDateField } from "./BirthDateField";
 import { CatAvatar } from "./CatAvatar";
 import styles from "./CatForm.module.css";
 import { CatIcon } from "./CatIcon";
 import { CoatField } from "./CoatField";
+import type { CatView } from "./catView";
 import { ProfileImageField } from "./ProfileImageField";
+import type { CatFormState } from "./saveCat";
 
 type CatFormProps = {
   action: (state: CatFormState, formData: FormData) => Promise<CatFormState>;
-  cat?: Cat;
+  cat?: CatView;
   /**
    * 猫を飼う家の選択肢（ユーザーが所属する家）。登録時だけ使う。
    * 猫を飼う家は登録後は変えられないため、編集時（`cat` があるとき）は選択欄を出さない
@@ -43,7 +43,7 @@ type CatFormProps = {
 
 const initialState: CatFormState = {};
 
-const SEX_OPTIONS: { value: Cat["sex"]; label: string }[] = [
+const SEX_OPTIONS: { value: CatView["sex"]; label: string }[] = [
   { value: "female", label: "メス" },
   { value: "male", label: "オス" },
   { value: "unknown", label: "不明" },
@@ -55,7 +55,7 @@ const BREED_OPTIONS = CAT_BREEDS.map((breed) => ({
 }));
 
 type SexAndNeuterFieldsProps = {
-  cat?: Cat;
+  cat?: CatView;
   submitted?: SubmittedCatChoices;
   fieldErrors?: CatFormFieldErrors;
 };
@@ -66,7 +66,7 @@ function SexAndNeuterFields({
   submitted,
   fieldErrors,
 }: SexAndNeuterFieldsProps) {
-  const [sex, setSex] = useState<Cat["sex"]>(
+  const [sex, setSex] = useState<CatView["sex"]>(
     submitted?.sex ?? cat?.sex ?? "unknown",
   );
   const neuterStatus = submitted ? submitted.neuterStatus : cat?.neuterStatus;
@@ -80,7 +80,7 @@ function SexAndNeuterFields({
         selectedKey={sex}
         onSelectionChange={(key) => {
           if (key !== null) {
-            setSex(key as Cat["sex"]);
+            setSex(key as CatView["sex"]);
           }
         }}
         errorMessage={fieldErrors?.sex?.[0]}

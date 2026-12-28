@@ -6,7 +6,7 @@ import type { CatValues, NewCatValues } from "../domain/cat";
 import { createCatRepository } from "../infrastructure/catRepository";
 
 /*
- * 猫の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の両方から使う
+ * 猫の保存（ユースケース）。画面が使う GraphQL（`../presentation/graphql.ts`）と、AI との接続（MCP）の両方から使う
  */
 
 /**

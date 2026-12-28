@@ -26,8 +26,9 @@ vi.mock("@/features/households/infrastructure/queries", () => ({
   listCatsForUser: async () => [],
 }));
 
-const { getWritableCat, requireCatAccess, requireWritableCatAccess } =
-  await import("./session");
+const { requireCatAccess, requireWritableCatAccess } = await import(
+  "./session"
+);
 
 describe("requireWritableCatAccess", () => {
   it("メモリーへ移した猫なら、猫のページへ移動する", async () => {
@@ -49,13 +50,5 @@ describe("requireWritableCatAccess", () => {
     await expect(requireWritableCatAccess("other")).rejects.toThrow(
       "NOT_FOUND",
     );
-  });
-});
-
-describe("getWritableCat", () => {
-  it("メモリーへ移した猫・参照できない猫は null", async () => {
-    expect(await getWritableCat("tama")).toEqual(cats.tama);
-    expect(await getWritableCat("sora")).toBeNull();
-    expect(await getWritableCat("other")).toBeNull();
   });
 });

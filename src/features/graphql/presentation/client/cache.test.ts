@@ -99,7 +99,7 @@ function selectionsWithoutId(document: DocumentNode): string[] {
 }
 
 describe("ねこ・家を書き込むと", () => {
-  /** ねこ一覧とねこ 1 匹を読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
+  /** ねこ一覧とねこ 1 匹をサーバーから読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
   async function readAfter(mutation: string, data: object) {
     const fetchMock = vi.fn<typeof fetch>();
     const client = new Client({
@@ -118,7 +118,9 @@ describe("ねこ・家を書き込むと", () => {
     };
     for (const page of Object.values(pages)) {
       fetchMock.mockResolvedValueOnce(Response.json({ data: page.data }));
-      await client.query(page.query, {}).toPromise();
+      await client
+        .query(page.query, {}, { requestPolicy: "network-only" })
+        .toPromise();
     }
     fetchMock.mockResolvedValueOnce(Response.json({ data }));
     const result = await client.mutation(mutation, {}).toPromise();
@@ -137,6 +139,35 @@ describe("ねこ・家を書き込むと", () => {
       name: (await read(pages.one))?.cat?.name,
     };
   }
+
+  it("一覧で読んだねこは、詳細を初めて開くときも読み直さずに出せる", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: { cats: [{ __typename: "Cat", id: "a", name: "たま" }] },
+      }),
+    );
+    await client.query("{ cats { id name } }", {}).toPromise();
+    const read = async (query: string) =>
+      (
+        await client
+          .query(query, {}, { requestPolicy: "cache-only" })
+          .toPromise()
+      ).data?.cat;
+
+    expect(await read('{ cat(id: "a") { id name } }')).toMatchObject({
+      name: "たま",
+    });
+    // 読んでいない項目・読んでいないねこは、サーバーから読む
+    expect(await read('{ cat(id: "a") { id name breed } }')).toBeUndefined();
+    expect(await read('{ cat(id: "b") { id name } }')).toBeUndefined();
+  });
 
   it("登録では、一覧だけを読み直す", async () => {
     expect(
@@ -432,7 +463,9 @@ it("記録・ねこのプロフィールを書き込むと、そのねこのタ�
       fetchMock.mockResolvedValueOnce(
         Response.json({ data: { cat: timelineOf(id) } }),
       );
-      await client.query(readTimeline(id), {}).toPromise();
+      await client
+        .query(readTimeline(id), {}, { requestPolicy: "network-only" })
+        .toPromise();
     }
 
     fetchMock.mockResolvedValueOnce(Response.json({ data: { [name]: "r" } }));

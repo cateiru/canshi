@@ -43,7 +43,7 @@ export function toBirthDateFormValues(
   };
 }
 
-/** 猫のフォームの値を確かめ、保存する項目にする。画面（Server Action）と GraphQL の両方から使う */
+/** 猫のフォームの値を確かめ、保存する項目にする。画面のフォームと、GraphQL の両方から使う */
 export function parseCatForm(
   values: FormValues,
 ):
