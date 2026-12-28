@@ -274,7 +274,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 4. 編集画面では `forEditing: true` を付ける（前に読んだ古い値を編集させないため）
 5. フォームは `useGraphqlMutation` と `submitGraphqlForm` で保存する。画面でも同じ zod スキーマで先に確かめ、サーバーが返した
    項目ごとのエラーも同じ場所に出す。編集の入力は省略した項目を変えないため、空にした項目は null で送る
-6. 一覧からの削除は `useGraphqlDelete` を使い、一覧の `useGraphqlQuery` が返す `reload` を渡す
+6. 一覧からの削除（接続の解除・端末のログアウトのように取り除く操作も）は `useGraphqlDelete` を使い、一覧の
+   `useGraphqlQuery` が返す `reload` を渡す
    ボタンを押すだけのほかの操作（服薬歴に移すなど）は、同じ形の `useGraphqlAction` を使う
 7. enum の値は GraphQL では大文字なので、表示名・フォームに使うときは `fromGraphqlEnum`、送るときは `toGraphqlEnum`
    （`src/features/graphql/presentation/enumValues.ts`）で変える
