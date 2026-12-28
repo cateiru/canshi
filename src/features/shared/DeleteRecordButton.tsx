@@ -9,11 +9,10 @@ import styles from "./DeleteRecordButton.module.css";
 
 type DeleteRecordButtonProps = {
   /**
-   * 削除する Server Action。一覧ページ上で削除する場合は Action 内で同じページへ `redirect` し、
-   * 編集ページなどから削除する場合は遷移先を `redirectTo` で返す
+   * 削除する処理。一覧では、削除できたかどうかを返す（`useGraphqlDelete`）。編集画面などで削除した後に別の画面へ移るなら、
+   * 移る先を返す（`useGraphqlDeleteAndLeave`）。失敗したことは、返す前に知らせておく
    */
-  // biome-ignore lint/suspicious/noConfusingVoidType: `redirect` して値を返さない Action（Promise<void>）も受け付けるため
-  action: () => Promise<void | SubmitRedirect>;
+  action: () => Promise<boolean | SubmitRedirect>;
   title: string;
   description: string;
   iconOnly?: boolean;
@@ -34,7 +33,7 @@ export function DeleteRecordButton({
   const handleDelete = () => {
     startTransition(async () => {
       const result = await action();
-      if (result?.redirectTo) {
+      if (typeof result === "object" && result.redirectTo) {
         setIsNavigating(true);
         navigateAfterSubmit(result.redirectTo);
       }
