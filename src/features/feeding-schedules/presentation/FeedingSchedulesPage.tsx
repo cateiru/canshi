@@ -12,7 +12,7 @@ import {
   RecordEmptyState,
 } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
-import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { HouseholdMemberActionButton } from "@/features/households/presentation/HouseholdMemberActionButton";
@@ -40,7 +40,7 @@ export function FeedingSchedulesPage({ householdId }: { householdId: string }) {
   const updateFeedingSchedule = useGraphqlMutation(
     UpdateFeedingScheduleDocument,
   );
-  const deleteFeedingSchedule = useGraphqlAction(
+  const deleteFeedingSchedule = useGraphqlDelete(
     DeleteFeedingScheduleDocument,
     query.reload,
   );
