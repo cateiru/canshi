@@ -22,7 +22,7 @@ type HouseholdMemberActionButtonProps = {
   variant?: ButtonVariant;
   successMessage: string;
   /**
-   * 実行する操作。できたかどうかを返す（`useGraphqlAction`）。失敗したことは、返す前に知らせておく。
+   * 実行する操作。できたかどうかを返す（`useGraphqlAction`・`useGraphqlDelete`）。失敗したことは、返す前に知らせておく。
    * できた後に別の画面へ移るなら、移る先を返す
    */
   action: () => Promise<boolean | Required<SubmitRedirect>>;

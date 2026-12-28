@@ -5,7 +5,7 @@ import styles from "./DeleteFoodProductButton.module.css";
 
 type DeleteFoodProductButtonProps = {
   /** 商品を削除する（`useGraphqlDelete`） */
-  onDelete: () => Promise<void>;
+  onDelete: () => Promise<boolean>;
   foodProductName: string;
   /**
    * 商品がごはん記録・プリセットに使われていて削除できないときの理由。

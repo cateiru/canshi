@@ -29,13 +29,14 @@ export function SessionLogoutButton({
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await logoutSession({ id: sessionId }, () =>
+      const isLoggedOut = await logoutSession({ id: sessionId });
+      setOpen(false);
+      if (isLoggedOut) {
         addToast({
           title: `「${deviceName}」をログアウトしました`,
           color: "success",
-        }),
-      );
-      setOpen(false);
+        });
+      }
     });
   };
 

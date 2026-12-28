@@ -6,7 +6,7 @@ import {
   ButtonLink,
   RecordCard,
 } from "@/components/ui";
-import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import {
   fromGraphqlEnum,
   fromGraphqlNameEnum,
@@ -45,7 +45,7 @@ export function RecordExportList({
   recordExports,
   reload,
 }: RecordExportListProps) {
-  const deleteRecordExport = useGraphqlAction(
+  const deleteRecordExport = useGraphqlDelete(
     DeleteRecordExportDocument,
     reload,
   );

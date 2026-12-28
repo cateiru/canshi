@@ -29,13 +29,14 @@ export function RevokeMcpConnectionButton({
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await revokeConnection({ id: connectionId }, () =>
+      const isRevoked = await revokeConnection({ id: connectionId });
+      setOpen(false);
+      if (isRevoked) {
         addToast({
           title: `「${clientName}」との接続を解除しました`,
           color: "success",
-        }),
-      );
-      setOpen(false);
+        });
+      }
     });
   };
 
