@@ -683,12 +683,6 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
 
   await captureInquiry(page);
 
-  // メールでの通知は、公開するまで管理者だけに表示する（src/features/email-notifications/domain/availability.ts）。
-  // 権限は管理画面（別の Worker）で変えるため、ローカルの D1 で撮影用のユーザーを管理者にする
-  await executeSql(
-    `UPDATE users SET role = 'admin' WHERE email = '${userEmail}'`,
-  );
-
   // 通知。開発サーバーでは Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
   await page.goto("/settings/notifications");
   await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
