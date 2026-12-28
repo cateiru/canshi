@@ -12,15 +12,12 @@ import {
   type HelpScreenshotName,
 } from "../../src/features/help/screenshots";
 import {
-  encodeMcpConsentRequest,
-  MCP_CONSENT_HEADER,
-} from "../../src/features/mcp/presentation/consent";
-import {
   executeSql,
   fillAndKeep,
   pressUntilVisible,
   quitTourGuide,
 } from "./helpers";
+import { openMcpConsentPage } from "./mcpConsent";
 
 // ヘルプ（`/help/*`）に載せるスクリーンショットを撮る。`pnpm help:screenshots` で実行する
 // （e2e/configs/playwright.help-screenshots.config.ts）。
@@ -631,27 +628,12 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await highlight(downloadLink);
   await capture(page, "record-exports-download");
 
-  // AI との接続の同意画面。本番では Worker が付けるヘッダーを、ここでは自分で付けて開く。
-  // setExtraHTTPHeaders だとフォントなどほかのサイトへのリクエストにも付き、CORS で読み込めなく
-  // なるため、同意画面へのリクエストだけに付ける。通知の撮影で Service Worker を登録すると、
-  // リクエストが Service Worker を通って page.route で書き換えられなくなるため、通知より先に撮る
-  const isConsentPage = (url: URL) => url.pathname === "/oauth/authorize";
-  const consentHeader = encodeMcpConsentRequest({
-    clientId: "help-client",
-    clientName: "ChatGPT",
-    redirectUri: "https://chatgpt.com/connector/oauth/callback",
+  // AI との接続の同意画面。通知の撮影で Service Worker を登録すると、リクエストが Service Worker を通って
+  // page.route で置き換えられなくなるため、通知より先に撮る
+  await openMcpConsentPage(page, {
+    householdName: HOUSEHOLD_NAME,
+    catNames: [CAT_NAME],
   });
-  await page.route(isConsentPage, (route) =>
-    route.continue({
-      headers: {
-        ...route.request().headers(),
-        [MCP_CONSENT_HEADER]: consentHeader,
-      },
-    }),
-  );
-  await page.goto(
-    "/oauth/authorize?response_type=code&client_id=help-client&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector%2Foauth%2Fcallback&state=help",
-  );
   await expect(page.getByRole("button", { name: "許可する" })).toBeVisible();
   await allowHousehold(page);
   // ヘルプで確かめるよう案内している、アプリの名前と接続先が写るよう、先頭のカードから撮る。
@@ -661,7 +643,6 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
     page.getByRole("button", { name: "許可するボタンへ" }),
   ).toBeVisible();
   await capture(page, "ai-consent");
-  await page.unroute(isConsentPage);
 
   await page.goto("/settings/api-tokens/new");
   await expect(

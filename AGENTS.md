@@ -150,7 +150,7 @@ PR のレビューコメント（インラインコメント・レビュー本�
   - overrides は層ごとに対象が重ならないようにする。
 - application・infrastructure の関数は、D1・R2 などのバインディングを必ず引数で受け取る（D1 だけなら最後の引数の
   `d1: D1Database`、R2 なども使うなら `env`）。Next.js の外（AI との接続・API・Workflow）からも同じ関数を呼ぶため、
-  `getCloudflareContext()` を使ってよいのは `src/app/**`・`src/middleware.ts` と、画面から呼ぶ presentation だけにする。
+  `getCloudflareContext()` を使ってよいのは `src/app/**`・`src/middleware.ts` だけにする（Biome で禁止している）。
   省略できる引数にすると、渡し忘れに型で気づけないため、必須にする。
 - 認可（GraphQL の `requireCat`・`requireHousehold`、外部接続の権限の確認）は、presentation で行う。application の関数には確認済みの ID を渡す。
   ただし、確認から書き込みまでの間に家から外された場合に備えて、リポジトリの文の中でも所属を確かめる場合がある

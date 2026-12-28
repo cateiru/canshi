@@ -71,6 +71,7 @@ describe("limitRequestByIp", () => {
     for (const path of [
       "/oauth/token",
       "/oauth/authorize",
+      "/oauth/consent",
       "/login/start",
       "/login/callback",
     ]) {
@@ -80,6 +81,7 @@ describe("limitRequestByIp", () => {
     expect(env.AUTH_RATE_LIMITER.calls.map(({ key }) => key)).toEqual([
       "oauth-token:ip:192.0.2.1",
       "oauth-authorize:ip:192.0.2.1",
+      "oauth-consent:ip:192.0.2.1",
       "login:ip:192.0.2.1",
       "login:ip:192.0.2.1",
     ]);

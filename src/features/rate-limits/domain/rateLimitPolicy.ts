@@ -28,6 +28,8 @@ export const RATE_LIMIT_BINDINGS = {
   "oauth-token": "AUTH_RATE_LIMITER",
   /** OAuth の同意画面（`/oauth/authorize`）。IP アドレスごと */
   "oauth-authorize": "AUTH_RATE_LIMITER",
+  /** 同意画面に表示する内容（`/oauth/consent`）。IP アドレスごと */
+  "oauth-consent": "AUTH_RATE_LIMITER",
   /** ログイン（`/login/start`・`/login/app`・`/login/callback`）。IP アドレスごと */
   login: "AUTH_RATE_LIMITER",
   /** スマホアプリのログインのコードの交換（`/api/app/login/token`）。IP アドレスごと */
