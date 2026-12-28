@@ -6,6 +6,7 @@ import {
   type Page,
   type TestInfo,
 } from "@playwright/test";
+import { waitForViewTransition } from "./app/helpers";
 
 // reg-suit (VRT) 向けのスナップショットヘルパー。
 //
@@ -103,32 +104,37 @@ export type TakeSnapshotOptions = {
 };
 
 /**
- * SVG の `<image>`（BCS のイラストなど）が描かれるまで待つ。`<img>` と違い、読み終わったかを要素から調べられないため、
- * 同じ URL の画像を読み込んで待つ
+ * 撮影する範囲の画像（`<img>` と、BCS のイラストなどの SVG の `<image>`）が描かれるまで待つ。
+ * SVG の `<image>` は、読み終わったかを要素から調べられないため、同じ URL の画像を読み込んで待つ
  */
-async function waitForSvgImages(page: Page) {
-  await page.evaluate(async () => {
-    const urls = new Set(
+async function waitForImages(page: Page, fullPage: boolean) {
+  await page.evaluate(async (includesOffscreen) => {
+    const images = [...document.images].filter((image) => {
+      if (includesOffscreen) {
+        // 画面の外の画像も写るため、遅延読み込みの画像もここで読み込ませる
+        image.loading = "eager";
+      }
+      const { top, bottom } = image.getBoundingClientRect();
+      // 画面の外の遅延読み込みの画像は、待っても読み込まれない
+      return image.loading !== "lazy" || (top < innerHeight && bottom > 0);
+    });
+    const svgImageUrls = new Set(
       [...document.querySelectorAll("image")].map(
         (image) => image.href.baseVal,
       ),
     );
-    if (urls.size === 0) {
-      return;
+    for (const url of svgImageUrls) {
+      const image = new Image();
+      image.src = url;
+      images.push(image);
     }
-    await Promise.all(
-      [...urls].map((url) => {
-        const image = new Image();
-        image.src = url;
-        // 読めない画像は、撮影した見た目の差分で気付ける
-        return image.decode().catch(() => {});
-      }),
-    );
+    // 読めない画像は、撮影した見た目の差分で気付ける
+    await Promise.all(images.map((image) => image.decode().catch(() => {})));
     // 読み終わったものが描かれるのを待つ
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
     );
-  });
+  }, fullPage);
 }
 
 export async function takeSnapshot(
@@ -145,7 +151,10 @@ export async function takeSnapshot(
   // aria-busy="true" を付けている。読み込み途中の見た目を撮らないよう、終わるまで待つ
   if (waitForLoaded) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-    await waitForSvgImages(page);
+    // ページを移るアニメーションの途中で撮ると、前のページが重なって写ったり、ページの中身がダイアログの手前に
+    // 写ったりする。下の animations: "disabled" では止まらない
+    await waitForViewTransition(page);
+    await waitForImages(page, fullPage);
   }
 
   await page.addStyleTag({

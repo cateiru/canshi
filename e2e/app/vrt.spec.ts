@@ -134,7 +134,6 @@ test.describe("ログインしていないときのヘルプ", () => {
         name: getHelpTopic("add-cat").title,
       }),
     ).toBeVisible();
-    await loadAllImages(page);
     await takeSnapshot(page, testInfo);
   });
 });
@@ -290,20 +289,6 @@ test.describe("ホーム画面への追加のバナー", () => {
   });
 });
 
-/**
- * ページ内の画像をすべて読み込む。ヘルプのスクリーンショットは遅延読み込みのため、
- * ページ全体を撮っても画面の外の画像は読み込まれず、空の枠のまま写ってしまう
- */
-async function loadAllImages(page: Page) {
-  await page.evaluate(async () => {
-    const images = [...document.images];
-    for (const image of images) {
-      image.loading = "eager";
-    }
-    await Promise.all(images.map((image) => image.decode()));
-  });
-}
-
 // ヘルプの記事はすべて撮る（記事の一覧は src/features/help/topics.ts）。
 // スクリーンショットの画像（`pnpm help:screenshots`）を撮り直すと、記事のページにも差分が出る
 for (const topic of HELP_CATEGORIES.flatMap((category) => category.topics)) {
@@ -312,7 +297,6 @@ for (const topic of HELP_CATEGORIES.flatMap((category) => category.topics)) {
     await expect(
       page.getByRole("heading", { level: 1, name: topic.title }),
     ).toBeVisible();
-    await loadAllImages(page);
     await takeSnapshot(page, testInfo);
   });
 }
