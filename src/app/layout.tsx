@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 import { Footer, ToastRegionRoot } from "@/components/ui";
 import { applyAppearanceScript } from "@/features/appearance/domain/cookies";
+import { CookieRenewal } from "@/features/appearance/presentation/CookieRenewal";
 import { ViewerProvider } from "@/features/auth/presentation/ViewerProvider";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { AppHeader } from "@/features/navigation/AppHeader";
@@ -99,6 +100,7 @@ export default function RootLayout({
           <ViewerProvider>
             <div className={styles.page}>
               <AppHeader />
+              <CookieRenewal />
               {/* はじめてログインした直後はウェルカムモーダルを、はじめてガイドの途中は今のステップの案内を出す */}
               <TourGuideLoader />
               {/* 別のページへ移ったときに、ページの中身をクロスフェードする */}

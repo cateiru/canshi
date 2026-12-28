@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   applyAppearanceScript,
   changedAppearanceCookies,
+  needsCookieRenewal,
+  readSavedAppearance,
   reissuedAppearanceCookies,
 } from "./cookies";
 
@@ -56,32 +58,43 @@ describe("reissuedAppearanceCookies", () => {
     expect(cookies).toEqual([
       "canshi-theme=dark; Path=/; Max-Age=34560000; SameSite=Lax",
       "canshi-font-size=large; Path=/; Max-Age=34560000; SameSite=Lax",
-      "canshi-appearance-issued=1; Path=/; Max-Age=34560000; SameSite=Lax",
+      "canshi-appearance-issued=2; Path=/; Max-Age=34560000; SameSite=Lax",
     ]);
   });
 
-  it("付け直した後・設定がないとき・知らない値だけのときは付けない", () => {
-    writeCookies("canshi-theme=dark");
-    writeCookies(...reissuedAppearanceCookies(readCookie));
-    expect(reissuedAppearanceCookies(readCookie)).toEqual([]);
+  it("設定がないとき・知らない値だけのときは、印だけを付ける", () => {
+    const mark = [
+      "canshi-appearance-issued=2; Path=/; Max-Age=34560000; SameSite=Lax",
+    ];
 
-    expect(reissuedAppearanceCookies(() => undefined)).toEqual([]);
+    expect(reissuedAppearanceCookies(() => undefined)).toEqual(mark);
     expect(
       reissuedAppearanceCookies((name) =>
         name === "canshi-theme" ? "sepia; Domain=example.com" : undefined,
       ),
-    ).toEqual([]);
+    ).toEqual(mark);
   });
 
-  it("ブラウザで設定を変えたら、変えた後の値でもう一度付け直す", () => {
+  it("付け直した後は頼まず、ブラウザで設定を変えたらもう一度頼む", () => {
     writeCookies("canshi-theme=dark");
+    expect(needsCookieRenewal(readCookie)).toBe(true);
     writeCookies(...reissuedAppearanceCookies(readCookie));
+    expect(needsCookieRenewal(readCookie)).toBe(false);
 
     writeCookies(...changedAppearanceCookies("theme", "light"));
 
+    expect(needsCookieRenewal(readCookie)).toBe(true);
     expect(reissuedAppearanceCookies(readCookie)).toContain(
       "canshi-theme=light; Path=/; Max-Age=34560000; SameSite=Lax",
     );
+  });
+});
+
+describe("readSavedAppearance", () => {
+  it("保存してある設定だけを返す", () => {
+    writeCookies("canshi-theme=dark", "canshi-accent=unknown");
+
+    expect(readSavedAppearance(readCookie)).toEqual({ theme: "dark" });
   });
 });
 
