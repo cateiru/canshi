@@ -94,6 +94,38 @@ describe("renewCookies", () => {
     expect(document.cookie).toContain("canshi-theme=system");
   });
 
+  it("応答を待つあいだにもう一度呼んでも、通信を重ねず、変えた設定を残す", async () => {
+    const responds: (() => void)[] = [];
+    vi.mocked(fetch).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          responds.push(() => {
+            writeCookies(
+              reissuedAppearanceCookies(
+                (name) => ({ "canshi-theme": "dark" })[name],
+              ),
+            );
+            resolve(new Response(null, { status: 204 }));
+          });
+        }),
+    );
+
+    // 見た目設定を開き、設定を変え、別のページへ移って戻る
+    const first = renewCookies();
+    saveAppearance("theme", "light");
+    const second = renewCookies();
+    // 後から頼んだものの応答が先に届く
+    for (const respond of responds.reverse()) {
+      respond();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    await Promise.all([first, second]);
+
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.cookie).toContain("canshi-theme=light");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("前の版のガイドの状態を引き継ぐ", async () => {
     // 前に書いた状態は、付け直しを頼んだ後のものではないため、書き直さない
     writeTourState("user-1", "cat");
