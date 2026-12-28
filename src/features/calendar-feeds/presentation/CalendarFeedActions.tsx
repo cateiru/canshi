@@ -3,13 +3,23 @@
 import { useState, useTransition } from "react";
 import { TbCopy, TbPlus, TbRefresh } from "react-icons/tb";
 import { addToast, Button, FormField, Modal } from "@/components/ui";
-import { calendarFeedUrl } from "../domain/calendarFeed";
-import { deleteCalendarFeedAction, issueCalendarFeedAction } from "./actions";
+import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/features/graphql/presentation/client/request";
+import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import styles from "./CalendarFeedActions.module.css";
+import {
+  DeleteCalendarFeedDocument,
+  IssueCalendarFeedDocument,
+} from "./calendarFeed.generated";
 
 type CalendarFeedActionsProps = {
   /** 購読 URL を発行済みか。発行済みなら作り直しと停止、まだなら発行のボタンを出す */
   issued: boolean;
+  /** 発行済みかどうかを読み直す */
+  reload: () => Promise<void>;
 };
 
 type OpenDialog = "regenerate" | "delete" | null;
@@ -18,28 +28,41 @@ type OpenDialog = "regenerate" | "delete" | null;
  * カレンダーの購読 URL の発行・作り直し・停止のボタン。作り直しと停止は確認ダイアログを挟む。
  * 発行・作り直しの後は、URL を表示するダイアログを開く
  */
-export function CalendarFeedActions({ issued }: CalendarFeedActionsProps) {
+export function CalendarFeedActions({
+  issued,
+  reload,
+}: CalendarFeedActionsProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [issuedUrl, setIssuedUrl] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const issueFeed = useGraphqlMutation(IssueCalendarFeedDocument);
+  const deleteFeed = useGraphqlAction(DeleteCalendarFeedDocument, reload);
 
   const handleIssue = () => {
     startTransition(async () => {
-      const result = await issueCalendarFeedAction();
-      setDialog(null);
-      if (result.formError != null) {
-        addToast({ title: result.formError, color: "error" });
-        return;
+      try {
+        const { issueCalendarFeed } = await issueFeed({});
+        setIssuedUrl(issueCalendarFeed.url);
+      } catch (error) {
+        if (!(error instanceof GraphqlRequestError)) {
+          throw error;
+        }
+        addToast({ title: toToastMessage(error), color: "error" });
       }
-      setIssuedUrl(calendarFeedUrl(window.location.origin, result.token));
+      setDialog(null);
     });
   };
 
   const handleDelete = () => {
     startTransition(async () => {
-      await deleteCalendarFeedAction();
+      const isDeleted = await deleteFeed({});
       setDialog(null);
-      addToast({ title: "カレンダーとの連携を停止しました", color: "success" });
+      if (isDeleted) {
+        addToast({
+          title: "カレンダーとの連携を停止しました",
+          color: "success",
+        });
+      }
     });
   };
 

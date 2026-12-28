@@ -24,10 +24,7 @@ import {
   users,
 } from "@/db/schema";
 import { RECORD_EXPORT_STALE_AFTER_MS } from "../domain/recordExport";
-import {
-  hasRunningRecordExport,
-  listRecordExports,
-} from "../infrastructure/queries";
+import { listRecordExportsByHouseholds } from "../infrastructure/queries";
 import type { RecordExportEnv } from "../infrastructure/storage";
 import { csvText, readZip } from "../testing/readZip";
 import {
@@ -399,7 +396,6 @@ describe("requestRecordExport", () => {
       includeMedia: true,
       status: "pending",
     });
-    expect(await hasRunningRecordExport("home", new Date())).toBe(true);
   });
 
   it("処理中の出力があれば、新しく依頼できない", async () => {
@@ -453,7 +449,6 @@ describe("requestRecordExport", () => {
       status: "processing",
       createdAt: new Date(now.getTime() - RECORD_EXPORT_STALE_AFTER_MS - 1000),
     });
-    expect(await hasRunningRecordExport("home", now)).toBe(false);
 
     const result = await requestRecordExport(
       "home",
@@ -723,7 +718,7 @@ describe("deleteRecordExport", () => {
   });
 });
 
-describe("listRecordExports", () => {
+describe("listRecordExportsByHouseholds", () => {
   it("家の出力を、依頼したユーザーの名前を添えて新しい順に返す", async () => {
     await db.insert(recordExports).values([
       {
@@ -750,10 +745,10 @@ describe("listRecordExports", () => {
       },
     ]);
 
-    const rows = await listRecordExports("home");
+    const rows = await listRecordExportsByHouseholds(["home"]);
 
     expect(
-      rows.map(({ id, requestedByName }) => [id, requestedByName]),
+      rows.get("home")?.map(({ id, requestedByName }) => [id, requestedByName]),
     ).toEqual([
       ["new", "家族"],
       ["old", "家族"],

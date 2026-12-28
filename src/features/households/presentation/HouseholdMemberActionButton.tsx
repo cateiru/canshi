@@ -13,9 +13,6 @@ import {
 import type { SubmitRedirect } from "@/features/navigation/types";
 import styles from "./HouseholdMemberActionButton.module.css";
 
-/** Server Action の操作の結果。`error` がなければ、できたことにする */
-export type HouseholdMemberActionResult = SubmitRedirect & { error?: string };
-
 type HouseholdMemberActionButtonProps = {
   /** ボタンと確認ダイアログの実行ボタンに表示する文言（「家から外す」など） */
   label: string;
@@ -27,10 +24,10 @@ type HouseholdMemberActionButtonProps = {
   variant?: ButtonVariant;
   successMessage: string;
   /**
-   * 実行する操作。GraphQL の操作（`useGraphqlAction`）は、失敗したことを知らせて画面を読み直した後に、
-   * できたかどうかを返す
+   * 実行する操作。できたかどうかを返す（`useGraphqlAction`・`useGraphqlDelete`）。失敗したことは、返す前に知らせておく。
+   * できた後に別の画面へ移るなら、移る先を返す
    */
-  action: () => Promise<HouseholdMemberActionResult | boolean>;
+  action: () => Promise<boolean | Required<SubmitRedirect>>;
   /** 削除操作のボタンをアイコンのみで表示する */
   iconOnly?: boolean;
   /** アイコンのみのボタンに付ける、対象を含めた操作名 */
@@ -39,7 +36,7 @@ type HouseholdMemberActionButtonProps = {
 
 /**
  * 家のメンバーに対する操作（外す・オーナーを移譲する・家から抜ける）のボタン。
- * 確認ダイアログを挟んでから実行し、成功したら画面を取り直す（`redirectTo` があればそこへ移る）
+ * 確認ダイアログを挟んでから実行する
  */
 export function HouseholdMemberActionButton({
   label,
@@ -59,21 +56,12 @@ export function HouseholdMemberActionButton({
     startTransition(async () => {
       const result = await action();
       setOpen(false);
-      if (result === false) {
-        return;
-      }
-      if (result !== true && result.error) {
-        addToast({ title: result.error, color: "error" });
+      if (!result) {
         return;
       }
       addToast({ title: successMessage, color: "success" });
-      if (result === true) {
-        return;
-      }
-      if (result.redirectTo) {
+      if (result !== true) {
         router.replace(result.redirectTo);
-      } else {
-        router.refresh();
       }
     });
   };
