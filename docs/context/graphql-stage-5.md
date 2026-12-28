@@ -206,6 +206,23 @@
   Next.js の外へ移すとき（#1036）になくす
 - 省略できる引数の後ろに D1 を置く関数では、間の引数を省略できない（`undefined` を渡す）
 
+### API とログインを Next.js の外で動かす（#1036）
+
+- Route Handler を `src/server/app.ts`（Hono）に移し、`src/worker.ts` が、画面（Next.js）に渡す前に呼ぶ。`/api/v1` で Hono を
+  使っていたため、同じものにした
+- `/api`・`/media`・`/calendar` は画面を置かないパスとし、当てはまる経路がなければ、画面に渡さずに 404 にする。画面に渡すと、
+  middleware の 401 やログイン画面への移動になり、経路の書き忘れに気づきにくいため
+- ログインの確認は、経路ごとの `requireSession` で行う。応答は、前の middleware と同じにした（JSON の 401。使えない Cookie は消し、
+  `Authorization` があるときは Cookie に触れない）
+- `after()` は `ctx.waitUntil()` にした。応答を返し終えるのを待たずに始まるため、写真を登録した直後の応答と、サムネイルの作成が重なる
+- `src/worker.ts` から、Next.js を 1 つでも（間接的にでも）読み込むと、本番ではすべての画面が 500 になる。画面のハンドラーより先に
+  Next.js の一部が動き出し、`AsyncLocalStorage accessed in runtime where it is not available` で失敗するため。`next dev`・E2E・ビルドでは
+  気づけないので、`src/worker.test.ts` で、読み込んだら落ちるようにした。束ね方に関わる変更は、`pnpm cf:build` の後に `wrangler dev` で画面を
+  開いて確かめる
+- 例外のログには、URL を残さない。招待・カレンダー・配信停止の URL には、トークンが入っているため
+- `next dev` は `src/worker.ts` を通らない。`next.config.ts` の `rewrites` で、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送り、
+  同じ `src/server/app.ts` を動かす。本番のビルドには入らず、Next.js をやめるとき（#1037）に消す
+
 ### 写真を持つ記録
 
 - 写真は選んだときに `/api/media/uploads` へ送り、保存では ID だけを送る。記録は保存できて写真だけ失敗したとき（`mediaError`）は、

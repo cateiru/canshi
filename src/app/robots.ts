@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { requestOrigin } from "@/features/shared/requestOrigin";
+import { requestOrigin } from "@/app/requestOrigin";
 
 /**
  * 検索エンジン・AI のクローラーに読ませるページ（そのパスと、その下のパス）。

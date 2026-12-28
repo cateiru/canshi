@@ -18,7 +18,7 @@ import {
 } from "../infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "./responses";
 
-/** `/login` のログインボタンの送信先（`src/app/login/start/route.ts`） */
+/** `/login` のログインボタンの送信先（`src/features/auth/presentation/routes.ts`） */
 const LOGIN_START_PATH = "/login/start";
 
 /**
@@ -52,7 +52,7 @@ function scopeForRequest(
 
 /**
  * `src/worker.ts` で、OAuth（DCR・トークン・同意画面）とログインのリクエストを、
- * `OAuthProvider`・Next.js に渡す前に数える。制限したときは 429 の応答を、それ以外は null を返す。
+ * `OAuthProvider`・`src/server/app.ts` に渡す前に数える。制限したときは 429 の応答を、それ以外は null を返す。
  *
  * これらは未ログインで呼べるため、送信元の IP アドレス（Cloudflare が付ける `CF-Connecting-IP`。
  * クライアントが送った値は上書きされる）ごとに数える。`next dev` は `src/worker.ts` を通らないため数えない

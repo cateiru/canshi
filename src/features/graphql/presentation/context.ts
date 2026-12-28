@@ -4,6 +4,7 @@ import type { EmailEnv } from "@/features/email-notifications/infrastructure/ema
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 import type { RecordExportWorkflowEnv } from "@/features/record-exports/infrastructure/workflow";
+import type { Defer } from "@/features/shared/defer";
 
 /**
  * GraphQL のリゾルバーに渡す値。リクエストごとに作る。
@@ -15,6 +16,8 @@ export interface GraphqlContext {
   /** リクエストを送った端末のログイン */
   session: GraphqlSession;
   env: GraphqlEnv;
+  /** 応答を返した後に行う処理を登録する */
+  defer: Defer;
   /** アクセス先のオリジン（`https://canshi.app` など） */
   origin: string;
 }

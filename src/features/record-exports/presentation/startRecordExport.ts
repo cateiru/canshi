@@ -1,4 +1,4 @@
-import { after } from "next/server";
+import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { failRecordExport, runRecordExport } from "../application/mutations";
 import type { RecordExportEnv } from "../infrastructure/storage";
@@ -8,13 +8,14 @@ import {
 } from "../infrastructure/workflow";
 
 /**
- * 出力のバッチを起動する。Workflow をバインドしていない環境（`next dev`・Worker Previews）では、
+ * 出力のバッチを起動する。Workflow をバインドしていない環境（開発サーバー・Worker Previews）では、
  * 応答を返した後に同じ処理を実行する（Worker Previews では `waitUntil` の時間の上限があるため、
  * 大きな出力は終わらないことがある）。起動できなければ出力を失敗にして false を返す
  */
 export async function startRecordExport(
   recordExportId: string,
   env: RecordExportEnv & RecordExportWorkflowEnv,
+  defer: Defer,
 ): Promise<boolean> {
   try {
     if (await startRecordExportWorkflow(recordExportId, env)) {
@@ -28,7 +29,7 @@ export async function startRecordExport(
     return false;
   }
 
-  after(async () => {
+  defer(async () => {
     try {
       await runRecordExport(recordExportId, env);
     } catch (error) {

@@ -1,5 +1,6 @@
 import { parse } from "hono/utils/cookie";
 import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
+import { getSessionUser } from "../infrastructure/sessions";
 
 /**
  * リクエストのセッショントークン。スマホアプリは `Authorization: Bearer <トークン>` で、ブラウザは Cookie で送る。
@@ -14,4 +15,10 @@ export function readSessionToken(headers: Headers): string | null {
   return cookie
     ? (parse(cookie, SESSION_COOKIE_NAME)[SESSION_COOKIE_NAME] ?? null)
     : null;
+}
+
+/** リクエストを送った、ログイン中のユーザーを返す。ログインしていなければ null */
+export async function getRequestUser(request: Request, d1: D1Database) {
+  const token = readSessionToken(request.headers);
+  return token ? getSessionUser(token, d1) : null;
 }

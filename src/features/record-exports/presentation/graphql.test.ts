@@ -19,8 +19,8 @@ import { RECORD_EXPORT_START_ERROR } from "./messages";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 // 応答の後に実行する処理。実行したかだけを確かめる
-const { after } = vi.hoisted(() => ({ after: vi.fn() }));
-vi.mock("next/server", () => ({ after }));
+/** 応答の後の処理。登録されたことだけを確かめ、実行しない */
+const defer = vi.fn();
 
 let db: TestDb;
 let queries: string[];
@@ -32,7 +32,7 @@ beforeEach(async () => {
   ({ db, queries } = await createTestDb());
   ({ user } = await insertHouseholds(db));
   r2 = createFakeBucket();
-  after.mockReset();
+  defer.mockReset();
   create.mockReset();
   create.mockResolvedValue({});
 });
@@ -44,6 +44,7 @@ const execute = (query: string, variables: Record<string, unknown>, env = {}) =>
       RECORD_EXPORT_WORKFLOW: { create } as never,
       ...env,
     },
+    defer,
   });
 
 const FIELDS = `id recordTypes includeMedia status failureReason sizeBytes
@@ -221,13 +222,13 @@ describe("記録の出力を依頼する", () => {
       id: recordExport.id,
       params: { recordExportId: recordExport.id },
     });
-    expect(after).not.toHaveBeenCalled();
+    expect(defer).not.toHaveBeenCalled();
   });
 
   it("バッチを使えない環境では、応答の後に処理する", async () => {
     const { data } = await request({}, { RECORD_EXPORT_WORKFLOW: undefined });
     expect(data.requestRecordExport.recordExport.status).toBe("RUNNING");
-    expect(after).toHaveBeenCalledOnce();
+    expect(defer).toHaveBeenCalledOnce();
   });
 
   it("バッチを起動できなければ、失敗にして、画面と同じ文言で返す", async () => {
