@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/infrastructure/developmentLogin";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/domain/loginOptions";
 import { TOUR_COOKIE_NAME } from "../../src/features/tour/domain/tourCookie";
 import { fillAndKeep, skipWelcomeModal } from "./helpers";
 
@@ -39,7 +39,7 @@ async function signUp(page: Page) {
     page.getByLabel("メールアドレス（開発用）"),
     `e2e-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
   );
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/cats$/);
   await expect(welcomeOf(page)).toBeVisible();
 }
@@ -130,7 +130,7 @@ test("招待 URL から新しく登録すると、招待のページでお礼だ
     page.getByLabel("メールアドレス（開発用）"),
     `e2e-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
   );
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/invitations\/e2e-invited-welcome-token$/);
 
   // 招待 URL を持っているかは聞かず、お礼と右上の ✕ だけを出す
@@ -287,7 +287,7 @@ test("同じブラウザで別のユーザーに切り替えると、前のユ�
     page.getByLabel("メールアドレス（開発用）"),
     DEVELOPMENT_LOGIN_EMAIL,
   );
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).toHaveURL(/\/cats/);
   await expect(guideOf(page)).toHaveCount(0);
 });

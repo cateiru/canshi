@@ -97,7 +97,8 @@ test.describe("ログインページ", () => {
 
   test("ログインページの見た目", async ({ page }, testInfo) => {
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: "ログイン" })).toBeVisible();
+    // 開いてから、開発用のログインの欄に切り替わる
+    await expect(page.getByLabel("メールアドレス（開発用）")).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 
@@ -703,6 +704,13 @@ test.describe("ログイン中の端末の確認ダイアログ", () => {
   test("すべての端末からログアウトする確認の見た目", async ({
     page,
   }, testInfo) => {
+    // 押すときのスクロールでは、押し直した回数によって止まる位置が変わるため、先に決まった位置へ動かす
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
     await pressUntilVisible(
       page.getByRole("button", { name: "すべての端末からログアウト" }),
       page.getByRole("dialog", {
@@ -1396,7 +1404,7 @@ test.describe("家の削除", () => {
       householdName,
     );
     // フォームはハイドレーションの前に送っても何も起こらないため、家のページが開くまで押し直す。
-    // 押し直すと家が 2 つ作られるため、作成（Server Action）を待てるよう長めに待つ
+    // 押し直すと家が 2 つ作られるため、作成を待てるよう長めに待つ
     await pressUntilVisible(
       page.getByRole("button", { name: "家を作成する" }),
       page.getByRole("heading", { level: 1, name: householdName }),
@@ -2756,7 +2764,7 @@ test.describe("はじめてガイド", () => {
         page.getByLabel("メールアドレス（開発用）"),
         `vrt-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
       );
-      await page.getByRole("button", { name: "ログイン" }).click();
+      await page.getByRole("button", { name: "ログイン", exact: true }).click();
       await expect(page).toHaveURL(/\/cats$/);
     }
 
@@ -2812,7 +2820,7 @@ test.describe("はじめてガイド", () => {
         page.getByLabel("メールアドレス（開発用）"),
         `vrt-tour-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
       );
-      await page.getByRole("button", { name: "ログイン" }).click();
+      await page.getByRole("button", { name: "ログイン", exact: true }).click();
       await expect(page).toHaveURL(/\/invitations\/vrt-invitation-unknown$/);
       await expect(
         page.getByRole("dialog", {

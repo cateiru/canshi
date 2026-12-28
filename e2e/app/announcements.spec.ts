@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/infrastructure/developmentLogin";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/domain/loginOptions";
 import { executeSql } from "./helpers";
 
 test("運営からのお知らせの通知から詳細を開き、通知を完了にする", async ({

@@ -1,10 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LoginView } from "./LoginView";
-
-vi.mock("./actions", () => ({
-  developmentLoginAction: vi.fn(),
-}));
 
 describe("LoginView", () => {
   it.each([

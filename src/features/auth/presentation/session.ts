@@ -21,8 +21,7 @@ export const getCurrentUser = cache(async () => {
 
 /**
  * ログイン中のユーザーを返す。ログインしていなければ `/login` へリダイレクトする。
- * middleware でもセッションの有無を確認しているが、Server Action はどのパスへの
- * POST からでも呼べてしまうため、ページ・アクションの側でも必ずこれを通す
+ * サーバーで描くのは MCP の同意画面だけのため、そこでだけ使う
  */
 export async function requireUser() {
   const user = await getCurrentUser();

@@ -199,7 +199,7 @@ async function captureInvitationAsInvitee(
       page.getByLabel("メールアドレス（開発用）"),
       `help-invitee-${Date.now()}@example.com`,
     );
-    await page.getByRole("button", { name: "ログイン" }).click();
+    await page.getByRole("button", { name: "ログイン", exact: true }).click();
     await expect(page).not.toHaveURL(/\/login/);
 
     const welcome = page.getByRole("dialog", {
@@ -315,7 +315,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   const userEmail = `help-${Date.now()}@example.com`;
   await page.goto("/login");
   await fillAndKeep(page.getByLabel("メールアドレス（開発用）"), userEmail);
-  await page.getByRole("button", { name: "ログイン" }).click();
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
   // はじめてログインしたユーザーに出るウェルカムモーダル
@@ -750,6 +750,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   await expect(
     page.getByRole("heading", { level: 1, name: "見た目設定" }),
   ).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await capture(page, "appearance-settings");
 
   // ホーム画面への追加のバナー（Android）。撮影のブラウザでは `beforeinstallprompt` が発火しないため、

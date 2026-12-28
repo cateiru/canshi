@@ -1,7 +1,6 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import type { Metadata } from "next";
 import { AppearanceSettings } from "@/features/appearance/presentation/AppearanceSettings";
-import { getAppearance } from "@/features/appearance/presentation/getAppearance";
 import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
@@ -22,10 +21,7 @@ type AppearanceSettingsPageProps = {
 export default async function AppearanceSettingsPage({
   searchParams,
 }: AppearanceSettingsPageProps) {
-  const [appearance, { callbackUrl }] = await Promise.all([
-    getAppearance(),
-    searchParams,
-  ]);
+  const { callbackUrl } = await searchParams;
 
   return (
     <main className={styles.main}>
@@ -43,7 +39,7 @@ export default async function AppearanceSettingsPage({
         </p>
       </header>
 
-      <AppearanceSettings initialAppearance={appearance} />
+      <AppearanceSettings />
     </main>
   );
 }

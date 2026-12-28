@@ -5,8 +5,8 @@ import type { MediaSaveError } from "../domain/saveError";
 import type { MediaEnv } from "../infrastructure/storage";
 
 /**
- * 記録を保存した後に、添付を `assetIds` の並びに揃える（`syncRecordMedia`）。画面（Server Action）と
- * GraphQL の両方から使う。記録はもう保存してあるため、失敗しても例外にせず、理由を返す
+ * 記録を保存した後に、添付を `assetIds` の並びに揃える（`syncRecordMedia`）。
+ * 記録はもう保存してあるため、失敗しても例外にせず、理由を返す
  */
 export async function saveRecordMedia(
   recordType: MediaRecordType,
