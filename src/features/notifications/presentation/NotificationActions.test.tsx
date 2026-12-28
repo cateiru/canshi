@@ -1,40 +1,50 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  dismissNotificationAction,
-  markNotificationDoneAction,
-  snoozeNotificationAction,
-} from "./actions";
+import type { NotificationKind } from "@/db/schema";
 import { NotificationActions } from "./NotificationActions";
+import {
+  MarkCleaningNotificationDoneDocument,
+  MarkNotificationDoneDocument,
+  SnoozeNotificationDocument,
+} from "./notifications.generated";
 
-const refresh = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh }),
+const { addToast, runAction } = vi.hoisted(() => ({
+  addToast: vi.fn(),
+  runAction: vi.fn(),
+}));
+vi.mock("@/components/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui")>()),
+  addToast,
+}));
+vi.mock("@/features/graphql/presentation/client/useGraphqlAction", () => ({
+  useGraphqlAction:
+    (document: unknown, reload: () => Promise<void>) => (variables: unknown) =>
+      runAction(document, variables, reload),
 }));
 
-vi.mock("./actions", () => ({
-  dismissNotificationAction: vi.fn(),
-  markCleaningNotificationDoneAction: vi.fn(),
-  markNotificationDoneAction: vi.fn(),
-  resolveSymptomNotificationAction: vi.fn(),
-  snoozeNotificationAction: vi.fn(),
-}));
+const reload = async () => {};
+
+function renderActions(kind: NotificationKind, url = "/cats") {
+  return render(
+    <NotificationActions
+      notificationId="n1"
+      kind={kind}
+      url={url}
+      reload={reload}
+    />,
+  );
+}
 
 describe("NotificationActions", () => {
   beforeEach(() => {
-    vi.mocked(markNotificationDoneAction).mockReset();
-    vi.mocked(dismissNotificationAction).mockReset();
-    vi.mocked(snoozeNotificationAction).mockReset();
-    refresh.mockReset();
+    addToast.mockReset();
+    runAction.mockReset().mockResolvedValue(true);
   });
 
   it.each(["birthday_yearly", "birthday_half_year", "days_milestone"] as const)(
     "お祝いの通知（%s）は延期・無視を出さず「おめでとう」だけを表示する",
     (kind) => {
-      render(
-        <NotificationActions notificationId="n1" kind={kind} url="/cats" />,
-      );
+      renderActions(kind);
 
       expect(screen.getAllByRole("button")).toHaveLength(1);
       expect(screen.getByRole("button", { name: "おめでとう" })).toBeVisible();
@@ -50,34 +60,54 @@ describe("NotificationActions", () => {
     },
   );
 
-  it("「おめでとう」を押すと通知を完了にし、表示を更新する", async () => {
-    vi.mocked(markNotificationDoneAction).mockResolvedValue({});
-    render(
-      <NotificationActions
-        notificationId="n1"
-        kind="days_milestone"
-        url="/cats"
-      />,
-    );
+  it("「おめでとう」を押すと通知を完了にする", async () => {
+    renderActions("days_milestone");
 
     fireEvent.click(screen.getByRole("button", { name: "おめでとう" }));
 
     await waitFor(() => {
-      expect(markNotificationDoneAction).toHaveBeenCalledWith("n1");
+      expect(runAction.mock.calls).toEqual([
+        [MarkNotificationDoneDocument, { id: "n1" }, reload],
+      ]);
     });
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it("延期する日数を渡す", async () => {
+    renderActions("shampoo_elapsed");
+
+    fireEvent.click(screen.getByRole("button", { name: "1週間延期" }));
+
     await waitFor(() => {
-      expect(refresh).toHaveBeenCalled();
+      expect(runAction.mock.calls).toEqual([
+        [SnoozeNotificationDocument, { id: "n1", days: 7 }, reload],
+      ]);
     });
   });
 
-  it("お祝い以外の通知は、完了・延期・無視を表示する", () => {
-    render(
-      <NotificationActions
-        notificationId="n1"
-        kind="shampoo_elapsed"
-        url="/cats"
-      />,
+  it("掃除の通知は、掃除の記録を追加できたときだけ、そのことを知らせる", async () => {
+    runAction.mockResolvedValueOnce(false);
+    renderActions("cleaning_due");
+    const button = screen.getByRole("button", { name: "掃除して完了にする" });
+
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(runAction.mock.calls).toEqual([
+      [MarkCleaningNotificationDoneDocument, { id: "n1" }, reload],
+    ]);
+    expect(addToast).not.toHaveBeenCalled();
+
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith({
+        title: "掃除記録を追加しました",
+        color: "success",
+      }),
     );
+  });
+
+  it("お祝い以外の通知は、完了・延期・無視を表示する", () => {
+    renderActions("shampoo_elapsed");
 
     expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
     expect(screen.getByRole("button", { name: "1日延期" })).toBeVisible();
@@ -90,13 +120,7 @@ describe("NotificationActions", () => {
   });
 
   it("お問い合わせへの返信の通知は「完了にする」と、続きを送るフォームを開く「返信する」を表示する", () => {
-    render(
-      <NotificationActions
-        notificationId="n1"
-        kind="inquiry_replied"
-        url="/contact/inquiry-1"
-      />,
-    );
+    renderActions("inquiry_replied", "/contact/inquiry-1");
 
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "完了にする" })).toBeVisible();
@@ -107,12 +131,9 @@ describe("NotificationActions", () => {
   });
 
   it("運営からのお知らせの通知は延期・無視を出さず、「完了にする」と「詳細を見る」を表示する", () => {
-    const { container } = render(
-      <NotificationActions
-        notificationId="n1"
-        kind="announcement"
-        url="/announcements/announcement-1"
-      />,
+    const { container } = renderActions(
+      "announcement",
+      "/announcements/announcement-1",
     );
 
     expect(screen.getByRole("link", { name: "詳細を見る" })).toHaveAttribute(
@@ -128,19 +149,16 @@ describe("NotificationActions", () => {
   });
 
   it("お問い合わせへの返信の通知の「完了にする」は、通知だけを完了にする", async () => {
-    vi.mocked(markNotificationDoneAction).mockResolvedValue({});
-    render(
-      <NotificationActions
-        notificationId="n1"
-        kind="inquiry_replied"
-        url="/contact/inquiry-1"
-      />,
-    );
+    renderActions("inquiry_replied", "/contact/inquiry-1");
 
     fireEvent.click(screen.getByRole("button", { name: "完了にする" }));
 
     await waitFor(() => {
-      expect(markNotificationDoneAction).toHaveBeenCalledWith("n1");
+      expect(runAction).toHaveBeenCalledWith(
+        MarkNotificationDoneDocument,
+        { id: "n1" },
+        reload,
+      );
     });
   });
 });

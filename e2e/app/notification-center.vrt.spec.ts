@@ -1,5 +1,5 @@
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
-import { executeSql, pressUntilVisible } from "./helpers";
+import { executeSql, moveMouseAway, pressUntilVisible } from "./helpers";
 import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 
 test.describe.configure({ mode: "default" });
@@ -33,6 +33,7 @@ test.describe("通知があるユーザーの通知センター", () => {
       page.getByRole("tab", { name: "対応済み" }),
       page.getByRole("link", { name: "プライバシーポリシーを改定します" }),
     );
+    await moveMouseAway(page);
     await takeSnapshot(page, testInfo);
   });
 });

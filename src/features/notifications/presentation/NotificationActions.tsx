@@ -1,20 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { addToast, Button, ButtonLink } from "@/components/ui";
 import type { NotificationKind } from "@/db/schema";
+import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { INQUIRY_REPLY_FORM_ID } from "@/features/inquiries/domain/inquiryNotification";
 import { isCelebrationNotificationKind } from "../domain/celebration";
-import {
-  dismissNotificationAction,
-  markCleaningNotificationDoneAction,
-  markNotificationDoneAction,
-  type NotificationActionResult,
-  resolveSymptomNotificationAction,
-  snoozeNotificationAction,
-} from "./actions";
 import styles from "./NotificationActions.module.css";
+import {
+  DismissNotificationDocument,
+  MarkCleaningNotificationDoneDocument,
+  MarkNotificationDoneDocument,
+  ResolveSymptomNotificationDocument,
+  SnoozeNotificationDocument,
+} from "./notifications.generated";
 
 const SNOOZE_OPTIONS = [
   { label: "1日延期", days: 1 },
@@ -22,18 +21,18 @@ const SNOOZE_OPTIONS = [
   { label: "1週間延期", days: 7 },
 ];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 type NotificationActionsProps = {
   notificationId: string;
   kind: NotificationKind;
   /** 通知の URL。お問い合わせへの返信の「返信する」と、運営からのお知らせの「詳細を見る」で開く */
   url: string;
+  /** 操作した後に、一覧を読み直す（`useGraphqlQuery` の `reload`） */
+  reload: () => Promise<void>;
 };
 
 /**
  * 通知センター（`src/app/notifications/`）の各通知に対する、完了・延期・無視の操作。
- * Server Action の実行後、`router.refresh()` でサーバー側の一覧を取り直す。
+ * 操作した後は一覧を読み直し、読み直すまではボタンを押せなくする。
  * 掃除の通知は「完了にする」の代わりに「掃除して完了にする」を表示し、
  * 完了と同時に掃除記録を追加する。症状の確認通知は「解消した」（症状記録を解消に更新して完了）と
  * 「まだ続いている」（症状記録はそのままで完了。1ヶ月後に再び確認する）を表示する。
@@ -48,24 +47,27 @@ export function NotificationActions({
   notificationId,
   kind,
   url,
+  reload,
 }: NotificationActionsProps) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const markDone = useGraphqlAction(MarkNotificationDoneDocument, reload);
+  const markCleaningDone = useGraphqlAction(
+    MarkCleaningNotificationDoneDocument,
+    reload,
+  );
+  const resolveSymptom = useGraphqlAction(
+    ResolveSymptomNotificationDocument,
+    reload,
+  );
+  const dismiss = useGraphqlAction(DismissNotificationDocument, reload);
+  const snooze = useGraphqlAction(SnoozeNotificationDocument, reload);
+  const id = notificationId;
 
-  function run(
-    action: () => Promise<NotificationActionResult>,
-    successMessage?: string,
-  ) {
+  function run(action: () => Promise<boolean>, successMessage?: string) {
     startTransition(async () => {
-      const result = await action();
-      if (result.error) {
-        addToast({ title: result.error, color: "error" });
-        return;
-      }
-      if (successMessage) {
+      if ((await action()) && successMessage) {
         addToast({ title: successMessage, color: "success" });
       }
-      router.refresh();
     });
   }
 
@@ -75,7 +77,7 @@ export function NotificationActions({
         <Button
           variant="primary"
           isDisabled={isPending}
-          onPress={() => run(() => markNotificationDoneAction(notificationId))}
+          onPress={() => run(() => markDone({ id }))}
         >
           おめでとう
         </Button>
@@ -89,7 +91,7 @@ export function NotificationActions({
         <Button
           variant="primary"
           isDisabled={isPending}
-          onPress={() => run(() => markNotificationDoneAction(notificationId))}
+          onPress={() => run(() => markDone({ id }))}
         >
           完了にする
         </Button>
@@ -109,7 +111,7 @@ export function NotificationActions({
         <Button
           variant="primary"
           isDisabled={isPending}
-          onPress={() => run(() => markNotificationDoneAction(notificationId))}
+          onPress={() => run(() => markDone({ id }))}
         >
           完了にする
         </Button>
@@ -127,10 +129,7 @@ export function NotificationActions({
           variant="primary"
           isDisabled={isPending}
           onPress={() =>
-            run(
-              () => markCleaningNotificationDoneAction(notificationId),
-              "掃除記録を追加しました",
-            )
+            run(() => markCleaningDone({ id }), "掃除記録を追加しました")
           }
         >
           掃除して完了にする
@@ -141,10 +140,7 @@ export function NotificationActions({
             variant="primary"
             isDisabled={isPending}
             onPress={() =>
-              run(
-                () => resolveSymptomNotificationAction(notificationId),
-                "症状を解消にしました",
-              )
+              run(() => resolveSymptom({ id }), "症状を解消にしました")
             }
           >
             解消した
@@ -152,9 +148,7 @@ export function NotificationActions({
           <Button
             variant="secondary"
             isDisabled={isPending}
-            onPress={() =>
-              run(() => markNotificationDoneAction(notificationId))
-            }
+            onPress={() => run(() => markDone({ id }))}
           >
             まだ続いている
           </Button>
@@ -163,7 +157,7 @@ export function NotificationActions({
         <Button
           variant="primary"
           isDisabled={isPending}
-          onPress={() => run(() => markNotificationDoneAction(notificationId))}
+          onPress={() => run(() => markDone({ id }))}
         >
           完了にする
         </Button>
@@ -173,14 +167,7 @@ export function NotificationActions({
           key={option.days}
           variant="secondary"
           isDisabled={isPending}
-          onPress={() =>
-            run(() =>
-              snoozeNotificationAction(
-                notificationId,
-                new Date(Date.now() + option.days * DAY_MS),
-              ),
-            )
-          }
+          onPress={() => run(() => snooze({ id, days: option.days }))}
         >
           {option.label}
         </Button>
@@ -188,7 +175,7 @@ export function NotificationActions({
       <Button
         variant="secondary"
         isDisabled={isPending}
-        onPress={() => run(() => dismissNotificationAction(notificationId))}
+        onPress={() => run(() => dismiss({ id }))}
       >
         無視する
       </Button>

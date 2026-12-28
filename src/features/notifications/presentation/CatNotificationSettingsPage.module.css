@@ -1,0 +1,3 @@
+.main {
+  composes: page from "../../shared/PageLayout.module.css";
+}

@@ -82,6 +82,15 @@ export async function pressUntilVisible(
 }
 
 /**
+ * 押した部品からマウスを離し、重なっているときの見た目がなくなるまで待つ。押した後のタブやチェック欄は、重なっているかで
+ * 色が変わり、離れる途中を撮ると差分になる
+ */
+export async function moveMouseAway(page: Page) {
+  await page.mouse.move(0, 0);
+  await expect(page.locator("[data-hovered]")).toHaveCount(0);
+}
+
+/**
  * 開いている猫の詳細ページから編集ページへ移り、最下部の「削除する」で確認ダイアログを開く。
  * `page.goto` で詳細ページを開いた直後でも使えるよう、開くまで押し直す
  */

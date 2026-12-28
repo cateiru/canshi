@@ -1,0 +1,13 @@
+mutation SetEmailNotificationEnabled($isEnabled: Boolean!) {
+  setEmailNotificationEnabled(isEnabled: $isEnabled) {
+    viewer {
+      id
+    }
+  }
+}
+
+mutation RequestTestEmail {
+  requestTestEmail {
+    scheduledAt
+  }
+}

@@ -6,32 +6,35 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import type { Notification } from "@/db/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
+import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { NotificationActions } from "./NotificationActions";
 import styles from "./NotificationList.module.css";
+import type {
+  NotificationCardFieldsFragment,
+  NotificationStatus,
+} from "./notifications.generated";
 
-const RESOLVED_STATUS_LABEL: Record<string, string> = {
-  done: "完了",
-  dismissed: "無視",
-};
-
-const RESOLVED_STATUS_COLOR: Record<string, BadgeColor> = {
-  done: "success",
-  dismissed: "info",
+const RESOLVED_STATUS_BADGE: Partial<
+  Record<NotificationStatus, { label: string; color: BadgeColor }>
+> = {
+  DONE: { label: "完了", color: "success" },
+  DISMISSED: { label: "無視", color: "info" },
 };
 
 type NotificationListProps = {
-  notifications: Notification[];
+  notifications: NotificationCardFieldsFragment[];
   /** `pending` は完了・延期・無視の操作を表示する。`resolved` は状態バッジのみ表示する */
   mode: "pending" | "resolved";
   emptyMessage: string;
+  /** 操作した後に、一覧を読み直す（`useGraphqlQuery` の `reload`） */
+  reload: () => Promise<void>;
 };
 
 export function NotificationList({
   notifications,
   mode,
   emptyMessage,
+  reload,
 }: NotificationListProps) {
   if (notifications.length === 0) {
     return <RecordEmptyState icon={TbBellOff}>{emptyMessage}</RecordEmptyState>;
@@ -39,35 +42,40 @@ export function NotificationList({
 
   return (
     <ul className={styles.list}>
-      {notifications.map((notification) => (
-        <li key={notification.id}>
-          <RecordCard>
-            <div className={styles.header}>
-              <Link href={notification.url} className={styles.title}>
-                {notification.title}
-              </Link>
-              {mode === "resolved" ? (
-                <Badge color={RESOLVED_STATUS_COLOR[notification.status]}>
-                  {RESOLVED_STATUS_LABEL[notification.status]}
-                </Badge>
+      {notifications.map((notification) => {
+        const badge =
+          mode === "resolved"
+            ? RESOLVED_STATUS_BADGE[notification.status]
+            : undefined;
+        return (
+          <li key={notification.id}>
+            <RecordCard>
+              <div className={styles.header}>
+                <Link href={notification.url} className={styles.title}>
+                  {notification.title}
+                </Link>
+                {badge ? (
+                  <Badge color={badge.color}>{badge.label}</Badge>
+                ) : null}
+              </div>
+              <p className={styles.body}>{notification.body}</p>
+              <p className={styles.dueAt}>
+                <time dateTime={notification.dueDate}>
+                  {notification.dueDate}
+                </time>
+              </p>
+              {mode === "pending" ? (
+                <NotificationActions
+                  notificationId={notification.id}
+                  kind={fromGraphqlEnum(notification.kind)}
+                  url={notification.url}
+                  reload={reload}
+                />
               ) : null}
-            </div>
-            <p className={styles.body}>{notification.body}</p>
-            <p className={styles.dueAt}>
-              <time dateTime={notification.dueAt.toISOString()}>
-                {splitDateTimeUtc(notification.dueAt).date}
-              </time>
-            </p>
-            {mode === "pending" ? (
-              <NotificationActions
-                notificationId={notification.id}
-                kind={notification.kind}
-                url={notification.url}
-              />
-            ) : null}
-          </RecordCard>
-        </li>
-      ))}
+            </RecordCard>
+          </li>
+        );
+      })}
     </ul>
   );
 }

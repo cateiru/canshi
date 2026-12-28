@@ -1,6 +1,6 @@
 {
   "name": "canshi",
-  "version": "1.9.11",
+  "version": "1.9.12",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -77,6 +77,7 @@
     "react-easy-crop": "^6.2.3",
     "react-icons": "catalog:",
     "urql": "5.0.5",
+    "wonka": "6.3.6",
     "zod": "^4.5.4"
   },
   "devDependencies": {

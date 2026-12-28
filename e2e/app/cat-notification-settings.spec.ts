@@ -29,7 +29,20 @@ test("猫の通知設定を変更すると保存され、再訪問しても保�
 
   await page.getByLabel("経過月数").fill("4");
   await page.getByLabel("経過日数").fill("10");
+  // 保存しても画面には何も出ないため、送った結果が返るのを待つ
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/app/graphql") &&
+      Boolean(
+        response
+          .request()
+          .postData()
+          ?.includes("mutation UpdateCatNotificationSettings"),
+      ),
+  );
   await page.getByRole("button", { name: "保存する" }).click();
+  expect((await (await saved).json()).errors).toBeUndefined();
+  await expect(page.getByLabel("経過月数")).toHaveValue("4");
 
   await page.reload();
   await expect(page.getByLabel("半年ごとの節目を通知する")).not.toBeChecked();

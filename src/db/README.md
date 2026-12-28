@@ -107,10 +107,10 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
-- ユーザーは所属する家の猫だけを参照・編集できる。ページ・Server Action・Route Handler・外部接続（AI との接続・API）の
+- ユーザーは所属する家の猫だけを参照・編集できる。画面の GraphQL・Route Handler・外部接続（AI との接続・API）の
   操作（`src/features/external-access/presentation/operations/`）は、いずれも `src/features/households/infrastructure/queries.ts` の
-  `getCatForUser`・`listCatsForUser`・`accessibleCatIdsQuery` で絞り込む（認可の入口は
-  `src/features/auth/presentation/session.ts` の `requireUser`・`requireCatAccess`）。外部接続の操作はさらに、
+  `getCatForUser`・`listCatsForUser`・`accessibleCatIdsQuery` で絞り込む（GraphQL の認可の入口は
+  `src/features/cats/presentation/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。外部接続の操作はさらに、
   ユーザーが接続・トークンごとに許可した範囲（`mcp_permissions`・`api_tokens`）で絞り込む
   - 猫に紐付くテーブル（記録・通知など）は `cat_id` 経由で家に紐付くため、家の列は持たない
   - 支出記録は猫ではなく家に属するため `expense_records.household_id` を持つ（「支出記録」の節を参照）
@@ -211,8 +211,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   `blue_cream`（グレーとクリーム）で表す。柄（`coat_pattern`）・白い毛の割合（`coat_white`）の列は `0067` で削除した
 - メモリー（思い出）へ移した日を `memorial_date`（`YYYY-MM-DD`、日本時間、nullable）で持つ（`0068`）。NULL ならメモリーへ移していない。
   旅立った猫を、記録を残したまま記録・通知の対象から外すためのもので、`src/features/cats/domain/memorial.ts` に規則をまとめる
-  - メモリーへ移した猫の記録の追加・編集・削除、プロフィール・通知の設定の変更は、画面の Server Action では
-    `requireWritableCatAccess`、MCP では `resolveWritableCat`・`resolveCatOperation` で断る。プロフィールの更新文
+  - メモリーへ移した猫の記録の追加・編集・削除、プロフィール・通知の設定の変更は、画面の GraphQL では
+    `requireWritableCat`、MCP では `resolveWritableCat`・`resolveCatOperation` で断る。プロフィールの更新文
     （`updateForMember`・`markNeuteredForMember`）は WHERE でも `memorial_date IS NULL` を確かめる
   - 記録（論理削除と同じ記録テーブルのうち、猫に属する 13 テーブル）と掃除対象を書き込むリポジトリの文も、
     `src/db/conditionalInsert.ts` の `writableCatCondition`（記録の行は `writableRowCondition`）で
@@ -220,8 +220,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     移した直後の記録が追加・編集・削除されないようにするため。同じ batch に並べる履歴・明細・紐付けの解除・通知の完了・
     病院代の文にも同じ条件を付け、記録の文だけが断られてほかの文が通ることを防ぐ
     - 書き込めなかったときは、追加は ID の代わりに null、編集・削除は false を返す（見つからないときと同じ）。
-      うんち・体重などの同じ形の記録の追加で null が返ると、画面は `redirectFromMemorialCat` で猫のページへ移し
-      （`requireWritableCatAccess` と同じ）、MCP はメモリーへ移されたことを伝えるエラーを返す。編集・削除と、
+      うんち・体重などの同じ形の記録の追加で null が返ると、画面の GraphQL（`requireWritableCat` と同じ）・MCP は
+      メモリーへ移されたことを伝えるエラーを返す。編集・削除と、
       ほかの記録（関連する記録・服薬予定・家などの条件でも断られうるもの）の追加は、これまでの断られたときと同じ扱いにする
     - 家のメンバーであることは、今は記録の文の中では確かめない（画面・MCP の確認だけ。ごはん記録は猫が確認した
       時点の家にいることを確かめる）

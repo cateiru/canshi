@@ -13,9 +13,8 @@ import {
 } from "@/db/schema";
 import {
   countUnreadNotifications,
-  listPendingNotifications,
-  listResolvedNotifications,
-  RESOLVED_NOTIFICATIONS_LIMIT,
+  listNotificationPage,
+  type NotificationFilter,
 } from "./queries";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブだが、`getDb` は D1Database（`.prepare` を
@@ -26,9 +25,15 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
+const FIRST_PAGE = { direction: "next", cursor: null, size: 50 } as const;
+
+async function listPending(now: Date, filter: NotificationFilter) {
+  return (await listNotificationPage("pending", now, filter, FIRST_PAGE)).items;
+}
+
 /**
- * 延期（`snoozeNotificationAction`）は `status: "snoozed"`・`snoozedUntil` を設定し、
- * `readAt`・`pushedAt` を null に戻す（`src/features/notifications/presentation/actions.ts` 参照）。
+ * 延期（`snoozeNotification`）は `status: "snoozed"`・`snoozedUntil` を設定し、
+ * `readAt`・`pushedAt` を null に戻す（`src/features/notifications/application/mutations.ts` 参照）。
  * この状態遷移が、期日到来の前後で「未対応一覧から消える／到来後に再び未対応・未読として
  * 扱われる」という受け入れ条件を満たすことを、`now` を制御して検証する
  * （PR #41・#35 レビュー対応）
@@ -79,7 +84,7 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const notification = await insertSnoozedNotification(snoozedUntil);
     const before = new Date("2026-09-19T23:59:59.000Z");
 
-    const pending = await listPendingNotifications(before, { userId });
+    const pending = await listPending(before, { userId });
     expect(pending.some((n) => n.id === notification.id)).toBe(false);
   });
 
@@ -88,7 +93,7 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const notification = await insertSnoozedNotification(snoozedUntil);
     const after = new Date("2026-09-21T00:00:01.000Z");
 
-    const pending = await listPendingNotifications(after, { userId });
+    const pending = await listPending(after, { userId });
     expect(pending.some((n) => n.id === notification.id)).toBe(true);
 
     const unreadCount = await countUnreadNotifications(after, userId);
@@ -99,7 +104,12 @@ describe("延期した通知の期日到来による再表示（時刻を制御�
     const snoozedUntil = new Date("2026-09-22T00:00:00.000Z");
     const notification = await insertSnoozedNotification(snoozedUntil);
 
-    const resolved = await listResolvedNotifications({ userId });
+    const { items: resolved } = await listNotificationPage(
+      "resolved",
+      new Date("2026-09-21T00:00:00.000Z"),
+      { userId },
+      FIRST_PAGE,
+    );
     expect(resolved.some((n) => n.id === notification.id)).toBe(false);
   });
 });
@@ -157,7 +167,7 @@ describe("通知の家による絞り込み", () => {
   const now = new Date("2026-09-02T00:00:00.000Z");
 
   it("所属する家の猫の通知と、所属する家の通知だけを返す", async () => {
-    const pending = await listPendingNotifications(now, { userId: "user-a" });
+    const pending = await listPending(now, { userId: "user-a" });
     expect(pending.map((n) => n.dedupeKey)).toEqual([
       "dedupe-cat-a",
       "dedupe-household-a",
@@ -166,7 +176,7 @@ describe("通知の家による絞り込み", () => {
   });
 
   it("猫で絞り込むと、家についての通知は含めない", async () => {
-    const pending = await listPendingNotifications(now, {
+    const pending = await listPending(now, {
       userId: "user-a",
       catId: "cat-a",
     });
@@ -195,56 +205,10 @@ describe("通知の家による絞り込み", () => {
   });
 
   it("別の家の猫で絞り込んでも通知は返さない", async () => {
-    const pending = await listPendingNotifications(now, {
+    const pending = await listPending(now, {
       userId: "user-a",
       catId: "cat-b",
     });
     expect(pending).toEqual([]);
-  });
-});
-
-describe("対応済みの通知の件数の上限", () => {
-  const userId = "user-1";
-
-  beforeAll(async () => {
-    const SQL = await initSqlJs();
-    db = drizzle(new SQL.Database()) as unknown as ReturnType<typeof getDb>;
-    await migrate(db as unknown as ReturnType<typeof drizzle>, {
-      migrationsFolder: "./drizzle",
-    });
-    await db.insert(users).values({ id: userId, name: "管理者" });
-    await db.insert(households).values({ id: "household-1", name: "わが家" });
-    await db
-      .insert(householdMembers)
-      .values({ householdId: "household-1", userId });
-    await db.insert(cats).values({
-      id: "cat-1",
-      name: "たま",
-      sex: "female",
-      householdId: "household-1",
-    });
-    // 対応した日時（updatedAt）が 1 分ずつ新しくなる対応済みの通知を、上限より 1 件多く作る
-    await db.insert(notifications).values(
-      Array.from({ length: RESOLVED_NOTIFICATIONS_LIMIT + 1 }, (_, index) => ({
-        catId: "cat-1",
-        kind: "weight_measurement" as const,
-        dedupeKey: `dedupe-${index}`,
-        title: "体重測定のお願い",
-        body: "そろそろ体重を測りましょう",
-        url: "/cats/cat-1",
-        dueAt: new Date("2026-09-01T00:00:00.000Z"),
-        status: index % 2 === 0 ? ("done" as const) : ("dismissed" as const),
-        updatedAt: new Date(Date.UTC(2026, 8, 2, 0, index)),
-      })),
-    );
-  });
-
-  it("直近に対応したものから上限の件数までを返し、それより前のものは返さない", async () => {
-    const resolved = await listResolvedNotifications({ userId });
-    expect(resolved).toHaveLength(RESOLVED_NOTIFICATIONS_LIMIT);
-    expect(resolved[0].dedupeKey).toBe(
-      `dedupe-${RESOLVED_NOTIFICATIONS_LIMIT}`,
-    );
-    expect(resolved.some((n) => n.dedupeKey === "dedupe-0")).toBe(false);
   });
 });
