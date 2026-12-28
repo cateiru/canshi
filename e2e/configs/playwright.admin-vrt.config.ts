@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 管理画面（packages/admin）のビジュアルリグレッションテスト (reg-suit)。`pnpm vrt:admin` で実行する。
 // 管理画面はアプリ内で認証せず（Cloudflare Access に任せる）、メインアプリのサーバーも使わないため、
 // メインアプリの VRT（playwright.vrt.config.ts）の baseConfig は使わずに単独で設定する。
-// 撮影結果は regconfig.admin.json で、メインアプリの VRT とは別に比較する
+// 撮影結果は e2e/configs/regconfig.admin.json で、メインアプリの VRT とは別に比較する
 const PORT = 8788;
 
 export default defineConfig({
@@ -20,7 +20,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      // e2e/vrt-snapshot.ts の書き出し先。regconfig.admin.json の core.actualDir と揃える
+      // e2e/vrt-snapshot.ts の書き出し先。e2e/configs/regconfig.admin.json の core.actualDir と揃える
       metadata: { vrtActualDir: "vrt-screenshots/admin/actual" },
     },
   ],
