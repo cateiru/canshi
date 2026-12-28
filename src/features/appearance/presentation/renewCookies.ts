@@ -16,12 +16,23 @@ function readCookie(name: string): string | undefined {
     ?.slice(name.length + 1);
 }
 
+/** 進行中の付け直し */
+let renewal: Promise<boolean> | null = null;
+
 /**
  * 見た目の設定とガイドの Cookie を、必要なときだけサーバーに付け直してもらう。前の版の、ブラウザから読めない Cookie を
  * 読めるようにするのと、Safari が 7 日で消さないようにするため（`../domain/cookies.ts` の印の説明を参照）。
- * 付け直したら true を返す
+ * 付け直したら true を返す。
+ * 進行中のものがあれば、その結果を返す。重ねて頼むと、応答の届く順によって、待つあいだに変えた設定が失われるため
  */
-export async function renewCookies(): Promise<boolean> {
+export function renewCookies(): Promise<boolean> {
+  renewal ??= requestRenewal().finally(() => {
+    renewal = null;
+  });
+  return renewal;
+}
+
+async function requestRenewal(): Promise<boolean> {
   if (!needsCookieRenewal(readCookie)) {
     return false;
   }
