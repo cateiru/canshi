@@ -4,6 +4,7 @@ provider "cloudflare" {}
 locals {
   app_hostname   = coalesce(var.app_hostname, var.zone_name)
   admin_hostname = coalesce(var.admin_hostname, "admin.${var.zone_name}")
+  lp_hostname    = coalesce(var.lp_hostname, "about.${var.zone_name}")
 
   # Access のアプリケーションのアイコン（メインアプリの PWA のアイコン）
   logo_url = "https://${local.app_hostname}/icons/icon-192.png"

@@ -27,6 +27,12 @@ variable "admin_hostname" {
   default     = null
 }
 
+variable "lp_hostname" {
+  description = "LP のホスト名。null なら about.<ゾーンの名前>（packages/lp/wrangler.jsonc の routes と揃える）"
+  type        = string
+  default     = null
+}
+
 variable "previous_admin_hostnames" {
   description = "ホスト名を移すあいだだけ、管理画面の Access で守り続ける古い管理画面のホスト名"
   type        = list(string)

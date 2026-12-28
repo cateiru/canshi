@@ -20,8 +20,10 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | R2（`canshi-media`・`canshi-media-preview`） | 管理する（削除できないようにしている） | `storage.tf` |
 | Access のアプリケーション 4 つ（管理画面・3 つのプレビュー（メインアプリ・管理画面・LP）） | 管理する（作り直せないようにしている） | `access.tf` |
 | Access の再利用可能なポリシー 1 つ（`Cloudflare Workers Preview URLs`） | 管理する | `access.tf` |
-| D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシーと Email Service の送信ドメインは対象外。「タグ」節） | `tags.tf` |
+| D1・R2・Access のアプリケーションのタグ（Resource Tagging） | 付ける（Access のポリシー・Email Service の送信ドメイン・Web Analytics のサイトは対象外。「タグ」節） | `tags.tf` |
 | Email Service の送信ドメイン（`canshi.app`。Auth0 の認証のメールと、メインアプリのお知らせのメールを送る） | 管理する | `email.tf` |
+| Web Analytics のサイト（LP の `about.canshi.app`） | 管理する | `web-analytics.tf` |
+| ゾーン `canshi.app` の Web Analytics（自動の差し込み） | 管理しない（ダッシュボードで無効にしたまま使わない。有効にするとメインアプリにもビーコンが入る） | - |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
 | Worker（`canshi`・`canshi-admin`・`canshi-lp`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く。ない Worker があると plan が失敗する） | `main.tf` |
@@ -81,6 +83,7 @@ Cloudflare の API トークンを環境変数 `CLOUDFLARE_API_TOKEN` で渡す�
 | Account | Workers Scripts（Read） |
 | Account | Tag Write |
 | Account | Email Sending（Edit） |
+| Account | Account Settings（Edit。Web Analytics のサイト） |
 | Zone（`canshi.app` だけ） | Zone（Read） |
 | Zone（`canshi.app` だけ） | Bot Management（Read） |
 
@@ -134,6 +137,9 @@ state に取り込むだけになる。これ以外の差分が出たら apply �
 なった。作り直したときは、2 回目の apply まで済ませ、`cf email-sending subdomains list --zone canshi.app` の
 `preview_enabled` が `false` であることを確かめる。
 
+`web-analytics.tf`（LP の Web Analytics のサイト）を足したあとの最初の plan も `Plan: 1 to add, 0 to change, 0 to destroy.` に
+なる。apply のあとは `docs/deploy.md` の「LP」節の「アクセス解析」の続きを行う。
+
 変更のないときの plan は `No changes.` ではなく `Plan: 0 to add, 0 to change, 0 to destroy.` になる。Bot Fight Mode を
 確かめる `check` ブロックのデータソースが、毎回「apply のときに読む」（`will be read during apply`）と表示されるため。
 リソースの差分がこのデータソースだけなら、変更はない。
@@ -153,8 +159,9 @@ state はこのディレクトリの `terraform.tfstate`（Git の管理外。Op
 
 OpenTofu で管理しているリソースのうち、Cloudflare の
 [Resource Tagging](https://developers.cloudflare.com/resource-tagging/)（2026-12 時点で公開ベータ）に対応しているもの
-（D1・R2・Access のアプリケーション）に、次のタグを付けている（`tags.tf`）。Access の再利用可能なポリシーと
-Email Service の送信ドメイン（`email.tf`）は、Resource Tagging の対象外のため付けていない（2026-12-10 の
+（D1・R2・Access のアプリケーション）に、次のタグを付けている（`tags.tf`）。Access の再利用可能なポリシー・
+Email Service の送信ドメイン（`email.tf`）・Web Analytics のサイト（`web-analytics.tf`）は、Resource Tagging の
+対象外のため付けていない（2026-12-28 の
 [対応するリソースの種類](https://developers.cloudflare.com/resource-tagging/reference/resource-types/)の一覧にない）。
 送信ドメインの DNS レコードは `dns_record` として付けられるが、Email Service が持つもので OpenTofu では管理しないため
 付けていない。
