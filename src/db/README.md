@@ -246,6 +246,10 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     （基準量を持つ前の記録を含む）は推定値も NULL で、推定値のない明細を含む記録は合計・グラフの集計から除外する
 - `feeding_presets.mode` も同様で、厳格モードのプリセットの明細は `given_amount_g`、
   あいまいモードのプリセットは `given_amount_rate`・`leftover_rate`、その明細は `given_amount_level`・`base_amount` を持つ
+- `feeding_presets.sort_order` は家の中での並び順（`0087`）。並べ替えると、家のすべてのプリセットに 1 から順に振る
+  - 並べ替えたことがないもの・並べ替えた後に登録したものは 0 のままにし、先頭に新しい順で並べる
+    （`sort_order` の昇順、同じなら `created_at` の降順）
+  - 順番は中身ではないため、並べ替えても `updated_at` は変えない
 - ごはん商品（`food_products`）とプリセット（`feeding_presets`）は家（`household_id`）に属し、その家の
   猫で共通のため `cat_id` を持たない
   - 商品・プリセットは登録時に選んだ家に属し、登録後に家は変えない。一覧は所属する家ごとにまとめて表示し、

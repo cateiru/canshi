@@ -610,6 +610,13 @@
       "when": 1798458573281,
       "tag": "0086_drop_users_email_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "6",
+      "when": 1798465917805,
+      "tag": "0087_feeding_preset_sort_order",
+      "breakpoints": true
     }
   ]
 }
