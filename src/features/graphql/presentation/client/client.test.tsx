@@ -263,6 +263,8 @@ describe("useGraphqlQuery", () => {
     await screen.findByText("名前：たま");
 
     fetchMock.mockImplementation(() => reply(failure("RATE_LIMITED")));
+    // 読み終わったことが hook に伝わる前に押すと、読み込みの途中とみなして 2 回読む
+    await act(async () => {});
     await press("読み直す");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.getByText("名前：たま")).toBeVisible();
