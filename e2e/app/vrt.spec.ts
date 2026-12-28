@@ -539,6 +539,20 @@ test("ごはんプリセット登録ページの見た目", async ({ page }, tes
   await takeSnapshot(page, testInfo);
 });
 
+// 商品が 2 つ以上のときだけ、カードの左に並べ替えの持ち手と上下のボタンが出る
+test("ごはんプリセット登録ページ（商品が 2 つ）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/feeding-presets/new");
+  await page.getByRole("button", { name: "商品を追加する" }).click();
+  await expect(page.getByRole("button", { name: /を並べ替える$/ })).toHaveCount(
+    2,
+  );
+  await expect(page.locator("[data-added]")).toHaveCount(0);
+  await moveMouseAway(page);
+  await takeSnapshot(page, testInfo);
+});
+
 // 記録方法を「あいまいモード」に切り替え、与える量が段階の選択肢になった状態を撮る。
 // 保存はしないため、フィクスチャのデータは変わらない
 test("ごはんプリセット登録ページ（あいまいモード）の見た目", async ({
@@ -581,17 +595,6 @@ test("プリセットの削除ダイアログの見た目", async ({ page }, tes
     page.getByRole("dialog", { name: "プリセットの削除" }),
   );
   await takeSnapshot(page, testInfo, { fullPage: false });
-});
-
-test("プリセットを並べ替えているときの見た目", async ({ page }, testInfo) => {
-  await page.goto("/feeding-presets?householdId=vrt-household");
-  await page.getByRole("button", { name: "並べ替える", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "「VRT朝ごはん」を並べ替える" }),
-  ).toBeVisible();
-  // 「並べ替える」を押した位置に「完了」が出て、マウスが重なっているため
-  await moveMouseAway(page);
-  await takeSnapshot(page, testInfo);
 });
 
 test("設定ページの見た目", async ({ page }, testInfo) => {
