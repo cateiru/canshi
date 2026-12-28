@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 // `pnpm vrt:shared` で、Storybook をビルドしてから実行する。ビルド済みの Storybook
 // （packages/shared/storybook-static）を配信してストーリーを撮るため、メインアプリの VRT
 // （playwright.vrt.config.ts）の baseConfig（メインアプリのサーバー・ログイン）は使わずに単独で設定する。
-// 撮影結果は regconfig.shared.json で、メインアプリ・管理画面の VRT とは別に比較する
+// 撮影結果は e2e/configs/regconfig.shared.json で、メインアプリ・管理画面の VRT とは別に比較する
 const PORT = 6007;
 
 export default defineConfig({
@@ -27,7 +27,7 @@ export default defineConfig({
         viewport: { width: 1280, height: 800 },
       },
       metadata: {
-        // e2e/vrt-snapshot.ts の書き出し先。regconfig.shared.json の core.actualDir と揃える
+        // e2e/vrt-snapshot.ts の書き出し先。e2e/configs/regconfig.shared.json の core.actualDir と揃える
         vrtActualDir: "vrt-screenshots/shared/actual",
         // Footer の部品そのものを撮るため、アプリのフッターを常にマスクする処理を外す
         vrtMaskFooter: false,

@@ -13,9 +13,9 @@ import {
 // `ignoreSelectors` と同じ形で使えるようにしてあるため、vrt.spec.ts 側はこのモジュールから
 // import するだけで動く。Chromatic はDOMを送ってクラウド側でレンダリング・比較していたが、
 // reg-suit は画像同士を比較するツールなので、ここでは実際にPNGスクリーンショットを撮って
-// `regconfig.json` の `core.actualDir` に書き出す。
+// `e2e/configs/regconfig.json` の `core.actualDir` に書き出す。
 //
-// 比較（`regconfig.json`・`regconfig.admin.json`）は、1 ピクセルでも違えば差分にする
+// 比較（`e2e/configs/regconfig.json`・`e2e/configs/regconfig.admin.json`）は、1 ピクセルでも違えば差分にする
 // （`thresholdRate: 0`）。ただし色の差のしきい値（`matchingThreshold`、pixelmatch の threshold）は
 // 0.01 にして、角丸の縁などで実行のたびに色が 1〜2 だけ揺れるアンチエイリアスの差は差分にしない
 // （モーダルの角で数ピクセルだけ揺れて、変更と関係なく差分になっていた）。色の各成分が 3 以上

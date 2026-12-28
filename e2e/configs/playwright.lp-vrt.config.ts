@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // VRT（playwright.vrt.config.ts）の baseConfig（メインアプリのサーバー・ログイン）は使わずに単独で設定する。
 // 本番の配信（wrangler）と違い、public/_headers の Content-Security-Policy は付かない。撮影のときに
 // Playwright が足すスタイル（takeSnapshot の addStyleTag）が CSP で止められないようにするため。
-// 撮影結果は regconfig.lp.json で、メインアプリ・管理画面・共通のパッケージの VRT とは別に比較する
+// 撮影結果は e2e/configs/regconfig.lp.json で、メインアプリ・管理画面・共通のパッケージの VRT とは別に比較する
 const PORT = 4322;
 
 export default defineConfig({
@@ -23,7 +23,7 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
       metadata: {
-        // e2e/vrt-snapshot.ts の書き出し先。regconfig.lp.json の core.actualDir と揃える
+        // e2e/vrt-snapshot.ts の書き出し先。e2e/configs/regconfig.lp.json の core.actualDir と揃える
         vrtActualDir: "vrt-screenshots/lp/actual",
         // LP のフッターはバージョンなど撮るたびに変わるものを出さないため、マスクせずに撮る
         vrtMaskFooter: false,
