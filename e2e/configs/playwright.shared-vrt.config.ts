@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 共通のパッケージ（packages/shared）のビジュアルリグレッションテスト (reg-suit)。
 // `pnpm vrt:shared` で、Storybook をビルドしてから実行する。ビルド済みの Storybook
 // （packages/shared/storybook-static）を配信してストーリーを撮るため、メインアプリの VRT
-// （playwright.vrt.config.ts）の baseConfig（next dev・ログイン）は使わずに単独で設定する。
+// （playwright.vrt.config.ts）の baseConfig（メインアプリのサーバー・ログイン）は使わずに単独で設定する。
 // 撮影結果は regconfig.shared.json で、メインアプリ・管理画面の VRT とは別に比較する
 const PORT = 6007;
 

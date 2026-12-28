@@ -19,7 +19,7 @@ import {
   liveExpenseCondition,
 } from "./storage";
 
-/** D1 に保存する `ExpenseRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `ExpenseRecordRepository` */
 export function createExpenseRecordRepository(
   d1: D1Database,
 ): ExpenseRecordRepository {

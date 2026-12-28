@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
 import styles from "./CleaningRecordChart.module.css";
@@ -48,7 +46,7 @@ export function CleaningRecordChart({
           <div className={styles.placeholder}>{fallback}</div>
         ) : (
           <Suspense
-            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+            fallback={<div className={styles.placeholder} aria-busy="true" />}
           >
             <CleaningRecordChartCanvas
               data={data}

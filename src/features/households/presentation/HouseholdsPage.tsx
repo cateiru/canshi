@@ -1,5 +1,3 @@
-"use client";
-
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPlus } from "react-icons/tb";

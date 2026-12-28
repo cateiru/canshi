@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
 import type { SubmitRedirect } from "@/features/navigation/types";

@@ -1,5 +1,3 @@
-"use client";
-
 import { ResponsiveTimeRange } from "@nivo/calendar";
 import { CALENDAR_COLORS } from "../domain/labels";
 import type { HospitalVisitCalendarDatum } from "./chart";

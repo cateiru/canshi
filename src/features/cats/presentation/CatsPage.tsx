@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { ViewTransition } from "react";
 import { TbPlus, TbSettings } from "react-icons/tb";

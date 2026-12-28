@@ -7,11 +7,7 @@ export type VapidEnv = {
 };
 
 /**
- * VAPID 鍵を環境変数から読む。
- *
- * Next.js のリクエスト処理では `process.env` から読めるが、Cloudflare Workflows の
- * ステップ内（`src/workflows/notification.ts`）はリクエストの外なので `process.env` が
- * 埋まっているとは限らず、`this.env` を明示的に渡す（`src/db/client.ts` の `getDb` と同じ理由）。
+ * VAPID 鍵を環境変数（`env`）から読む。
  *
  * いずれかが未設定の場合は null を返す（鍵未生成の環境では Push 送信をスキップする）
  */

@@ -1,5 +1,3 @@
-"use client";
-
 import { MemoLabelIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, RecordEmptyState } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

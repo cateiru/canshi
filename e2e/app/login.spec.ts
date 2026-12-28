@@ -104,7 +104,7 @@ test("DB にないセッションの Cookie ではログインしたことにな
   page,
   baseURL,
 }) => {
-  // middleware は Cookie の有無ではなく、D1 のセッションと照合して判定する
+  // Cookie の有無ではなく、D1 のセッションと照合して判定する
   await page
     .context()
     .addCookies([
@@ -301,7 +301,7 @@ test("ログイン中の端末の一覧から、ほかの端末をログアウ�
 test("別のメールアドレスでログインすると、別のユーザーになる", async ({
   page,
 }) => {
-  // e2e は `next dev` に対して実行するため、`/login` は開発用のログインになる
+  // e2e では Auth0 を設定しないため、`/login` は開発用のログインになる
   // （Cloudflare Access を通さず、入力したメールアドレスでログインする）
   // 毎回新しいユーザーにする（ローカルの D1 に前回のユーザーが残っていても、同じ結果になるように）
   await page.goto("/login?callbackUrl=%2Fsettings%2Faccount%2Fprofile");

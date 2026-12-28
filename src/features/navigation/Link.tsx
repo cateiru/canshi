@@ -28,7 +28,14 @@ export function Link({
   }
 
   return (
-    <RouterLink to={href} replace={replace} onClick={handleClick} {...props} />
+    <RouterLink
+      to={href}
+      replace={replace}
+      onClick={handleClick}
+      // 移る先の画面の JavaScript を、リンクが見えたときに読んでおく。画面のデータは読まない
+      prefetch="viewport"
+      {...props}
+    />
   );
 }
 

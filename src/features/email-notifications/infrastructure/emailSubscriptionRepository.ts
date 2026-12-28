@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { emailSubscriptions } from "@/db/schema";
 import type { EmailSubscriptionRepository } from "../domain/emailSubscriptionRepository";
 
-/** D1 に保存する `EmailSubscriptionRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `EmailSubscriptionRepository` */
 export function createEmailSubscriptionRepository(
   d1: D1Database,
 ): EmailSubscriptionRepository {

@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // お知らせのメール（packages/email）のビジュアルリグレッションテスト (reg-suit)。`pnpm vrt:email` で実行する。
 // テンプレートから作った HTML をそのままページに読み込んで撮るため、サーバーは起動しない。メインアプリの VRT
-// （playwright.vrt.config.ts）の baseConfig（next dev・ログイン）は使わずに単独で設定する。
+// （playwright.vrt.config.ts）の baseConfig（メインアプリのサーバー・ログイン）は使わずに単独で設定する。
 // 撮影結果は regconfig.email.json で、メインアプリなどの VRT とは別に比較する
 export default defineConfig({
   testDir: "../email",

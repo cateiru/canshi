@@ -22,7 +22,7 @@ export const baseConfig: PlaywrightTestConfig = {
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // 開発サーバーと Chromium を並列起動するとメモリ負荷が大きいため、CI では直列実行にする
+  // 同じテストデータを消す後片付けがぶつかるため、CI では直列実行にする
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {
@@ -32,8 +32,12 @@ export const baseConfig: PlaywrightTestConfig = {
   projects: [setupProject, chromiumProject],
   webServer: {
     cwd: "../..",
-    command: "pnpm dev",
+    // CI では、本番と同じ形（ビルドしたファイルと Worker）で確かめる。CSS の順番や、HTML に入れた画面がどの URL でも
+    // 同じことによる違いは、開発サーバーでは出ない。手元で同じ形にするときは、先に下のコマンドで起動しておく
+    command: process.env.CI ? "pnpm e2e:serve" : "pnpm dev",
     url: "http://localhost:3000",
+    // ビルドの時間を含む
+    timeout: 180_000,
     reuseExistingServer: !process.env.CI,
   },
 };

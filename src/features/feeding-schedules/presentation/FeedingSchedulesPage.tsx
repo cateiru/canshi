@@ -1,5 +1,3 @@
-"use client";
-
 import { FeedingScheduleIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbClock, TbPlus } from "react-icons/tb";

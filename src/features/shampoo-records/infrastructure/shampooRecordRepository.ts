@@ -9,7 +9,7 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { shampooRecords } from "@/db/schema";
 import type { ShampooRecordRepository } from "../domain/shampooRecordRepository";
 
-/** D1 に保存する `ShampooRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `ShampooRecordRepository` */
 export function createShampooRecordRepository(
   d1: D1Database,
 ): ShampooRecordRepository {

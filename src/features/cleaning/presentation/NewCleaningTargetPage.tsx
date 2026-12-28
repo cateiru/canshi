@@ -1,5 +1,3 @@
-"use client";
-
 import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPlus, TbStack2 } from "react-icons/tb";

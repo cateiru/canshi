@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // LP（packages/lp）のビジュアルリグレッションテスト (reg-suit)。`pnpm vrt:lp` で、LP をビルドしてから
 // 実行する。ビルドした静的ファイル（packages/lp/dist）を `astro preview` で配信して撮るため、メインアプリの
-// VRT（playwright.vrt.config.ts）の baseConfig（next dev・ログイン）は使わずに単独で設定する。
+// VRT（playwright.vrt.config.ts）の baseConfig（メインアプリのサーバー・ログイン）は使わずに単独で設定する。
 // 本番の配信（wrangler）と違い、public/_headers の Content-Security-Policy は付かない。撮影のときに
 // Playwright が足すスタイル（takeSnapshot の addStyleTag）が CSP で止められないようにするため。
 // 撮影結果は regconfig.lp.json で、メインアプリ・管理画面・共通のパッケージの VRT とは別に比較する

@@ -9,7 +9,7 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { waterRecords } from "@/db/schema";
 import type { WaterRecordRepository } from "../domain/waterRecordRepository";
 
-/** D1 に保存する `WaterRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `WaterRecordRepository` */
 export function createWaterRecordRepository(
   d1: D1Database,
 ): WaterRecordRepository {

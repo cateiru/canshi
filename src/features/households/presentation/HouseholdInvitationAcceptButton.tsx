@@ -1,5 +1,3 @@
-"use client";
-
 import { useTransition } from "react";
 import { addToast, Button } from "@/components/ui";
 import {

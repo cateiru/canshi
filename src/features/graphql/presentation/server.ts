@@ -7,7 +7,7 @@ import { MAX_REQUEST_BODY_BYTES, PARSE_OPTIONS } from "./limits";
 /** GraphQL のパス。`/api/v1` は公開 API、`/api/v2` は公開 API の次の版のために空けてある */
 export const GRAPHQL_PATH = "/api/app/graphql";
 
-/** 開発用の画面（GraphiQL）を出すか。`next dev` だけで出す */
+/** 開発用の画面（GraphiQL）を出すか。開発環境（開発サーバー・`wrangler dev`）だけで出す */
 export const isGraphiqlEnabled = process.env.NODE_ENV === "development";
 
 const limitParserPlugin: Plugin = {
@@ -34,7 +34,7 @@ export function createGraphqlServer(schema: GraphQLSchema) {
     // Yoga は例外を console に出すため止め、`maskGraphqlError` から `logError` で残す
     logging: false,
     requestId: false,
-    // Yoga は環境によって独自の Response を作るため、Next.js がそのまま返せる標準のものを使わせる
+    // Yoga は環境によって独自の Response を作るため、Hono がそのまま返せる標準のものを使わせる
     fetchAPI: { Response },
     plugins: [limitParserPlugin],
   });

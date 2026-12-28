@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { type ReactNode, useId, useState } from "react";
 import {

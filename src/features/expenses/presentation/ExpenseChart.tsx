@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
@@ -71,9 +69,7 @@ export function ExpenseChart({ months, onOpen, fallback }: ExpenseChartProps) {
         <>
           <div className={styles.canvas}>
             <Suspense
-              fallback={
-                <div className={styles.placeholder} aria-hidden="true" />
-              }
+              fallback={<div className={styles.placeholder} aria-busy="true" />}
             >
               <ExpenseChartCanvas months={visibleMonths} />
             </Suspense>

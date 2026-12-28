@@ -4,7 +4,7 @@ import { TOUR_COOKIE_NAME } from "../../src/features/tour/domain/tourCookie";
 import { fillAndKeep, skipWelcomeModal } from "./helpers";
 
 // はじめてガイドは、はじめてログインしたユーザーに出るため、保存済みのセッションを使わず、
-// 毎回新しいユーザーでログインする（`next dev` の `/login` は入力したメールアドレスでログインする）
+// 毎回新しいユーザーでログインする（`/login` は、Auth0 を設定しないと入力したメールアドレスでログインする）
 test.use({ storageState: { cookies: [], origins: [] } });
 
 function guideOf(page: Page) {
@@ -174,7 +174,7 @@ test("招待 URL から新しく登録すると、招待のページでお礼だ
 test("はじめてログインすると、家の作成からごはんの時間・プリセットまで順に案内する", async ({
   page,
 }) => {
-  // 登録画面を 5 つ続けて開くため、`next dev` が各ページをはじめてコンパイルするときは時間がかかる
+  // 登録画面を 5 つ続けて開くため、時間がかかる
   test.slow();
   await loginAsNewUser(page);
   const guide = guideOf(page);

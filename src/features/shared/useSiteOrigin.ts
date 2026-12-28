@@ -1,5 +1,3 @@
-"use client";
-
 import { SITE_ORIGIN } from "./siteOrigin";
 import { useIsHydrated } from "./useIsHydrated";
 

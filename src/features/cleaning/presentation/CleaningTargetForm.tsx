@@ -1,5 +1,3 @@
-"use client";
-
 import { TbCheck } from "react-icons/tb";
 import {
   Button,

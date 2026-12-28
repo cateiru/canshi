@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { resolveHouseholdFeedingRecordPath } from "@/features/feeding-schedules/domain/feedingRecordPath";

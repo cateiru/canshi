@@ -1,5 +1,3 @@
-"use client";
-
 import { Breadcrumb, FilterTabs, Tabs } from "@/components/ui";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";

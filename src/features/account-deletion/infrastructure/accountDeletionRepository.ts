@@ -61,7 +61,7 @@ const idsOf = (
   action: AccountDeletionHousehold["action"],
 ) => planned.filter((household) => household.action === action);
 
-/** D1 に保存する `AccountDeletionRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `AccountDeletionRepository` */
 export function createAccountDeletionRepository(
   d1: D1Database,
 ): AccountDeletionRepository {

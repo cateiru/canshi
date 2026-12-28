@@ -1,5 +1,3 @@
-"use client";
-
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbClock, TbDeviceMobile, TbMail, TbPaw } from "react-icons/tb";

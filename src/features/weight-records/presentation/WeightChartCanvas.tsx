@@ -1,5 +1,3 @@
-"use client";
-
 import { ResponsiveLine } from "@nivo/line";
 import { useEffect, useState } from "react";
 import { splitDateTimeUtc } from "@/features/shared/datetime";

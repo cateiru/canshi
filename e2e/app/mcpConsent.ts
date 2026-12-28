@@ -8,8 +8,8 @@ import type { McpConsent } from "../../src/features/mcp/presentation/consent";
 import { OAUTH_CONSENT_PATH } from "../../src/features/mcp/presentation/paths";
 
 /**
- * MCP の同意画面を開く。画面に表示する内容は、Worker（`src/features/mcp/presentation/authorize.ts`）が認可
- * リクエストを検証して返す。E2E・VRT は Worker を通らない `next dev` に対して実行するため、ここで代わりに返す
+ * MCP の同意画面を開く。画面の HTML も、表示する内容も、本番では Worker（`src/features/mcp/presentation/authorize.ts`）が
+ * 認可リクエストを検証してから返す。ここでは登録していないクライアントの固定の内容を撮るため、どちらも代わりに返す
  */
 export async function openMcpConsentPage(
   page: Page,
@@ -45,6 +45,16 @@ export async function openMcpConsentPage(
   await page.route(
     (url) => url.pathname === OAUTH_CONSENT_PATH,
     (route) => route.fulfill({ json: consent }),
+  );
+  // 画面の HTML は、どの URL でも同じもの
+  await page.route(
+    (url) => url.pathname === "/oauth/authorize",
+    async (route) =>
+      route.fulfill({
+        response: await route.fetch({
+          url: new URL("/cats", route.request().url()).href,
+        }),
+      }),
   );
   await page.goto(
     `/oauth/authorize?${new URLSearchParams({

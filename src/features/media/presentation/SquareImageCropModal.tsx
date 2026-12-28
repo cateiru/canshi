@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
 import { cropProfileImage } from "@/features/cats/presentation/cropProfileImage";

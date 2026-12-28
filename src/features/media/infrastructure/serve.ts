@@ -18,7 +18,7 @@ type MediaBucketEnv = Pick<Env, "MEDIA_BUCKET">;
  * R2 のオブジェクトを HTTP レスポンスとしてストリーミング配信する。
  *
  * - `Range`・`If-None-Match` などの条件付きリクエストに対応する（動画のシーク・キャッシュ検証に必要）。
- *   R2 は `Headers` をそのまま受け取れるが、next dev のバインディングプロキシ（Miniflare）は
+ *   R2 は `Headers` をそのまま受け取れるが、開発サーバーのバインディングプロキシ（Miniflare）は
  *   `Headers` をシリアライズできないため、プレーンなオブジェクトに変換して渡す
  * - オブジェクトは ID ごとに不変のため、既定では長期キャッシュを許可するが、ログインしたユーザーごとに参照できる
  *   メディアが異なるため共有キャッシュ（CDN）には載せない
@@ -49,7 +49,7 @@ export async function serveR2Object(
     return new Response("Not Found", { status: 404 });
   }
 
-  // `object.writeHttpMetadata(headers)` も next dev のプロキシ境界を越えられないため、
+  // `object.writeHttpMetadata(headers)` も開発サーバーのプロキシ境界を越えられないため、
   // 必要なヘッダは自前で組み立てる
   const headers = new Headers();
   headers.set(

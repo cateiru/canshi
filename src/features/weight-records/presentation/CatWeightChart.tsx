@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { useGraphqlQueryOnOpen } from "@/features/graphql/presentation/client/useGraphqlQueryOnOpen";
 import { combineDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";

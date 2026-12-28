@@ -1,5 +1,3 @@
-"use client";
-
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { useState } from "react";
 import { ButtonLink } from "@/components/ui";
@@ -20,7 +18,7 @@ import styles from "./InvitationPage.module.css";
 /**
  * 家への招待 URL を開いたときのページ。リンクのプレビューや先読みで招待が使われないよう、
  * 開いただけでは参加せず、「参加する」を押したときに参加する。
- * 未ログインのときは middleware がログイン画面へ送り、ログイン後にこのページへ戻る
+ * 未ログインのときはログイン画面へ移り、ログイン後にこのページへ戻る
  */
 export function InvitationPage({ token }: { token: string }) {
   // 参加した後は、猫一覧へ移り終わるまで読み直さない（「すでにメンバーです」に変わって見えるため）

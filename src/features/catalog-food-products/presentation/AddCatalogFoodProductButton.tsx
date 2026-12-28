@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { TbPlus } from "react-icons/tb";
 import { Button, DropdownMenu } from "@/components/ui";

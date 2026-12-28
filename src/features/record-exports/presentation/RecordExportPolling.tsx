@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 
 /** 処理中の出力の状態を確かめる間隔（ミリ秒） */

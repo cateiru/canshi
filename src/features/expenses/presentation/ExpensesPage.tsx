@@ -1,5 +1,3 @@
-"use client";
-
 import { ExpenseIcon } from "@canshi/shared/ui/RecordIcons";
 import { useState } from "react";
 import { TbPlus } from "react-icons/tb";

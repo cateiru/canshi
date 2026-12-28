@@ -1,5 +1,3 @@
-"use client";
-
 import { FormField, FormRow } from "@/components/ui";
 import type { FoodAmountUnit } from "@/db/schema/food-amount-units";
 import {

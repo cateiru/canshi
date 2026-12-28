@@ -25,7 +25,7 @@ import type {
 } from "../domain/emailDeliveryRepository";
 import { hoursBefore, sendableCondition } from "./conditions";
 
-/** D1 に保存する `EmailDeliveryRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `EmailDeliveryRepository` */
 export function createEmailDeliveryRepository(
   d1: D1Database,
 ): EmailDeliveryRepository {

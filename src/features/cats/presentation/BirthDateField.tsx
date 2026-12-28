@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { FormField, Select } from "@/components/ui";
 import type { Cat } from "@/db/schema";

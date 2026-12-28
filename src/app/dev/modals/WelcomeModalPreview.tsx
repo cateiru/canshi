@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import {

@@ -22,7 +22,7 @@ export const APP_OIDC_STATE_COOKIE_NAME = "canshi-app-oidc-state";
 /** state の Cookie の有効期間。Auth0 でのログイン（新規登録・メールの確認を含む）に時間がかかっても間に合うようにする */
 export const OIDC_STATE_MAX_AGE_SECONDS = 10 * 60;
 
-/** Auth0 からの戻り先。`/login` 配下にして、middleware のログイン確認の対象外にする */
+/** Auth0 からの戻り先 */
 export const OIDC_CALLBACK_PATH = "/login/callback";
 
 export type OidcConfig = {

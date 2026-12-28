@@ -1,5 +1,3 @@
-"use client";
-
 import { TbDownload } from "react-icons/tb";
 import {
   AnchorLink,

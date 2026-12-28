@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { Button, FormField, Modal } from "@/components/ui";
 import type { SubmitRedirect } from "@/features/navigation/types";

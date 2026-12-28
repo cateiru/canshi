@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import "react-easy-crop/react-easy-crop.css";

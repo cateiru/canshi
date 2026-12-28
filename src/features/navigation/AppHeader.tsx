@@ -1,5 +1,3 @@
-"use client";
-
 import { SettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { IconButtonLink } from "@/components/ui";
 import { isPublicPath } from "@/features/auth/domain/publicPaths";

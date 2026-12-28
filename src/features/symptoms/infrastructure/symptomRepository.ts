@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import type { SymptomRepository } from "../domain/symptomRepository";
 
-/** D1 に保存する `SymptomRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `SymptomRepository` */
 export function createSymptomRepository(d1: D1Database): SymptomRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

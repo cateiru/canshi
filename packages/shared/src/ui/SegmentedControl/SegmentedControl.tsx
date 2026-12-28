@@ -1,5 +1,3 @@
-"use client";
-
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import styles from "./SegmentedControl.module.css";
 

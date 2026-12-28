@@ -1,5 +1,3 @@
-"use client";
-
 import { DotsItem, useAnimatedPath, useMotionConfig } from "@nivo/core";
 import type { LineCustomSvgLayer, LineCustomSvgLayerProps } from "@nivo/line";
 import { animated } from "@react-spring/web";

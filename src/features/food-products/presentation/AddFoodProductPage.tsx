@@ -1,5 +1,3 @@
-"use client";
-
 import { TbPencil, TbSearch } from "react-icons/tb";
 import { Breadcrumb, NavCard } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

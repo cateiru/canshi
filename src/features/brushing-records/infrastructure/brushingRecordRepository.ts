@@ -9,7 +9,7 @@ import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { brushingRecords } from "@/db/schema";
 import type { BrushingRecordRepository } from "../domain/brushingRecordRepository";
 
-/** D1 に保存する `BrushingRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `BrushingRecordRepository` */
 export function createBrushingRecordRepository(
   d1: D1Database,
 ): BrushingRecordRepository {

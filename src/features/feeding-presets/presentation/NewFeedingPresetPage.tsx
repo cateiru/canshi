@@ -1,5 +1,3 @@
-"use client";
-
 import { Breadcrumb, ButtonLink } from "@/components/ui";
 import { toFoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import { withHouseholdId } from "@/features/food-products/presentation/paths";

@@ -1,5 +1,3 @@
-"use client";
-
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, addToast, Button, ButtonLink } from "@/components/ui";

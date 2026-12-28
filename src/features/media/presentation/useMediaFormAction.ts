@@ -1,5 +1,3 @@
-"use client";
-
 import { useActionState, useRef, useState } from "react";
 import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
 import {

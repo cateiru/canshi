@@ -1,5 +1,4 @@
 // `@canshi/shared/ui` のリンクを含むコンポーネントに、アプリのリンク（`@/features/navigation/Link`）を差し込む。
-// Server Component からも使えるよう、Context ではなく props（`linkComponent`）で渡す
 import {
   type BreadcrumbProps,
   type ButtonLinkProps,

@@ -38,7 +38,7 @@ export interface McpConnection {
  * 同意画面で許可した接続の一覧を、新しい順に返す。
  *
  * OAuth のデータは `@cloudflare/workers-oauth-provider` が `oauth_kv_entries` に保存している。
- * ライブラリは `cloudflare:workers` に依存し Next.js のバンドルに含められず、
+ * ライブラリは `cloudflare:workers` に依存し、開発サーバー（Node.js）では読み込めず、
  * `OAuthHelpers.listUserGrants()` を使えないため、同じキー（1.2.4 時点で
  * `grant:{userId}:{grantId}`・`client:{clientId}`）を直接読む。
  * ライブラリを更新したときは、キーの形式が変わっていないか確かめること（管理画面の

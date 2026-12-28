@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Checkbox, FormGroup } from "@/components/ui";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import styles from "./ExpenseForm.module.css";

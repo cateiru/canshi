@@ -13,6 +13,8 @@ packages/*/node_modules
 # cloudflare
 /.wrangler/
 packages/**/.wrangler/
+# E2E・VRT 用の設定（scripts/write-e2e-wrangler-config.mjs が作る）
+/wrangler.e2e.toml
 
 # testing
 /coverage

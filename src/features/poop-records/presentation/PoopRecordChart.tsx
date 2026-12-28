@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
@@ -63,7 +61,7 @@ export function PoopRecordChart({
       ) : (
         <div className={styles.canvas}>
           <Suspense
-            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+            fallback={<div className={styles.placeholder} aria-busy="true" />}
           >
             <PoopRecordChartCanvas
               period={period}

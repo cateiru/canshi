@@ -26,7 +26,7 @@ function noArchivedProductCondition(content: FeedingPresetContent) {
   return noArchivedFoodProductCondition(feedingPresetFoodProductIds(content));
 }
 
-/** D1 に保存する `FeedingPresetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `FeedingPresetRepository` */
 export function createFeedingPresetRepository(
   d1: D1Database,
 ): FeedingPresetRepository {

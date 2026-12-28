@@ -14,7 +14,7 @@ export const INITIAL_USER_NAME = "管理者";
 export const NEW_USER_NAME = "ユーザー";
 
 /**
- * 環境変数の SALT でメールアドレスをハッシュにする（`email` を持たない既存のユーザーを探すときだけ使う）。開発環境（`next dev`）と、
+ * 環境変数の SALT でメールアドレスをハッシュにする（`email` を持たない既存のユーザーを探すときだけ使う）。開発環境（開発サーバー・`wrangler dev`）と、
  * `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` を有効にした Worker Previews（本番とは別の D1 を使う）に
  * 限り、`EMAIL_HASH_SALT` が未設定でも開発用の SALT を使う
  */

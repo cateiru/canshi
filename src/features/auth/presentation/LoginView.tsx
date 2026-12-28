@@ -51,7 +51,7 @@ export function LoginView({
           </Alert>
         ) : null}
         {developmentLogin ? (
-          // 開発環境（`next dev`）と Worker Previews（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）では
+          // 開発環境と Worker Previews（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）では
           // Auth0 を通さず、メールアドレスだけでログインする
           <form
             action={DEVELOPMENT_LOGIN_PATH}

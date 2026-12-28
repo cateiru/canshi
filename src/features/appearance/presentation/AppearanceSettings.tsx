@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 import { SegmentedControl } from "@/components/ui";

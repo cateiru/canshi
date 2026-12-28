@@ -77,7 +77,7 @@ export function buildCatNotificationSettingsBatch(
   ];
 }
 
-/** D1 に保存する `NotificationSettingsRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `NotificationSettingsRepository` */
 export function createNotificationSettingsRepository(
   d1: D1Database,
 ): NotificationSettingsRepository {

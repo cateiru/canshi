@@ -1,5 +1,3 @@
-"use client";
-
 import { TbSend } from "react-icons/tb";
 import { Button, Checkbox } from "@/components/ui";
 import { getLocalNowParts } from "@/features/shared/datetime";

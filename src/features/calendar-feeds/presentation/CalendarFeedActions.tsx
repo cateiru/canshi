@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useTransition } from "react";
 import { TbCopy, TbPlus, TbRefresh } from "react-icons/tb";
 import { addToast, Button, FormField, Modal } from "@/components/ui";

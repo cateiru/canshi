@@ -1,5 +1,3 @@
-"use client";
-
 import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbArchive, TbPencil, TbPlus } from "react-icons/tb";

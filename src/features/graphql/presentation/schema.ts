@@ -87,7 +87,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
 /**
  * 機能ごとの定義を 1 つのスキーマにまとめる。
  *
- * 1 つの builder をモジュールで共有して import の副作用で型を足すと、`next dev` でファイルを変えたときに
+ * 1 つの builder をモジュールで共有して import の副作用で型を足すと、開発サーバーでファイルを変えたときに
  * 同じ型を 2 回足してエラーになる。そのため、作るたびに新しい builder を機能ごとの関数に渡す
  */
 export function createGraphqlSchema() {

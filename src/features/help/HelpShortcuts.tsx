@@ -1,5 +1,3 @@
-"use client";
-
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";

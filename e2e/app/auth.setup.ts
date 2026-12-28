@@ -8,7 +8,7 @@ export const AUTH_STORAGE_STATE = "e2e/.auth/user.json";
 
 // すべてのページはログインが必要なため、テストの前に一度だけ `/login` でログインし、
 // セッションを保存して各テストで使い回す（e2e/configs/playwright.base.config.ts の `setup` プロジェクト）。
-// e2e・VRT は `next dev` に対して実行するため、`/login` は開発用のログイン（メールアドレスの
+// e2e・VRT では Auth0 を設定しないため、`/login` は開発用のログイン（メールアドレスの
 // 入力だけでログインする。初期値は DEVELOPMENT_LOGIN_EMAIL）になる。VRT ではこのメール
 // アドレスが VRT ユーザーに紐付いている（e2e/fixtures/vrt-seed.sql）。
 // 猫の登録には家が必要なため、ログインしたユーザーの家を用意し、家に未所属の猫

@@ -6,7 +6,7 @@ import type { McpClientApp } from "@/features/mcp/domain/clientApp";
  * 操作した人ごとに 1 件にまとめる。画面からの操作はユーザー、AI との接続（MCP）からの操作は
  * 接続ごとに AI のアプリ、API からの操作はトークンごとに扱う。
  *
- * Client Component へ渡すため、接続（OAuth のクライアント）・トークンの ID は持たせない
+ * 画面へ渡すため、接続（OAuth のクライアント）・トークンの ID は持たせない
  */
 export type RecordContributor =
   | {

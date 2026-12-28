@@ -9,7 +9,7 @@ export function isUnauthenticated(error: unknown): boolean {
 
 /**
  * ログイン画面へ移り、ログインした後に今のページへ戻す。読んだデータを残さないよう、
- * ページごと読み込み直す（middleware が未ログインのアクセスを移すのと同じ URL）
+ * ページごと読み込み直す（ログインした後に、開いていたページへ戻る）
  */
 export function goToLogin(): void {
   const { pathname, search } = window.location;

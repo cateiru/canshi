@@ -296,7 +296,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
   test.setTimeout(15 * 60 * 1000);
   await mkdir(OUTPUT_DIR, { recursive: true });
 
-  // ログイン前の、ログイン画面から見た目設定への導線。撮影の環境（next dev）の /login は開発用のログインに
+  // ログイン前の、ログイン画面から見た目設定への導線。撮影の環境（開発サーバー）の /login は開発用のログインに
   // なるため、本番と同じ Auth0 のボタンで描く開発用ページ（src/app/dev/login-page）を撮る
   await page.goto("/dev/login-page");
   const appearanceLink = page.getByRole("link", {
@@ -689,7 +689,7 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
     `UPDATE users SET role = 'admin' WHERE email = '${userEmail}'`,
   );
 
-  // 通知。next dev では Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
+  // 通知。開発サーバーでは Service Worker を登録しないため、通知の設定の確認が終わるよう自分で登録する
   await page.goto("/settings/notifications");
   await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
   await page.reload();

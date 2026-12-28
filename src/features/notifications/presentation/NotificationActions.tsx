@@ -1,5 +1,3 @@
-"use client";
-
 import { useTransition } from "react";
 import { addToast, Button, ButtonLink } from "@/components/ui";
 import type { NotificationKind } from "@/db/schema";

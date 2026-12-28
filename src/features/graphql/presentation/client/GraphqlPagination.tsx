@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { CursorPagination } from "@/components/ui";
 import { useRouter } from "@/features/navigation/router";

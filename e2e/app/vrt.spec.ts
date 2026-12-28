@@ -100,7 +100,7 @@ test.describe("ログインページ", () => {
     await takeSnapshot(page, testInfo);
   });
 
-  // `next dev` では Auth0 を設定しないため、/login は開発用のログインになる。Auth0 でログインするときの
+  // VRT では Auth0 を設定しないため、/login は開発用のログインになる。Auth0 でログインするときの
   // ボタンとエラーの表示は、同じ中身を描く開発用ページ（src/app/dev/login-page）で撮る
   for (const [name, query] of [
     ["", ""],
@@ -1469,7 +1469,7 @@ test("招待ページ（使えない招待）の見た目", async ({ page }, tes
 });
 
 /**
- * この端末の Push 購読の状態を固定する。`next dev` では Service Worker を登録しないため
+ * この端末の Push 購読の状態を固定する。開発サーバーでは Service Worker を登録しないため
  * `navigator.serviceWorker.ready` が解決せず、PushSubscriptionToggle の判定が終わらない。
  * `endpoint` を渡すと購読中、`null` なら未購読として描画させる（VAPID 公開鍵は CI の
  * VRT ジョブの環境変数でダミーを渡している）
@@ -3014,7 +3014,7 @@ test.describe("はじめてガイド", () => {
       test("ごはん記録追加ページ（プリセットがないとき）の見た目", async ({
         page,
       }, testInfo) => {
-        // 登録画面を続けて開くため、`next dev` が各ページをはじめてコンパイルするときは時間がかかる
+        // 登録画面を続けて開くため、時間がかかる
         test.slow();
         await loginAsNewUser(page);
         await page.context().clearCookies({ name: TOUR_COOKIE_NAME });

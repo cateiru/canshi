@@ -1,5 +1,3 @@
-"use client";
-
 import { AiConnectionIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbEye, TbPlugConnected } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, Heading } from "@/components/ui";

@@ -1,5 +1,3 @@
-"use client";
-
 import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbEye, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, Heading } from "@/components/ui";

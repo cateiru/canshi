@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // 管理画面（packages/admin）のビジュアルリグレッションテスト (reg-suit)。`pnpm vrt:admin` で実行する。
-// 管理画面はアプリ内で認証せず（Cloudflare Access に任せる）、next dev も使わないため、
+// 管理画面はアプリ内で認証せず（Cloudflare Access に任せる）、メインアプリのサーバーも使わないため、
 // メインアプリの VRT（playwright.vrt.config.ts）の baseConfig は使わずに単独で設定する。
 // 撮影結果は regconfig.admin.json で、メインアプリの VRT とは別に比較する
 const PORT = 8788;

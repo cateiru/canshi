@@ -1,5 +1,3 @@
-"use client";
-
 import { TbTimeline } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
 import { formatMemorialDate } from "@/features/cats/domain/memorial";

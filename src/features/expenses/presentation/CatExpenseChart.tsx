@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { useGraphqlQueryOnOpen } from "@/features/graphql/presentation/client/useGraphqlQueryOnOpen";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";

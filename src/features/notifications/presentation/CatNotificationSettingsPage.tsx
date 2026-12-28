@@ -1,5 +1,3 @@
-"use client";
-
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
 import { formatMemorialDate } from "@/features/cats/domain/memorial";

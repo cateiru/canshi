@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode, useCallback, useState } from "react";
 import { GraphqlQueryFallback } from "./GraphqlQueryFallback";
 import type { GraphqlDocument } from "./request";

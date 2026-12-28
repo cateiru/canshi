@@ -1,13 +1,11 @@
-"use client";
-
 import { useLayoutEffect } from "react";
 
 /**
- * ブラウザで読んだデータ（猫の名前など）を title に入れる。読み終わるまでは、ページの `metadata` の
+ * ブラウザで読んだデータ（猫の名前など）を title に入れる。読み終わるまでは、ページの `meta` の
  * title を表示する。「 | CANSHI」はここで付ける。
  *
- * ほかのページから移ってきたときは、この部品より後に Next.js が `metadata` の title を入れることがある。
- * そのため、表示しているあいだは title の変化を見て入れ直す
+ * クエリだけが変わる移動などで、React Router が `meta` の title を入れ直すことがあるため、表示しているあいだは
+ * title の変化を見て入れ直す
  */
 export function PageTitle({ children: title }: { children: string }) {
   useLayoutEffect(() => {

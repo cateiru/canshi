@@ -1,5 +1,3 @@
-"use client";
-
 import { type FormEvent, useState, useTransition } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Alert, Button, FormField, Modal } from "@/components/ui";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { Breadcrumb } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

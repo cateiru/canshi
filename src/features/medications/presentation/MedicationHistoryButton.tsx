@@ -1,5 +1,3 @@
-"use client";
-
 import { useTransition } from "react";
 import { TbArchive, TbArrowBackUp } from "react-icons/tb";
 import { Button } from "@/components/ui";

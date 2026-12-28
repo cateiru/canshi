@@ -1,6 +1,6 @@
 {
   "name": "canshi",
-  "version": "1.9.15",
+  "version": "1.9.16",
   "private": true,
   "scripts": {
     "dev": "react-router dev",
@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e:serve": "react-router build && node scripts/write-e2e-wrangler-config.mjs && wrangler dev --config wrangler.e2e.toml --port 3000",
     "e2e": "playwright test --config=e2e/configs/playwright.config.ts",
     "vrt": "playwright test --config=e2e/configs/playwright.vrt.config.ts",
     "vrt:seed": "wrangler d1 execute DB --local --file=e2e/fixtures/vrt-seed.sql",

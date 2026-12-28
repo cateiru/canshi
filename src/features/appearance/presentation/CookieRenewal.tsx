@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { usePathname } from "@/features/navigation/router";

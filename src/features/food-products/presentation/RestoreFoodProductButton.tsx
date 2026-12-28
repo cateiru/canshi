@@ -1,5 +1,3 @@
-"use client";
-
 import { useTransition } from "react";
 import { TbArchiveOff } from "react-icons/tb";
 import { addToast, Button } from "@/components/ui";

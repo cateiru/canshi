@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { useState } from "react";
 import { TbCalendar, TbCheck, TbPlus, TbStack2, TbX } from "react-icons/tb";

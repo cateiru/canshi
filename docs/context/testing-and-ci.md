@@ -8,13 +8,24 @@
 - `e2e/configs/` の各設定は `testDir` で対象を選ぶ。`webServer.cwd` は、起動コマンドがワークスペースを読めるようリポジトリのルートを指す
 - reg-suit はテスト名と `test.describe` の名前から作ったファイル名で画像を照合する。spec を分割するときも名前の組み合わせを保つ
 
+## CI は本番と同じ形で動かす
+
+- **CI の E2E・VRT は、開発サーバーではなく、ビルドしたファイルと Worker（`wrangler dev`）で動かす**
+  （`e2e/configs/playwright.base.config.ts` の `webServer`）。開発サーバーでは、CSS の順番や、HTML がどの URL でも同じことによる違いが
+  出ず、Next.js をやめるときに、CI がすべて通ったまま本番だけ見た目が変わるところだった（#1037）
+- 手元の `pnpm e2e`・`pnpm vrt` は、これまでどおり開発サーバーを使う。CI だけで落ちるときや、画像を CI と比べるときは、先に
+  `pnpm e2e:serve` で起動しておく（起動済みのサーバーが使われる）
+- `pnpm e2e:serve` は、レート制限だけを外した `wrangler.toml` の写し（`wrangler.e2e.toml`）で起動する。1 人のユーザーで続けて操作する
+  E2E は GraphQL の上限（1 分に 300 回）に届き、画面に「短い時間に操作が集中しています」と出て、関係のないテストが落ちるため
+- 同じローカルの D1 を使うため、開発サーバーと同時には動かさない
+
 ## VRT に足すもの
 
 - **決定** 新しいページと、新しい見た目の状態（ダイアログの中身の出し分けなど）を足したら、同じ PR で `e2e/app/vrt.spec.ts` に
   ケースを足す。既存の VRT がダイアログを開かないから差分が出ない、で済ませない（#424・#442）。固定のデータが要るなら
   `e2e/fixtures/vrt-seed.sql` に足す。ダイアログは `takeSnapshot(page, testInfo, { fullPage: false })` で撮る
 - 記録を 1 件ずつ編集するページは、対象にしていない
-- 実行した日で変わるものや、開発サーバーでは出せないものは、`/dev/*` のページに固定のデータで置いて撮る
+- 実行した日で変わるものや、E2E の環境では出せないものは、`/dev/*` のページに固定のデータで置いて撮る
   （`poop-chart`・`error-page`・`record-icons`・`bcs-illustrations`・`legal-changes`）
 
 ## VRT・E2E を書くとき

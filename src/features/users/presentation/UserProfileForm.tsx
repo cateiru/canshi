@@ -1,5 +1,3 @@
-"use client";
-
 import { PhotoIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { useState } from "react";

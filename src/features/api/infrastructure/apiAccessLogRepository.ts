@@ -4,7 +4,7 @@ import { insertWhere } from "@/db/conditionalInsert";
 import { apiAccessLogs, apiTokens } from "@/db/schema";
 import type { ApiAccessLogRepository } from "../domain/apiAccessLogRepository";
 
-/** D1 に保存する `ApiAccessLogRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
+/** D1 に保存する `ApiAccessLogRepository` */
 export function createApiAccessLogRepository(
   d1: D1Database,
 ): ApiAccessLogRepository {
