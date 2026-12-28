@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { executeSql } from "./helpers";
 
 // 共通のごはん商品は管理画面（packages/admin）からしか登録できないため、ローカルの D1 に
@@ -13,6 +13,16 @@ async function insertCatalogFoodProduct(
     `INSERT INTO catalog_food_products (id, name, manufacturer, kcal_per_100g, package_amount_g, package_unit, nutrition_type, texture_type, life_stages, package_sizes)
     VALUES ('${id}', '${name}', 'E2Eフーズ', 40, 14, '本', 'general', 'wet', '["senior"]', '${packageSizes}')`,
   );
+}
+
+/**
+ * 検索した商品だけが一覧に並ぶまで待つ。条件なしの一覧にも同じ商品が並ぶため、URL（`q=`）が変わるのを待つだけで
+ * 商品のボタンを押すと、検索結果に置き換わる瞬間に当たって押したことにならない（#1120）
+ */
+async function expectOnlyCandidate(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "1件の候補", exact: true }),
+  ).toBeVisible();
 }
 
 test("共通のごはん商品を検索して家に追加し、追加した商品を編集できる", async ({
@@ -146,7 +156,7 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   await expect(page).toHaveURL(/\/food-products\/search/);
   await page.getByLabel("商品名・メーカー名").fill(productName);
   await page.getByRole("button", { name: "検索する" }).click();
-  await expect(page).toHaveURL(/q=/);
+  await expectOnlyCandidate(page);
   await page
     .getByRole("article", { name: productName })
     .getByRole("button", { name: `${productName}を追加する` })
@@ -167,7 +177,7 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   await page.getByRole("link", { name: /共通のごはん商品から探す/ }).click();
   await page.getByLabel("商品名・メーカー名").fill(switchedProductName);
   await page.getByRole("button", { name: "検索する" }).click();
-  await expect(page).toHaveURL(/q=/);
+  await expectOnlyCandidate(page);
   await page
     .getByRole("article", { name: switchedProductName })
     .getByRole("button", { name: `${switchedProductName}を追加する` })
