@@ -1,9 +1,5 @@
 import { Badge, type BadgeColor } from "@/components/ui";
-import {
-  type Inquiry,
-  type InquiryDisplayStatus,
-  inquiryDisplayStatus,
-} from "../domain/inquiry";
+import type { InquiryDisplayStatus } from "../domain/inquiry";
 import { INQUIRY_STATUS_LABEL } from "../domain/labels";
 
 const STATUS_COLOR: Record<InquiryDisplayStatus, BadgeColor> = {
@@ -13,13 +9,10 @@ const STATUS_COLOR: Record<InquiryDisplayStatus, BadgeColor> = {
   closed: "accent",
 };
 
-type InquiryStatusBadgeProps = {
-  inquiry: Pick<Inquiry, "status" | "lastMessageSender">;
-};
+type InquiryStatusBadgeProps = { status: InquiryDisplayStatus };
 
 /** お問い合わせの状態（返信待ち・返信あり・解決済み・クローズ）のバッジ */
-export function InquiryStatusBadge({ inquiry }: InquiryStatusBadgeProps) {
-  const status = inquiryDisplayStatus(inquiry);
+export function InquiryStatusBadge({ status }: InquiryStatusBadgeProps) {
   return (
     <Badge color={STATUS_COLOR[status]}>{INQUIRY_STATUS_LABEL[status]}</Badge>
   );

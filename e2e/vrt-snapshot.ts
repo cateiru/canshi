@@ -109,6 +109,35 @@ export type TakeSnapshotOptions = {
   waitForLoaded?: boolean;
 };
 
+/**
+ * SVG の `<image>`（BCS のイラストなど）が描かれるまで待つ。`<img>` と違い、読み終わったかを要素から調べられないため、
+ * 同じ URL の画像を読み込んで待つ
+ */
+async function waitForSvgImages(page: Page) {
+  await page.evaluate(async () => {
+    const urls = new Set(
+      [...document.querySelectorAll("image")].map(
+        (image) => image.href.baseVal,
+      ),
+    );
+    if (urls.size === 0) {
+      return;
+    }
+    await Promise.all(
+      [...urls].map((url) => {
+        const image = new Image();
+        image.src = url;
+        // 読めない画像は、撮影した見た目の差分で気付ける
+        return image.decode().catch(() => {});
+      }),
+    );
+    // 読み終わったものが描かれるのを待つ
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+}
+
 export async function takeSnapshot(
   page: Page,
   testInfo: TestInfo,
@@ -123,6 +152,7 @@ export async function takeSnapshot(
   // aria-busy="true" を付けている。読み込み途中の見た目を撮らないよう、終わるまで待つ
   if (waitForLoaded) {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await waitForSvgImages(page);
   }
 
   await page.addStyleTag({

@@ -86,8 +86,7 @@ async function handle(request: Request, env: GraphqlEnv): Promise<Response> {
     origin: originFromHeaders(request.headers),
   });
   response.headers.set("Cache-Control", "private, no-store");
-  // Cookie でログインしている端末をログアウトしたら、画面のログアウト（`src/features/auth/presentation/actions.ts`）と
-  // 同じ Cookie を消す
+  // Cookie でログインしている端末（ブラウザ）をログアウトしたら、ログインしたユーザーごとの Cookie を消す
   if (isSessionEnded && !request.headers.has("Authorization")) {
     for (const name of [SESSION_COOKIE_NAME, TOUR_COOKIE_NAME]) {
       response.headers.append("Set-Cookie", expiredCookie(name));

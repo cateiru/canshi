@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../../../features/shared/PageLayout.module.css";
+  composes: page from "../../shared/PageLayout.module.css";
 }
 
 .header {
@@ -10,4 +10,10 @@
 
 .description {
   color: var(--color-ink-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }

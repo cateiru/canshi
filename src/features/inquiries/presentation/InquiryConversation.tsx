@@ -1,7 +1,7 @@
 import { TbCircleCheck } from "react-icons/tb";
 import { RecordCard } from "@/components/ui";
 import { formatTimestampJst } from "@/features/shared/datetime";
-import type { InquiryClosure, InquiryMessage } from "../domain/inquiry";
+import type { InquiryClosure, InquiryMessageSender } from "../domain/inquiry";
 import {
   INQUIRY_SENDER_LABEL,
   inquiryClosedDescription,
@@ -9,7 +9,12 @@ import {
 import styles from "./InquiryConversation.module.css";
 
 type InquiryConversationProps = {
-  messages: Pick<InquiryMessage, "id" | "sender" | "body" | "createdAt">[];
+  messages: {
+    id: string;
+    sender: InquiryMessageSender;
+    body: string;
+    sentAt: Date;
+  }[];
   /** お問い合わせを終えていれば、終えたこと。会話の最後に、いつ誰が終えたかを出す */
   closure?: InquiryClosure | null;
 };
@@ -26,7 +31,7 @@ export function InquiryConversation({
     <ol className={styles.list}>
       {messages.map((message) => {
         const sender = INQUIRY_SENDER_LABEL[message.sender];
-        const sentAt = formatTimestampJst(message.createdAt);
+        const sentAt = formatTimestampJst(message.sentAt);
         return (
           <li key={message.id}>
             <RecordCard
@@ -37,7 +42,7 @@ export function InquiryConversation({
             >
               <p className={styles.meta}>
                 <span className={styles.sender}>{sender}</span>
-                <time dateTime={message.createdAt.toISOString()}>{sentAt}</time>
+                <time dateTime={message.sentAt.toISOString()}>{sentAt}</time>
               </p>
               <p className={styles.body}>{message.body}</p>
             </RecordCard>

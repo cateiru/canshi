@@ -67,19 +67,22 @@ export type InquiryClosure = {
 };
 
 /** 終えたお問い合わせなら、終えたこと。やりとりを続けているあいだは null */
-export function inquiryClosure(
-  inquiry: Pick<Inquiry, "status" | "closedBy" | "closedAt">,
-): InquiryClosure | null {
+export function inquiryClosure({
+  status,
+  closedBy,
+  closedAt,
+}: {
+  status: InquiryDisplayStatus;
+  closedBy: InquiryMessageSender | null;
+  closedAt: Date | null;
+}): InquiryClosure | null {
   if (
-    inquiry.status === "open" ||
-    inquiry.closedBy == null ||
-    inquiry.closedAt == null
+    status === "awaiting" ||
+    status === "replied" ||
+    closedBy == null ||
+    closedAt == null
   ) {
     return null;
   }
-  return {
-    status: inquiry.status,
-    closedBy: inquiry.closedBy,
-    closedAt: inquiry.closedAt,
-  };
+  return { status, closedBy, closedAt };
 }

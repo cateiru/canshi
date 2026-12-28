@@ -9,17 +9,15 @@ import {
 import { TbSend } from "react-icons/tb";
 import { Alert, addToast, Button, Textarea } from "@/components/ui";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "../domain/schema";
-import type { InquiryReplyFormState } from "./actions";
 import styles from "./InquiryForm.module.css";
+import type { InquiryFormState } from "./submitInquiryMessage";
 
 type InquiryReplyFormProps = {
-  action: (
-    state: InquiryReplyFormState,
-    formData: FormData,
-  ) => Promise<InquiryReplyFormState>;
+  /** 続きを送る。送れたら、エラーのない状態を返す */
+  action: (formData: FormData) => Promise<InquiryFormState>;
 };
 
-const initialState: InquiryReplyFormState = {};
+const initialState: InquiryFormState = {};
 
 /**
  * お問い合わせの会話に、続きを送るフォーム。送った後も同じページにとどまり、入力欄を空にする
@@ -27,15 +25,11 @@ const initialState: InquiryReplyFormState = {};
 export function InquiryReplyForm({ action }: InquiryReplyFormProps) {
   const [body, setBody] = useState("");
   const [state, formAction, isPending] = useActionState(
-    async (prevState: InquiryReplyFormState, formData: FormData) => {
-      const result = await action(prevState, formData);
-      if ((result.sentCount ?? 0) > (prevState.sentCount ?? 0)) {
+    async (_prevState: InquiryFormState, formData: FormData) => {
+      const result = await action(formData);
+      if (!result.fieldErrors && !result.formError) {
         setBody("");
         addToast({ title: "送信しました", color: "success" });
-      }
-      if (result.closed && result.formError != null) {
-        // 開いている間に運営が終えていた。ページを表示し直すとこのフォームはなくなるため、トーストで伝える
-        addToast({ title: result.formError, color: "error" });
       }
       return result;
     },

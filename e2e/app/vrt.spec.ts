@@ -643,6 +643,10 @@ test.describe("アカウント設定", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "アカウント設定" }),
     ).toBeVisible();
+    // 管理者だけに出る欄は、ほかの欄の後から出る
+    await expect(
+      page.getByRole("region", { name: "アカウントの削除" }),
+    ).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 });
