@@ -10,7 +10,7 @@ import { DeleteFoodProductButton } from "./DeleteFoodProductButton";
 
 describe("DeleteFoodProductButton", () => {
   it("使われていない商品は、確認のうえ削除する", async () => {
-    const onDelete = vi.fn(async () => {});
+    const onDelete = vi.fn(async () => true);
     render(
       <DeleteFoodProductButton
         onDelete={onDelete}
@@ -32,7 +32,7 @@ describe("DeleteFoodProductButton", () => {
   });
 
   it("使われている商品は、削除できない理由だけを表示し、削除しない", () => {
-    const onDelete = vi.fn(async () => {});
+    const onDelete = vi.fn(async () => true);
     render(
       <DeleteFoodProductButton
         onDelete={onDelete}

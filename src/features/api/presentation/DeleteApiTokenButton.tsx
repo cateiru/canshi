@@ -31,13 +31,14 @@ export function DeleteApiTokenButton({
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await deleteToken({ id: tokenId }, () =>
+      const isDeleted = await deleteToken({ id: tokenId });
+      setOpen(false);
+      if (isDeleted) {
         addToast({
           title: `「${tokenName}」を削除しました`,
           color: "success",
-        }),
-      );
-      setOpen(false);
+        });
+      }
     });
   };
 
