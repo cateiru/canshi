@@ -49,7 +49,7 @@ describe("PrivacyPage", () => {
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      "2026年12月28日の改定",
+      "2027年1月7日の改定",
       ...PRIVACY_SECTIONS.map(
         (section, index) => `${index + 1}. ${section.title}`,
       ),
@@ -62,7 +62,7 @@ describe("PrivacyPage", () => {
     const amendment = screen.getByRole("region", { name: /の改定$/ });
     expect(
       within(amendment).getByText(/この日より前は、改定前の内容を適用します/),
-    ).toHaveTextContent("2026年12月28日から適用します");
+    ).toHaveTextContent("2027年1月7日から適用します");
     expect(
       within(amendment).getByRole("link", {
         name: "改定前と改定後の差分を見る",
@@ -72,18 +72,18 @@ describe("PrivacyPage", () => {
       "制定日：2026年12月10日",
     );
     expect(screen.getByText(/^改定日：/)).toHaveTextContent(
-      "改定日：2026年12月28日",
+      "改定日：2027年1月7日",
     );
   });
 
   it("本文には、改定後の文だけを表示する", () => {
     renderPage();
 
-    const analytics = screen.getByRole("region", { name: /アクセス解析$/ });
-    expect(analytics).toHaveTextContent(
-      "ログインして使うアプリ（canshi.app）では、アクセス解析のツールを使っていません。",
+    const cookies = screen.getByRole("region", { name: /アクセス解析$/ });
+    expect(cookies).toHaveTextContent(
+      "本サービスは、Cookie を、ログインの状態を保つこと、ログインの途中の一時的な情報、はじめてガイドの進み具合に使います。",
     );
-    expect(analytics).not.toHaveTextContent("本サービスは、今は");
+    expect(cookies).not.toHaveTextContent("見た目の設定");
   });
 
   it("開示などの請求は、お問い合わせとメールで受け付けると書く", () => {

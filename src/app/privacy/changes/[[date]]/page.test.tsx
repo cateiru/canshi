@@ -53,10 +53,10 @@ describe("PrivacyChangesPage", () => {
       .getAllByRole("listitem")
       .map((line) => line.textContent);
     expect(lines).toContain(
-      "−改定前：Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードのメールの送信、通信の保護と記録",
+      "−改定前：本サービスは、Cookie を、ログインの状態を保つこと、ログインの途中の一時的な情報、見た目の設定（文字の大きさ・配色など）、はじめてガイドの進み具合に使います。",
     );
     expect(lines).toContain(
-      "＋改定後：Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードと通知のメールの送信、通信の保護と記録",
+      "＋改定後：本サービスは、Cookie を、ログインの状態を保つこと、ログインの途中の一時的な情報、はじめてガイドの進み具合に使います。",
     );
   });
 
@@ -85,6 +85,11 @@ describe("PrivacyChangesPage", () => {
     expect(
       screen.getByRole("navigation", { name: "表示する改定" }),
     ).toHaveTextContent("2026年12月28日");
+    expect(
+      screen.getAllByRole("listitem").map((line) => line.textContent),
+    ).toContain(
+      "＋改定後：Cloudflare（米国の Cloudflare, Inc.）：サーバー、データベース、写真などのファイルの保存、ログインのコードと通知のメールの送信、通信の保護と記録",
+    );
   });
 
   it("改定のない日付の URL は 404 にする", () => {
