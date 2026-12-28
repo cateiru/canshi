@@ -1,6 +1,6 @@
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { RevokeAiConnectionDocument } from "./aiConnections.generated";
 import styles from "./RevokeMcpConnectionButton.module.css";
 
@@ -25,18 +25,17 @@ export function RevokeMcpConnectionButton({
 }: RevokeMcpConnectionButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const revokeConnection = useGraphqlAction(RevokeAiConnectionDocument, reload);
+  const revokeConnection = useGraphqlDelete(RevokeAiConnectionDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      const isRevoked = await revokeConnection({ id: connectionId });
-      setOpen(false);
-      if (isRevoked) {
+      await revokeConnection({ id: connectionId }, () =>
         addToast({
           title: `「${clientName}」との接続を解除しました`,
           color: "success",
-        });
-      }
+        }),
+      );
+      setOpen(false);
     });
   };
 

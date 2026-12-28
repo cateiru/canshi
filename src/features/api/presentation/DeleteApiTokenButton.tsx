@@ -1,6 +1,6 @@
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { DeleteApiTokenDocument } from "./apiTokens.generated";
 import styles from "./DeleteApiTokenButton.module.css";
 
@@ -25,18 +25,17 @@ export function DeleteApiTokenButton({
 }: DeleteApiTokenButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const deleteToken = useGraphqlAction(DeleteApiTokenDocument, reload);
+  const deleteToken = useGraphqlDelete(DeleteApiTokenDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      const isDeleted = await deleteToken({ id: tokenId });
-      setOpen(false);
-      if (isDeleted) {
+      await deleteToken({ id: tokenId }, () =>
         addToast({
           title: `「${tokenName}」を削除しました`,
           color: "success",
-        });
-      }
+        }),
+      );
+      setOpen(false);
     });
   };
 
