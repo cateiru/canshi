@@ -33,7 +33,7 @@ export function graphqlNameEnumValues<const Value extends string>(
 ): Record<string, { value: Value; description?: string }> {
   return Object.fromEntries(
     values.map((value) => [
-      value.replace(/[A-Z]/g, "_$&").replaceAll(":", "_").toUpperCase(),
+      toGraphqlNameEnum(value),
       { value, description: describe?.(value) },
     ]),
   );
@@ -49,9 +49,26 @@ type CamelCase<Value extends string> =
     ? `${Lowercase<Head>}${Capitalize<CamelCase<Rest>>}`
     : Lowercase<Value>;
 
+type NameEnum<Value extends string> = Value extends `${infer Head}${infer Rest}`
+  ? Head extends ":"
+    ? `_${NameEnum<Rest>}`
+    : Head extends Lowercase<Head>
+      ? `${Uppercase<Head>}${NameEnum<Rest>}`
+      : `_${Head}${NameEnum<Rest>}`
+  : "";
+
+/** コードの中の名前（`medicationDose`・`foodProduct:read`）を、`graphqlNameEnumValues` で作った enum の値にする */
+export function toGraphqlNameEnum<Value extends string>(value: Value) {
+  return value
+    .replace(/[A-Z]/g, "_$&")
+    .replaceAll(":", "_")
+    .toUpperCase() as NameEnum<Value>;
+}
+
 /**
  * 画面で、コードの中の名前から作った enum の値（`MEDICATION_DOSE`。`graphqlNameEnumValues`）を、元の名前
- * （`medicationDose`）に戻す。`:` を含む名前には使えない（`_` になっていて、区別できないため）
+ * （`medicationDose`）に戻す。`:` を含む名前には使えない（`_` になっていて、区別できないため）。代わりに、
+ * 名前の一覧から `toGraphqlNameEnum` が同じになるものを探す
  */
 export function fromGraphqlNameEnum<Value extends string>(value: Value) {
   return value

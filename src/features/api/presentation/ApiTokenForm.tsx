@@ -20,15 +20,12 @@ import {
 } from "../domain/apiToken";
 import { API_TOKEN_EXPIRATION_LABEL } from "../domain/labels";
 import styles from "./ApiTokenForm.module.css";
-import type { ApiTokenFormState } from "./actions";
 import { IssuedApiTokenModal } from "./IssuedApiTokenModal";
+import type { ApiTokenFormState } from "./issueApiToken";
 import { API_TOKENS_PATH } from "./paths";
 
 type ApiTokenFormProps = {
-  action: (
-    state: ApiTokenFormState,
-    formData: FormData,
-  ) => Promise<ApiTokenFormState>;
+  action: (formData: FormData) => Promise<ApiTokenFormState>;
   tree: PermissionTree;
 };
 
@@ -38,7 +35,10 @@ const initialState: ApiTokenFormState = {};
  * API トークンを発行するフォーム。発行したトークンはダイアログに表示し、閉じるとトークンの一覧へ移る
  */
 export function ApiTokenForm({ action, tree }: ApiTokenFormProps) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(
+    (_state: ApiTokenFormState, formData: FormData) => action(formData),
+    initialState,
+  );
   const [expiration, setExpiration] = useState<ApiTokenExpiration>(
     DEFAULT_API_TOKEN_EXPIRATION,
   );

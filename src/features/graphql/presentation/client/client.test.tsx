@@ -162,7 +162,13 @@ function DeleteAndLeave() {
 }
 
 /** 一覧から削除する。読み直し（`reload`）が終わるまで、削除中のままにする */
-function DeleteFromList({ reload }: { reload: () => Promise<void> }) {
+function DeleteFromList({
+  reload,
+  onDeleted,
+}: {
+  reload: () => Promise<void>;
+  onDeleted: () => void;
+}) {
   const remove = useGraphqlDelete(MUTATION, reload);
   const [state, setState] = useState("");
   return (
@@ -171,7 +177,7 @@ function DeleteFromList({ reload }: { reload: () => Promise<void> }) {
         type="button"
         onClick={async () => {
           setState("削除中");
-          await remove({});
+          await remove({}, onDeleted);
           setState("終わった");
         }}
       >
@@ -527,18 +533,25 @@ describe("useGraphqlAction", () => {
 
 describe("useGraphqlDelete", () => {
   it.each([
-    { name: "削除できたとき", body: { data: { rename: true } }, toasts: [] },
+    {
+      name: "削除できたとき",
+      body: { data: { rename: true } },
+      toasts: [],
+      deleted: 1,
+    },
     {
       name: "ほかの人がすでに削除していたとき",
       body: failure("NOT_FOUND"),
       toasts: [],
+      deleted: 1,
     },
     {
       name: "失敗したとき",
       body: failure("CONFLICT"),
       toasts: [[{ title: "CONFLICT の文言", color: "error" }]],
+      deleted: 0,
     },
-  ])("$name、一覧を読み直すまで待つ", async ({ body, toasts }) => {
+  ])("$name、一覧を読み直すまで待つ", async ({ body, toasts, deleted }) => {
     addToast.mockReset();
     fetchMock.mockImplementation(() => reply(body));
     let finish = () => {};
@@ -548,9 +561,10 @@ describe("useGraphqlDelete", () => {
           finish = resolve;
         }),
     );
+    const onDeleted = vi.fn();
     render(
       <GraphqlProvider userId="user-1">
-        <DeleteFromList reload={reload} />
+        <DeleteFromList reload={reload} onDeleted={onDeleted} />
       </GraphqlProvider>,
     );
 
@@ -558,9 +572,11 @@ describe("useGraphqlDelete", () => {
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(addToast.mock.calls).toEqual(toasts);
     expect(screen.getByRole("status")).toHaveTextContent("削除中");
+    expect(onDeleted).not.toHaveBeenCalled();
 
     await act(async () => finish());
     expect(screen.getByRole("status")).toHaveTextContent("終わった");
+    expect(onDeleted).toHaveBeenCalledTimes(deleted);
   });
 });
 

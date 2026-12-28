@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../../../features/shared/PageLayout.module.css";
+  composes: page from "../../shared/PageLayout.module.css";
 }
 
 .header {
@@ -40,7 +40,6 @@
   color: var(--color-ink-muted);
 }
 
-/* アプリのスキームの URI は長くなることがあるため、任意の位置で折り返す */
 .details dd {
   overflow-wrap: anywhere;
 }

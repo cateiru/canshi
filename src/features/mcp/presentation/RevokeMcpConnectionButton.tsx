@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { revokeMcpConnectionAction } from "./actions";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
+import { RevokeAiConnectionDocument } from "./aiConnections.generated";
 import styles from "./RevokeMcpConnectionButton.module.css";
 
 type RevokeMcpConnectionButtonProps = {
@@ -11,28 +12,32 @@ type RevokeMcpConnectionButtonProps = {
   clientName: string;
   /** 確認ダイアログに表示する接続日時。同じ名前のアプリが並んだときに見分けるため */
   connectedAt: string;
+  /** 接続の一覧を読み直す */
+  reload: () => Promise<void>;
 };
 
 /**
- * AI との接続の一覧で、指定した接続を解除するボタン。確認ダイアログを挟んでから実行する。
- * 一覧はアクションの `revalidatePath` で取り直される
+ * AI との接続の一覧で、指定した接続を解除するボタン。確認ダイアログを挟んでから実行する
  */
 export function RevokeMcpConnectionButton({
   connectionId,
   clientName,
   connectedAt,
+  reload,
 }: RevokeMcpConnectionButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const revokeConnection = useGraphqlDelete(RevokeAiConnectionDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      await revokeMcpConnectionAction(connectionId);
+      await revokeConnection({ id: connectionId }, () =>
+        addToast({
+          title: `「${clientName}」との接続を解除しました`,
+          color: "success",
+        }),
+      );
       setOpen(false);
-      addToast({
-        title: `「${clientName}」との接続を解除しました`,
-        color: "success",
-      });
     });
   };
 
