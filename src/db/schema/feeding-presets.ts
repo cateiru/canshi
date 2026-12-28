@@ -31,9 +31,6 @@ export const feedingPresets = sqliteTable(
     // あいまいモードの増減率（%。feeding_records と同じ）。厳格モードのプリセットでは null
     givenAmountRate: real("given_amount_rate"),
     leftoverRate: real("leftover_rate"),
-    // 家の中での並び順（小さいほど先頭）。並べ替えると、家のすべてのプリセットに 1 から順に振る。
-    // 並べ替えたことがない・並べ替えた後に登録したプリセットは 0 のままで、先頭に新しい順で並ぶ
-    sortOrder: integer("sort_order").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

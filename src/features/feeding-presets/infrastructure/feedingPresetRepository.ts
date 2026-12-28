@@ -104,8 +104,6 @@ export function createFeedingPresetRepository(
                 leftoverRate: sql`${content.leftoverRate ?? null}`.as(
                   "leftover_rate",
                 ),
-                // 並べ替えた後でも、登録したばかりのものは先頭に並べる
-                sortOrder: sql`0`.as("sort_order"),
                 createdAt: sql`(unixepoch())`.as("created_at"),
                 updatedAt: sql`(unixepoch())`.as("updated_at"),
               })
@@ -156,26 +154,6 @@ export function createFeedingPresetRepository(
         ...insertItems(id, householdId, userId, content),
       ]);
       return updated.length > 0;
-    },
-
-    async reorderForMember(userId, householdId, ids) {
-      // 家のプリセットをまとめて 1 つの文で書き換え、途中の並びが残らないようにする
-      const reordered = await db
-        .update(feedingPresets)
-        .set({
-          sortOrder: sql`coalesce((
-            SELECT ordered.key + 1 FROM json_each(${JSON.stringify(ids)}) AS ordered
-            WHERE ordered.value = ${feedingPresets.id}
-          ), 0)`,
-        })
-        .where(
-          and(
-            eq(feedingPresets.householdId, householdId),
-            isHouseholdMemberCondition(feedingPresets.householdId, userId),
-          ),
-        )
-        .returning({ id: feedingPresets.id });
-      return reordered.length > 0;
     },
 
     async removeForMember(userId, householdId, id) {

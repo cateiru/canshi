@@ -13,10 +13,7 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import {
-  createFeedingPreset,
-  reorderFeedingPresets,
-} from "../application/mutations";
+import { createFeedingPreset } from "../application/mutations";
 import { feedingPresetScreenFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
@@ -82,11 +79,6 @@ const UPDATE = `mutation ($id: ID!, $input: UpdateFeedingPresetInput!) {
   updateFeedingPreset(id: $id, input: $input) { feedingPreset { ${FIELDS} } }
 }`;
 const DELETE = "mutation ($id: ID!) { deleteFeedingPreset(id: $id) }";
-const REORDER = `mutation ($householdId: ID!, $ids: [ID!]!) {
-  reorderFeedingPresets(householdId: $householdId, ids: $ids) {
-    household { id feedingPresets { id } }
-  }
-}`;
 
 const INPUT = {
   householdId: "house-1",
@@ -226,83 +218,6 @@ describe("ごはんのプリセットの書き込み", () => {
         }),
       ).toEqual({ code: "BAD_USER_INPUT", fieldErrors: { items: [message] } });
     }
-  });
-});
-
-describe("ごはんのプリセットの並べ替え", () => {
-  const reorder = (ids: string[], householdId = "house-1") =>
-    execute(REORDER, { householdId, ids });
-  /** 一覧とごはんの記録の画面で出す順番 */
-  const order = async () => {
-    const { data } = await execute(
-      "{ households { feedingPresets { name } } }",
-    );
-    return data.households[0].feedingPresets.map(
-      ({ name }: { name: string }) => name,
-    );
-  };
-
-  it("指定した順に並べ替え、新しい並びを返す。更新日時は変えない", async () => {
-    const updatedAt = new Date("2026-11-03T00:00:00Z");
-    await db.update(feedingPresets).set({ updatedAt });
-    expect(await order()).toEqual(["夕ごはん", "朝ごはん"]);
-
-    const result = await reorder(["morning", "old"]);
-
-    expect(result.errors).toBe(undefined);
-    expect(result.data.reorderFeedingPresets.household).toEqual({
-      id: "house-1",
-      feedingPresets: [{ id: "morning" }, { id: "old" }],
-    });
-    expect(await order()).toEqual(["朝ごはん", "夕ごはん"]);
-    const rows = await db.select().from(feedingPresets);
-    expect(rows.map((row) => row.updatedAt)).toEqual(Array(3).fill(updatedAt));
-  });
-
-  it("並べ替えた後に登録したものは先頭に出し、編集しても順番は変えない", async () => {
-    await reorder(["morning", "old"]);
-    await execute(CREATE, { input: INPUT });
-    expect(await order()).toEqual(["おやつ", "朝ごはん", "夕ごはん"]);
-
-    await execute(UPDATE, { id: "old", input: { name: "夜" } });
-    expect(await order()).toEqual(["おやつ", "朝ごはん", "夜"]);
-  });
-
-  it("並べ替えているあいだに足されたものは先頭に出し、消されたもの・別の家のものは無視する", async () => {
-    await execute(CREATE, { input: INPUT });
-    const result = await reorder(["missing", "morning", "other", "old"]);
-
-    expect(result.errors).toBe(undefined);
-    expect(await order()).toEqual(["おやつ", "朝ごはん", "夕ごはん"]);
-    const [other] = await db
-      .select()
-      .from(feedingPresets)
-      .where(eq(feedingPresets.id, "other"));
-    expect(other.sortOrder).toBe(0);
-  });
-
-  it("空・重複した指定は断り、順番を変えない", async () => {
-    for (const ids of [[], ["morning", "morning"]]) {
-      expect(errorCodeOf(await reorder(ids))).toBe("BAD_USER_INPUT");
-    }
-    expect(await order()).toEqual(["夕ごはん", "朝ごはん"]);
-  });
-
-  it("所属していない家は、存在しない家と同じ応答にする", async () => {
-    const missing = await reorder(["other"], "missing");
-    expect(errorCodeOf(missing)).toBe("NOT_FOUND");
-    expect(await reorder(["other"], "house-2")).toEqual(missing);
-  });
-
-  it("家を確かめてから保存するまでの間に外されていれば、並べ替えない", async () => {
-    expect(
-      await reorderFeedingPresets(user.id, "house-2", ["other"], TEST_D1),
-    ).toBe(false);
-    const [other] = await db
-      .select()
-      .from(feedingPresets)
-      .where(eq(feedingPresets.id, "other"));
-    expect(other.sortOrder).toBe(0);
   });
 });
 
