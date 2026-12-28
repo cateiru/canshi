@@ -24,5 +24,6 @@
 - **決定** 画面は React Router の SPA にし、Next.js はやめた（#1037）。Astro は LP だけで使う。TanStack Start・TanStack Router とも
   比べたうえで決めたため、蒸し返さない。TanStack Start では React の `<ViewTransition>` が動かなかった
 - 見た目の設定の Cookie は、静的な HTML でも読めるよう付け直している（#1035）。しくみは [ui.md](ui.md) の「見た目の設定」にある
-- 段階 6（#992〜#997）は保留で、#1037 が終わってから行うかを決める
+- **決定** メインアプリの Worker は `canshi` の 1 つのままにし、画面と API に分けない（#933 の段階 6、#992〜#997）。分ける利点は、画面と別に
+  デプロイできることと、API の起動が Next.js の大きさに左右されないことだったが、Next.js をやめて後者がなくなったため
 - ログインしているかは `Query.viewer` で読む。JavaScript から読める Cookie は足さない
