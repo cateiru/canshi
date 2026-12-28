@@ -8,6 +8,7 @@ import {
 } from "@/features/feeding-records/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
+import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { HouseholdSections } from "@/features/households/presentation/HouseholdSections";
@@ -23,8 +24,10 @@ import styles from "./FeedingPresetsPage.module.css";
 import {
   DeleteFeedingPresetDocument,
   FeedingPresetsPageDocument,
+  ReorderFeedingPresetsDocument,
 } from "./feedingPresets.generated";
 import { toFeedingPresetView } from "./feedingPresetView";
+import { ReorderFeedingPresetsButton } from "./ReorderFeedingPresetsButton";
 
 /** 家ごとの開閉状態を保存する localStorage のキー */
 function householdExpandedStorageKey(householdId: string) {
@@ -41,6 +44,10 @@ export function FeedingPresetsPage({
   const query = useGraphqlQuery(FeedingPresetsPageDocument, {});
   const deleteFeedingPreset = useGraphqlDelete(
     DeleteFeedingPresetDocument,
+    query.reload,
+  );
+  const reorderFeedingPresets = useGraphqlAction(
+    ReorderFeedingPresetsDocument,
     query.reload,
   );
 
@@ -129,71 +136,91 @@ export function FeedingPresetsPage({
                 </div>
               </Surface>
             ) : (
-              <ul className={styles.list}>
-                {items.map((preset) => (
-                  <li key={preset.id}>
-                    <article className={styles.preset} aria-label={preset.name}>
-                      <div className={styles.presetHeader}>
-                        <h2 className={styles.presetName}>{preset.name}</h2>
-                        {preset.mode === "approximate" ? (
-                          <Badge color="info">
-                            {FEEDING_MODE_LABEL[preset.mode]}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <dl className={styles.details}>
-                        {preset.items.map((item) => (
-                          <div key={item.key} className={styles.product}>
-                            <dt className={styles.productName}>
-                              <FoodProductImage
-                                name={item.foodProductName}
-                                thumbnailUrl={item.thumbnailUrl}
-                              />
-                              <span>{item.foodProductName}</span>
-                            </dt>
-                            <dd>
-                              {preset.mode === "approximate" ? (
-                                <>
-                                  {item.givenAmountLevel
-                                    ? GIVEN_AMOUNT_LEVEL_LABEL[
-                                        item.givenAmountLevel
-                                      ]
-                                    : "-"}
-                                  {item.baseAmount == null ? null : (
-                                    <span>
-                                      （基準量 {item.baseAmount}
-                                      {item.amountUnit}）
-                                    </span>
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  {item.givenAmountG}
-                                  <span>{item.amountUnit}</span>
-                                </>
-                              )}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                      <div className={styles.cardActions}>
-                        <IconButtonLink
-                          href={`/feeding-presets/${preset.id}/edit`}
-                          icon={TbPencil}
-                          aria-label="編集する"
-                          title="編集する"
-                        />
-                        <DeleteRecordButton
-                          action={() => deleteFeedingPreset({ id: preset.id })}
-                          title="プリセットの削除"
-                          description={`「${preset.name}」を削除しますか？この操作は取り消せません。`}
-                          iconOnly
-                        />
-                      </div>
-                    </article>
-                  </li>
-                ))}
-              </ul>
+              <div className={styles.group}>
+                {items.length > 1 ? (
+                  <div className={styles.groupActions}>
+                    <ReorderFeedingPresetsButton
+                      presets={items}
+                      onReorder={(ids) =>
+                        reorderFeedingPresets({
+                          householdId: household.id,
+                          ids,
+                        })
+                      }
+                    />
+                  </div>
+                ) : null}
+                <ul className={styles.list}>
+                  {items.map((preset) => (
+                    <li key={preset.id}>
+                      <article
+                        className={styles.preset}
+                        aria-label={preset.name}
+                      >
+                        <div className={styles.presetHeader}>
+                          <h2 className={styles.presetName}>{preset.name}</h2>
+                          {preset.mode === "approximate" ? (
+                            <Badge color="info">
+                              {FEEDING_MODE_LABEL[preset.mode]}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <dl className={styles.details}>
+                          {preset.items.map((item) => (
+                            <div key={item.key} className={styles.product}>
+                              <dt className={styles.productName}>
+                                <FoodProductImage
+                                  name={item.foodProductName}
+                                  thumbnailUrl={item.thumbnailUrl}
+                                />
+                                <span>{item.foodProductName}</span>
+                              </dt>
+                              <dd>
+                                {preset.mode === "approximate" ? (
+                                  <>
+                                    {item.givenAmountLevel
+                                      ? GIVEN_AMOUNT_LEVEL_LABEL[
+                                          item.givenAmountLevel
+                                        ]
+                                      : "-"}
+                                    {item.baseAmount == null ? null : (
+                                      <span>
+                                        （基準量 {item.baseAmount}
+                                        {item.amountUnit}）
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    {item.givenAmountG}
+                                    <span>{item.amountUnit}</span>
+                                  </>
+                                )}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <div className={styles.cardActions}>
+                          <IconButtonLink
+                            href={`/feeding-presets/${preset.id}/edit`}
+                            icon={TbPencil}
+                            aria-label="編集する"
+                            title="編集する"
+                          />
+                          <DeleteRecordButton
+                            action={() =>
+                              deleteFeedingPreset({ id: preset.id })
+                            }
+                            title="プリセットの削除"
+                            description={`「${preset.name}」を削除しますか？この操作は取り消せません。`}
+                            iconOnly
+                          />
+                        </div>
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )
           }
         </HouseholdSections>
