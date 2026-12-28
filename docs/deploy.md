@@ -5,7 +5,9 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 ## 前提
 
 - ホスティング：Cloudflare Workers
-- ビルド：`@opennextjs/cloudflare` で `next build` の出力を Workers 向けに変換する
+- 画面：React Router の SPA を `react-router build`（Vite）で静的なファイル（`build/client`）にし、Workers の静的アセットとして
+  配信する（「画面の配信」節）
+- サーバー：`src/worker.ts`（API・ログイン・MCP・定期実行）を `wrangler` がビルドする
 - DB：Cloudflare D1
 - オブジェクトストレージ：Cloudflare R2（写真・動画の本体は非公開バケットに保存）
 - バックグラウンド処理：Cloudflare Workflows（定期通知のスケジュール実行・記録の出力）
@@ -23,7 +25,6 @@ CANSHI の Cloudflare 環境へのデプロイ手順・運用設定をまとめ�
 - D1 データベース（本番・ステージング用に分離するかは要検討）
 - R2 バケット
   - メディア（写真・動画）用バケット（非公開）
-  - ISR・SSG のキャッシュ用バケット（メディア用とは分離する。`docs/idea/index.md` の方針）
 - Cloudflare Workers 全体の Access 設定と許可ポリシー（プレビュー URL の保護に使う）
 - Cloudflare Workflows（定期通知が実装される第2段階以降で必要）
 
@@ -198,7 +199,7 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 1. この設定（`[previews]`・`preview_urls = true`）を含む変更を `main` にマージし、本番にデプロイする。
    `preview_urls` は `wrangler deploy` でだけ反映される。
 2. Workers & Pages → `canshi` のビルド（Workers Builds）の設定で、Worker Previews への一度だけの切り替えを行い、`main` 以外のブランチの
-   デプロイコマンドを `npx wrangler preview --ignore-base-config` にする（ビルドコマンドは今のまま、OpenNext のビルドを使う）。
+   デプロイコマンドを `npx wrangler preview --ignore-base-config` にする（ビルドコマンドは今のまま、`pnpm run cf:build` を使う）。
    Worker Previews ではブランチごとに設定するため、失敗するブランチがあればそのブランチの設定を確かめる。
    - ダッシュボードの Previews Base（プレビューのひな形）に本番の設定をインポートしない。`wrangler preview` は
      既定で Previews Base の設定も合わせて使うため、本番の D1・R2・Workflow が入るとプレビューから本番のデータに
@@ -214,16 +215,17 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
    - `NOTIFICATION_WORKFLOW`・`RECORD_EXPORT_WORKFLOW` がない
 6. Access を通ったあと、`/login` に「メールアドレス（開発用）」の欄が出て、ログインできることを確かめる。
 
-ローカルから `wrangler preview` を実行するときは、先に `pnpm cf:build` で OpenNext のビルドを作る。
+ローカルから `wrangler preview` を実行するときは、先に `pnpm cf:build` で画面をビルドする。
 プレビューの名前は今のブランチ名になる（`--name` で変えられる）。
 
 ## ログインと家（ユーザー・猫の紐付け）
 
 ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
 セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/features/auth/infrastructure/sessions.ts`）。
-画面は `src/middleware.ts` が、API・写真の配信などは `src/server/app.ts` の経路ごとの `requireSession` が、Cookie
-（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合する。有効なセッションがなければ、画面は
-`/login` へリダイレクトし、API・写真の配信などは 401 にする。
+GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処理（`requireSession` など）が、Cookie
+（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合し、有効なセッションがなければ 401 にする。
+画面の HTML は利用者のデータを含まないため、誰にでも返す。画面はデータを GraphQL で読み、ログインしていなければ
+`/login` へ移る（`src/features/auth/presentation/ViewerProvider.tsx`）。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
@@ -302,7 +304,7 @@ Management API で消す（`src/features/auth/infrastructure/auth0Users.ts`）�
 - Auth0 を先に消し、成功してから CANSHI のデータを消す。CANSHI のほうが失敗しても、同じメールアドレスでログインすれば
   Auth0 のユーザーが作り直され、同じ CANSHI のユーザーに戻れる
 - 失敗は `アカウントの削除で、Auth0 のユーザーを消せませんでした` のログに残る
-- 開発用のログインを使う環境（`next dev`・プレビュー）では Auth0 を呼ばない。ローカルで `CANSHI (development)` を使って
+- 開発用のログインを使う環境（開発サーバー・プレビュー）では Auth0 を呼ばない。ローカルで `CANSHI (development)` を使って
   いるときは、権限を付けていないため削除は失敗する
 
 #### スマホアプリのログイン
@@ -329,7 +331,7 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 `Authorization: Bearer` で GraphQL（`/api/app/graphql`）などに付け、ログアウトは GraphQL の `logout` で行う。アプリは
 `CANSHI/1.2.3 (iPhone; iOS 26.1)` の形の User-Agent を送り、「ログイン中の端末」では「iPhone・CANSHI アプリ」と表示する。
 
-開発用のログインの環境（Worker Previews・`AUTH0_*` のない `next dev`）では、Auth0 の代わりに `/login` の開発用のログインを通り、
+開発用のログインの環境（Worker Previews・`AUTH0_*` のない開発サーバー）では、Auth0 の代わりに `/login` の開発用のログインを通り、
 そのユーザーでコードを渡す。
 
 #### スマホアプリの版
@@ -378,7 +380,7 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 Auth0 のアプリケーションの Callback URL は登録したホスト名でしか使えないため、Workers Builds のプレビュー URL
 では Auth0 でログインできない。プレビューでは代わりに開発用のログインを使う（「プレビュー（Worker Previews）」節）。
 
-ローカル開発（`next dev`）では、`AUTH0_*` が未設定なら `/login` が開発用のログイン（Auth0 を
+ローカル開発（`pnpm dev`）では、`AUTH0_*` が未設定なら `/login` が開発用のログイン（Auth0 を
 通さず、入力したメールアドレスでログインする）になる。画面は、開いてから `/api/login/options` を読んで切り替え、
 フォームは `/login/development` に送る。e2e・VRT もこれを使う。`EMAIL_HASH_SALT` が
 未設定なら開発用の SALT を使う。開発用のログインは本番では使えず、
@@ -499,8 +501,8 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 `src/features/rate-limits/domain/rateLimitPolicy.ts` にまとめている。
 
 - 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
-  （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。`next dev` は
-  `src/worker.ts` を通らないため、ローカルの `next dev` では数えない
+  （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。開発サーバー（`pnpm dev`）は
+  `src/worker.ts` を通らないため数えない
 - ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
   通知の登録・テスト通知・テストメール、記録の出力、お問い合わせの送信）は、ユーザーごとに数える。アップロードは大きさで重みを付ける（5 MiB ごとに 1）
 - 超えたときは 429 と `Retry-After: 60` を返す。API はエラーの種類を `rate_limited` にし、アクセス履歴には残さない。
@@ -519,7 +521,7 @@ Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保�
 
 メインアプリ（Worker 名 `canshi`）は、Worker 単位の Access の対象をプレビューだけ（**Previews only**。Zero Trust では `canshi - Cloudflare Workers`、destination が `preview_worker`）にして、本番のカスタムドメイン（`canshi.app`）を Access の対象から外している（2026-11 に確認）。本番ドメインでは、アプリのログイン（Auth0。「ログインと家」節を参照）で利用者を確かめる。
 
-- `src/middleware.ts` が、`src/features/auth/domain/publicPaths.ts` に挙げたパス（`/login`、PWA の manifest・アイコンなど）以外のすべての画面で、D1 のログインセッションを確認する。API・写真の配信などは、`src/server/app.ts` の経路ごとに確認する
+- 画面の HTML・JavaScript は、利用者のデータを含まない静的なファイルで、ログインしていなくても取得できる。データを返す GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとに D1 のログインセッションを確認する。ログインしていない人が画面を開くと、`src/features/auth/domain/publicPaths.ts` に挙げた画面（`/login`・ヘルプなど）のほかは、ブラウザがログイン画面へ移す
 - 本番は誰でも登録できる（Auth0 で確認したメールアドレスがあればユーザーが作られる）。以前は Access の SaaS OIDC アプリのポリシー（`canshi-access-policy`）で利用者を絞っていた
 - プレビュー URL は、引き続き Workers 全体の Access で保護する。プレビューは本番とは別の D1・R2 を使うが、開発用のログイン（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）で誰としてでもログインできるため、Access で利用者を絞る必要がある（「プレビュー（Worker Previews）」節）
 - `workers.dev` は無効にしている
@@ -578,7 +580,7 @@ wrangler secret put VAPID_SUBJECT
 
 いずれかが未設定の環境では、通知の生成（`28`）は動作するが Push 送信は自動的にスキップされる（`getVapidKeys` が `null` を返す）。
 
-ローカル開発では `.dev.vars`（Git 管理対象外）に同じ3つを設定する。`NEXT_PUBLIC_VAPID_PUBLIC_KEY` は `next dev`／`next build` のビルド時読み込み用に `.env` にも追記する（`.env.example` 参照）。
+ローカル開発では `.dev.vars`（Git 管理対象外）に同じ3つを設定する。`NEXT_PUBLIC_VAPID_PUBLIC_KEY` は、画面に埋め込むため（`vite.config.mts` の `envPrefix`）`.env` にも追記する（`.env.example` 参照）。
 
 ## お知らせのメール
 
@@ -622,7 +624,7 @@ wrangler secret put VAPID_SUBJECT
   ```
 
 - 鍵がない・短すぎると、お知らせのメールは止まり、「EMAIL_UNSUBSCRIBE_SECRET がないか短すぎるため、お知らせのメールを
-  送れません」のエラーがログに残る。ローカル（`next dev`・`wrangler dev`）では、未設定なら開発用の鍵を使う
+  送れません」のエラーがログに残る。ローカル（`pnpm dev`・`wrangler dev`）では、未設定なら開発用の鍵を使う
 - **鍵を変えると、それまでに送ったメールの URL がすべて使えなくなる。** 漏れたときのほかは変えない
 - URL を含むリクエストのログは、Mackerel にはトークンを伏せて送る（`packages/log-forwarder/src/otlp.ts`）
 - メールアプリが「配信停止」を出すには、2 つのヘッダーが DKIM の署名に含まれている必要がある。ヘッダーを変えたときは、
@@ -649,9 +651,29 @@ wrangler secret put VAPID_SUBJECT
   来たら、ダッシュボードの Email Sending の Suppressions から外す
 - 通信の途中で切れたなど、受け付けられたか分からないときは、二重に送らないよう送り直さない
 
+## 画面の配信
+
+画面（`src/app`）は、`react-router build` で `build/client` に書き出した静的なファイルを、Worker を通さずに配信する
+（`wrangler.toml` の `[assets]`）。利用者のデータは入れず、すべてブラウザから GraphQL で読む。
+
+| URL | 返すもの | 決めている場所 |
+| --- | --- | --- |
+| ヘルプ・利用規約・プライバシーポリシー（差分のページを含む）・`/offline` | 本文まで入った HTML | `react-router.config.ts` の `prerender` |
+| ほかの画面（`/cats/*` など） | どの URL でも同じ `index.html`。中身はブラウザで描く | `public/_redirects` |
+| `/api/*`・`/media/*`・`/login/start`・`/mcp` など | Worker の応答 | `wrangler.toml` の `run_worker_first`（`src/server/paths.ts` の `WORKER_PATHS`） |
+| 存在しない URL | `index.html` と同じ中身を 404 で返す（HTML を求めていなければ、短い文） | `src/server/pages.ts` |
+
+- 画面・サーバーの経路を足したときの設定の漏れは、`src/server/delivery.test.ts` で見つける
+- 記録などが見つからないページと、本番の `/dev/*` は、画面では 404 の表示になるが、応答は 200 になる
+- `Cache-Control` は `public/_headers` に書く。名前に中身のハッシュが入る `/assets/*` は 1 年、イラストとアイコンは 1 日。HTML は
+  書かず、毎回 ETag で確かめる既定のままにする
+- デプロイすると、前の版の `/assets/*` は消える。前の版を開いたままの画面が、まだ読んでいない JavaScript を読めなかったときは、
+  ページごと読み直す（`src/features/navigation/staleAssets.ts`）
+- 開発サーバー（`pnpm dev`）は、上の設定を使わない。配信を確かめるときは `pnpm cf:preview` を使う
+
 ## エントリポイントと定期実行
 
-`wrangler.toml` の `main` は `.open-next/worker.js` を直接ではなく、それをラップするカスタムエントリポイント `worker.ts`（リポジトリルート）を指す。`worker.ts` は OpenNext の `fetch` ハンドラに加えて `scheduled`（`[triggers] crons`、15分ごと）と `NotificationWorkflow`（`[[workflows]]`）を export する。デプロイ後、cron トリガーが実際に有効になるまで最大15分のグローバル伝播遅延がある。
+`wrangler.toml` の `main` は `src/worker.ts` を指す。API・ログイン・MCP などの `fetch` に加えて、`scheduled`（`[triggers] crons`、15分ごと）と Workflow のクラス（`NotificationWorkflow`・`RecordExportWorkflow`、`[[workflows]]`）を export する。デプロイ後、cron トリガーが実際に有効になるまで最大15分のグローバル伝播遅延がある。
 
 ローカルでの動作確認手順は [`README.md`](../README.md#web-push通知) を参照。
 
@@ -663,10 +685,10 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
 認可サーバーの実装は `@cloudflare/workers-oauth-provider` で、ログインはメインアプリの
 ログイン（セッション）をそのまま使う。
 
-- `src/worker.ts` が OpenNext のハンドラを `OAuthProvider` で包む。`/mcp`（アクセストークンで
-  保護）・`/oauth/token`・`/oauth/register`（DCR）・`/.well-known/oauth-*` は Next.js に渡さずに
-  処理する
-- `/oauth/authorize` は同意画面。Worker が認可リクエストを検証してから画面
+- `src/worker.ts` が、サーバー（`src/server/app.ts`）を `OAuthProvider` で包む。`/mcp`（アクセストークンで
+  保護）・`/oauth/token`・`/oauth/register`（DCR）・`/.well-known/oauth-*` は、
+  サーバーに渡さずに処理する
+- `/oauth/authorize` は同意画面。Worker が認可リクエストを検証してから、画面
   （`src/features/mcp/presentation/McpConsentPage.tsx`）を開き、画面は `/oauth/consent` を同じクエリで呼んで、
   検証済みの内容（アプリの名前・接続先・許可する範囲）を読む。未ログインならログイン画面へ送り、ログイン後に
   同意画面へ戻る。「許可する」を押すと、ログイン中のユーザーの ID をトークンに保存して認可を完了する
@@ -695,7 +717,7 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
 - メインアプリの本番ドメインは Access で保護していないため、`/mcp` などには Access のログイン画面を
   挟まずに到達できる。プレビュー URL は Access で保護しているため、プレビューでは MCP を使えない
 
-`next dev` は `src/worker.ts` を通らないため、`/mcp` と同意画面は使えない。ローカルで確認するときは
+開発サーバー（`pnpm dev`）は `src/worker.ts` を通らないため、`/mcp` と同意画面は使えない。ローカルで確認するときは
 `pnpm cf:preview` で起動する。
 
 以前は別の Worker（`packages/mcp-server`、Worker 名 `canshi-mcp`、`mcp.canshi.cateiru.dev`）で
@@ -729,7 +751,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 
 設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v1` で公開している
 （`src/features/api/`）。`src/server/app.ts` から Hono（`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）に
-渡して処理し、`/mcp` と違って `next dev` でも使える。
+渡して処理し、`/mcp` と違って `pnpm dev` でも使える。
 
 - ログインの Cookie ではなくトークンで認証する。API の仕様（OpenAPI、`/api/v1/openapi.json`）はトークンなしで読める
 - 本番ドメインは Access で保護していないため、Access のログイン画面を挟まずに到達できる。プレビュー URL は Access で
@@ -1087,13 +1109,12 @@ Worker の構造化イベント（`event` を付けて console に出したも�
 
 ### メインアプリのエラーのログ
 
-メインアプリ（`canshi`）から送るのは、次の 3 つ。リクエストごとのアクセスログや、プレビューのログは送らない
+メインアプリ（`canshi`）から送るのは、次の 2 つ。リクエストごとのアクセスログや、プレビューのログは送らない
 （`tail_consumers` は `[previews]` に引き継がれない）。
 
 | ログ | 内容 | 出す場所 |
 | --- | --- | --- |
 | `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
-| `event` が `app.request_error` | Next.js が捕まえた例外（ページの表示）。例外の名前・ルート（`routePath`。`/cats/[catId]` のような形）・`digest`（エラーの画面に表示する ID） | `src/instrumentation.ts` |
 | 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
 
 例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの
@@ -1102,8 +1123,7 @@ Mackerel に保存する個人情報は管理画面の操作の記録だけと�
 
 調べ方：
 
-1. Mackerel のログの画面でサービス `canshi` / `canshi` を選び、`event`・`message` などで絞り込む。問い合わせに
-   エラーの画面の ID があれば、`digest` で絞り込む。
+1. Mackerel のログの画面でサービス `canshi` / `canshi` を選び、`event`・`message` などで絞り込む。
 2. ログの属性の `cloudflare.ray_id` で、`canshi` の Workers Logs から同じリクエストのログを探し、例外のメッセージなどを見る。
    定期実行・Workflow のログには Ray ID がないため、時刻と文言で探す。
 

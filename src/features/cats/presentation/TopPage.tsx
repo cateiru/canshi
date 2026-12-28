@@ -21,7 +21,9 @@ export function TopPage() {
       return;
     }
     const cats = households.flatMap((household) => household.cats);
-    router.replace(cats.length === 1 ? `/cats/${cats[0].id}` : "/cats");
+    router.replace(cats.length === 1 ? `/cats/${cats[0].id}` : "/cats", {
+      isAnimated: false,
+    });
   }, [router, households]);
 
   return (

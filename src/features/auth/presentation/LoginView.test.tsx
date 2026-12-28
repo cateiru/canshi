@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { LoginView } from "./LoginView";
 
 describe("LoginView", () => {
@@ -9,7 +10,9 @@ describe("LoginView", () => {
   ])(
     "%sでも、利用規約・プライバシーポリシーへの同意の文とリンクを出す",
     (_, developmentLogin) => {
-      render(<LoginView callbackUrl="/" developmentLogin={developmentLogin} />);
+      renderWithRouter(
+        <LoginView callbackUrl="/" developmentLogin={developmentLogin} />,
+      );
 
       expect(screen.getByText(/ログイン・新規登録すると、/)).toHaveTextContent(
         "ログイン・新規登録すると、利用規約とプライバシーポリシーに同意したものとみなします。",
@@ -25,7 +28,9 @@ describe("LoginView", () => {
   );
 
   it("利用規約・プライバシーポリシーへのリンクに、ログイン後の遷移先を引き継ぐ", () => {
-    render(<LoginView callbackUrl="/cats" developmentLogin={false} />);
+    renderWithRouter(
+      <LoginView callbackUrl="/cats" developmentLogin={false} />,
+    );
 
     expect(screen.getByRole("link", { name: "利用規約" })).toHaveAttribute(
       "href",

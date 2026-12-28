@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { EditBrushingRecordPage } from "@/features/brushing-records/presentation/EditBrushingRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ブラッシング記録を編集する" };
+export const meta = pageMeta({ title: "ブラッシング記録を編集する" });
 
 type PageProps = {
-  params: Promise<{ catId: string; brushingRecordId: string }>;
+  params: { catId: string; brushingRecordId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId, brushingRecordId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId, brushingRecordId } = params;
   return (
     <EditBrushingRecordPage
       key={brushingRecordId}

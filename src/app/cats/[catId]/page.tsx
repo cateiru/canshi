@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { CatDetailPage } from "@/features/cats/presentation/CatDetailPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ねこ" };
+export const meta = pageMeta({ title: "ねこ" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <CatDetailPage key={catId} catId={catId} />;
 }

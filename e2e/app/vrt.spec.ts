@@ -693,6 +693,10 @@ test.describe("ログイン中の端末の確認ダイアログ", () => {
     await page.goto("/settings/account");
     const currentDevice = page.getByRole("row").filter({ hasText: "この端末" });
     await expect(currentDevice).toBeVisible();
+    // ページの最後にあり、端末の一覧より後に出る。出る前にスクロールすると、止まる位置が変わる
+    await expect(
+      page.getByRole("link", { name: "アカウントを削除" }),
+    ).toBeVisible();
     await showFixedText(
       currentDevice.getByRole("cell").first(),
       "2024-06-03 09:00",
@@ -916,16 +920,17 @@ test.describe("カレンダー連携", () => {
     const urlField = dialog.getByRole("textbox", { name: "カレンダーの URL" });
     await expect(urlField).toHaveValue(/\/calendar\/[A-Za-z0-9_-]{43}\.ics$/);
 
-    // URL は発行のたびに変わるため、固定の値に置き換えて撮る
-    await urlField.evaluate((element: HTMLInputElement) => {
-      element.value = "https://canshi.app/calendar/vrt-calendar-feed-token.ics";
-    });
     // 発行すると、ダイアログの後ろのページが発行済みの表示に変わる。モーダルの外は読み上げの対象から
     // 外れる（今の React Aria は inert、以前は aria-hidden）ため、隠れた要素も含めて探す
     await expect(
       page.getByRole("button", { name: "URL を作り直す", includeHidden: true }),
     ).toBeVisible();
     await fixFeedDates(page);
+    // URL は発行のたびに変わるため、固定の値に置き換えて撮る。後ろのページが変わるときに描き直されて元の値に戻るため、
+    // 変わり終わってから置き換える
+    await urlField.evaluate((element: HTMLInputElement) => {
+      element.value = "https://canshi.app/calendar/vrt-calendar-feed-token.ics";
+    });
     await takeSnapshot(page, testInfo, { fullPage: false });
     await dialog.getByRole("button", { name: "閉じる" }).click();
   });
@@ -1404,6 +1409,18 @@ test.describe("家の削除", () => {
 
     const dialog = page.getByRole("dialog", { name: "家の削除" });
     try {
+      // 押すときのスクロールでは、止まる位置が変わることがあるため、先に決まった位置へ動かす。
+      // ページを移った直後は、先頭へ戻すスクロールが後から効くことがあるため、開き直してから動かす
+      await page.goto(page.url());
+      await expect(
+        page.getByRole("button", { name: "家を削除する" }),
+      ).toBeVisible();
+      await page.evaluate(() =>
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "instant",
+        }),
+      );
       await page.getByRole("button", { name: "家を削除する" }).click();
       await expect(dialog).toBeVisible();
       await takeSnapshot(page, testInfo, { fullPage: false });
@@ -1824,8 +1841,8 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-// エラーページ。404 は存在しない URL を開いて撮り、予期しないエラーのページは
-// `next dev` だとエラーの表示（dev overlay）が重なるため、同じ中身を描く開発用ページ（src/app/dev/error-page）を撮る。
+// エラーページ。404 は存在しない URL を開いて撮り、予期しないエラーのページは、同じ中身を描く開発用ページ
+// （src/app/dev/error-page）を撮る。応答が 404 になるかは、開発サーバーでは確かめられない（src/server/delivery.test.ts で確かめる）。
 // 数字と猫のイラストの色をライト・ダークテーマとも撮る
 for (const theme of ["light", "dark"]) {
   test(`ページが見つからないときのページ（${theme}）の見た目`, async ({
@@ -1835,8 +1852,7 @@ for (const theme of ["light", "dark"]) {
     await page
       .context()
       .addCookies([{ name: "canshi-theme", value: theme, url: baseURL }]);
-    const response = await page.goto("/vrt-page-not-found");
-    expect(response?.status()).toBe(404);
+    await page.goto("/vrt-page-not-found");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(
       page.getByRole("heading", { name: "ページが見つかりません" }),

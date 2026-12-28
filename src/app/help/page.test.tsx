@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import HelpIndexPage from "./page";
 
 // はじめてガイドのカードは、ログイン中かを調べる非同期のコンポーネントのため、ここでは描画しない
@@ -9,7 +10,7 @@ vi.mock("@/features/tour/presentation/TourStartCard", () => ({
 
 describe("HelpIndexPage", () => {
   it("記事をカテゴリごとに表示する", () => {
-    render(<HelpIndexPage />);
+    renderWithRouter(<HelpIndexPage />);
     expect(
       screen.getByRole("heading", { level: 1, name: "ヘルプ" }),
     ).toBeInTheDocument();

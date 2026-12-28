@@ -21,3 +21,6 @@ interface Env {
   // `[previews.vars]` だけで設定し、本番には決して設定しない
   DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN?: string;
 }
+
+// CSS だけを読み込むパッケージ。型の定義が付いていない
+declare module "@bprogress/core/css";

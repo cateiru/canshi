@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HouseholdRelationDiagram } from "@/features/help/HouseholdRelationDiagram";
 import { getHelpTopic } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 
 const SLUG = "households-and-cats";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 export default function HouseholdsAndCatsHelpPage() {
   return (

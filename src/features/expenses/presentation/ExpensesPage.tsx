@@ -41,9 +41,9 @@ import { buildExpensesHref, type ExpenseScope, isExpenseScope } from "./href";
 type ExpensesPageProps = {
   catId: string;
   /** URL で指定した年月（`YYYY-MM`）。指定がないか正しくなければ今月 */
-  ym: string | undefined;
+  ym: string | string[] | undefined;
   /** URL で指定した絞り込み */
-  scope: string | undefined;
+  scope: string | string[] | undefined;
   /** URL で指定した位置 */
   page: CursorPage;
 };

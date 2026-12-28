@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import { NewPoopRecordPage } from "@/features/poop-records/presentation/NewPoopRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "うんちを記録する" };
+export const meta = pageMeta({ title: "うんちを記録する" });
 
 type PageProps = {
-  params: Promise<{ catId: string }>;
+  params: { catId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId } = params;
   return <NewPoopRecordPage key={catId} catId={catId} />;
 }

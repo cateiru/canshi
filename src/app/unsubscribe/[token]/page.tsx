@@ -1,20 +1,18 @@
-import type { Metadata } from "next";
 import { UnsubscribePage } from "@/features/email-notifications/presentation/UnsubscribePage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "メールの配信停止",
   // URL にトークンが含まれるため、遷移先へ URL を送らない
-  referrer: "no-referrer",
-  robots: { index: false },
-};
+  noReferrer: true,
+  noindex: true,
+});
 
 type UnsubscribeRouteProps = {
-  params: Promise<{ token: string }>;
+  params: { token: string };
 };
 
-export default async function UnsubscribeRoute({
-  params,
-}: UnsubscribeRouteProps) {
-  const { token } = await params;
+export default function UnsubscribeRoute({ params }: UnsubscribeRouteProps) {
+  const { token } = params;
   return <UnsubscribePage token={token} />;
 }

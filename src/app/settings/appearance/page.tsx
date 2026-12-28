@@ -1,27 +1,22 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
 import { AppearanceSettings } from "@/features/appearance/presentation/AppearanceSettings";
 import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "見た目設定",
-};
-
-type AppearanceSettingsPageProps = {
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
-};
+});
 
 /**
  * 見た目設定。端末ごとの cookie に保存するだけなので、ログインしていなくても開ける
  * （`src/features/auth/domain/publicPaths.ts`）
  */
-export default async function AppearanceSettingsPage({
-  searchParams,
-}: AppearanceSettingsPageProps) {
-  const { callbackUrl } = await searchParams;
+export default function AppearanceSettingsPage() {
+  const { callbackUrl } = useSearchParamsRecord();
 
   return (
     <main className={styles.main}>

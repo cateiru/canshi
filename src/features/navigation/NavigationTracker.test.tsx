@@ -17,9 +17,10 @@ const router = {
   replace: vi.fn(),
   push: vi.fn(),
 };
-const location = { pathname: "/", search: "" };
+const location = { pathname: "/", search: "", popped: false };
 
 vi.mock("./router", () => ({
+  useIsPopNavigation: () => location.popped,
   useRouter: () => router,
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),
@@ -35,16 +36,9 @@ function moveTo(
   window.history.replaceState(null, "", href);
   location.pathname = url.pathname;
   location.search = url.search;
+  location.popped = options.popped ?? false;
   act(() => {
     rerender(<NavigationTracker />);
-  });
-  // 戻る・進むでは、Next.js が戻り先を描画した（effect が走った）後に popstate のリスナーが呼ばれることがある
-  if (options.popped) {
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }
-  // トラッカーは popstate を拾ってから判断するため、処理を後続のタスクに回している
-  act(() => {
-    vi.runAllTimers();
   });
 }
 
@@ -60,10 +54,8 @@ function setup(href: string) {
   const url = new URL(href, window.location.origin);
   location.pathname = url.pathname;
   location.search = url.search;
+  location.popped = false;
   const { rerender } = render(<NavigationTracker />);
-  act(() => {
-    vi.runAllTimers();
-  });
   return { rerender };
 }
 
@@ -74,7 +66,6 @@ function navigateAfterSubmit(href: string) {
 
 describe("NavigationTracker と useNavigateAfterSubmit", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     window.sessionStorage.clear();
     resetDocumentHandledForTest();
     for (const fn of Object.values(router)) {
@@ -83,7 +74,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -198,7 +188,6 @@ describe("NavigationTracker と useNavigateAfterSubmit", () => {
       window.dispatchEvent(
         new PageTransitionEvent("pageshow", { persisted: true }),
       );
-      vi.runAllTimers();
     });
     expect(reload).toHaveBeenCalledTimes(1);
     expect(readPendingNavigation()).toBeNull();

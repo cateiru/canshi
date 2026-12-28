@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, Suspense } from "react";
+import type { ComponentProps } from "react";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
@@ -20,24 +20,15 @@ type LegalDocumentLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
  * ログイン画面へ戻っても遷移先を失わないようにする。`className` を省略すると本文の中のリンクの見た目にする
  */
 export function LegalDocumentLink({
+  href,
   className = styles.inlineLink,
   ...props
 }: LegalDocumentLinkProps) {
-  return (
-    // フッターはすべてのページにあり、静的に作るページではクエリを読めない。読めるまでは
-    // 遷移先を付けないリンクを出す（useSearchParams は Suspense の中で使う決まり）
-    <Suspense fallback={<Link className={className} {...props} />}>
-      <LinkWithCallbackUrl className={className} {...props} />
-    </Suspense>
-  );
-}
-
-function LinkWithCallbackUrl({ href, ...props }: LegalDocumentLinkProps) {
-  // App Router の外（単体テストなど）では null になる
-  const callbackUrl = useSearchParams()?.get("callbackUrl") ?? undefined;
+  const callbackUrl = useSearchParams().get("callbackUrl") ?? undefined;
   return (
     <Link
       href={withCallbackUrl(href, sanitizeCallbackUrl(callbackUrl))}
+      className={className}
       {...props}
     />
   );

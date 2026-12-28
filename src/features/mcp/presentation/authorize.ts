@@ -57,9 +57,7 @@ export function withMcpAuthorize(nextHandler: {
 
       if (url.pathname === OAUTH_AUTHORIZE_PATH) {
         if (request.method === "GET") {
-          return handleAuthorizeGet(request, env, () =>
-            nextHandler.fetch(request, env, ctx),
-          );
+          return handleAuthorizeGet(request, env);
         }
         if (request.method === "POST") {
           return handleAuthorizePost(request, env);
@@ -72,9 +70,8 @@ export function withMcpAuthorize(nextHandler: {
         return openIdConfiguration(url);
       }
       // OAuth クライアントは `/.well-known/oauth-authorization-server/mcp` のように
-      // 複数の場所を順に試して設定を探す（ChatGPT もこのパスを要求する）。画面に渡すと
-      // ログイン画面（HTML）へリダイレクトされ、クライアントは設定が壊れているとみなして
-      // 次の場所を試さずに失敗するため、`OAuthProvider` が処理しない `/.well-known/` 配下は
+      // 複数の場所を順に試して設定を探す（ChatGPT もこのパスを要求する）。画面の
+      // HTML を返すと、クライアントは設定が壊れているとみなして次の場所を試さずに失敗するため、`OAuthProvider` が処理しない `/.well-known/` 配下は
       // 404 にして、次の場所を試してもらう
       if (url.pathname.startsWith("/.well-known/")) {
         return new Response("Not Found", { status: 404 });
@@ -116,7 +113,6 @@ async function parseAuthorizeRequest(
 async function handleAuthorizeGet(
   request: Request,
   env: EnvWithOAuth,
-  openPage: () => Response | Promise<Response>,
 ): Promise<Response> {
   const authRequest = await parseAuthorizeRequest(request, env.OAUTH_PROVIDER);
   if (authRequest instanceof Response) {
@@ -126,7 +122,8 @@ async function handleAuthorizeGet(
     return redirectToLogin(request);
   }
 
-  const page = await openPage();
+  // 画面の HTML は、どの URL でも同じもの（`react-router.config.ts`）
+  const page = await env.ASSETS.fetch(new URL("/", request.url));
   const response = new Response(page.body, page);
   // 同意ボタンを別サイトに埋め込んで押させる（クリックジャッキング）のを防ぐ
   response.headers.set("X-Frame-Options", "DENY");
@@ -134,6 +131,8 @@ async function handleAuthorizeGet(
   // 認可リクエストの URL（state など）を外部の遷移先へ送らない。`no-referrer` にすると
   // 同意ボタンの POST に `Origin: null` が付き、下の Origin の確認で拒否してしまう
   response.headers.set("Referrer-Policy", "same-origin");
+  // ログインとリクエストを確かめた結果なので、ブラウザに残さない
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
@@ -265,7 +264,7 @@ function getCookie(request: Request, name: string) {
  * MCP 仕様（RFC 8414 = `/.well-known/oauth-authorization-server` のみを要求）には
  * 無い経路だが、OAuth クライアント実装によっては OIDC discovery を汎用的な
  * フォールバックとして試すことがあるため、`OAuthProvider` の設定と同じ
- * エンドポイントをここでも返す。画面に渡すとログイン画面へリダイレクトされてしまう
+ * エンドポイントをここでも返す
  */
 function openIdConfiguration(url: URL) {
   return Response.json({

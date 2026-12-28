@@ -1,5 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { UnsubscribePage } from "./UnsubscribePage";
 
 const addToast = vi.hoisted(() => vi.fn());
@@ -16,7 +17,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
-const open = () => act(async () => render(<UnsubscribePage token="a/b" />));
+const open = () =>
+  act(async () => renderWithRouter(<UnsubscribePage token="a/b" />));
 const press = (name: string) =>
   act(async () => screen.getByRole("button", { name }).click());
 

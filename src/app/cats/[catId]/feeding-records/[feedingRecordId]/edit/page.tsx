@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { EditFeedingRecordPage } from "@/features/feeding-records/presentation/EditFeedingRecordPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはん記録を編集する" };
+export const meta = pageMeta({ title: "ごはん記録を編集する" });
 
 type PageProps = {
-  params: Promise<{ catId: string; feedingRecordId: string }>;
+  params: { catId: string; feedingRecordId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId, feedingRecordId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId, feedingRecordId } = params;
   return (
     <EditFeedingRecordPage
       key={feedingRecordId}

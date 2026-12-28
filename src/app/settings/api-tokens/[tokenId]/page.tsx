@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { ApiTokenPage } from "@/features/api/presentation/ApiTokenPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-type PageProps = { params: Promise<{ tokenId: string }> };
+type PageProps = { params: { tokenId: string } };
 
-export const metadata: Metadata = { title: "APIトークン" };
+export const meta = pageMeta({ title: "APIトークン" });
 
-export default async function Page({ params }: PageProps) {
-  const { tokenId } = await params;
+export default function Page({ params }: PageProps) {
+  const { tokenId } = params;
   return <ApiTokenPage tokenId={tokenId} />;
 }

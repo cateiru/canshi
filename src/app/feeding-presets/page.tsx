@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
 import { FeedingPresetsPage } from "@/features/feeding-presets/presentation/FeedingPresetsPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはんプリセット一覧" };
+export const meta = pageMeta({ title: "ごはんプリセット一覧" });
 
-type PageProps = {
-  searchParams: Promise<{ householdId?: string | string[] }>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const { householdId } = await searchParams;
+export default function Page() {
+  const { householdId } = useSearchParamsRecord();
   return <FeedingPresetsPage householdId={householdId} />;
 }

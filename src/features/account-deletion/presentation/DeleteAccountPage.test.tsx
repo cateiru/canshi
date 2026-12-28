@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { DeleteAccountPage } from "./DeleteAccountPage";
 
 vi.mock("@/features/navigation/router", () => ({
@@ -69,7 +70,7 @@ const PARENTS = household("LEAVE", "実家");
 
 async function openPage(response: Response) {
   fetchMock.mockResolvedValueOnce(response);
-  render(
+  renderWithRouter(
     <GraphqlProvider>
       <DeleteAccountPage />
     </GraphqlProvider>,

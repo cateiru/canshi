@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import { NewHouseholdPage } from "@/features/households/presentation/NewHouseholdPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "家を作成する" };
+export const meta = pageMeta({ title: "家を作成する" });
 
-type PageProps = {
-  // 猫一覧（家がないときの案内）から来たときは、作成後に猫一覧へ戻す
-  searchParams: Promise<{ from?: string | string[] }>;
-};
-
-export default async function Page({ searchParams }: PageProps) {
-  const { from } = await searchParams;
+export default function Page() {
+  const { from } = useSearchParamsRecord();
   return (
     <NewHouseholdPage destination={from === "cats" ? "cats" : "settings"} />
   );

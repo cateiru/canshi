@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { FeedingSchedulesPage } from "@/features/feeding-schedules/presentation/FeedingSchedulesPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはんの時間" };
+export const meta = pageMeta({ title: "ごはんの時間" });
 
-type PageProps = { params: Promise<{ householdId: string }> };
+type PageProps = { params: { householdId: string } };
 
-export default async function Page({ params }: PageProps) {
-  const { householdId } = await params;
+export default function Page({ params }: PageProps) {
+  const { householdId } = params;
   return <FeedingSchedulesPage householdId={householdId} />;
 }

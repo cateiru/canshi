@@ -19,11 +19,7 @@ import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRat
 import { logError } from "@/features/shared/logError";
 import { createServer } from "@/server/app";
 import { withDefaultCacheControl } from "@/server/cacheControl";
-
-// `.open-next/worker.js` は `opennextjs-cloudflare build`（`pnpm cf:build` 等）で
-// 生成される。ビルド前（`.open-next/` が無いクリーンな環境）は型解決できないため抑制する
-// @ts-expect-error
-import { default as handler } from "../.open-next/worker.js";
+import { pages } from "@/server/pages";
 
 // `wrangler.toml` の `[[workflows]]` の `class_name` はこのモジュール（`main`）からの
 // export を指す。Workflow の実体は `src/workflows/notification.ts`・`src/workflows/recordExport.ts` にある
@@ -33,7 +29,8 @@ export { RecordExportWorkflow } from "@/workflows/recordExport";
 // ChatGPT などの外部 AI エージェント向けの MCP サーバー（`/mcp`）と、その OAuth 2.1
 // 認可サーバー。`/mcp`・`/oauth/token`・`/oauth/register`・`/.well-known/oauth-*` は
 // ここで処理し、それ以外は API・ログインなどのサーバー（`src/server/app.ts`）に、当てはまるものが
-// なければ画面（Next.js）に渡す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
+// なければ画面のファイル（`src/server/pages.ts`）を返す（`docs/plans/32_mcp_oidc_overview.md` 参照）。
+// 画面のほとんどは、ここを通らずに静的なファイルとして配信される（`wrangler.toml` の `[assets]`）
 //
 // トークンは MCP サーバーの URL（`{オリジン}/mcp`、RFC 8707 の resource）に紐づける。
 // 本番・`wrangler dev` などで URL が変わるため、オリジンごとに作る
@@ -62,7 +59,7 @@ function getOAuthProvider(origin: string) {
       apiHandler: withMcpRateLimit(
         withMcpClientId(createCanshiMcpHandler(MCP_API_ROUTE)),
       ),
-      defaultHandler: withMcpAuthorize(createServer(handler)),
+      defaultHandler: withMcpAuthorize(createServer(pages)),
       authorizeEndpoint: OAUTH_AUTHORIZE_PATH,
       tokenEndpoint: OAUTH_TOKEN_PATH,
       resourceMetadata: {

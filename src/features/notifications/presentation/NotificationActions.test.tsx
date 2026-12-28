@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NotificationKind } from "@/db/schema";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { NotificationActions } from "./NotificationActions";
 import {
   MarkCleaningNotificationDoneDocument,
@@ -25,7 +26,7 @@ vi.mock("@/features/graphql/presentation/client/useGraphqlAction", () => ({
 const reload = async () => {};
 
 function renderActions(kind: NotificationKind, url = "/cats") {
-  return render(
+  return renderWithRouter(
     <NotificationActions
       notificationId="n1"
       kind={kind}

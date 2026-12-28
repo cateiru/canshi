@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import type { TourCookieState } from "../domain/tour";
 import { encodeTourCookie, serializeTourCookie } from "../domain/tourCookie";
 import { TourGuideLoader } from "./TourGuideLoader";
@@ -79,7 +80,7 @@ afterEach(() => {
 
 describe("TourGuideLoader", () => {
   it("Cookie がなければ、何も出さず、登録したものも読まない", () => {
-    const { container } = render(<TourGuideLoader />);
+    const { container } = renderWithRouter(<TourGuideLoader />);
 
     expect(container).toBeEmptyDOMElement();
     expect(useGraphqlQuery).toHaveBeenLastCalledWith(
@@ -91,12 +92,14 @@ describe("TourGuideLoader", () => {
 
   it("別のユーザーの Cookie では、何も出さない", () => {
     setCookie("household", "user-2");
-    expect(render(<TourGuideLoader />).container).toBeEmptyDOMElement();
+    expect(
+      renderWithRouter(<TourGuideLoader />).container,
+    ).toBeEmptyDOMElement();
   });
 
   it("家がなければ家の作成を案内し、先へは進めない", () => {
     setCookie("food");
-    render(<TourGuideLoader />);
+    renderWithRouter(<TourGuideLoader />);
 
     expect(guide()).toHaveTextContent("ステップ 1 / 4");
     expect(screen.queryByRole("button", { name: /次へ|スキップ/ })).toBeNull();
@@ -105,7 +108,7 @@ describe("TourGuideLoader", () => {
   it("次へ進むと、すぐに次のステップを出し、まだ登録していなければ登録画面へ移る", async () => {
     setCookie("household");
     setRegistered(HOUSEHOLD_ONLY);
-    render(<TourGuideLoader />);
+    renderWithRouter(<TourGuideLoader />);
 
     await press("次へ：ねこの登録");
     expect(guide()).toHaveTextContent("ステップ 2 / 4");
@@ -116,7 +119,7 @@ describe("TourGuideLoader", () => {
   it("次のステップが登録済みなら、今のページのまま進む", async () => {
     setCookie("household");
     setRegistered(ALL);
-    render(<TourGuideLoader />);
+    renderWithRouter(<TourGuideLoader />);
 
     await press("次へ：ねこの登録");
     expect(guide()).toHaveTextContent("ステップ 2 / 4");
@@ -125,7 +128,7 @@ describe("TourGuideLoader", () => {
 
   it("やめると、パネルと Cookie を消す", async () => {
     setCookie("household");
-    render(<TourGuideLoader />);
+    renderWithRouter(<TourGuideLoader />);
 
     await press("ガイドをやめる");
     expect(guide()).toBeNull();
@@ -134,7 +137,7 @@ describe("TourGuideLoader", () => {
 
   it("ウェルカムモーダルで「もっていない」を選ぶと、ねこ一覧でガイドをはじめる", async () => {
     setCookie("welcome");
-    render(<TourGuideLoader />);
+    renderWithRouter(<TourGuideLoader />);
 
     await press("もっていない");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -146,7 +149,7 @@ describe("TourGuideLoader", () => {
 describe("TourStartCard", () => {
   it("ログインしていないとき・すべて登録済みのときは出さない", () => {
     setRegistered(ALL);
-    const { container, rerender } = render(<TourStartCard />);
+    const { container, rerender } = renderWithRouter(<TourStartCard />);
     expect(container).toBeEmptyDOMElement();
 
     setViewer(null);
@@ -157,7 +160,7 @@ describe("TourStartCard", () => {
 
   it("まだ登録していない最初のステップから、ガイドを出してはじめる", async () => {
     setRegistered(HOUSEHOLD_ONLY);
-    render(
+    renderWithRouter(
       <>
         <TourGuideLoader />
         <TourStartCard />

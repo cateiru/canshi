@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
 
 const SLUG = "ai-connections";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 /**
  * MCP サーバーのパス（`src/features/mcp/presentation/authorize.ts` の `MCP_API_ROUTE` と同じ）。

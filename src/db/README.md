@@ -410,7 +410,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   `src/workflows/recordExport.ts`）を起動する。バッチは `processing` にしてから zip を作り、R2 の
   `record_exports/{ID}.zip`（`object_key`）に置いて `completed` にする。作れなければ `failed` にし、理由を
   `failure_reason`（`too_large`・`error`）に持つ
-  - Workflow をバインドしていない環境（`next dev` の `getPlatformProxy`・Worker Previews）では、リクエストの後
+  - Workflow をバインドしていない環境（開発サーバーの `getPlatformProxy`・Worker Previews）では、リクエストの後
     （`after()`）に同じ処理を実行する。Worker Previews では `waitUntil` の時間の上限があるため、大きな出力は終わらないことがある
   - 処理中（`pending`・`processing`）の出力は家ごとに 1 件だけ。`household_id` の部分一意インデックス
     （`status IN ('pending', 'processing')`）と、依頼の INSERT ... SELECT の WHERE（家のメンバーであること・処理中の

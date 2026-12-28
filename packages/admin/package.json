@@ -23,7 +23,7 @@
     "react-aria-components": "catalog:",
     "react-dom": "19.3.1",
     "react-icons": "catalog:",
-    "react-router": "^8.5.1"
+    "react-router": "catalog:"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "catalog:",

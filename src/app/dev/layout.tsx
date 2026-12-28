@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Outlet } from "react-router";
 import {
   LOGIN_OPTIONS_PATH,
   type LoginOptions,
@@ -15,7 +16,7 @@ const isDevelopment = process.env.NODE_ENV !== "production";
  * 404 の表示にする（`isDevPagesEnabled`）。プレビューと本番は同じ形でビルドし、画面はどの環境で動いているかを
  * 知らないため、サーバーから読む
  */
-export default function DevLayout({ children }: { children: ReactNode }) {
+export default function DevLayout() {
   const [isEnabled, setIsEnabled] = useState<boolean | null>(
     isDevelopment || null,
   );
@@ -41,5 +42,5 @@ export default function DevLayout({ children }: { children: ReactNode }) {
   if (isEnabled === null) {
     return <span aria-busy="true" />;
   }
-  return isEnabled ? children : notFound();
+  return isEnabled ? <Outlet /> : notFound();
 }

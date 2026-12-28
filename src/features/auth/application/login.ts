@@ -10,7 +10,7 @@ import {
 
 /** ログインに使う D1 と環境変数（以前のユーザーを探すときの SALT と、その開発用の値を使ってよいか） */
 export type LoginEnv = Pick<
-  CloudflareEnv,
+  Env,
   "DB" | "EMAIL_HASH_SALT" | "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN"
 >;
 

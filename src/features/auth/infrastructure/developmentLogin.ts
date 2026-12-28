@@ -1,7 +1,7 @@
 import { getOidcConfig } from "./oidc";
 
 export type DevelopmentLoginEnv = Parameters<typeof getOidcConfig>[0] &
-  Pick<CloudflareEnv, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">;
+  Pick<Env, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">;
 
 /**
  * 実行時の環境変数 `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN` が `"true"` か。
@@ -11,7 +11,7 @@ export type DevelopmentLoginEnv = Parameters<typeof getOidcConfig>[0] &
  * （`wrangler.toml`・`docs/deploy.md` の「プレビュー（Worker Previews）」節を参照）
  */
 export function isDangerousDevelopmentLoginEnabled(
-  env: Pick<CloudflareEnv, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">,
+  env: Pick<Env, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">,
 ) {
   return env.DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN === "true";
 }
@@ -42,7 +42,7 @@ export function isDevelopmentLoginEnabled(env: DevelopmentLoginEnv) {
  * だけでは切り替えられない）
  */
 export function isDevPagesEnabled(
-  env: Pick<CloudflareEnv, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">,
+  env: Pick<Env, "DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN">,
 ) {
   return (
     process.env.NODE_ENV !== "production" ||

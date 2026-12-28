@@ -37,10 +37,9 @@ describe("robots.txt", () => {
     "/privacy",
     "/sitemap.xml",
     // ページの描画に使うファイル
-    "/_next/static/chunks/app.js",
-    "/_next/static/media/font.woff2",
+    "/assets/entry.client-Dpplt7UZ.js",
     "/images/help/record-feeding.webp",
-    "/opengraph-image.png",
+    "/assets/opengraph-image-C288uDQl.png",
   ])("%s はクロールさせる", (pathname) => {
     expect(isAllowed(pathname)).toBe(true);
   });

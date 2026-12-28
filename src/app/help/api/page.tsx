@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Heading } from "@/components/ui";
 import {
   API_BASE_PATH,
@@ -10,15 +9,17 @@ import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
 import styles from "./page.module.css";
 
 const SLUG = "api";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: getHelpTopic(SLUG).title,
-};
+  canonical: true,
+});
 
 /** API の URL の共通の部分 */
 const baseUrl = `${SITE_ORIGIN}${API_BASE_PATH}`;

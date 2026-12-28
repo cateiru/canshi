@@ -1,20 +1,14 @@
-import type { Metadata } from "next";
 import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { LoginPage } from "@/features/auth/presentation/LoginPage";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "ログイン",
-};
+});
 
-type LoginRouteProps = {
-  searchParams: Promise<{
-    callbackUrl?: string | string[];
-    error?: string | string[];
-  }>;
-};
-
-export default async function LoginRoute({ searchParams }: LoginRouteProps) {
-  const { callbackUrl, error } = await searchParams;
+export default function LoginRoute() {
+  const { callbackUrl, error } = useSearchParamsRecord();
   return (
     <LoginPage callbackUrl={sanitizeCallbackUrl(callbackUrl)} error={error} />
   );

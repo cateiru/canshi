@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { RELEASE_NOTES_PAGE_SIZE, ReleaseNotesView } from "./ReleaseNotesView";
 import type { ReleaseNote } from "./schema";
 
@@ -18,7 +19,7 @@ function buildNotes(count: number): ReleaseNote[] {
 
 describe("ReleaseNotesView", () => {
   it("渡したリリースノートを並び順のまま表示し、先頭にだけ「最新」を付ける", () => {
-    render(
+    renderWithRouter(
       <ReleaseNotesView
         notes={[
           {
@@ -49,13 +50,13 @@ describe("ReleaseNotesView", () => {
   });
 
   it("リリースノートがないときは空の案内を表示する", () => {
-    render(<ReleaseNotesView notes={[]} basePath="/release-notes" />);
+    renderWithRouter(<ReleaseNotesView notes={[]} basePath="/release-notes" />);
 
     expect(screen.getByText("更新情報はまだありません。")).toBeInTheDocument();
   });
 
   it("1ページ目には先頭から50件だけを表示し、次のページへのリンクを出す", () => {
-    render(
+    renderWithRouter(
       <ReleaseNotesView
         notes={buildNotes(RELEASE_NOTES_PAGE_SIZE + 1)}
         page={1}
@@ -78,7 +79,7 @@ describe("ReleaseNotesView", () => {
   });
 
   it("2ページ目には残りを表示し、「最新」は付けない", () => {
-    render(
+    renderWithRouter(
       <ReleaseNotesView
         notes={buildNotes(RELEASE_NOTES_PAGE_SIZE + 1)}
         page={2}
@@ -97,7 +98,7 @@ describe("ReleaseNotesView", () => {
   });
 
   it("総ページ数を超えるページを指定したときは最終ページを表示する", () => {
-    render(
+    renderWithRouter(
       <ReleaseNotesView
         notes={buildNotes(RELEASE_NOTES_PAGE_SIZE + 1)}
         page={5}
@@ -112,7 +113,7 @@ describe("ReleaseNotesView", () => {
   });
 
   it("1ページに収まるときはページ送りを表示しない", () => {
-    render(
+    renderWithRouter(
       <ReleaseNotesView
         notes={buildNotes(RELEASE_NOTES_PAGE_SIZE)}
         basePath="/release-notes"

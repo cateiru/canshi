@@ -1,28 +1,11 @@
-"use client";
-
 import { getButtonClassName } from "@canshi/shared/ui/buttonStyles";
 import { Button, ErrorView } from "@/components/ui";
 
-type ServerErrorViewProps = {
-  error: unknown;
-  /** エラーになった部分を取得し直して表示し直す（Next.js の error.tsx の `retry`） */
-  retry: () => void;
-};
-
-/** サーバーの Error に付く、ログと照合するための ID（`digest`）を取り出す */
-function errorDigest(error: unknown) {
-  if (error instanceof Error && "digest" in error) {
-    const { digest } = error as Error & { digest?: unknown };
-    return typeof digest === "string" ? digest : undefined;
-  }
-  return undefined;
-}
-
 /**
- * 404 以外の予期しないエラーで表示する中身（`src/app/error.tsx`・`global-error.tsx`）。
+ * 404 以外の予期しないエラーで表示する中身（`src/app/PageBoundary.tsx`・`AppErrorBoundary`）。
  * どの画面で起きたかによらず、再読み込みとトップページへの導線を出す
  */
-export function ServerErrorView({ error, retry }: ServerErrorViewProps) {
+export function ServerErrorView() {
   return (
     <ErrorView
       code="500"
@@ -34,13 +17,12 @@ export function ServerErrorView({ error, retry }: ServerErrorViewProps) {
           時間をおいて、もう一度お試しください。
         </>
       }
-      errorId={errorDigest(error)}
       actions={
         <>
-          <Button variant="primary" onPress={retry}>
+          <Button variant="primary" onPress={() => window.location.reload()}>
             もう一度読み込む
           </Button>
-          {/* ルートレイアウトの外（global-error）でも使うため、`Link` ではなく通常のリンクで移動し直す */}
+          {/* 画面の状態が壊れているかもしれないため、`Link` ではなく通常のリンクで、ページごと読み直す */}
           <a href="/" className={getButtonClassName("secondary")}>
             トップページへ戻る
           </a>

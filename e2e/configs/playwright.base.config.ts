@@ -22,7 +22,7 @@ export const baseConfig: PlaywrightTestConfig = {
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // next dev と Chromium を並列起動するとメモリ負荷が大きいため、CI では直列実行にする
+  // 開発サーバーと Chromium を並列起動するとメモリ負荷が大きいため、CI では直列実行にする
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {

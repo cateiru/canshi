@@ -38,7 +38,7 @@ describe("TopPage", () => {
 
     render(<TopPage />);
 
-    expect(replace.mock.calls).toEqual([[path]]);
+    expect(replace.mock.calls).toEqual([[path, { isAnimated: false }]]);
     // 移り終わるまでは、読み込み中のままにする
     expect(screen.getByRole("status")).toHaveTextContent("読み込んでいます");
   });

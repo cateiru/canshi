@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { EditFeedingPresetPage } from "@/features/feeding-presets/presentation/EditFeedingPresetPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはんプリセットを編集する" };
+export const meta = pageMeta({ title: "ごはんプリセットを編集する" });
 
-type PageProps = { params: Promise<{ presetId: string }> };
+type PageProps = { params: { presetId: string } };
 
-export default async function Page({ params }: PageProps) {
-  const { presetId } = await params;
+export default function Page({ params }: PageProps) {
+  const { presetId } = params;
   return <EditFeedingPresetPage presetId={presetId} />;
 }

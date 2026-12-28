@@ -18,9 +18,9 @@
   `node_modules/.bin/tsc --noEmit --incremental false` で通るなら、`tsconfig.tsbuildinfo` を消して作り直す
 - **workerd が「No CA certificates were loaded from the system」で起動せず、全ページが 500 になる**：コンテナのイメージに
   `ca-certificates` が入っていない。コンテナの中で入れて再起動する（イメージを作り直すとまた起きる）
-- **足した export が「is not a function」になる**：`next dev` が古いモジュールを持ち続けている。コードを疑う前にコンテナを再起動する
-- **dev サーバーが Turbopack のパニックで止まる**：ディスクの空きを見る。`.next/dev` は 10 GB を超えることがある
-- ホストで `pnpm build` すると、dev サーバーと同じ `.next` を書き換える。`git worktree` で別のディレクトリを作り、そこでビルドする
+- **React Router に替える前（#1037 より前）のブランチと行き来する**：使うパッケージが違うため、ホストでもコンテナでも、移るたびに
+  `pnpm install --frozen-lockfile` で入れ直す。残っている `.next`・`.open-next` は消してよい
+- `pnpm build` は `build/` を作り直す。`wrangler dev` を動かしたままビルドすると、配信するファイルがなくなって止まるため、起動し直す
 - コンテナが作った `test-results/`・`playwright-report/`・`vrt-screenshots/` には、ホストから書き込めない。Playwright の
   `--output` で出力先を変える。VRT の画像は、実行したディレクトリの `vrt-screenshots/` に出る
 
@@ -36,8 +36,9 @@
 - シードを変えたときは、足した行だけを流す。`vrt-seed.sql` をもう一度すべて流すと、主キーの重複で失敗する
 - 症状の確認・誕生日などの通知は、日本時間の 18:00 以降でないと作られない
 
-## `next dev` では確かめられないもの
+## 開発サーバーでは確かめられないもの
 
-`next dev` は `src/worker.ts` を通らない。`/mcp`・同意画面・IP ごとのレート制限・定期実行・Workflow は、`pnpm cf:preview` で確かめる
-（[`docs/deploy.md`](../deploy.md) の「MCP サーバー」）。ビルドで変わる動きもあり、関数を `toString()` で埋め込んだスクリプトが
+開発サーバーは、画面を Vite が、API などを `src/server/app.ts` が返し、`src/worker.ts` を通らない（`scripts/viteServerApp.mts`）。
+`/mcp`・同意画面・IP ごとのレート制限・定期実行・Workflow と、画面の配信（リダイレクト・キャッシュ・404）は、`pnpm cf:preview` で確かめる
+（[`docs/deploy.md`](../deploy.md) の「画面の配信」「MCP サーバー」）。ビルドで変わる動きもあり、関数を `toString()` で埋め込んだスクリプトが
 本番だけで失敗した例がある（#1008）。

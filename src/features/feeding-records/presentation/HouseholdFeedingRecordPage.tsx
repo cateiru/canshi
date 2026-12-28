@@ -30,7 +30,9 @@ export function HouseholdFeedingRecordPage({
     const catIds = cats
       .filter((cat) => cat.household.id === householdId && !isMemorialCat(cat))
       .map((cat) => cat.id);
-    router.replace(resolveHouseholdFeedingRecordPath(catIds));
+    router.replace(resolveHouseholdFeedingRecordPath(catIds), {
+      isAnimated: false,
+    });
   }, [router, cats, householdId]);
 
   return (

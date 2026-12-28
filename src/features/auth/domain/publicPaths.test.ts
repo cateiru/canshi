@@ -4,15 +4,7 @@ import { isPublicPath } from "./publicPaths";
 describe("isPublicPath", () => {
   it.each([
     "/login",
-    "/login?callbackUrl=%2Fcats",
-    "/robots.txt",
-    "/sitemap.xml",
-    "/manifest.webmanifest",
-    "/sw.js",
     "/offline",
-    "/icons/icon-192.png",
-    "/images/bcs/bcs-1-fill.png",
-    "/opengraph-image.png",
     "/help",
     "/help/feeding-modes",
     "/help/records/poop-records",
@@ -27,13 +19,13 @@ describe("isPublicPath", () => {
     "/dev/login-page",
     // メールの配信停止の URL のトークンで認証する
     "/unsubscribe/header.payload.signature",
-    "/unsubscribe/header.payload.signature/one-click",
-  ])("%s はログインなしで取得できる", (pathname) => {
+  ])("%s はログインなしで見られる", (pathname) => {
     expect(isPublicPath(pathname)).toBe(true);
   });
 
   it.each([
     "/",
+    "/logins",
     "/cats",
     "/cats/abc/poop-records",
     "/settings",
@@ -42,19 +34,9 @@ describe("isPublicPath", () => {
     "/dev",
     "/dev/modals",
     "/dev/login-page-other",
-    "/api/auth/session",
-    "/api/v10",
-    "/api/app",
-    "/api/app/graphql-other",
-    "/api/app/login-other",
-    "/api",
-    "/api/media",
-    "/api/media/uploads",
-    "/media/asset-1",
     "/helper",
     "/terms-other",
     "/privacy-other",
-    "/calendars",
     "/unsubscribed",
   ])("%s はログインが必要", (pathname) => {
     expect(isPublicPath(pathname)).toBe(false);

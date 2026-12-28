@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
 import { parseCursorPage } from "./cursorPage";
 import { GraphqlPagination } from "./GraphqlPagination";
@@ -25,7 +26,7 @@ const FIRST = { ...MIDDLE, hasPreviousPage: false };
 const renderPagination = (
   props: Partial<Parameters<typeof GraphqlPagination>[0]>,
 ) =>
-  render(
+  renderWithRouter(
     <GraphqlPagination
       basePath="/records"
       page={{}}

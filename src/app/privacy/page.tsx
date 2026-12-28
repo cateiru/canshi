@@ -1,5 +1,4 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
-import type { Metadata } from "next";
 import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import {
   PRIVACY_CHANGES_PATH,
@@ -8,25 +7,22 @@ import {
 import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
 import { PRIVACY_PREAMBLE, PRIVACY_SECTIONS } from "@/features/legal/privacy";
 import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
-import { SELF_CANONICAL_ALTERNATES } from "@/features/shared/selfCanonical";
+import { useSearchParamsRecord } from "@/features/navigation/router";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = {
+export const meta = pageMeta({
   title: "プライバシーポリシー",
   // `?callbackUrl=` 付きでも同じ内容のため、クエリを除いた URL を canonical にする
-  alternates: SELF_CANONICAL_ALTERNATES,
-};
-
-type PrivacyPageProps = {
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
-};
+  canonical: true,
+});
 
 /**
  * プライバシーポリシー。新規登録の前にも読めるよう、ログインしていなくても見られる
  * （`src/features/auth/domain/publicPaths.ts`）。ログイン画面から開いたときは、
  * ログイン後の遷移先（`callbackUrl`）を引き継いでログイン画面へ戻れるようにする
  */
-export default async function PrivacyPage({ searchParams }: PrivacyPageProps) {
-  const { callbackUrl } = await searchParams;
+export default function PrivacyPage() {
+  const { callbackUrl } = useSearchParamsRecord();
 
   return (
     <LegalDocumentView

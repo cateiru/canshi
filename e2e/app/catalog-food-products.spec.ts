@@ -107,6 +107,14 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   const householdId = householdPage.split("/").at(-1) ?? "";
   const listUrl = `/food-products?householdId=${encodeURIComponent(householdId)}`;
 
+  // 登録した後は一覧へ「戻る」ため、一覧に切り替わる前に続けて戻らないように待つ
+  const expectListPage = async () => {
+    await expect(page).toHaveURL(listUrl);
+    await expect(
+      page.getByRole("heading", { name: "ごはん商品一覧" }),
+    ).toBeVisible();
+  };
+
   const openRegistration = async (option: RegExp) => {
     await page
       .getByRole("navigation", { name: "ごはんの設定" })
@@ -129,7 +137,7 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
   await page.getByLabel("カロリー（kcal/100g）").fill("380");
   await page.getByLabel("内容量（g）").fill("500");
   await page.getByRole("button", { name: "登録する" }).click();
-  await expect(page).toHaveURL(listUrl);
+  await expectListPage();
   await page.goBack();
   await expect(page).toHaveURL(householdPage);
 
@@ -164,7 +172,7 @@ test("登録方法の選択・検索のページは履歴に残らず、登録�
     .getByRole("article", { name: switchedProductName })
     .getByRole("button", { name: `${switchedProductName}を追加する` })
     .click();
-  await expect(page).toHaveURL(listUrl);
+  await expectListPage();
   await page.goBack();
   await expect(page).toHaveURL(householdPage);
 });

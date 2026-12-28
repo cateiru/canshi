@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { AppErrorBoundary } from "./AppErrorBoundary";
 import { ServerErrorView } from "./ServerErrorView";
 
 describe("ServerErrorView", () => {
   it("見出しとトップページへのリンクを表示する", () => {
-    render(<ServerErrorView error={new Error("boom")} retry={() => {}} />);
+    render(<ServerErrorView />);
     expect(
       screen.getByRole("heading", { name: "エラーが発生しました" }),
     ).toBeInTheDocument();
@@ -13,21 +14,32 @@ describe("ServerErrorView", () => {
     ).toHaveAttribute("href", "/");
   });
 
-  it("「もう一度読み込む」で retry を呼ぶ", () => {
-    const retry = vi.fn();
-    render(<ServerErrorView error={new Error("boom")} retry={retry} />);
+  it("「もう一度読み込む」で、ページごと読み直す", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    render(<ServerErrorView />);
     fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
-    expect(retry).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
+});
 
-  it("サーバーのエラーの digest をエラー ID として表示する", () => {
-    const error = Object.assign(new Error("boom"), { digest: "abc123" });
-    render(<ServerErrorView error={error} retry={() => {}} />);
-    expect(screen.getByText("abc123")).toBeInTheDocument();
-  });
+function Broken(): never {
+  throw new Error("boom");
+}
 
-  it("digest のないエラーではエラー ID を表示しない", () => {
-    render(<ServerErrorView error="boom" retry={() => {}} />);
-    expect(screen.queryByText(/エラー ID/)).not.toBeInTheDocument();
+describe("AppErrorBoundary", () => {
+  it("中の表示でエラーが起きたら、エラーの表示に替える", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <AppErrorBoundary>
+        <Broken />
+      </AppErrorBoundary>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "エラーが発生しました" }),
+    ).toBeInTheDocument();
   });
 });

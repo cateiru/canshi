@@ -1,5 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import type { LoginOptions } from "../domain/loginOptions";
 import { LoginPage } from "./LoginPage";
 
@@ -21,13 +22,15 @@ const open = async (reply: LoginOptions | number | Error) => {
       ? new Response(null, { status: reply })
       : Response.json(reply);
   });
-  await act(async () => render(<LoginPage callbackUrl="/cats?x=1" />));
+  await act(async () =>
+    renderWithRouter(<LoginPage callbackUrl="/cats?x=1" />),
+  );
 };
 
 describe("LoginPage", () => {
   it("読み終わる前から、Auth0 でのログインのボタンを出す", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
-    render(<LoginPage callbackUrl="/" />);
+    renderWithRouter(<LoginPage callbackUrl="/" />);
 
     expect(
       screen.getByRole("button", { name: "ログイン・新規登録" }),

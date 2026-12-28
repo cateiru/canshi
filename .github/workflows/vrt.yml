@@ -109,7 +109,7 @@ jobs:
             # 画面に関わらない設定（lint・単体テスト・Drizzle Kit・Renovate・ローカルの Docker・
             # プレビュー環境の D1 のマイグレーション）
             '^(biome\.json|vitest\.config\.ts|vitest\.setup\.ts|drizzle\.config\.ts|renovate\.json|docker-compose\.yml|Dockerfile|LICENSE|wrangler\.preview-migrations\.toml)$'
-            # Markdown（Next.js で Markdown を読み込む設定はしていない）・単体テスト・共通のパッケージの
+            # Markdown（画面では読み込んでいない）・単体テスト・共通のパッケージの
             # Storybook のストーリーと設定（メインアプリは使わない）
             '\.md$'
             '\.test\.tsx?$'

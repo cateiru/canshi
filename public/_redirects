@@ -1,0 +1,29 @@
+# 画面の URL で、共通の HTML（index.html）を 200 で返す。URL は変わらず、中身はブラウザで描く
+# https://developers.cloudflare.com/workers/static-assets/redirects/
+#
+# HTML のファイルがあるページ（ヘルプ・規約）を覆う規則は書かない（ファイルより先にこちらが使われ、中身のない HTML になる）。
+# 画面（src/app/**/page.tsx）を足して漏れがあると、src/server/delivery.test.ts が落ちる
+
+/cats / 200
+/contact / 200
+/dev / 200
+/feeding-presets / 200
+/food-products / 200
+/home / 200
+/households / 200
+/login / 200
+/notifications / 200
+/release-notes / 200
+/settings / 200
+
+# `*` と `:` を含む規則は、含まないものの後に書く（探すのが速くなる）
+/announcements/* / 200
+/cats/* / 200
+/contact/* / 200
+/dev/* / 200
+/feeding-presets/* / 200
+/food-products/* / 200
+/households/* / 200
+/invitations/:token / 200
+/settings/* / 200
+/unsubscribe/:token / 200

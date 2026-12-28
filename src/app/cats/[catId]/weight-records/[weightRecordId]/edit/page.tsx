@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/features/shared/pageMeta";
 import { EditWeightRecordPage } from "@/features/weight-records/presentation/EditWeightRecordPage";
 
-export const metadata: Metadata = { title: "体重記録を編集する" };
+export const meta = pageMeta({ title: "体重記録を編集する" });
 
 type PageProps = {
-  params: Promise<{ catId: string; weightRecordId: string }>;
+  params: { catId: string; weightRecordId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { catId, weightRecordId } = await params;
+export default function Page({ params }: PageProps) {
+  const { catId, weightRecordId } = params;
   return (
     <EditWeightRecordPage
       key={weightRecordId}

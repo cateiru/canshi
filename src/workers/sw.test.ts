@@ -45,11 +45,11 @@ describe("sw.js install", () => {
     }
     const html = [
       "<!DOCTYPE html><html><head>",
-      '<link rel="stylesheet" href="/_next/static/chunks/a.css" data-precedence="next"/>',
-      '<link data-precedence="next" href="/_next/static/chunks/b.css?v=1&amp;x=2" rel="stylesheet">',
+      '<link rel="stylesheet" href="/assets/a.css"/>',
+      '<link href="/assets/b.css?v=1&amp;x=2" rel="stylesheet">',
       // 重複・対象外のリンクは含めない
-      '<link rel="stylesheet" href="/_next/static/chunks/a.css"/>',
-      '<link rel="preload" href="/_next/static/chunks/c.js" as="script"/>',
+      '<link rel="stylesheet" href="/assets/a.css"/>',
+      '<link rel="preload" href="/assets/c.js" as="script"/>',
       '<link rel="stylesheet" href="https://fonts.example.com/font.css"/>',
       '<link rel="icon" href="/icon.svg"/>',
       "</head><body><h1>オフラインです</h1></body></html>",
@@ -67,8 +67,8 @@ describe("sw.js install", () => {
 
     expect(fetch).toHaveBeenCalledWith("/offline", { cache: "reload" });
     expect(cache.addAll).toHaveBeenCalledWith([
-      "/_next/static/chunks/a.css",
-      "/_next/static/chunks/b.css?v=1&x=2",
+      "/assets/a.css",
+      "/assets/b.css?v=1&x=2",
     ]);
     expect(cache.put).toHaveBeenCalledWith("/offline", response);
     // CSS が揃ってから HTML を置く

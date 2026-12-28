@@ -201,6 +201,10 @@ test("あいまいモードのプリセットからごはんを段階で記録�
   await page.getByRole("button", { name: "記録する" }).click();
 
   await expect(page).toHaveURL(/feeding-records$/);
+  // フォームにも商品の名前があるため、一覧に切り替わってから確かめる
+  await expect(
+    page.getByRole("heading", { name: "ごはん記録", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByText(productName)).toBeVisible();
   await expect(page.getByText("あいまいモード")).toBeVisible();
   await expect(page.getByText("少なめ", { exact: true })).toBeVisible();

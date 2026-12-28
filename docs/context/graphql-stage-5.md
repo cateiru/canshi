@@ -174,7 +174,7 @@
   ログインしていなくても見られる画面（ヘルプ・規約・見た目設定）で、ログイン中だけ変わるところだけ。ログインの要る画面は、
   これを待たずに自分のデータを読む
 - ログインの要るページのヘッダーは、読み終わるのを待たずに通知・設定のリンクを出し、未読の件数だけを後から重ねる。ログインの
-  要るページかどうかは、middleware と同じ `isPublicPath` で決める
+  要るページかどうかは `isPublicPath` で決める
 - 規約・見た目設定のパンくずは、ログイン中かどうかがわかるまでは、ログインしていないものとして出す。検索エンジンが読むのも、
   ログインする前に読むのも、この形のため
 - ログインとログアウトはページごと読み直すため、読んだデータに前の人のものは残らない。別のタブで利用者が替わったときに備えて、
@@ -200,7 +200,7 @@
 ### D1・R2 を引数で受け取る（#991）
 
 - `application`・`infrastructure` の関数は、D1・R2 などのバインディングを必須の引数で受け取る。前は D1 を省略でき、省略すると
-  `getCloudflareContext()` から取っていたため、Next.js の外から呼んだときの渡し忘れが、動かすまでわからなかった
+  Next.js のリクエストから取っていたため、その外から呼んだときの渡し忘れが、動かすまでわからなかった
 - 必須にしたことで、渡し忘れは型で止まる。テストで D1 の渡し忘れを見つけるための仕組み（`requireD1Argument`）は消した
 - 省略できる引数の後ろに D1 を置く関数では、間の引数を省略できない（`undefined` を渡す）
 
@@ -213,10 +213,6 @@
 - ログインの確認は、経路ごとの `requireSession` で行う。応答は、前の middleware と同じにした（JSON の 401。使えない Cookie は消し、
   `Authorization` があるときは Cookie に触れない）
 - `after()` は `ctx.waitUntil()` にした。応答を返し終えるのを待たずに始まるため、写真を登録した直後の応答と、サムネイルの作成が重なる
-- `src/worker.ts` から、Next.js を 1 つでも（間接的にでも）読み込むと、本番ではすべての画面が 500 になる。画面のハンドラーより先に
-  Next.js の一部が動き出し、`AsyncLocalStorage accessed in runtime where it is not available` で失敗するため。`next dev`・E2E・ビルドでは
-  気づけないので、`src/worker.test.ts` で、読み込んだら落ちるようにした。束ね方に関わる変更は、`pnpm cf:build` の後に `wrangler dev` で画面を
-  開いて確かめる
 - 例外のログには、URL を残さない。招待・カレンダー・配信停止の URL には、トークンが入っているため
 - ログイン画面は、本番で使う Auth0 のボタンを何も待たずに出し、開発用のログインを使う環境ともうログインしているときだけ、
   `GET /api/login/options` を読んでから切り替える。開発用の環境では一瞬 Auth0 のボタンが出るため、E2E ではボタンの名前を
@@ -225,20 +221,41 @@
   「配信停止」と同じ URL（One-Click）にした。これで Server Action はなくなった
 - 同意画面には、Worker が検証した内容をリクエストヘッダーで渡していたが、静的な HTML には渡せないため、画面から
   `GET /oauth/consent` で読む。Worker は、画面を開くときと読むときの 2 回、同じ検証をする。回数の制限も別に数える
-- `/oauth/authorize` を未ログインで開いたときは、middleware ではなく Worker がログイン画面へ送る
-- Next.js のサーバーの機能（`next/headers`・`next/server`・`next/cache`・`@opennextjs/cloudflare`）は、Biome で `src/app` と
-  `src/middleware.ts` の外から使えないようにした
+- `/oauth/authorize` を未ログインで開いたときは、Worker がログイン画面へ送る
 - 見た目設定の画面は、`<head>` のスクリプトが入れた `<html>` の `data-*` を読む。設定がわかるまで（HTML を作るとき）は、既定の値を
   選んでいるように見せず、場所だけ取っておく
-- `next dev` は `src/worker.ts` を通らない。`next.config.ts` の `rewrites` で、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送り、
-  同じ `src/server/app.ts` を動かす。本番のビルドには入らず、Next.js をやめるとき（#1037）に消す
 
 ### Next.js をやめる（#1037）
 
-- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。
-  `next/navigation`・`next/link` を直接使うのは、ここと `src/app` だけにした（Biome で禁止している）。グラフの遅延読み込みは、
-  `next/dynamic` ではなく React の `lazy` にした。
-  先にまとめておき、切り替える PR で画面を 1 つずつ直さずに済むようにする
+- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。先にここへまとめてから
+  切り替えたため、画面の部品はほとんど変えずに済んだ
+- `page.tsx` の置き場所と名前は変えず、`src/app/routes.ts` で URL との対応を作る。React Router の決まり（`cats.$catId.tsx` など）に
+  合わせて動かすと、すべての画面の履歴が追いにくくなるため
+- 配信の設定（`public/_redirects`・`run_worker_first`）は、間違えても開発サーバーでは気づけない。画面とサーバーの経路から漏れを見つける
+  テスト（`src/server/delivery.test.ts`）を置いた
+  - `_redirects` の移し先は `/index.html` ではなく `/` と書く。`/index.html` は `/` への移動になるため、くり返しとみなされて無視される
+  - `not_found_handling` は使わず、404 は Worker で作る。存在しないファイルにも `_headers` が効き、デプロイの切り替わりの途中で
+    見つからなかった JavaScript の 404 を、ブラウザが 1 年覚えてしまうため
+- 開発サーバーの API は、自分で書いた Vite のプラグイン（`scripts/viteServerApp.mts`）で動かす。`@cloudflare/vite-plugin` は、
+  React Router の SPA モードに対応していないため
+- CSS は 1 つのファイルにまとめ（gzip 後 27KB）、CSS のモジュールも 1 つのまとまりにする（`vite.config.mts`）。画面からの上書き（部品に渡す
+  `className`）は CSS の順番で決まる。画面ごとに分けると、React Router は画面の CSS を部品の CSS より先に読み込む。1 つにまとめるだけでも、
+  JavaScript のファイルの分け方で順番が入れ替わる。ごはんのプリセットの画像の大きさと、メモのラベルの余白が、本番のビルドでだけ変わって
+  気づいた。共通で読む JavaScript は gzip で 9KB 増える
+- `composes: … from "…"` で取り込む CSS は、自分で書いた Vite のプラグイン（`scripts/viteComposedCss.mts`）で、1 つのモジュールとして
+  先に読み込ませる。Vite は取り込む側ごとに CSS を写し、最後の写しが、それより前にある画面からの上書きを打ち消す。お問い合わせの
+  運営の返信の背景の色が、本番のビルドでだけ消えて気づいた（開発サーバーでは、読み込む順がたまたま違って起きなかった）
+- 共通の HTML は「/」として描いたものなので、ほかの URL で属性（`aria-busy` など）が違っても、React は直さず、本番では警告も出さない。
+  開発サーバーは URL ごとに描くため、同じにならない
+- ページのエラーは、ルートではなく、すべてのページの親（`src/app/PageBoundary.tsx`）で受ける。ルートで受けると `<html>` から作り直され、
+  `<head>` のスクリプトが入れた見た目設定が外れる
+- ページの切り替わりの動きは、`useAppNavigate` が付ける種類（`PAGE_NAVIGATION_TYPE`）のあるときだけ動かす。React Router では戻る・進むも
+  非同期の更新になり、種類を見ないと iOS の端からのスワイプで動きが二重になるため
+- 開いた URL の代わりのページへ移すとき（トップ → ねこ一覧など）は、動きを付けない（`isAnimated: false`）。動いているあいだはページの中身が
+  手前に出るため、はじめてのログインのウェルカムモーダルが隠れて見えた
+- 以前の URL（`/home` など）からの移動は、`_redirects` ではなく画面の `clientLoader` で行う。開発サーバーでも同じに動かすため
+- デプロイすると前の版の JavaScript は消える。前の版を開いたままの画面が読めなかったときは、ページごと読み直す
+  （`src/features/navigation/staleAssets.ts`）
 - HTML に書く絶対 URL（canonical・共有画像・ヘルプの URL の例）は、アクセス先のホストではなく、本番の公開 URL（`SITE_ORIGIN`）から
   作る。静的な HTML はホストを知らないため。ヘルプの URL の例だけは、ブラウザで動き出してから今のホストに替える
 - `robots.txt`・`sitemap.xml`・`manifest.webmanifest` は `public/` の静的なファイルにした。sitemap.xml は、ヘルプの記事を足したら

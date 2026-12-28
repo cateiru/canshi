@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { EditFoodProductPage } from "@/features/food-products/presentation/EditFoodProductPage";
+import { pageMeta } from "@/features/shared/pageMeta";
 
-export const metadata: Metadata = { title: "ごはん商品を編集する" };
+export const meta = pageMeta({ title: "ごはん商品を編集する" });
 
 type PageProps = {
-  params: Promise<{ foodProductId: string }>;
+  params: { foodProductId: string };
 };
 
-export default async function Page({ params }: PageProps) {
-  const { foodProductId } = await params;
+export default function Page({ params }: PageProps) {
+  const { foodProductId } = params;
   return (
     <EditFoodProductPage key={foodProductId} foodProductId={foodProductId} />
   );
