@@ -1,5 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { deleteCat, openCatRegistration, pressUntilVisible } from "./helpers";
+
+/** `handle` をマウスでつかみ、`target` の位置まで動かして離す */
+async function dragOnto(page: Page, handle: Locator, target: Locator) {
+  await handle.hover();
+  await page.mouse.down();
+  const box = await target.boundingBox();
+  if (!box) {
+    throw new Error("動かす先が見えていない");
+  }
+  // 一度に動かすと、途中のカードと入れ替わる動きが起きないため、少しずつ動かす
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 10,
+  });
+  await page.mouse.up();
+}
 
 // ごはんプリセット一覧での編集・削除ができることを検証する（新規作成とごはん記録での利用は feeding-records.spec.ts で検証済み）
 test("ごはんプリセットの編集・削除ができる", async ({ page }) => {
@@ -75,17 +90,16 @@ test("プリセットを並べ替えると、一覧とごはんの記録の画�
 
   // ほかのテストのプリセットが混ざっていても、このテストのものだけの順番を見る
   const headings = page.getByRole("heading", { level: 2, name: `-${suffix}` });
-  const dialog = page.getByRole("dialog", { name: "プリセットの並べ替え" });
-  await pressUntilVisible(
-    page.getByRole("button", { name: "並べ替える" }),
-    dialog,
+  await expect(headings).toHaveText([second, first]);
+  await page.getByRole("button", { name: "並べ替える", exact: true }).click();
+  await dragOnto(
+    page,
+    page.getByRole("button", { name: `「${first}」を並べ替える` }),
+    page.getByRole("button", { name: `「${second}」を並べ替える` }),
   );
-  await dialog.getByRole("button", { name: `「${first}」を上へ` }).click();
-  await expect(
-    dialog.getByRole("listitem").filter({ hasText: `-${suffix}` }),
-  ).toContainText([first, second]);
-  await dialog.getByRole("button", { name: "保存する" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(headings).toHaveText([first, second]);
+  await page.getByRole("button", { name: "完了" }).click();
+  await expect(page.getByText("プリセットを並べ替えました")).toBeVisible();
   await expect(headings).toHaveText([first, second]);
 
   await page.goto("/cats");

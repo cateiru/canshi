@@ -583,21 +583,15 @@ test("プリセットの削除ダイアログの見た目", async ({ page }, tes
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
-// 1 つ動かした後の、端のボタンが押せない状態も写す。保存はしないため、フィクスチャの順番は変わらない
-test("プリセットの並べ替えダイアログの見た目", async ({ page }, testInfo) => {
+test("プリセットを並べ替えているときの見た目", async ({ page }, testInfo) => {
   await page.goto("/feeding-presets?householdId=vrt-household");
-  const dialog = page.getByRole("dialog", { name: "プリセットの並べ替え" });
-  await pressUntilVisible(
-    page.getByRole("button", { name: "並べ替える" }),
-    dialog,
-  );
-  await dialog.getByRole("button", { name: "「VRT朝ごはん」を上へ" }).click();
-  await expect(dialog.getByRole("listitem").first()).toContainText(
-    "VRT朝ごはん",
-  );
-  // 行が入れ替わり、押した位置に来た別の行のボタンに、マウスが重なっているため
+  await page.getByRole("button", { name: "並べ替える", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "「VRT朝ごはん」を並べ替える" }),
+  ).toBeVisible();
+  // 「並べ替える」を押した位置に「完了」が出て、マウスが重なっているため
   await moveMouseAway(page);
-  await takeSnapshot(page, testInfo, { fullPage: false });
+  await takeSnapshot(page, testInfo);
 });
 
 test("設定ページの見た目", async ({ page }, testInfo) => {
