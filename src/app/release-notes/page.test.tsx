@@ -12,11 +12,10 @@ describe("ReleaseNotesPage", () => {
     expect(
       screen.getByRole("heading", { name: "更新情報" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: latest.title,
-      }),
-    ).toBeInTheDocument();
+    // 規約の改定のお知らせのように、同じ題名のものがあるため、先頭（最新）の見出しを見る
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      latest.title,
+    );
     expect(screen.getByText(`v${latest.version}`)).toBeInTheDocument();
     expect(screen.getByText(latest.items[0])).toBeInTheDocument();
   });

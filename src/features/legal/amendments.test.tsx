@@ -1,6 +1,6 @@
 import { Fragment } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { listReleaseNotes } from "@/features/release-notes/data";
 import {
   formatLegalDate,
@@ -16,19 +16,18 @@ import { PRIVACY_AMENDMENTS } from "./privacyAmendments";
 import { TERMS_ARTICLES } from "./terms";
 import { TERMS_AMENDMENTS } from "./termsAmendments";
 
-vi.mock("@/features/navigation/router", () => ({
-  useSearchParams: () => null,
-}));
-
 type Side = "before" | "after";
 
 function textHtml(text: LegalText, side: Side) {
-  return renderToStaticMarkup(
+  const { container, unmount } = renderWithRouter(
     revisionRuns(text, side).map(({ content }, index) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: 固定の文の並び
       <Fragment key={index}>{content}</Fragment>
     )),
   );
+  const html = container.innerHTML;
+  unmount();
+  return html;
 }
 
 /** 改定前・改定後の全文（節ごとの文の一覧） */
