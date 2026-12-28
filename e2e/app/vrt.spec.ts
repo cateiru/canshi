@@ -18,6 +18,7 @@ import {
 } from "../../src/features/tour/domain/tourCookie";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
+  executeSql,
   fillAndKeep,
   moveMouseAway,
   pressUntilVisible,
@@ -1256,6 +1257,13 @@ test.describe("オーナーから見た家のメンバー", () => {
     await expect(
       member.getByRole("button", { name: "オーナーにする" }),
     ).toBeVisible();
+    // どれかが失敗すると、ここからやり直す。発行した招待が残っていると件数が合わず、やり直しても落ち続けるため、
+    // 先に消す
+    if (testInfo.retry > 0) {
+      await executeSql(
+        "DELETE FROM household_invitations WHERE household_id = 'vrt-household' AND id <> 'vrt-invitation-member';",
+      );
+    }
     await expect(
       member.getByRole("button", { name: "家から外す" }),
     ).toBeVisible();
