@@ -346,6 +346,7 @@ export const cacheOptions = {
     RecordChange: embedded,
     RecordContributions: embedded,
     RecordContributor: embedded,
+    ReorderFeedingPresetsPayload: embedded,
     RequestTestNotificationPayload: embedded,
     SaveAiConnectionPayload: embedded,
     SaveApiTokenPayload: embedded,
@@ -471,6 +472,8 @@ export const cacheOptions = {
 
       createFeedingPreset: refreshHouseholdList("feedingPresets"),
       updateFeedingPreset: () => {},
+      // 新しい順番は、応答で返した家のプリセットからわかる
+      reorderFeedingPresets: () => {},
       deleteFeedingPreset: removeEntity("FeedingPreset"),
 
       createFeedingSchedule: refreshHouseholdList("feedingSchedules"),

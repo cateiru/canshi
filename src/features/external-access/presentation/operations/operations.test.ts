@@ -1375,6 +1375,23 @@ describe("ごはんのプリセット", () => {
     });
   });
 
+  it("一覧は、画面で並べ替えた順によらず、新しい順に返す", async () => {
+    await db.insert(feedingPresets).values(
+      ["2026-11-01", "2026-11-02"].map((date, index) => ({
+        id: date,
+        householdId: "house-1",
+        name: date,
+        sortOrder: index + 1,
+        createdAt: new Date(date),
+      })),
+    );
+    await allow(operations("feedingPreset:read"));
+
+    expect((await call("list_feeding_presets")).value).toMatchObject({
+      feedingPresets: [{ id: "2026-11-02" }, { id: "2026-11-01" }],
+    });
+  });
+
   it("ほかの家の商品は明細に使えない", async () => {
     await allow(operations("feedingPreset:create"));
 

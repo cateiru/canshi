@@ -107,6 +107,23 @@ export async function updateFeedingPreset(
 }
 
 /**
+ * 家のプリセットを `ids` の順に並べ替える。同時に並べ替えたときは、後から保存した順になる。
+ * 並べ替えるプリセットがなければ false
+ */
+export async function reorderFeedingPresets(
+  userId: string,
+  householdId: string,
+  ids: string[],
+  d1: D1Database,
+): Promise<boolean> {
+  return createFeedingPresetRepository(d1).reorderForMember(
+    userId,
+    householdId,
+    ids,
+  );
+}
+
+/**
  * ユーザーが所属する家のプリセットを削除する。見つからなければ false。
  * 確認の後に家から外された場合は、削除せずに true を返す（画面では一覧から消えるため）
  */

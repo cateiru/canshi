@@ -28,15 +28,20 @@ import {
   householdRef,
   loadHousehold,
 } from "@/features/households/presentation/graphql";
-import { requireHousehold } from "@/features/households/presentation/graphqlAccess";
+import {
+  requireHousehold,
+  type ViewerHousehold,
+} from "@/features/households/presentation/graphqlAccess";
 import {
   createFeedingPreset,
   deleteFeedingPreset,
+  reorderFeedingPresets,
   type SaveFeedingPresetResult,
   updateFeedingPreset,
 } from "../application/mutations";
 import {
   feedingPresetFormSchema,
+  feedingPresetOrderSchema,
   feedingPresetScreenFormSchema,
 } from "../domain/schema";
 import {
@@ -53,11 +58,17 @@ const feedingPresetRef = graphqlObjectRef<FeedingPreset>("FeedingPreset");
 const feedingPresetItemRef =
   graphqlObjectRef<FeedingPresetItemSummary>("FeedingPresetItem");
 
+/** 並べ替えの結果。並べ替えた家を持つ */
+const reorderPayloadRef = graphqlObjectRef<ViewerHousehold>(
+  "ReorderFeedingPresetsPayload",
+);
+
 const householdPresetsLoader = graphqlLoader<FeedingPreset[]>(
   async (householdIds, _args, { env }) =>
     Map.groupBy(
       await listFeedingPresetsByHouseholdIds(
         [...new Set(householdIds)],
+        "arranged",
         env.DB,
       ),
       // 列は null にできるが、家で絞って読んだプリセットには必ず家がある
@@ -156,7 +167,8 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
   builder.objectField(householdRef(builder), "feedingPresets", (t) =>
     t.field({
       type: [feedingPresetRef(builder)],
-      description: "家のごはんのプリセット。新しく登録した順",
+      description:
+        "家のごはんのプリセット。reorderFeedingPresets で並べ替えた順。並べ替えた後に登録したものは先頭に、新しい順で並ぶ",
       complexity: { field: 1, multiplier: TYPICAL_FEEDING_PRESETS },
       resolve: async (household, _args, ctx) =>
         (await householdPresetsLoader(ctx, null).load(household.id)) ?? [],
@@ -242,6 +254,16 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
     { field: "feedingPreset" },
   );
 
+  builder.objectType(reorderPayloadRef(builder), {
+    fields: (t) => ({
+      household: t.field({
+        type: householdRef(builder),
+        description: "プリセットを並べ替えた家。feedingPresets は新しい順番",
+        resolve: (household) => household,
+      }),
+    }),
+  });
+
   builder.mutationFields((t) => ({
     createFeedingPreset: t.field({
       type: SaveFeedingPresetPayload,
@@ -290,6 +312,33 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
           await updateFeedingPreset(ctx.user.id, id, data, ctx.env.DB),
         );
         return { item: await requireFeedingPreset(ctx, id) };
+      },
+    }),
+    reorderFeedingPresets: t.field({
+      type: reorderPayloadRef(builder),
+      description:
+        "家のごはんのプリセットを並べ替える。指定しなかったものは先頭に新しい順で並び、家にない ID は無視する",
+      args: {
+        householdId: t.arg.id({ required: true }),
+        ids: t.arg.idList({
+          required: true,
+          description: "プリセットの ID。先頭に出すものから順に、すべて並べる",
+        }),
+      },
+      resolve: async (_root, { householdId, ids }, ctx) => {
+        const household = await requireHousehold(ctx, householdId);
+        const order = parseGraphqlInput(feedingPresetOrderSchema, { ids });
+        if (
+          !(await reorderFeedingPresets(
+            ctx.user.id,
+            household.id,
+            order.ids,
+            ctx.env.DB,
+          ))
+        ) {
+          throw notFoundError("プリセット");
+        }
+        return household;
       },
     }),
     deleteFeedingPreset: t.id({

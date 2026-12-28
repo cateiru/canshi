@@ -11,17 +11,32 @@ import {
   householdMembers,
 } from "@/db/schema";
 
+/** 新しく登録した順。登録日時は秒までのため、同じならいつも同じ順になるよう ID で決める */
+function compareNewest(a: FeedingPreset, b: FeedingPreset): number {
+  return (
+    b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? -1 : 1)
+  );
+}
+
+const COMPARE_FEEDING_PRESETS = {
+  /** 画面で並べ替えた順。並べ替えた後に登録したものは先頭に、新しい順で並ぶ（家ごとに分けて使う） */
+  arranged: (a: FeedingPreset, b: FeedingPreset) =>
+    a.sortOrder - b.sortOrder || compareNewest(a, b),
+  newest: compareNewest,
+};
+
 /**
- * 複数の家のプリセット（明細を含まない行）。新しく登録した順
+ * 複数の家のプリセット（明細を含まない行）
  * （ユーザーが家に所属していることは呼び出し元で確認する）
  */
 export async function listFeedingPresetsByHouseholdIds(
   householdIds: string[],
+  order: keyof typeof COMPARE_FEEDING_PRESETS,
   d1: D1Database,
 ): Promise<FeedingPreset[]> {
   const db = getDb(d1);
   const presets: FeedingPreset[] = [];
-  // 家の ID は D1 のバインド上限に収まるよう分割し、まとめてから新しい順に並べる
+  // 家の ID は D1 のバインド上限に収まるよう分割し、まとめてから並べる
   for (const ids of chunkForBoundParameters(householdIds)) {
     presets.push(
       ...(await db
@@ -30,7 +45,7 @@ export async function listFeedingPresetsByHouseholdIds(
         .where(inArray(feedingPresets.householdId, ids))),
     );
   }
-  return presets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return presets.sort(COMPARE_FEEDING_PRESETS[order]);
 }
 
 /** プリセットの明細と商品名（画像の URL は含めない） */

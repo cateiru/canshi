@@ -69,3 +69,14 @@ export const feedingPresetScreenFormSchema =
   feedingPresetFormSchema.superRefine(requireBaseAmounts);
 
 export type FeedingPresetFormInput = z.infer<typeof feedingPresetFormSchema>;
+
+/** 家のプリセットの並べ替え。先頭に出すものから順に ID を並べる */
+export const feedingPresetOrderSchema = z.object({
+  ids: z
+    .array(z.string())
+    .min(1, "並べ替えるプリセットを指定してください")
+    .refine(
+      (ids) => new Set(ids).size === ids.length,
+      "同じプリセットは1回だけ指定してください",
+    ),
+});

@@ -49,6 +49,18 @@ mutation UpdateFeedingPreset($id: ID!, $input: UpdateFeedingPresetInput!) {
   }
 }
 
+# 並びだけを読み、家のプリセットを読んでいるほかの画面（ごはんの記録など）にも反映する
+mutation ReorderFeedingPresets($householdId: ID!, $ids: [ID!]!) {
+  reorderFeedingPresets(householdId: $householdId, ids: $ids) {
+    household {
+      id
+      feedingPresets {
+        id
+      }
+    }
+  }
+}
+
 mutation DeleteFeedingPreset($id: ID!) {
   deleteFeedingPreset(id: $id)
 }

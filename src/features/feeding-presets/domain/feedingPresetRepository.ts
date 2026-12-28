@@ -25,6 +25,16 @@ export interface FeedingPresetRepository {
     id: string,
     content: FeedingPresetContent,
   ): Promise<boolean>;
+  /**
+   * 家のプリセットを `ids` の順に並べ替える。`ids` にないもの（ほかの人が足したばかりのものなど）は、登録した
+   * ばかりのものと同じく先頭に新しい順で並べ、家にない ID は無視する。中身は変わらないため、更新日時は変えない。
+   * ユーザーが家のメンバーでない・家にプリセットがなければ、何も書き換えずに false
+   */
+  reorderForMember(
+    userId: string,
+    householdId: string,
+    ids: string[],
+  ): Promise<boolean>;
   /** プリセットを明細ごと削除する */
   removeForMember(
     userId: string,

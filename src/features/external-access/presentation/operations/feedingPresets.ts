@@ -151,8 +151,10 @@ export function registerFeedingPresetOperations(
         return errorResult(resolved.error);
       }
       const { householdIds } = resolved;
+      // 画面で並べ替えた順は家の中だけのもので、家をまたぐ一覧では使えない。公開した仕様どおり新しい順にする
       const presets = await listFeedingPresetsByHouseholdIds(
         householdIds,
+        "newest",
         ctx.env.DB,
       );
       const items = await listFeedingPresetItemSummaries(

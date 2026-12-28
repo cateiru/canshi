@@ -90,6 +90,14 @@ export type UpdateFeedingPresetMutationVariables = Exact<{
 
 export type UpdateFeedingPresetMutation = { updateFeedingPreset: { feedingPreset: { id: string, name: string, mode: FeedingMode, givenAmountRate: number | null, leftoverRate: number | null, items: Array<{ foodProductId: string, foodProductName: string, amountUnit: FoodAmountUnit, givenAmountG: number | null, givenAmountLevel: GivenAmountLevel | null, baseAmount: number | null, foodProduct: { id: string, image: { id: string, thumbnailUrl: string | null } | null } | null }> } } };
 
+export type ReorderFeedingPresetsMutationVariables = Exact<{
+  householdId: string;
+  ids: Array<string> | string;
+}>;
+
+
+export type ReorderFeedingPresetsMutation = { reorderFeedingPresets: { household: { id: string, feedingPresets: Array<{ id: string }> } } };
+
 export type DeleteFeedingPresetMutationVariables = Exact<{
   id: string;
 }>;
@@ -281,6 +289,18 @@ export const UpdateFeedingPresetDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<UpdateFeedingPresetMutation, UpdateFeedingPresetMutationVariables>;
+export const ReorderFeedingPresetsDocument = new TypedDocumentString(`
+    mutation ReorderFeedingPresets($householdId: ID!, $ids: [ID!]!) {
+  reorderFeedingPresets(householdId: $householdId, ids: $ids) {
+    household {
+      id
+      feedingPresets {
+        id
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ReorderFeedingPresetsMutation, ReorderFeedingPresetsMutationVariables>;
 export const DeleteFeedingPresetDocument = new TypedDocumentString(`
     mutation DeleteFeedingPreset($id: ID!) {
   deleteFeedingPreset(id: $id)
