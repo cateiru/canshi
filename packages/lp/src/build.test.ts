@@ -8,30 +8,60 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "astro";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  BEACON_ENDPOINT_ORIGIN,
+  BEACON_SCRIPT_URL,
+  beaconConfig,
+} from "./analytics/beacon";
 
-// LP をビルドし、書き出した HTML などを確かめる。SEO のためのタグ・JavaScript を読み込まないこと・
-// 参照するファイルが書き出されていることを、ページを足したり依存を上げたりしたときに確かめる
+// LP をビルドし、書き出した HTML などを確かめる。SEO のためのタグ・アクセス解析のほかに JavaScript を
+// 読み込まないこと・参照するファイルが書き出されていることを、ページを足したり依存を上げたりしたときに確かめる
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-let outDir: string;
+// 実在しないサイトのトークン
+const TOKEN = "0123456789abcdef0123456789abcdef";
 
-beforeAll(async () => {
+let outDir: string;
+/** アクセス解析のトークンを渡した、本番と同じビルドの出力先 */
+let analyticsOutDir: string;
+
+async function buildTo(token: string | undefined): Promise<string> {
   // Astro はビルドの途中のファイルを rename で出力先へ移すため、別のファイルシステムになりうる
   // OS の一時ディレクトリではなく、パッケージの中に書き出す
   const cacheDir = path.join(ROOT, "node_modules/.cache");
   mkdirSync(cacheDir, { recursive: true });
-  outDir = mkdtempSync(path.join(cacheDir, "build-test-"));
-  await build({ root: ROOT, outDir, logLevel: "error" });
+  const dir = mkdtempSync(path.join(cacheDir, "build-test-"));
+  vi.stubEnv("WEB_ANALYTICS_TOKEN", token);
+  await build({ root: ROOT, outDir: dir, logLevel: "error" });
+  vi.unstubAllEnvs();
+  return dir;
+}
+
+beforeAll(async () => {
+  // process.env を変えてビルドするため、並べずに 1 つずつ行う
+  outDir = await buildTo(undefined);
+  analyticsOutDir = await buildTo(TOKEN);
 });
 
 afterAll(() => {
-  rmSync(outDir, { recursive: true, force: true });
+  for (const dir of [outDir, analyticsOutDir]) {
+    if (dir) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 });
 
-function readOutput(file: string): string {
-  return readFileSync(path.join(outDir, file), "utf8");
+function readOutput(file: string, dir = outDir): string {
+  return readFileSync(path.join(dir, file), "utf8");
+}
+
+/** 実行する script 要素の属性。JSON-LD（実行されない）は除く */
+function executableScripts(html: string): string[] {
+  return [...html.matchAll(/<script\b([^>]*)>/g)]
+    .map((match) => match[1])
+    .filter((attributes) => !/type="application\/ld\+json"/.test(attributes));
 }
 
 /** HTML の中の、同じ属性名の値をすべて取り出す（`attribute="value"` の形だけを見る） */
@@ -126,21 +156,24 @@ describe("404 のページ（404.html）", () => {
 });
 
 describe.each(PAGES)("%s", (page) => {
-  it("JavaScript を読み込まず、実行するスクリプトを持たない", () => {
+  it("トークンを渡さないビルド（プレビュー・VRT など）では、JavaScript を読み込まない", () => {
     const html = readOutput(page);
-    const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map(
-      (match) => match[1],
-    );
 
-    // JSON-LD（実行されない）以外の script 要素を持たない
-    expect(
-      scripts.filter(
-        (attributes) => !/type="application\/ld\+json"/.test(attributes),
-      ),
-    ).toEqual([]);
+    expect(executableScripts(html)).toEqual([]);
+    expect(html).not.toContain("cloudflareinsights.com");
     expect(
       attributeValues(html, "href").filter((href) => href.endsWith(".js")),
     ).toEqual([]);
+  });
+
+  it("トークンを渡したビルド（本番）では、アクセス解析のビーコンだけを読み込む", () => {
+    const scripts = executableScripts(readOutput(page, analyticsOutDir));
+
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0]).toContain('type="module"');
+    expect(scripts[0]).toContain(`src="${BEACON_SCRIPT_URL}"`);
+    const config = scripts[0].match(/data-cf-beacon="([^"]*)"/)?.[1];
+    expect(config?.replaceAll("&quot;", '"')).toBe(beaconConfig(TOKEN));
   });
 
   it("Content-Security-Policy に合わせ、インラインのスタイルを持たない", () => {
@@ -181,9 +214,14 @@ describe("robots.txt・sitemap.xml・_headers", () => {
     expect(sitemap).not.toContain("404");
   });
 
-  it("_headers を書き出し、Content-Security-Policy でスクリプトを禁止する", () => {
-    expect(readOutput("_headers")).toMatch(
-      /Content-Security-Policy: [^\n]*script-src 'none'/,
-    );
+  it("_headers を書き出し、Content-Security-Policy でアクセス解析のほかのスクリプトと通信を禁止する", () => {
+    const policy = readOutput("_headers").match(
+      /Content-Security-Policy: ([^\n]*)/,
+    )?.[1];
+    const directives = policy?.split("; ");
+
+    expect(directives).toContain("default-src 'self'");
+    expect(directives).toContain(`script-src ${BEACON_SCRIPT_URL}`);
+    expect(directives).toContain(`connect-src ${BEACON_ENDPOINT_ORIGIN}`);
   });
 });

@@ -1,11 +1,12 @@
 # 静的アセットのレスポンスヘッダー（Workers の静的アセットの _headers。dist/ にそのまま書き出される）
 # https://developers.cloudflare.com/workers/static-assets/headers/
 #
-# LP は JavaScript を読み込まず、CSS・画像はすべて同じオリジンのファイルにする（astro.config.ts）ため、
-# Content-Security-Policy でスクリプトの実行と、ほかのオリジン・インラインのスタイルを禁止する。
-# JSON-LD（<script type="application/ld+json">）は実行されないため、script-src 'none' でも読まれる
+# LP が読み込む JavaScript は Cloudflare Web Analytics のビーコンだけで、CSS・画像はすべて同じオリジンの
+# ファイルにする（astro.config.ts）。そのため Content-Security-Policy で、ビーコンとその送り先
+# （src/analytics/beacon.ts）のほかのスクリプト・通信と、ほかのオリジン・インラインのスタイルを禁止する。
+# JSON-LD（<script type="application/ld+json">）は実行されないため、script-src で許可しなくても読まれる
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src https://static.cloudflareinsights.com/beacon.min.js; connect-src https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

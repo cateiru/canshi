@@ -1001,10 +1001,30 @@ CANSHI のアカウントのメンバーだけに見せる。
 メインアプリ（`canshi`）の Workers Builds の Build watch paths の Exclude に `packages/lp/*` を入れると、
 LP だけを変えた PR でメインアプリのビルドが走らなくなる（任意）。
 
+### アクセス解析
+
+LP だけで Cloudflare Web Analytics を使う。ビーコンは、トークンを渡してビルドしたときだけ HTML に埋め込まれる
+（仕組みは [`packages/lp/README.md`](../packages/lp/README.md) の「アクセス解析」）。トークンがなくてもビルドと
+デプロイは成功し、解析だけが動かない。
+
+1. `infra/` で `tofu apply` し、LP の Web Analytics のサイト（`infra/web-analytics.tf`）を作る。
+2. `tofu output -raw lp_web_analytics_token` でトークンを出す。LP の HTML に出る値なので、秘密ではない。
+3. Workers & Pages → `canshi-lp` → Settings → Build の「Build variables and secrets」に、`WEB_ANALYTICS_TOKEN` として
+   入れる。プレビューのビルドにも渡るが、`pnpm run preview` が外すため、プレビューには埋め込まれない。
+4. LP をデプロイし直す（`main` のビルドをダッシュボードで再実行するか、LP を変えた PR をマージする）。
+5. 広告ブロッカーのないブラウザで `https://about.canshi.app/` を開き、開発者ツールで
+   `https://cloudflareinsights.com/cdn-cgi/rum` への送信が成功し、コンソールに CSP のエラーが出ないことを確かめる。
+   `https://canshi.app/` では送信がないことも確かめる。
+6. しばらくたってから、ダッシュボードの Web Analytics で `about.canshi.app` のアクセスが記録されていることを確かめる。
+
+ゾーン `canshi.app` の Web Analytics（自動の差し込み）は無効のままにする。有効にするとメインアプリにもビーコンが入り、
+プライバシーポリシーと食い違う。
+
 ### 手動でデプロイするとき
 
 Workers Builds を使わずにデプロイするときは、`main` のきれいな作業ツリーで
-`pnpm --filter @canshi/lp run deploy` を実行する。
+`pnpm --filter @canshi/lp run deploy` を実行する。環境変数 `WEB_ANALYTICS_TOKEN` にトークン（「アクセス解析」節）を
+入れておかないと、アクセス解析のない LP になる。
 
 ## 画像処理（canshi-image）
 
