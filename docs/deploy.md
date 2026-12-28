@@ -57,8 +57,7 @@ API トークン・state・タグの扱いは [`infra/README.md`](../infra/READM
 `docs/plans/01_project_setup.md` で用意する `.env.example` を基準に、本番用の値を Cloudflare のシークレット管理（`wrangler secret put` 等）で設定する。
 
 - D1・R2 のバインディング名（`wrangler.toml` で定義）
-- ログイン（Auth0）の設定と、メールアドレスをハッシュにする SALT（「ログインと家」節の
-  「ログイン（Auth0）」を参照）
+- ログイン（Auth0）の設定（「ログインと家」節の「ログイン（Auth0）」を参照）
 - お知らせのメールの配信停止の URL に署名する鍵（「お知らせのメール」節の「配信停止」を参照）
 - OpenAI API キー（第3段階の AI 機能実装時に追加）
 
@@ -147,9 +146,8 @@ Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`
 - D1 はプレビュー専用の `canshi-preview-db`、R2 はプレビュー専用の `canshi-media-preview` を使う。
   本番のデータには触れない。すべてのブランチのプレビューで同じ DB・バケットを共有する
 - `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN = "true"`（`[previews.vars]`）で、Auth0 を
-  通さない開発用のログイン（メールアドレスを入力するだけでログインする）を有効にする。
-  `EMAIL_HASH_SALT` が未設定なら開発用の SALT を使う（`src/features/auth/infrastructure/developmentLogin.ts`。
-  SALT は `email` を持たない以前のユーザーを探すときだけ使う）
+  通さない開発用のログイン（メールアドレスを入力するだけでログインする）を有効にする
+  （`src/features/auth/infrastructure/developmentLogin.ts`）
   - **このフラグは `[previews.vars]` にだけ書き、トップレベルの `[vars]` やシークレットには決して設定しない。**
     本番のドメインは Access で保護していないため、本番で有効になると誰でも任意のメールアドレスで
     ログインできてしまう
@@ -185,7 +183,7 @@ pnpm db:migrate:preview
 プレビュー用 D1 を作り直してよい（本番のデータは入っていない）。
 
 確認用のデータが要るときは、VRT のシード（`e2e/fixtures/vrt-seed.sql`）を入れると、
-`e2e@example.com` でログインして VRT と同じ猫・記録を見られる（開発用の SALT が前提）。
+`e2e@example.com` でログインして VRT と同じ猫・記録を見られる。
 
 ```sh
 pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.toml --file=e2e/fixtures/vrt-seed.sql
@@ -255,16 +253,10 @@ GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処�
 - メールアドレスは正規化（前後の空白を除いて小文字に）して `users.email` に保存し、同じユーザーかどうかも
   この値で判定する（`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に表示せず、
   本人も変えられない。変更はお問い合わせで受け、`pnpm user:link-email` で設定する（「メールアドレスの変更」節）
-- 以前はメールアドレスをハッシュにして `users.email_hash` に保存していた（#593 で変更）。`email` を
-  持たないユーザーは、ログイン時に SALT（`EMAIL_HASH_SALT`）を使って argon2id でハッシュにした値で探し、
-  見つかればメールアドレスを保存する（「メールアドレスの保存への移行手順」節）。ハッシュの計算に CPU を
-  200 ms 以上使うため、`email` で見つからなかったときだけ計算する（Workers の Paid プランが前提）
+- 以前はメールアドレスをハッシュにして `users.email_hash` に保存していた。#593 で `users.email` に移し、
+  `email_hash` は削除した（「メールアドレスの保存への移行手順」節）
 - 初めてログインしたメールアドレスでは、ユーザーを新しく作る（家には所属しない。家への招待 URL で
   参加する）。ユーザーが 1 件もないときに最初にログインしたユーザーは管理者になる
-- **`EMAIL_HASH_SALT` は、全員の `email` がそろって `email_hash` を削除するまで変えない。** 変えると
-  ハッシュが一致しなくなり、まだログインしていないユーザーが別の新しいユーザーになる。ハッシュの
-  パラメータ（`EMAIL_HASH_PARAMS`）も同じ
-
 - この端末でログアウトすると、Auth0 の `/v2/logout` を通して `/login` に戻る
   （`src/features/auth/presentation/logoutRedirect.ts`）。Auth0 のセッションが残ると、次に「ログイン・新規登録」を
   押したときに同じアカウントで自動的にログインし、別のアカウントに切り替えられないため。`/oidc/logout` は
@@ -278,13 +270,11 @@ GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処�
 | `AUTH0_DOMAIN` | Auth0 のテナントのドメイン（`cateiru.jp.auth0.com`。スキーム・パスは付けない） |
 | `AUTH0_CLIENT_ID` | Auth0 のアプリケーション `CANSHI` の Client ID |
 | `AUTH0_CLIENT_SECRET` | Auth0 のアプリケーション `CANSHI` の Client Secret |
-| `EMAIL_HASH_SALT` | メールアドレスのハッシュに使う SALT（16 文字以上。`email` を持たない以前のユーザーを探すときだけ使う。移行が済んだら削除する） |
 
 ```sh
 wrangler secret put AUTH0_DOMAIN
 wrangler secret put AUTH0_CLIENT_ID
 wrangler secret put AUTH0_CLIENT_SECRET
-wrangler secret put EMAIL_HASH_SALT
 ```
 
 `AUTH0_*` のどれかが未設定の本番環境では、ログインボタンを押すとエラーになる（ログインせずに
@@ -382,8 +372,8 @@ Auth0 のアプリケーションの Callback URL は登録したホスト名で
 
 ローカル開発（`pnpm dev`）では、`AUTH0_*` が未設定なら `/login` が開発用のログイン（Auth0 を
 通さず、入力したメールアドレスでログインする）になる。画面は、開いてから `/api/login/options` を読んで切り替え、
-フォームは `/login/development` に送る。e2e・VRT もこれを使う。`EMAIL_HASH_SALT` が
-未設定なら開発用の SALT を使う。開発用のログインは本番では使えず、
+フォームは `/login/development` に送る。e2e・VRT もこれを使う。開発用のログインは
+本番では使えず、
 `/login/development` は 404 になる（`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
 `/dev/login-page` で確かめられる（VRT もこれを撮る）。
 
@@ -400,13 +390,25 @@ dev サーバーを再起動する。Client Secret は `auth0 apps show <Client 
 1. `email` 列を追加する（マイグレーション `0069`）。列と一意のインデックスを追加するだけなので、
    デプロイより前に `pnpm db:migrate:remote` で適用する。**新しいコードは `email` 列を読むため、
    適用より先にデプロイすると全ページがエラーになる。**
-2. デプロイすると、`email` を持たないユーザーのセッションは無効になり（`getSessionUser`）、全員が
-   ログアウトする。次にログインしたとき、`email_hash` でユーザーを見つけてメールアドレスを保存する。
-   手作業でセッションを削除する必要はない。
-3. 全員（現状 3 名）がログインし直したら、`email_hash` の列と、ハッシュで探す処理・`EMAIL_HASH_SALT` を
-   削除する（別の PR で行う）。全員がそろったかは次で確かめる（0 になればよい）。
+2. `email` を持たないユーザーのセッションを無効にして、全員をログアウトさせる。次にログインしたとき、
+   `email_hash` でユーザーを見つけてメールアドレスを保存する（#625 で行った）。
+3. ハッシュだけを持つユーザーがいなくなったら、`email_hash` の列（マイグレーション `0086`）と、ハッシュで探す処理・
+   `EMAIL_HASH_SALT` を削除する（#626）。手順は次の節。
 
-        pnpm exec wrangler d1 execute DB --remote --command "SELECT COUNT(*) FROM users WHERE email IS NULL"
+#### `email_hash` を削除する手順
+
+1. ハッシュだけを持つユーザーがいないことを確かめる（0 になればよい）。残っていると、そのユーザーは
+   `email_hash` を削除したあとログインできなくなる（`pnpm user:link-email` で設定すれば戻せる）。
+
+        pnpm exec wrangler d1 execute DB --remote --command "SELECT COUNT(*) FROM users WHERE email IS NULL AND email_hash IS NOT NULL"
+
+2. マージし、メインアプリと管理画面の両方がデプロイされるのを待つ。新しいコードは `email_hash` を読まない。
+   **旧バージョンは `email_hash` を読むため、`0086` をデプロイより先に適用すると全ページがエラーになる。**
+3. デプロイが済んでから、`pnpm db:migrate:remote` で `0086` を適用する。プレビュー D1 にも
+   `pnpm db:migrate:preview` で適用する。
+4. 使わなくなったシークレットを削除する。削除すると新しい版がデプロイされるため、`main` のビルドの版かを確かめる。
+
+        wrangler secret delete EMAIL_HASH_SALT
 
 ### メールアドレスの変更
 
