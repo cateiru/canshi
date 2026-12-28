@@ -98,20 +98,12 @@ beforeAll(async () => {
     queue = result.catch(() => {});
     return result;
   };
-  // メールでの通知は、公開するまで管理者だけが使える（`../domain/availability.ts`）
   await db.insert(users).values([
-    { id: "mother", name: "母", email: "mother@example.com", role: "admin" },
-    { id: "father", name: "父", email: "father@example.com", role: "admin" },
-    {
-      id: "neighbor",
-      name: "隣の人",
-      email: "neighbor@example.com",
-      role: "admin",
-    },
+    { id: "mother", name: "母", email: "mother@example.com" },
+    { id: "father", name: "父", email: "father@example.com" },
+    { id: "neighbor", name: "隣の人", email: "neighbor@example.com" },
     // 0069 より前に作られ、まだログインし直していないユーザー
-    { id: "no-email", name: "以前の人", role: "admin" },
-    // メールでの通知を使えない権限のユーザー
-    { id: "member", name: "家族", email: "member@example.com" },
+    { id: "no-email", name: "以前の人" },
   ]);
   await db.insert(households).values([
     { id: "home", name: "わが家" },
@@ -121,7 +113,6 @@ beforeAll(async () => {
     { householdId: "home", userId: "mother" },
     { householdId: "home", userId: "father" },
     { householdId: "home", userId: "no-email" },
-    { householdId: "home", userId: "member" },
     { householdId: "next-door", userId: "neighbor" },
   ]);
   await db.insert(cats).values([
@@ -185,17 +176,6 @@ describe("listEmailRecipients", () => {
     expect((await listEmailRecipients(NOW, TEST_D1)).userIds).toEqual([
       "mother",
     ]);
-  });
-
-  it("メールでの通知を使えない権限のユーザーは、オンにしていても選ばない", async () => {
-    await subscribe("mother");
-    await subscribe("member", { testRequestedAt: before(MINUTE_MS) });
-    await notify("cat-notification");
-
-    expect(await listEmailRecipients(NOW, TEST_D1)).toEqual({
-      userIds: ["mother"],
-      testUserIds: [],
-    });
   });
 
   it("家についての通知は家のメンバーに、ユーザーについての通知は本人だけに送る", async () => {
