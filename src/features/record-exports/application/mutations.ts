@@ -11,7 +11,6 @@ import {
   deleteRecordExportObjects,
   encodeCsvFiles,
   fitsInRecordExportArchive,
-  getRecordExportEnv,
   type RecordExportEnv,
   RecordExportTooLargeError,
   writeRecordExportArchive,
@@ -61,10 +60,9 @@ export async function requestRecordExport(
  */
 export async function runRecordExport(
   recordExportId: string,
-  env?: RecordExportEnv,
+  env: RecordExportEnv,
 ): Promise<void> {
-  const resolved = getRecordExportEnv(env);
-  const repository = createRecordExportRepository(resolved.DB);
+  const repository = createRecordExportRepository(env.DB);
   const recordExport = await repository.markProcessing(recordExportId);
   if (!recordExport) {
     return;
@@ -74,7 +72,7 @@ export async function runRecordExport(
     recordExport.householdId,
     normalizeRecordExportTypes(recordExport.recordTypes),
     recordExport.includeMedia,
-    resolved.DB,
+    env.DB,
   );
   const csvFiles = encodeCsvFiles(contents);
   if (!fitsInRecordExportArchive(csvFiles, contents.media)) {
@@ -86,7 +84,7 @@ export async function runRecordExport(
   let sizeBytes: number;
   try {
     sizeBytes = await writeRecordExportArchive(
-      resolved,
+      env,
       objectKey,
       csvFiles,
       contents.media,
@@ -107,16 +105,16 @@ export async function runRecordExport(
   );
   if (!completed) {
     // 書き出している間に出力（家の削除を含む）が削除された。置いた zip を片付ける
-    await deleteRecordExportObjects([objectKey], resolved);
+    await deleteRecordExportObjects([objectKey], env);
   }
 }
 
 /** バッチが失敗した出力を失敗にする。処理中でなければ何もしない */
 export async function failRecordExport(
   recordExportId: string,
-  env?: RecordExportEnv,
+  env: RecordExportEnv,
 ): Promise<void> {
-  await createRecordExportRepository(getRecordExportEnv(env).DB).markFailed(
+  await createRecordExportRepository(env.DB).markFailed(
     recordExportId,
     "error",
   );
@@ -134,9 +132,9 @@ export async function deleteRecordExport(
   userId: string,
   recordExportId: string,
   now: Date = new Date(),
-  env?: RecordExportEnv,
+  env: RecordExportEnv,
 ): Promise<DeleteRecordExportResult> {
-  const removed = await createRecordExportRepository(env?.DB).removeForMember(
+  const removed = await createRecordExportRepository(env.DB).removeForMember(
     householdId,
     userId,
     recordExportId,

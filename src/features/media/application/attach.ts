@@ -31,12 +31,12 @@ export async function syncRecordMedia(
   recordId: string,
   assetIds: string[] | null,
   userId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<SyncRecordMediaResult> {
   if (assetIds == null) {
     return {};
   }
-  const owner = await resolveMediaRecordOwner(recordType, recordId, env?.DB);
+  const owner = await resolveMediaRecordOwner(recordType, recordId, env.DB);
   // 呼び出し元の Server Action で認可済みでも、記録の保存の後に家から外された場合に添付を
   // 削除・付け替えできないよう、添付を書き換える直前にもう一度確かめる。
   // ただし、この確認から下の R2・D1 の書き込みまでの間に家から外された場合は防げない
@@ -48,13 +48,13 @@ export async function syncRecordMedia(
   if (
     !owner ||
     owner.isReadOnly ||
-    !(await canAccessMediaRecordOwner(userId, owner, env?.DB))
+    !(await canAccessMediaRecordOwner(userId, owner, env.DB))
   ) {
     return RECORD_NOT_FOUND;
   }
 
-  const current = await listMediaAssetsByRecord(recordType, recordId, env?.DB);
-  const repository = createMediaAssetRepository(env?.DB);
+  const current = await listMediaAssetsByRecord(recordType, recordId, env.DB);
+  const repository = createMediaAssetRepository(env.DB);
   const pending = await repository.listPendingForUser(
     assetIds.filter((id) => !current.some((asset) => asset.id === id)),
     userId,
@@ -81,7 +81,7 @@ export async function syncRecordMedia(
     const latestOwner = await resolveMediaRecordOwner(
       recordType,
       recordId,
-      env?.DB,
+      env.DB,
     );
     if (!latestOwner || latestOwner.isReadOnly) {
       return RECORD_NOT_FOUND;

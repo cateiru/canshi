@@ -42,6 +42,7 @@ function jsonError(
  * サムネイルは応答を返した後に作る。できるまでは、サムネイルの URL で元の画像を返す
  */
 export async function POST(request: Request) {
+  const { env } = getCloudflareContext();
   const user = await getRequestUser(request);
   if (!user) {
     return jsonError("ログインしてください", 401);
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     await isRateLimited(
       "media-upload",
       { userId: user.id },
-      { cost: mediaUploadCost(file.size) },
+      { cost: mediaUploadCost(file.size), env },
     )
   ) {
     return jsonError(RATE_LIMITED_MESSAGE, 429, rateLimitedHeaders());
@@ -81,10 +82,7 @@ export async function POST(request: Request) {
 
   let catId: string | null;
   // 開発用のページ（`/dev/media`）からの、記録に添付しないアップロード。本番では受け付けない
-  if (
-    recordType === DEV_MEDIA_RECORD_TYPE &&
-    isDevPagesEnabled(getCloudflareContext().env)
-  ) {
+  if (recordType === DEV_MEDIA_RECORD_TYPE && isDevPagesEnabled(env)) {
     catId = null;
   } else {
     if (!isMediaRecordType(recordType)) {
@@ -99,14 +97,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const asset = await storeMediaAsset({
-      recordType,
-      recordId,
-      catId,
-      file,
-      thumbnail: thumbnail instanceof Blob ? thumbnail : null,
-    });
-    const { env } = getCloudflareContext();
+    const asset = await storeMediaAsset(
+      {
+        recordType,
+        recordId,
+        catId,
+        file,
+        thumbnail: thumbnail instanceof Blob ? thumbnail : null,
+      },
+      env,
+    );
     after(() => createThumbnails([asset], env));
     return Response.json({ asset: toMediaAssetView(asset) }, { status: 201 });
   } catch (error) {

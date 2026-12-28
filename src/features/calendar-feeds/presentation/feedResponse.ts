@@ -1,5 +1,8 @@
 import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import {
+  isRateLimited,
+  type RateLimitEnv,
+} from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { logError } from "@/features/shared/logError";
 import { recordCalendarFeedAccess } from "../application/mutations";
@@ -17,6 +20,8 @@ import {
   findCalendarFeedByTokenHash,
   listCalendarFeedSources,
 } from "../infrastructure/queries";
+
+type CalendarFeedEnv = Pick<Env, "DB"> & RateLimitEnv;
 
 /** 予定を外の環境（カレンダーアプリ）へ返すときの、待たずに済ませたい処理を渡す関数（`after`） */
 type Defer = (task: () => Promise<void>) => void;
@@ -39,6 +44,7 @@ function notFound(): Response {
 export async function respondCalendarFeed(
   request: Request,
   fileName: string,
+  env: CalendarFeedEnv,
   defer: Defer,
 ): Promise<Response> {
   const token = readCalendarFeedToken(fileName);
@@ -46,11 +52,11 @@ export async function respondCalendarFeed(
     return notFound();
   }
   const tokenHash = await hashCalendarFeedToken(token);
-  const feed = await findCalendarFeedByTokenHash(tokenHash);
+  const feed = await findCalendarFeedByTokenHash(tokenHash, env.DB);
   if (feed == null) {
     return notFound();
   }
-  if (await isRateLimited("calendar-feed", { userId: feed.userId })) {
+  if (await isRateLimited("calendar-feed", { userId: feed.userId }, { env })) {
     return new Response(RATE_LIMITED_MESSAGE, {
       status: 429,
       headers: {
@@ -61,7 +67,7 @@ export async function respondCalendarFeed(
   }
 
   const now = new Date();
-  const sources = await listCalendarFeedSources(feed.userId);
+  const sources = await listCalendarFeedSources(feed.userId, env.DB);
   const body = serializeCalendar({
     name: CALENDAR_FEED_NAME,
     refreshIntervalMinutes: CALENDAR_FEED_REFRESH_MINUTES,
@@ -70,7 +76,7 @@ export async function respondCalendarFeed(
   });
   // 読んだ日時の記録は、予定を返すのを待たせない
   defer(() =>
-    recordCalendarFeedAccess(tokenHash, now).catch((error) => {
+    recordCalendarFeedAccess(tokenHash, now, env.DB).catch((error) => {
       logError(
         "カレンダーの購読 URL を読んだ日時を記録できませんでした",
         error,

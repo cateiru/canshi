@@ -63,7 +63,7 @@ describe("POST /api/media/uploads", () => {
     expect(isRateLimited).toHaveBeenCalledWith(
       "media-upload",
       { userId: "user-1" },
-      { cost: 3 },
+      { cost: 3, env: {} },
     );
   });
 

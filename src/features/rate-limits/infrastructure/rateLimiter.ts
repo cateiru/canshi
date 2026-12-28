@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { logError } from "@/features/shared/logError";
 import {
   RATE_LIMIT_BINDINGS,
@@ -24,11 +23,7 @@ type WeightedRateLimit = {
 export type RateLimitOptions = {
   /** 1 回の重み（正の整数）。省略すると 1 */
   cost?: number;
-  /**
-   * バインディング。省略すると `getCloudflareContext()` から取る。Next.js（OpenNext）の外で動く
-   * `src/worker.ts`・AI との接続（MCP）からは明示的に渡す
-   */
-  env?: RateLimitEnv;
+  env: RateLimitEnv;
 };
 
 /**
@@ -40,11 +35,11 @@ export type RateLimitOptions = {
 export async function isRateLimited(
   scope: RateLimitScope,
   subject: RateLimitSubject,
-  { cost = 1, env }: RateLimitOptions = {},
+  { cost = 1, env }: RateLimitOptions,
 ): Promise<boolean> {
   try {
-    const binding: WeightedRateLimit | undefined = (env ??
-      (getCloudflareContext().env as RateLimitEnv))[RATE_LIMIT_BINDINGS[scope]];
+    const binding: WeightedRateLimit | undefined =
+      env[RATE_LIMIT_BINDINGS[scope]];
     if (!binding) {
       return false;
     }

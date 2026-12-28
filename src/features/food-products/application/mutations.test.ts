@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,8 +11,9 @@ import {
   householdMembers,
   mediaAssets,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import {
   listArchivedFoodProductsForUser,
   listFoodProductUsedIn,
@@ -21,6 +23,9 @@ import {
   deleteFoodProduct,
   deleteFoodProductForUser,
 } from "./mutations";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 const deleteMediaAssetsByRecord = vi.hoisted(() => vi.fn());
@@ -119,7 +124,7 @@ describe("使われているごはん商品", () => {
       both: ["feedingRecord", "feedingPreset"],
     });
     // プリセットを消しても削除できないため、ごはん記録に使われていることを理由にする
-    expect(await deleteFoodProduct("user-1", "both")).toEqual({
+    expect(await deleteFoodProduct("user-1", "both", ENV)).toEqual({
       status: "inUse",
       usage: "feedingRecord",
     });
@@ -135,7 +140,9 @@ describe("使われているごはん商品", () => {
     expect(
       Object.fromEntries(await listFoodProductUsedIn(["food", "other"])),
     ).toEqual({ other: ["feedingRecord"] });
-    expect(await deleteFoodProduct("user-1", "food")).toEqual({ status: "ok" });
+    expect(await deleteFoodProduct("user-1", "food", ENV)).toEqual({
+      status: "ok",
+    });
     expect(await findProduct("food")).toBeUndefined();
     // 削除した商品の明細だけを消し、同じ記録のほかの明細は残す
     expect(await listItemIds()).toEqual(["deleted-other", "meal-other"]);
@@ -176,7 +183,7 @@ describe("保管庫", () => {
     await addProduct("stored", new Date("2026-10-05"));
     await addFeeding("deleted", ["stored"], new Date("2026-10-03"));
 
-    expect(await deleteFoodProduct("user-1", "stored")).toEqual({
+    expect(await deleteFoodProduct("user-1", "stored", ENV)).toEqual({
       status: "archived",
     });
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
@@ -196,7 +203,7 @@ describe("削除の途中で変わった場合", () => {
         .where(eq(householdMembers.userId, "user-1"));
     });
 
-    expect(await deleteFoodProduct("user-1", "food")).toEqual({
+    expect(await deleteFoodProduct("user-1", "food", ENV)).toEqual({
       status: "notFound",
     });
     expect(await findProduct("food")).toBeDefined();
@@ -214,11 +221,13 @@ describe("削除の途中で変わった場合", () => {
       new Error("R2 の削除に失敗"),
     );
 
-    await expect(deleteFoodProduct("user-1", "food")).rejects.toThrow(
+    await expect(deleteFoodProduct("user-1", "food", ENV)).rejects.toThrow(
       "R2 の削除に失敗",
     );
     expect(await findProduct("food")).toBeDefined();
-    expect(await deleteFoodProduct("user-1", "food")).toEqual({ status: "ok" });
+    expect(await deleteFoodProduct("user-1", "food", ENV)).toEqual({
+      status: "ok",
+    });
     expect(await findProduct("food")).toBeUndefined();
   });
 });

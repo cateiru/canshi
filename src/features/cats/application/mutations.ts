@@ -84,10 +84,10 @@ export async function markCatNeuteredForUser(
 export async function deleteCatForUser(
   userId: string,
   id: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<void> {
   // media_assets.cat_id が cats.id を参照しているため、猫に紐付くメディア（R2 のオブジェクトと行）を
   // 先に削除する。R2 の削除に失敗した場合はここで例外になり、猫と記録は残る
   await deleteMediaAssetsByCat(id, env);
-  await createCatRepository(env?.DB).removeForUser(userId, id);
+  await createCatRepository(env.DB).removeForUser(userId, id);
 }

@@ -23,7 +23,10 @@ import { toCatalogFoodProductContent } from "../domain/catalogFoodProduct";
 import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 import type { CatalogFoodProductInput } from "../domain/schema";
-import { createCatalogFoodProductRepository } from "../infrastructure/catalogFoodProductRepository";
+import {
+  type CatalogFoodProductEnv,
+  createCatalogFoodProductRepository,
+} from "../infrastructure/catalogFoodProductRepository";
 import {
   getCatalogFoodProduct,
   listAddedCatalogFoodProducts,
@@ -31,16 +34,15 @@ import {
 
 /*
  * 共通のごはん商品の保存（ユースケース）。登録・更新・画像の差し替えは AI との接続（MCP）から使い、
- * admin のユーザーであることは呼び出し元で確かめる（管理画面は `packages/admin` で別に書く）。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1・R2 は引数で受け取る
+ * admin のユーザーであることは呼び出し元で確かめる（管理画面は `packages/admin` で別に書く）
  */
 
 /** 共通のごはん商品を登録し、ID を返す */
 export async function createCatalogFoodProduct(
   values: CatalogFoodProductInput,
-  d1?: D1Database,
+  env: CatalogFoodProductEnv,
 ): Promise<string> {
-  return createCatalogFoodProductRepository(d1).add(
+  return createCatalogFoodProductRepository(env).add(
     toCatalogFoodProductContent(values),
   );
 }
@@ -52,9 +54,9 @@ export async function createCatalogFoodProduct(
 export async function updateCatalogFoodProduct(
   id: string,
   values: CatalogFoodProductInput,
-  d1?: D1Database,
+  env: CatalogFoodProductEnv,
 ): Promise<boolean> {
-  return createCatalogFoodProductRepository(d1).update(
+  return createCatalogFoodProductRepository(env).update(
     id,
     toCatalogFoodProductContent(values),
   );
@@ -70,10 +72,7 @@ export async function replaceCatalogFoodProductImage(
   image: CatalogFoodProductImageFile,
   env: MediaEnv,
 ): Promise<boolean> {
-  const repository = createCatalogFoodProductRepository(
-    env.DB,
-    env.MEDIA_BUCKET,
-  );
+  const repository = createCatalogFoodProductRepository(env);
   const limits = resolveMediaLimits();
   const usedBytes =
     (await sumMediaStorageBytes(env.DB)) -
@@ -111,11 +110,11 @@ export async function addCatalogFoodProductToHousehold(
   householdId: string,
   catalogFoodProductId: string,
   packageSize: CatalogPackageSize,
-  env?: MediaEnv,
+  env: MediaEnv,
 ): Promise<AddCatalogFoodProductResult> {
   // 家のメンバーであること・選んだ内容量が候補にあることは、リポジトリの文の中で確かめる
   const createdId = await createFoodProductRepository(
-    env?.DB,
+    env.DB,
   ).addFromCatalogForMember(
     userId,
     householdId,
@@ -143,10 +142,10 @@ export async function addCatalogFoodProductToHousehold(
     return { foodProductId: createdId };
   }
 
-  if (!(await getHouseholdForUser(userId, householdId, env?.DB))) {
+  if (!(await getHouseholdForUser(userId, householdId, env.DB))) {
     return { failure: "notFound" };
   }
-  const added = (await listAddedCatalogFoodProducts(householdId, env?.DB)).get(
+  const added = (await listAddedCatalogFoodProducts(householdId, env.DB)).get(
     catalogFoodProductId,
   );
   if (added) {
@@ -156,7 +155,7 @@ export async function addCatalogFoodProductToHousehold(
   }
   // 家に所属していて商品もあるなら、選んだ内容量が候補になかった
   return {
-    failure: (await getCatalogFoodProduct(catalogFoodProductId, env?.DB))
+    failure: (await getCatalogFoodProduct(catalogFoodProductId, env.DB))
       ? "packageSizeNotFound"
       : "notFound",
   };
@@ -170,12 +169,12 @@ export async function addCatalogFoodProductToHousehold(
 async function copyCatalogImage(
   catalogFoodProductId: string,
   foodProductId: string,
-  env?: MediaEnv,
+  env: MediaEnv,
 ) {
   const [image] = await listMediaAssetsByRecord(
     CATALOG_FOOD_PRODUCT_MEDIA_TYPE,
     catalogFoodProductId,
-    env?.DB,
+    env.DB,
   );
   if (!image) {
     return;

@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -13,10 +14,15 @@ import {
   poopRecords,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
+import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
 import { deleteMediaAssetRows } from "../infrastructure/storage";
 import { syncRecordMedia } from "./attach";
+
+/** R2 の読み書きは差し替えているため、D1 だけを持つ */
+const ENV = { DB: TEST_D1 } as MediaEnv;
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -95,13 +101,14 @@ describe("syncRecordMedia", () => {
       "poop",
       ["draft"],
       "owner",
+      ENV,
     );
 
     expect(result).toEqual({});
     expect((await findAsset("draft")).recordType).toBe("poop_record");
     expect(vi.mocked(deleteMediaAssetRows)).toHaveBeenCalledWith(
       [expect.objectContaining({ id: "attached" })],
-      undefined,
+      ENV,
     );
   });
 
@@ -118,6 +125,7 @@ describe("syncRecordMedia", () => {
       "poop",
       ["draft"],
       "owner",
+      ENV,
     );
 
     expect(result).toEqual({
@@ -152,7 +160,7 @@ describe("syncRecordMedia", () => {
       mimeType: "image/png",
     });
     const sync = () =>
-      syncRecordMedia("food_product", "food", ["draft"], "owner");
+      syncRecordMedia("food_product", "food", ["draft"], "owner", ENV);
     const notFound = {
       error: {
         code: "record_not_found",

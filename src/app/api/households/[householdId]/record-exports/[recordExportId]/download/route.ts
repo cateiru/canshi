@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getRequestUser } from "@/features/auth/presentation/session";
 import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import { recordExportFileName } from "@/features/record-exports/domain/recordExport";
@@ -25,7 +26,10 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (recordExport?.status !== "completed" || !recordExport.objectKey) {
     return new Response("Not Found", { status: 404 });
   }
-  const object = await getRecordExportObject(recordExport.objectKey);
+  const object = await getRecordExportObject(
+    recordExport.objectKey,
+    getCloudflareContext().env,
+  );
   if (!object) {
     return new Response("Not Found", { status: 404 });
   }
