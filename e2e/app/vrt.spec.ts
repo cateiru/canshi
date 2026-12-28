@@ -595,6 +595,8 @@ test("プリセットの並べ替えダイアログの見た目", async ({ page 
   await expect(dialog.getByRole("listitem").first()).toContainText(
     "VRT朝ごはん",
   );
+  // 行が入れ替わり、押した位置に来た別の行のボタンに、マウスが重なっているため
+  await moveMouseAway(page);
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
