@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "deploy": "astro build && wrangler deploy",
-    "preview": "astro build && wrangler preview --ignore-base-config",
+    "preview": "env -u WEB_ANALYTICS_TOKEN astro build && wrangler preview --ignore-base-config",
     "typecheck": "astro check",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -2,13 +2,16 @@
 /*
  * すべてのページの <html>・<head>。タイトル・説明・canonical・OG・Twitter のカード・アイコンを出す。
  * OG 画像とアイコンはメインアプリと同じファイル（リポジトリルートの src/app/opengraph-image.png・
- * public/icons/）を Vite で取り込み、ハッシュ付きの名前で dist/_astro/ に書き出す（二重に持たない）
+ * public/icons/）を Vite で取り込み、ハッシュ付きの名前で dist/_astro/ に書き出す（二重に持たない）。
+ * アクセス解析（Cloudflare Web Analytics）のビーコンは、トークンを渡してビルドしたとき（本番）だけ埋め込む
  */
+import { WEB_ANALYTICS_TOKEN } from "astro:env/server";
 import "../styles/global.css";
 import appleTouchIconUrl from "../../../../public/icons/apple-touch-icon.png?url";
 import iconUrl from "../../../../public/icons/icon.svg?url";
 import ogImageAlt from "../../../../src/app/opengraph-image.alt.txt?raw";
 import ogImage from "../../../../src/app/opengraph-image.png";
+import { BEACON_SCRIPT_URL, beaconConfig } from "../analytics/beacon";
 import { SITE_NAME, siteUrl } from "../site";
 
 interface Props {
@@ -53,5 +56,15 @@ const ogImageUrl = new URL(ogImage.src, Astro.site).href;
   </head>
   <body>
     <slot />
+    {
+      WEB_ANALYTICS_TOKEN ? (
+        <script
+          is:inline
+          type="module"
+          src={BEACON_SCRIPT_URL}
+          data-cf-beacon={beaconConfig(WEB_ANALYTICS_TOKEN)}
+        />
+      ) : null
+    }
   </body>
 </html>
