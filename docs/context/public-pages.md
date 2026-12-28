@@ -24,7 +24,7 @@
 ## 検索エンジン
 
 - クロールさせるのは、ヘルプ・規約・ポリシーだけ。`/login` は LP から案内するため、対象にしない（**決定**、#820）
-- クロールさせるページを `src/app/robots.ts` に足したら、`src/app/sitemap.ts` と canonical も合わせる。ルートのレイアウトで全ページに canonical を
+- クロールさせるページを `public/robots.txt` に足したら、`src/features/help/sitemap.ts` と canonical も合わせる。ルートのレイアウトで全ページに canonical を
   付けないのは、Android の Chrome の共有がその URL を使い、クエリに意味のあるページで共有する URL が変わるため（#869）
 - Search Console に「重複しています」と出た `/login?callbackUrl=…` は、未ログインで `/` を開いたときの移動先。登録されないのが意図どおりで、
   直すものはない（#863）

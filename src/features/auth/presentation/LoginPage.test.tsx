@@ -35,7 +35,7 @@ describe("LoginPage", () => {
   });
 
   it("開発用のログインを使う環境では、メールアドレスのフォームに切り替える", async () => {
-    await open({ developmentLogin: true, isLoggedIn: false });
+    await open({ developmentLogin: true, isLoggedIn: false, devPages: true });
 
     const field = screen.getByLabelText(/メールアドレス（開発用）/);
     const form = field.closest("form");
@@ -46,7 +46,7 @@ describe("LoginPage", () => {
   });
 
   it("もうログインしていれば、ログイン後の遷移先へ移る", async () => {
-    await open({ developmentLogin: true, isLoggedIn: true });
+    await open({ developmentLogin: true, isLoggedIn: true, devPages: true });
 
     expect(replace).toHaveBeenCalledExactlyOnceWith("/cats?x=1");
   });

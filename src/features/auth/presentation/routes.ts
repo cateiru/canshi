@@ -36,7 +36,10 @@ import {
   sessionCookieOptions,
 } from "../domain/sessionToken";
 import { createAppLoginCode } from "../infrastructure/appLoginCodes";
-import { isDevelopmentLoginEnabled } from "../infrastructure/developmentLogin";
+import {
+  isDevelopmentLoginEnabled,
+  isDevPagesEnabled,
+} from "../infrastructure/developmentLogin";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   buildAuthorizationUrl,
@@ -329,11 +332,12 @@ export function defineAuthRoutes(app: ServerApp) {
   app.get(APP_LOGIN_PATH, startAppLogin);
   app.get(OIDC_CALLBACK_PATH, finishLogin);
   app.post(DEVELOPMENT_LOGIN_PATH, developmentLogin);
-  // ログイン画面が、開いたときに読む。ログインしていなくても読めるため、ここに書いてよいのは公開してよいことだけ
+  // ログイン画面と開発用ページが、開いたときに読む。ログインしていなくても読めるため、ここに書いてよいのは公開してよいことだけ
   app.get(LOGIN_OPTIONS_PATH, async (c) =>
     c.json({
       developmentLogin: isDevelopmentLoginEnabled(c.env),
       isLoggedIn: (await getRequestUser(c.req.raw, c.env.DB)) !== null,
+      devPages: isDevPagesEnabled(c.env),
     } satisfies LoginOptions),
   );
   app.post(APP_LOGIN_TOKEN_PATH, exchangeAppToken);
