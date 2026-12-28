@@ -15,17 +15,16 @@ import { useGraphqlMutation } from "./useGraphqlMutation";
  * 一覧の `DeleteRecordButton` から、GraphQL で削除する関数を返す。`reload` には、表示中の一覧の
  * `useGraphqlQuery` が返すものを渡す。一覧を読み直すまでを、削除の途中として扱う。失敗したらトーストで知らせる。
  * ほかの人や別のタブがすでに削除していたときは、削除できたのと同じに扱う。
- * 接続の解除・端末のログアウトのように、一覧から取り除く操作にも使う。取り除けたことを知らせるには、返す関数の 2 つ目の
- * 引数に、一覧を読み直した後に行うことを渡す
+ * 接続の解除・端末のログアウトのように、一覧から取り除く操作にも使う。取り除けたら（すでになかったときも）true を返す
  */
 export function useGraphqlDelete<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   reload: () => Promise<void>,
-): (variables: Variables, onDeleted?: () => void) => Promise<void> {
+): (variables: Variables) => Promise<boolean> {
   const router = useRouter();
   const mutate = useGraphqlMutation(document);
   return useCallback(
-    async (variables, onDeleted) => {
+    async (variables) => {
       let isDeleted = true;
       try {
         await mutate(variables);
@@ -43,9 +42,7 @@ export function useGraphqlDelete<Data, Variables>(
       await reload();
       // 猫のページ・タイムラインなど、サーバーで作る画面に古い内容を残さない
       router.refresh();
-      if (isDeleted) {
-        onDeleted?.();
-      }
+      return isDeleted;
     },
     [mutate, reload, router],
   );
