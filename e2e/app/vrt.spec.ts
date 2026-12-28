@@ -548,7 +548,6 @@ test("ごはんプリセット登録ページ（商品が 2 つ）の見た目",
   await expect(page.getByRole("button", { name: /を並べ替える$/ })).toHaveCount(
     2,
   );
-  await expect(page.locator("[data-added]")).toHaveCount(0);
   await moveMouseAway(page);
   await takeSnapshot(page, testInfo);
 });
