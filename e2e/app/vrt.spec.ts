@@ -53,9 +53,10 @@ import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 // 以下は対象外 (意図的な除外):
 // - "/release-notes" : release-notes.json を追記するたびに差分が出るため、同じ表示を
 //   固定のダミーデータで描く "/dev/release-notes" を代わりに撮る
-// - 通院記録・掃除記録の「データがあるケース」に表示されるカレンダーグラフは
-//   直近365日のヒートマップで実行日時に依存するため、その部分だけ ignoreSelectors
-//   で除外している（ページ自体は対象にする）
+//
+// 年齢・グラフの期間・フォームの日付の初期値のようにブラウザの日時で決まるものは、日時を固定しているため
+// そのまま撮れる（e2e/configs/playwright.vrt.config.ts の `vrtNow`）。ログイン日時のようにサーバーの日時で
+// 決まるものだけ、ignoreSelectors で除外するか showFixedText で固定の値にする
 
 const EMPTY_CAT = "vrt-cat-empty";
 const CAT = "vrt-cat-populated";
@@ -63,24 +64,6 @@ const BUSY_CAT = "vrt-cat-busy";
 const APPROXIMATE_CAT = "vrt-cat-approximate";
 const MEMORIAL_CAT = "vrt-cat-memorial";
 const YM = "2024-06";
-
-// CAT の誕生日（フィクスチャの生年月日 2015-04-01 と同じ 4/1）に実行すると、猫一覧・猫の詳細で
-// お祝いのモーダル（BirthdayCelebration）が開き、スクリーンショットに写り込んだり
-// 以降の操作を遮ったりする。この端末ではお祝い済みとして localStorage に記録しておき、
-// 実行日に関わらずモーダルが開かないようにする（キーは `birthdayCelebratedStorageKey` と同じ形式）
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((catId) => {
-    const years = new Date().getFullYear() - 2015;
-    try {
-      window.localStorage.setItem(
-        `canshi:birthday-celebrated:${catId}:yearly:${years}`,
-        "vrt",
-      );
-    } catch {
-      // localStorage が使えないページ（about:blank など）では何もしない
-    }
-  }, CAT);
-});
 
 test("オフラインページの見た目", async ({ page }, testInfo) => {
   await page.goto("/offline");
@@ -302,26 +285,16 @@ for (const topic of HELP_CATEGORIES.flatMap((category) => category.topics)) {
   });
 }
 
-async function fixCatListAges(page: Page) {
-  // 固定フィクスチャの年齢とお迎えからの期間は撮影日で変わる。
-  // 既存のベースラインを撮影した 2026-09-22 の表示に揃える。
-  const catDetails = page
-    .getByRole("heading", { name: "VRTテスト猫", exact: true })
-    .locator("..");
-  const age = catDetails.getByText(/^\d+歳(?:\d+ヶ月)?$/);
-  const timeSinceAdoption = catDetails.getByText(
-    /^お迎えから\d+年(?:\d+ヶ月)?$/,
-  );
-  await expect(age).toBeVisible();
-  await expect(timeSinceAdoption).toBeVisible();
-  await showFixedText(age, "11歳5ヶ月");
-  await showFixedText(timeSinceAdoption, "お迎えから11年3ヶ月");
+async function expectCatListLoaded(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "VRTテスト猫", exact: true }),
+  ).toBeVisible();
 }
 
 test("猫一覧ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/cats");
   await expect(page.getByRole("heading", { name: "ねこ一覧" })).toBeVisible();
-  await fixCatListAges(page);
+  await expectCatListLoaded(page);
   await takeSnapshot(page, testInfo);
 });
 
@@ -329,7 +302,7 @@ test("猫一覧の「追加する」メニューを開いたときの見た目",
   page,
 }, testInfo) => {
   await page.goto("/cats");
-  await fixCatListAges(page);
+  await expectCatListLoaded(page);
   const menu = page.getByRole("menu");
   await pressUntilVisible(page.getByRole("button", { name: "追加する" }), menu);
   await expect(
@@ -346,7 +319,7 @@ test("トップページ（ねこが2匹以上いるユーザー）の見た目"
 }, testInfo) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/cats$/);
-  await fixCatListAges(page);
+  await expectCatListLoaded(page);
   await takeSnapshot(page, testInfo);
 });
 
@@ -1257,13 +1230,6 @@ test.describe("オーナーから見た家のメンバー", () => {
     await expect(
       member.getByRole("button", { name: "オーナーにする" }),
     ).toBeVisible();
-    // どれかが失敗すると、ここからやり直す。発行した招待が残っていると件数が合わず、やり直しても落ち続けるため、
-    // 先に消す
-    if (testInfo.retry > 0) {
-      await executeSql(
-        "DELETE FROM household_invitations WHERE household_id = 'vrt-household' AND id <> 'vrt-invitation-member';",
-      );
-    }
     await expect(
       member.getByRole("button", { name: "家から外す" }),
     ).toBeVisible();
@@ -1291,6 +1257,13 @@ test.describe("家の詳細設定", () => {
   test.describe.configure({ mode: "serial" });
 
   test("家の詳細設定ページの見た目", async ({ page }, testInfo) => {
+    // どれかが失敗すると、ここからやり直す。発行した招待が残っていると件数が合わず、やり直しても落ち続けるため、
+    // 先に消す
+    if (testInfo.retry > 0) {
+      await executeSql(
+        "DELETE FROM household_invitations WHERE household_id = 'vrt-household' AND id <> 'vrt-invitation-member';",
+      );
+    }
     await page.goto("/settings/households/vrt-household");
     await expect(
       page.getByRole("heading", { level: 1, name: "VRTの家" }),
@@ -1674,18 +1647,12 @@ for (const { label, theme, contrast } of [
       await takeSnapshot(page, testInfo);
     });
 
-    // 猫の年齢・お迎えからの期間は実行日時から計算されるため、その部分だけ除外する
-    // biome-ignore lint/correctness/usePlaywrightValidDescribeCallback: スナップショットのファイル名（titlePath から作る）を変えずに test.use を適用するため、タイトルなしの describe にする
-    test.describe(() => {
-      test.use({ ignoreSelectors: ['[class*="details"] dd'] });
-
-      test(`猫の詳細ページ（${label}）`, async ({ page }, testInfo) => {
-        await page.goto(`/cats/${CAT}`);
-        await expect(
-          page.getByRole("heading", { name: "VRTテスト猫", exact: true }),
-        ).toBeVisible();
-        await takeSnapshot(page, testInfo);
-      });
+    test(`猫の詳細ページ（${label}）`, async ({ page }, testInfo) => {
+      await page.goto(`/cats/${CAT}`);
+      await expect(
+        page.getByRole("heading", { name: "VRTテスト猫", exact: true }),
+      ).toBeVisible();
+      await takeSnapshot(page, testInfo);
     });
 
     test(`タイムラインのカレンダー（${label}）`, async ({ page }, testInfo) => {
@@ -1721,8 +1688,6 @@ for (const appearance of [
   test.describe(`文字サイズ別の見た目（${appearance.fontSize}）`, () => {
     test.use({
       viewport: { width: 320, height: 800 },
-      // 年齢・期間の表示は日時に依存するため除外する
-      ignoreSelectors: ['[class*="details"] dd', '[class*="cardBody"] p'],
     });
 
     test.beforeEach(async ({ page, baseURL }) => {
@@ -1892,10 +1857,7 @@ for (const period of ["1週間", "半年"]) {
   });
 }
 
-// 猫の年齢・お迎えからの期間は実行日時から計算されるため、その部分だけ除外する
 test.describe("猫の詳細ページ（データがある）", () => {
-  test.use({ ignoreSelectors: ['[class*="details"] dd'] });
-
   test("猫の詳細ページ（データがある）の見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${CAT}`);
     await expect(
@@ -1976,7 +1938,7 @@ test("メモリーへ移すダイアログの見た目", async ({ page }, testIn
     page.getByRole("button", { name: "メモリーへ移す" }),
     dialog,
   );
-  // 日付の初期値は実行日のため、固定の日付にしてから撮る（送信はしない）
+  // 日付の初期値は今日のため、固定データと同じ時期の日付にしてから撮る（送信はしない）
   const date = dialog.getByLabel("メモリーへ移す日");
   await date.fill("2024-06-20");
   // 日付の欄のフォーカスを外す。blur() だとフォーカスがダイアログの外（body）へ出るため、ダイアログが
@@ -1987,7 +1949,7 @@ test("メモリーへ移すダイアログの見た目", async ({ page }, testIn
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
-// メモリーへ移した猫の年齢・お迎えからの期間は、メモリーへ移した日で止まるため実行日時に依存しない
+// メモリーへ移した猫の年齢・お迎えからの期間は、メモリーへ移した日で止まる
 test("猫の詳細ページ（メモリー）の見た目", async ({ page }, testInfo) => {
   await page.goto(`/cats/${MEMORIAL_CAT}`);
   await expect(
@@ -2093,8 +2055,6 @@ test("タイムライン（あいまいモードのごはん記録）の見た�
 test.describe("タイムライン（スマートフォン幅）", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  /** 選んだ期間に固定データが入らず、グラフの代わりに記録がないことの表示が出るか */
-  isChartPeriodEmpty?: boolean;
   test("1日の記録が多いケースの見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${BUSY_CAT}/timeline?ym=${YM}`);
     await expect(
@@ -2121,17 +2081,17 @@ type ChartRecordListCase = RecordListCase & {
   /**
    * 撮影前に選ぶ期間タブ。体重記録・ごはん記録は「全期間」で固定データを写す。
    * うんち記録のグラフは今日を右端にした日ごとの列で、全期間のタブがなく
-    isChartPeriodEmpty: true,
    * 固定データ（2024-06）がどの期間にも入らないため、「この期間の記録は
-   * ありません。」の表示を撮る（グラフ本体は実行日に依存するため撮らない）
+   * ありません。」の表示を撮る（グラフ本体は開発用ページで撮る）
    */
   chartPeriodLabel: string;
+  /** 選んだ期間に固定データが入らず、グラフの代わりに記録がないことの表示が出るか */
+  isChartPeriodEmpty?: boolean;
 };
 
 // 期間タブ付きのチャートを持つ記録一覧。「データがあるケース」では
-// 実行日時からの相対期間の外に固定データが出てしまうため、
+// 今日からの相対期間の外に固定データが出てしまうため、
 // chartPeriodLabel のタブに切り替えてから撮影する
-  isChartPeriodEmpty,
 const CHART_RECORD_LISTS: ChartRecordListCase[] = [
   {
     label: "体重記録",
@@ -2153,6 +2113,7 @@ const CHART_RECORD_LISTS: ChartRecordListCase[] = [
     heading: "のうんち記録",
     chartDisclosureTitle: "うんちの時間帯",
     chartPeriodLabel: "半年",
+    isChartPeriodEmpty: true,
   },
 ];
 
@@ -2162,6 +2123,7 @@ for (const {
   heading,
   chartDisclosureTitle,
   chartPeriodLabel,
+  isChartPeriodEmpty,
 } of CHART_RECORD_LISTS) {
   test(`${label}一覧（何もないケース）の見た目`, async ({ page }, testInfo) => {
     await page.goto(`/cats/${EMPTY_CAT}/${path}`);
@@ -2259,15 +2221,6 @@ for (const { label, path, heading } of FLAT_RECORD_LISTS) {
     await expect(
       page.getByRole("heading", { name: `VRTテスト猫${heading}` }),
     ).toBeVisible();
-
-    if (path === "shampoo-records" || path === "brushing-records") {
-      // 経過日数は撮影日で変わるため、固定の値に揃える（シャンプー記録の
-      // 既存のベースライン撮影日 (2026-09-22) の値）。
-      const elapsedDays = page.locator('[class*="elapsed"] strong');
-      await expect(elapsedDays).toHaveText(/^\d+$/);
-      await showFixedText(elapsedDays, "836");
-    }
-
     await takeSnapshot(page, testInfo);
   });
 }
@@ -2348,9 +2301,7 @@ test.describe("記録一覧のページング", () => {
   });
 });
 
-// 直近365日のカレンダーグラフを持つ記録一覧。グラフ部分は実行日時に依存するため
-// ignoreSelectors で除外する（「データがあるケース」のみ、グラフはデータがある
-// ときだけ描画されるため）
+// 直近365日のカレンダーグラフを持つ記録一覧。グラフはデータがあるときだけ描画される
 test("通院記録一覧（何もないケース）の見た目", async ({ page }, testInfo) => {
   await page.goto(`/cats/${EMPTY_CAT}/hospital-visits`);
   await expect(
@@ -2359,14 +2310,7 @@ test("通院記録一覧（何もないケース）の見た目", async ({ page 
   await takeSnapshot(page, testInfo);
 });
 
-// カレンダーグラフ (直近365日のヒートマップ) は実行日時に依存するため
-// ignoreSelectors で除外する。データがあるときだけ描画されるため、
-// このケースにのみ必要
 test.describe("通院記録一覧（データがあるケース）", () => {
-  test.use({
-    ignoreSelectors: ['section[aria-label="通院日カレンダーグラフ"]'],
-  });
-
   test("見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${CAT}/hospital-visits`);
     await expect(
@@ -2409,12 +2353,7 @@ test("掃除の実施記録（対象ごと・何もないケース）の見た�
   await takeSnapshot(page, testInfo);
 });
 
-// こちらもカレンダーグラフがデータがあるときだけ描画されるため、このケースにのみ除外が必要
 test.describe("掃除の実施記録（対象ごと・データがあるケース）", () => {
-  test.use({
-    ignoreSelectors: ['section[aria-label="実施日カレンダーグラフ"]'],
-  });
-
   test("見た目", async ({ page }, testInfo) => {
     await page.goto(`/cats/${CAT}/cleaning/targets/vrt-clean-target-1/records`);
     await expect(
@@ -2496,13 +2435,7 @@ test("掃除対象登録ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
-// 日付・時刻欄の初期値が実行日時 (`new Date()`) になる記録追加ページ。
-// その入力欄だけ ignoreSelectors で除外する
 test.describe("記録追加ページ（日付欄あり）", () => {
-  test.use({
-    ignoreSelectors: ['input[type="date"]', 'input[type="time"]'],
-  });
-
   const NEW_RECORD_PAGES: { label: string; path: string; heading: string }[] = [
     {
       label: "体重記録",
@@ -2682,8 +2615,6 @@ test("通院記録の作成時の支出記録との紐付け確認モーダル�
   await expect(
     page.getByRole("heading", { name: "VRT空猫の通院を記録する" }),
   ).toBeVisible();
-  // 受診日時の初期値は実行日時になるため、固定の値を入れる（ignoreSelectors のマスクは
-  // モーダルの上にも描画されてしまうため使わない）
   await fillAndKeep(page.getByLabel("受診日"), "2024-05-20");
   await fillAndKeep(page.getByLabel("受診時刻"), "10:00");
   await page.getByLabel("受診理由").fill("ワクチン接種");
@@ -3005,11 +2936,6 @@ test.describe("はじめてガイド", () => {
     // プリセットが 1 つもない家のごはん記録の追加画面。VRT の家にはプリセットがあるため、
     // 新しいユーザーの家で撮る。ガイドのパネルが重ならないよう、ガイドの Cookie を消す
     test.describe("ごはん記録", () => {
-      // 日付・時刻欄の初期値が実行日時になるため除外する
-      test.use({
-        ignoreSelectors: ['input[type="date"]', 'input[type="time"]'],
-      });
-
       test("ごはん記録追加ページ（プリセットがないとき）の見た目", async ({
         page,
       }, testInfo) => {
@@ -3084,7 +3010,7 @@ test.describe("はじめてガイド", () => {
     test("ねこの登録（登録済み）の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "cat", VRT_USER_ID);
       await page.goto("/cats");
-      await fixCatListAges(page);
+      await expectCatListLoaded(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "ねこを登録しました" }),
       ).toBeVisible();
@@ -3094,7 +3020,7 @@ test.describe("はじめてガイド", () => {
     test("ごはんの登録（登録済み）の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "food", VRT_USER_ID);
       await page.goto("/cats");
-      await fixCatListAges(page);
+      await expectCatListLoaded(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "ごはんを登録しました" }),
       ).toBeVisible();
@@ -3106,7 +3032,7 @@ test.describe("はじめてガイド", () => {
     }, testInfo) => {
       await setTourPosition(page, "feeding", VRT_USER_ID);
       await page.goto("/cats");
-      await fixCatListAges(page);
+      await expectCatListLoaded(page);
       await expect(
         guideOf(page).getByRole("heading", {
           name: "ごはんの時間・プリセットを登録しました",
@@ -3118,7 +3044,7 @@ test.describe("はじめてガイド", () => {
     test("完了の見た目", async ({ page }, testInfo) => {
       await setTourPosition(page, "done", VRT_USER_ID);
       await page.goto("/cats");
-      await fixCatListAges(page);
+      await expectCatListLoaded(page);
       await expect(
         guideOf(page).getByRole("heading", { name: "準備ができました" }),
       ).toBeVisible();

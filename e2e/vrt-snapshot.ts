@@ -73,6 +73,12 @@ export const test = base.extend<VrtFixtures>({
         ? []
         : ALWAYS_MASKED_SELECTORS;
     ignoreSelectorsByPage.set(page, [...alwaysMasked, ...ignoreSelectors]);
+    // 年齢・経過日数・「きょう」などが撮る日によって変わらないよう、ブラウザの `new Date()` を固定する
+    // （プロジェクトの `metadata.vrtNow`）。タイマーは止めない。サーバーの時刻は変わらない
+    const now = testInfo.project.metadata?.vrtNow;
+    if (typeof now === "string") {
+      await page.clock.setFixedTime(now);
+    }
     await use(page);
     ignoreSelectorsByPage.delete(page);
   },
