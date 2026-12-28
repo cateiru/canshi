@@ -6,7 +6,7 @@ import { GraphqlPagination } from "./GraphqlPagination";
 
 const replace = vi.fn();
 const router = { replace };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/features/navigation/router", () => ({ useRouter: () => router }));
 
 const MIDDLE = {
   hasNextPage: true,

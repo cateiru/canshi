@@ -1,7 +1,6 @@
 "use client";
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import Link from "next/link";
 import { ViewTransition } from "react";
 import { TbPlus, TbSettings } from "react-icons/tb";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { Link } from "@/features/navigation/Link";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import {

@@ -5,12 +5,12 @@ import {
   HouseholdIcon,
   RecordExportIcon,
 } from "@canshi/shared/ui/RecordIcons";
-import Link from "next/link";
 import { useState } from "react";
 import { Breadcrumb, NavCard, Select } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
+import { Link } from "@/features/navigation/Link";
 import { recordExportsPath } from "@/features/record-exports/presentation/paths";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";

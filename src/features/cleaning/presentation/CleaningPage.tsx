@@ -1,7 +1,6 @@
 "use client";
 
 import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { useActionState } from "react";
 import { TbPencil, TbPlus } from "react-icons/tb";
 import {
@@ -17,6 +16,7 @@ import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import styles from "./CleaningPage.module.css";

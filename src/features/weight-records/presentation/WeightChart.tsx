@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { type ReactNode, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
   filterByPeriod,
@@ -11,10 +10,7 @@ import {
 } from "./chart";
 import styles from "./WeightChart.module.css";
 
-const WeightChartCanvas = dynamic(() => import("./WeightChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const WeightChartCanvas = lazy(() => import("./WeightChartCanvas"));
 
 const PERIOD_ORDER: WeightChartPeriod[] = ["1m", "3m", "all"];
 
@@ -66,7 +62,11 @@ export function WeightChart({
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <div className={styles.canvas}>
-          <WeightChartCanvas points={filtered} allPoints={points} />
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+          >
+            <WeightChartCanvas points={filtered} allPoints={points} />
+          </Suspense>
         </div>
       )}
     </Collapsible>

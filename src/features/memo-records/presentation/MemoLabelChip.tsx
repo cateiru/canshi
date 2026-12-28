@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/features/navigation/Link";
 import type { MemoLabelView } from "../domain/memoLabel";
 import styles from "./MemoLabelChip.module.css";
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { notFound, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Breadcrumb } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound, useRouter } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { FoodProductForm } from "./FoodProductForm";
 import styles from "./FoodProductsPage.module.css";

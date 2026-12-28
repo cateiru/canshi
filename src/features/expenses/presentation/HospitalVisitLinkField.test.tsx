@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { useLinkableHospitalVisits } from "./HospitalVisitLinkField";
 
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },

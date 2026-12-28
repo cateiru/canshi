@@ -5,7 +5,7 @@ import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { CatPoopRecordChart } from "./CatPoopRecordChart";
 import type { PoopChartPoint } from "./chart";
 
-vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+vi.mock("@/features/navigation/router", () => ({ notFound: vi.fn() }));
 vi.mock("./PoopRecordChartCanvas", () => ({
   default: ({ points }: { points: PoopChartPoint[] }) => (
     <div data-testid="chart-canvas">

@@ -7,7 +7,7 @@ const deleteRecordExport = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@/features/graphql/presentation/client/useGraphqlDelete", () => ({
   useGraphqlDelete: () => deleteRecordExport,
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/features/navigation/router", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 

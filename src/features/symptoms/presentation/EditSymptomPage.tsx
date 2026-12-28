@@ -1,7 +1,6 @@
 "use client";
 
 import { SymptomIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -9,6 +8,7 @@ import { relatedRecordOptions } from "@/features/graphql/presentation/client/rel
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { hospitalVisitOptionLabel } from "@/features/hospital-visits/domain/labels";
+import { notFound } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { SymptomForm } from "./SymptomForm";

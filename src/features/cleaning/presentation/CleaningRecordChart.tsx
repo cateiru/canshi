@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
 import styles from "./CleaningRecordChart.module.css";
 import {
@@ -10,12 +9,8 @@ import {
   type CleaningRecordCalendarDatum,
 } from "./recordChart";
 
-const CleaningRecordChartCanvas = dynamic(
+const CleaningRecordChartCanvas = lazy(
   () => import("./CleaningRecordChartCanvas"),
-  {
-    ssr: false,
-    loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-  },
 );
 
 type CleaningRecordChartProps = {
@@ -52,11 +47,15 @@ export function CleaningRecordChart({
         {fallback ? (
           <div className={styles.placeholder}>{fallback}</div>
         ) : (
-          <CleaningRecordChartCanvas
-            data={data}
-            from={range.from}
-            to={range.to}
-          />
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+          >
+            <CleaningRecordChartCanvas
+              data={data}
+              from={range.from}
+              to={range.to}
+            />
+          </Suspense>
         )}
       </section>
 

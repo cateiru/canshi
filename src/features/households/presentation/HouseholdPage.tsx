@@ -8,7 +8,6 @@ import {
   MemoLabelIcon,
   RecordExportIcon,
 } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { useState } from "react";
 import {
   Badge,
@@ -25,6 +24,7 @@ import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGr
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { memoLabelsPath } from "@/features/memo-records/presentation/paths";
+import { notFound } from "@/features/navigation/router";
 import { recordExportsPath } from "@/features/record-exports/presentation/paths";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";

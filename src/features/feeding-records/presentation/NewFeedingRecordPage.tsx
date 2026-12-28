@@ -1,13 +1,13 @@
 "use client";
 
 import { FeedingIcon } from "@canshi/shared/ui/RecordIcons";
-import { notFound } from "next/navigation";
 import { Breadcrumb, ButtonLink, RecordEmptyState } from "@/components/ui";
 import { isMemorialCat } from "@/features/cats/domain/memorial";
 import { withHouseholdId } from "@/features/food-products/presentation/paths";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { notFound } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { FeedingRecordForm } from "./FeedingRecordForm";

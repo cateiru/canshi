@@ -1,7 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { type ReactNode, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Collapsible, SegmentedControl } from "@/components/ui";
 import {
   buildPoopChartWindow,
@@ -11,10 +10,7 @@ import {
 } from "./chart";
 import styles from "./PoopRecordChart.module.css";
 
-const PoopRecordChartCanvas = dynamic(() => import("./PoopRecordChartCanvas"), {
-  ssr: false,
-  loading: () => <div className={styles.placeholder} aria-hidden="true" />,
-});
+const PoopRecordChartCanvas = lazy(() => import("./PoopRecordChartCanvas"));
 
 const PERIOD_ORDER: PoopChartPeriod[] = ["1w", "3m", "6m"];
 
@@ -66,13 +62,17 @@ export function PoopRecordChart({
         <div className={styles.emptyPeriod}>この期間の記録はありません。</div>
       ) : (
         <div className={styles.canvas}>
-          <PoopRecordChartCanvas
-            period={period}
-            points={chartWindow.points}
-            dayStartIsos={chartWindow.dayStartIsos}
-            gridIndexes={chartWindow.gridIndexes}
-            tickIndexes={chartWindow.tickIndexes}
-          />
+          <Suspense
+            fallback={<div className={styles.placeholder} aria-hidden="true" />}
+          >
+            <PoopRecordChartCanvas
+              period={period}
+              points={chartWindow.points}
+              dayStartIsos={chartWindow.dayStartIsos}
+              gridIndexes={chartWindow.gridIndexes}
+              tickIndexes={chartWindow.tickIndexes}
+            />
+          </Suspense>
         </div>
       )}
     </Collapsible>

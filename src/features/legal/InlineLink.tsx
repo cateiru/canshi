@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Link } from "@/features/navigation/Link";
 import styles from "./LegalDocumentView.module.css";
 
 /** 規約・ポリシーの本文の中のリンク */
@@ -11,7 +11,7 @@ export function InlineLink({
   children: ReactNode;
 }) {
   const className = styles.inlineLink;
-  // メールアドレスや外部のサイトは、アプリ内の遷移（next/link）にしない
+  // メールアドレスや外部のサイトは、アプリ内の遷移（`Link`）にしない
   if (!href.startsWith("/")) {
     return (
       <a href={href} className={className}>

@@ -5,7 +5,10 @@ import { AppHeader } from "@/features/navigation/AppHeader";
 import { ViewerProvider } from "./ViewerProvider";
 
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname, notFound: vi.fn() }));
+vi.mock("@/features/navigation/router", () => ({
+  usePathname,
+  notFound: vi.fn(),
+}));
 
 const fetchMock = vi.fn<typeof fetch>();
 const reloadPage = vi.fn();

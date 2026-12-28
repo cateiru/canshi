@@ -1,6 +1,5 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -9,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { type GraphQLRequest, useClient, useQuery } from "urql";
+import { notFound } from "@/features/navigation/router";
 import { goToLogin, isUnauthenticated } from "./login";
 import {
   type GraphqlDocument,

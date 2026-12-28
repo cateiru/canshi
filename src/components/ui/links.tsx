@@ -1,4 +1,4 @@
-// `@canshi/shared/ui` のリンクを含むコンポーネントに、Next.js のリンク（`next/link`）を差し込む。
+// `@canshi/shared/ui` のリンクを含むコンポーネントに、アプリのリンク（`@/features/navigation/Link`）を差し込む。
 // Server Component からも使えるよう、Context ではなく props（`linkComponent`）で渡す
 import {
   type BreadcrumbProps,
@@ -24,13 +24,13 @@ import {
   NavCard as SharedNavCard,
   Pagination as SharedPagination,
 } from "@canshi/shared/ui";
-import NextLink from "next/link";
 import { HELP_INDEX_HREF } from "@/features/help/constants";
 import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { LegalDocumentLink } from "@/features/legal/LegalDocumentLink";
+import { Link as RouterLink } from "@/features/navigation/Link";
 import { version } from "../../../package.json";
 
-const Link: LinkComponent = NextLink;
+const Link: LinkComponent = RouterLink;
 
 export function ButtonLink(props: ButtonLinkProps) {
   return <SharedButtonLink linkComponent={Link} {...props} />;

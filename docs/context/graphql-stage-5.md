@@ -233,6 +233,13 @@
 - `next dev` は `src/worker.ts` を通らない。`next.config.ts` の `rewrites` で、開発のときだけ読む `src/app/dev/server/route.dev.ts` に送り、
   同じ `src/server/app.ts` を動かす。本番のビルドには入らず、Next.js をやめるとき（#1037）に消す
 
+### Next.js をやめる（#1037）
+
+- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。
+  `next/navigation`・`next/link` を直接使うのは、ここと `src/app` だけにした（Biome で禁止している）。グラフの遅延読み込みは、
+  `next/dynamic` ではなく React の `lazy` にした。
+  先にまとめておき、切り替える PR で画面を 1 つずつ直さずに済むようにする
+
 ### 写真を持つ記録
 
 - 写真は選んだときに `/api/media/uploads` へ送り、保存では ID だけを送る。記録は保存できて写真だけ失敗したとき（`mediaError`）は、
