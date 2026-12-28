@@ -19,7 +19,7 @@ type ExpenseListProps = {
   catId: string;
   expenses: ExpenseListItemFragment[];
   /** 支出記録を削除する（`useGraphqlDelete`） */
-  onDelete: (variables: DeleteExpenseMutationVariables) => Promise<void>;
+  onDelete: (variables: DeleteExpenseMutationVariables) => Promise<boolean>;
   /** true なら編集・削除の導線を出さない（メモリーへ移した猫のページ） */
   readOnly?: boolean;
 };
