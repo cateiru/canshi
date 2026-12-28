@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addToast, Button, Modal } from "@/components/ui";
-import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
+import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { LogoutSessionDocument } from "./account.generated";
 import styles from "./SessionLogoutButton.module.css";
 
@@ -27,18 +27,17 @@ export function SessionLogoutButton({
 }: SessionLogoutButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const logoutSession = useGraphqlAction(LogoutSessionDocument, reload);
+  const logoutSession = useGraphqlDelete(LogoutSessionDocument, reload);
 
   const handleConfirm = () => {
     startTransition(async () => {
-      const isLoggedOut = await logoutSession({ id: sessionId });
-      setOpen(false);
-      if (isLoggedOut) {
+      await logoutSession({ id: sessionId }, () =>
         addToast({
           title: `「${deviceName}」をログアウトしました`,
           color: "success",
-        });
-      }
+        }),
+      );
+      setOpen(false);
     });
   };
 
