@@ -23,11 +23,6 @@ export function NotificationSettingsPage() {
     SetEmailNotificationEnabledDocument,
     query.reload,
   );
-  // メールでの通知を使えない権限のユーザーでは null になり、設定ごと表示しない
-  const email =
-    query.status === "success"
-      ? query.data.viewer.emailNotificationSettings
-      : null;
 
   return (
     <main className={styles.main}>
@@ -80,31 +75,31 @@ export function NotificationSettingsPage() {
 
       {query.status === "success" ? (
         <>
-          {email ? (
-            <Surface
-              title={
-                <span className={styles.sectionTitle}>
-                  <TbMail className={styles.sectionIcon} aria-hidden="true" />
-                  メールでの通知
-                </span>
-              }
-            >
-              <p className={styles.sectionDescription}>
-                ログインに使っているメールアドレスに届きます。同じ時間のお知らせは、1
-                通にまとめます。
-              </p>
-              {email.isSendable ? (
-                <EmailNotificationToggle
-                  isEnabled={email.isEnabled}
-                  onChange={(isEnabled) => setEmailEnabled({ isEnabled })}
-                />
-              ) : (
-                <Alert color="info">
-                  メールでの通知はこの環境では設定されていません
-                </Alert>
-              )}
-            </Surface>
-          ) : null}
+          <Surface
+            title={
+              <span className={styles.sectionTitle}>
+                <TbMail className={styles.sectionIcon} aria-hidden="true" />
+                メールでの通知
+              </span>
+            }
+          >
+            <p className={styles.sectionDescription}>
+              ログインに使っているメールアドレスに届きます。同じ時間のお知らせは、1
+              通にまとめます。
+            </p>
+            {query.data.viewer.emailNotificationSettings.isSendable ? (
+              <EmailNotificationToggle
+                isEnabled={
+                  query.data.viewer.emailNotificationSettings.isEnabled
+                }
+                onChange={(isEnabled) => setEmailEnabled({ isEnabled })}
+              />
+            ) : (
+              <Alert color="info">
+                メールでの通知はこの環境では設定されていません
+              </Alert>
+            )}
+          </Surface>
 
           <Surface
             className={styles.catSection}
