@@ -10,8 +10,11 @@ import {
   IconButton,
   Modal,
 } from "@/components/ui";
-import type { HouseholdMemberActionResult } from "./actions";
+import type { SubmitRedirect } from "@/features/navigation/types";
 import styles from "./HouseholdMemberActionButton.module.css";
+
+/** Server Action の操作の結果。`error` がなければ、できたことにする */
+export type HouseholdMemberActionResult = SubmitRedirect & { error?: string };
 
 type HouseholdMemberActionButtonProps = {
   /** ボタンと確認ダイアログの実行ボタンに表示する文言（「家から外す」など） */

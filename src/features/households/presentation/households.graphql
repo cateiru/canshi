@@ -1,0 +1,123 @@
+# 家の設定（一覧・作成・詳細）と、家への招待の画面が使うクエリ
+
+query HouseholdsPage {
+  households {
+    id
+    name
+    viewerRole
+    members {
+      userId
+    }
+    cats {
+      id
+    }
+  }
+}
+
+# 招待は、オーナーでなければ null になる
+query HouseholdPage($id: ID!) {
+  viewer {
+    id
+  }
+  household(id: $id) {
+    id
+    name
+    viewerRole
+    members {
+      userId
+      name
+      iconMediaAssetId
+      role
+    }
+    invitations {
+      id
+      createdByName
+      expiresAt
+      createdAt
+    }
+    cats {
+      id
+    }
+  }
+}
+
+query HouseholdInvitationPage($token: String!) {
+  viewer {
+    id
+    name
+    iconImage {
+      id
+    }
+  }
+  householdInvitation(token: $token) {
+    status
+    householdId
+    householdName
+    createdByName
+    createdByIconUrl
+    expiresAt
+  }
+}
+
+mutation CreateHousehold($input: CreateHouseholdInput!) {
+  createHousehold(input: $input) {
+    household {
+      id
+      name
+    }
+  }
+}
+
+mutation UpdateHousehold($id: ID!, $input: UpdateHouseholdInput!) {
+  updateHousehold(id: $id, input: $input) {
+    household {
+      id
+      name
+    }
+  }
+}
+
+mutation DeleteHousehold($id: ID!) {
+  deleteHousehold(id: $id)
+}
+
+mutation RemoveHouseholdMember($householdId: ID!, $userId: ID!) {
+  removeHouseholdMember(householdId: $householdId, userId: $userId) {
+    household {
+      id
+    }
+  }
+}
+
+mutation TransferHouseholdOwnership($householdId: ID!, $userId: ID!) {
+  transferHouseholdOwnership(householdId: $householdId, userId: $userId) {
+    household {
+      id
+      viewerRole
+    }
+  }
+}
+
+mutation LeaveHousehold($id: ID!) {
+  leaveHousehold(id: $id)
+}
+
+mutation CreateHouseholdInvitation($householdId: ID!) {
+  createHouseholdInvitation(householdId: $householdId) {
+    path
+    expiresAt
+  }
+}
+
+mutation RevokeHouseholdInvitation($householdId: ID!, $id: ID!) {
+  revokeHouseholdInvitation(householdId: $householdId, id: $id)
+}
+
+mutation AcceptHouseholdInvitation($token: String!) {
+  acceptHouseholdInvitation(token: $token) {
+    household {
+      id
+      name
+    }
+  }
+}
