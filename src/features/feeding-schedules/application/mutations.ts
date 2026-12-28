@@ -24,7 +24,7 @@ export async function createFeedingSchedule(
   householdId: string,
   userId: string,
   input: FeedingScheduleFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const repository = createFeedingScheduleRepository(d1);
   if (await repository.existsAtTime(householdId, input.time)) {
@@ -55,7 +55,7 @@ export async function updateFeedingScheduleNotify(
   userId: string,
   scheduleId: string,
   input: FeedingScheduleNotifyFormInput,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const updated = await createFeedingScheduleRepository(
     d1,
@@ -84,7 +84,7 @@ export async function deleteFeedingSchedule(
   householdId: string,
   userId: string,
   scheduleId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingScheduleMutationResult> {
   const deleted = await createFeedingScheduleRepository(d1).removeForMember(
     householdId,

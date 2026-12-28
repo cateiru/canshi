@@ -46,7 +46,7 @@ export type FeedingRecordItemWithProduct = {
 /** 記録の ID → 明細（商品名を含む）。並び順のとおり。明細のない記録は含まない */
 export async function listFeedingRecordItemsByRecordIds(
   recordIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, FeedingRecordItemWithProduct[]>> {
   const db = getDb(d1);
   const itemsByRecordId = new Map<string, FeedingRecordItemWithProduct[]>();
@@ -99,7 +99,7 @@ const RECENT_ITEMS_SCANNED = RECENT_FOOD_PRODUCTS * 10;
  */
 export async function listRecentlyUsedFoodProductIds(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, string[]>> {
   const db = getDb(d1);
   const recentItems = alias(feedingRecordItems, "recent_items");
@@ -162,7 +162,7 @@ export async function listRecentlyUsedFoodProductIds(
 export function listFeedingRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(getDb(d1), feedingRecords, catIds, page);
 }
@@ -170,7 +170,7 @@ export function listFeedingRecordPages(
 /** 複数の猫のごはんの記録の件数 */
 export function countFeedingRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), feedingRecords, catIds);
 }
@@ -188,7 +188,7 @@ export type FeedingEstimateRecord = {
 export async function listFeedingEstimates(
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, FeedingEstimateRecord[]>> {
   const rows = await getDb(d1)
     .select({
@@ -235,7 +235,7 @@ export async function listFeedingEstimates(
 export async function getFeedingRecordRowForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -254,7 +254,7 @@ export async function getFeedingRecordRowForCat(
 /** ごはんの記録の明細（商品名・画像を含まない行）。並び順のとおり */
 export async function listFeedingRecordItemRows(
   feedingRecordId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingRecordItem[]> {
   return getDb(d1)
     .select()

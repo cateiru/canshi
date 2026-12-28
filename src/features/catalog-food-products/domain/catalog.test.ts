@@ -65,6 +65,7 @@ async function addCatalog(
 async function search(params: Record<string, string>) {
   const { items } = await searchCatalogFoodProducts(
     parseCatalogSearchParams(params),
+    TEST_D1,
   );
   return items.map((item) => item.id);
 }
@@ -188,6 +189,7 @@ describe("searchCatalogFoodProducts", () => {
     }
     const result = await searchCatalogFoodProducts(
       parseCatalogSearchParams({}),
+      TEST_D1,
     );
     expect(result.items).toHaveLength(50);
     expect(result.hasMore).toBe(true);
@@ -238,9 +240,9 @@ describe("addCatalogFoodProductToHousehold", () => {
       ENV,
     );
     expect([
-      ...(await listAddedCatalogFoodProducts("household-1")).keys(),
+      ...(await listAddedCatalogFoodProducts("household-1", TEST_D1)).keys(),
     ]).toEqual(["wet-kitten"]);
-    expect(await listAddedCatalogFoodProducts("household-2")).toEqual(
+    expect(await listAddedCatalogFoodProducts("household-2", TEST_D1)).toEqual(
       new Map(),
     );
   });
@@ -284,7 +286,7 @@ describe("addCatalogFoodProductToHousehold", () => {
   it("追加した商品が保管庫にあるときは、重ねて追加せず、保管庫にあることを返す", async () => {
     await add("dry-adult", 500);
     const [added] = await db.select().from(foodProducts);
-    expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
+    expect(await listAddedCatalogFoodProducts("household-1", TEST_D1)).toEqual(
       new Map([["dry-adult", { foodProductId: added.id, isArchived: false }]]),
     );
 
@@ -293,7 +295,7 @@ describe("addCatalogFoodProductToHousehold", () => {
       .set({ archivedAt: new Date("2026-10-05T00:00:00Z") })
       .where(eq(foodProducts.id, added.id));
 
-    expect(await listAddedCatalogFoodProducts("household-1")).toEqual(
+    expect(await listAddedCatalogFoodProducts("household-1", TEST_D1)).toEqual(
       new Map([["dry-adult", { foodProductId: added.id, isArchived: true }]]),
     );
     expect(await add("dry-adult", 500)).toEqual({ failure: "archived" });

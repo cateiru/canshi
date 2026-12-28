@@ -11,7 +11,7 @@ import {
   recordChangeLogs,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
   executeGraphql,
@@ -248,6 +248,7 @@ describe("ごはんの記録の書き込み", () => {
         ],
       }),
       userActor(user),
+      TEST_D1,
     );
     expect(await savedRow(record.id)).toEqual(
       await savedRow("id" in byForm ? byForm.id : ""),

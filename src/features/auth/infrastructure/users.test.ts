@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -6,6 +7,7 @@ import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   findOrCreateUserByEmail,
   findUnlinkedUserByEmailHash,
@@ -31,7 +33,7 @@ beforeEach(async () => {
 
 describe("findOrCreateUserByEmail", () => {
   it("ユーザーが 1 件もなければ、管理者ユーザーとして作る", async () => {
-    const user = await findOrCreateUserByEmail("owner@example.com");
+    const user = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
 
     expect(user.name).toBe(INITIAL_USER_NAME);
     expect(user.role).toBe("admin");
@@ -42,16 +44,16 @@ describe("findOrCreateUserByEmail", () => {
   });
 
   it("同じメールアドレスでは同じユーザーを返し、ユーザーを増やさない", async () => {
-    const first = await findOrCreateUserByEmail("owner@example.com");
-    const second = await findOrCreateUserByEmail("owner@example.com");
+    const first = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
+    const second = await findOrCreateUserByEmail("owner@example.com", TEST_D1);
 
     expect(second.id).toBe(first.id);
     expect(await db.select().from(users)).toHaveLength(1);
   });
 
   it("2 人目以降は一般のユーザーとして作る", async () => {
-    await findOrCreateUserByEmail("owner@example.com");
-    const user = await findOrCreateUserByEmail("family@example.com");
+    await findOrCreateUserByEmail("owner@example.com", TEST_D1);
+    const user = await findOrCreateUserByEmail("family@example.com", TEST_D1);
 
     expect(user.name).toBe(NEW_USER_NAME);
     expect(user.role).toBe("member");
@@ -65,7 +67,7 @@ describe("findUserByEmail", () => {
       .insert(users)
       .values({ id: "unlinked", name: "未紐付け", emailHash: "hash-owner" });
 
-    expect(await findUserByEmail("owner@example.com")).toBeNull();
+    expect(await findUserByEmail("owner@example.com", TEST_D1)).toBeNull();
     expect(await db.select().from(users)).toHaveLength(1);
   });
 });
@@ -78,10 +80,12 @@ describe("findUnlinkedUserByEmailHash", () => {
       emailHash: "hash-owner",
     });
 
-    expect((await findUnlinkedUserByEmailHash("hash-owner"))?.id).toBe(
+    expect((await findUnlinkedUserByEmailHash("hash-owner", TEST_D1))?.id).toBe(
       "legacy",
     );
-    expect(await findUnlinkedUserByEmailHash("hash-family")).toBeNull();
+    expect(
+      await findUnlinkedUserByEmailHash("hash-family", TEST_D1),
+    ).toBeNull();
   });
 
   it("メールアドレスを保存済みのユーザーは返さない", async () => {
@@ -92,7 +96,7 @@ describe("findUnlinkedUserByEmailHash", () => {
       emailHash: "hash-owner",
     });
 
-    expect(await findUnlinkedUserByEmailHash("hash-owner")).toBeNull();
+    expect(await findUnlinkedUserByEmailHash("hash-owner", TEST_D1)).toBeNull();
   });
 });
 
@@ -104,7 +108,7 @@ describe("linkUserEmail", () => {
       emailHash: "hash-owner",
     });
 
-    const user = await linkUserEmail("legacy", "owner@example.com");
+    const user = await linkUserEmail("legacy", "owner@example.com", TEST_D1);
 
     expect(user.id).toBe("legacy");
     expect(user.email).toBe("owner@example.com");
@@ -119,7 +123,9 @@ describe("linkUserEmail", () => {
       email: "owner@example.com",
     });
 
-    await expect(linkUserEmail("linked", "other@example.com")).rejects.toThrow(
+    await expect(
+      linkUserEmail("linked", "other@example.com", TEST_D1),
+    ).rejects.toThrow(
       "ログインしたユーザーにメールアドレスを保存できませんでした",
     );
     const [row] = await db.select().from(users).where(eq(users.id, "linked"));

@@ -15,7 +15,7 @@ export async function transferHouseholdOwnership(
   householdId: string,
   currentOwnerUserId: string,
   nextOwnerUserId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<TransferOwnershipResult> {
   if (currentOwnerUserId === nextOwnerUserId) {
     return { ok: false, error: "すでにオーナーです" };

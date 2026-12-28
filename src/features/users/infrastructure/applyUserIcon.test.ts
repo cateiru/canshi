@@ -35,7 +35,7 @@ vi.mock("@/features/media/infrastructure/storage", async () => {
       }
       const ids = assets.map((asset) => asset.id);
       deletedAssetIds.push(...ids);
-      await detachUserIcons(ids);
+      await detachUserIcons(ids, TEST_D1);
       await db.delete(mediaAssets).where(inArray(mediaAssets.id, ids));
     },
   };

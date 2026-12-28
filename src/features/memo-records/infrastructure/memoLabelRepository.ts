@@ -19,9 +19,7 @@ import { isHouseholdMemberCondition } from "@/features/households/infrastructure
 import type { MemoLabelRepository } from "../domain/memoLabelRepository";
 
 /** D1 に保存する `MemoLabelRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
-export function createMemoLabelRepository(
-  d1?: D1Database,
-): MemoLabelRepository {
+export function createMemoLabelRepository(d1: D1Database): MemoLabelRepository {
   const db = getDb(d1);
   const ofMember = (userId: string, id: string) =>
     and(

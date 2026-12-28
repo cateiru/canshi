@@ -159,9 +159,7 @@ function toolRegistry(server: McpServer): OperationRegistry {
  * （`../infrastructure/permissions.ts`）だけを参照する。
  * 許可していない猫は、存在しない猫と区別しない。記録の書き込みや家ごとの操作（ごはん商品・
  * プリセット・家・猫など）は、接続に許可した操作だけを、読み取りを許可した範囲の中で行える。共通のごはん商品は、
- * admin のユーザーが接続に許可した操作だけを行える。
- * Next.js（OpenNext）の外で動くため、D1 は `getCloudflareContext()` ではなく
- * `env.DB` を明示的に渡す
+ * admin のユーザーが接続に許可した操作だけを行える
  */
 export function createCanshiMcpServer(
   env: Env,

@@ -13,7 +13,7 @@ import { type Symptom, symptoms } from "@/db/schema";
 export async function getSymptomForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Symptom | null> {
   const [record] = await getDb(d1)
     .select()
@@ -41,7 +41,7 @@ const PAGE_COLUMNS: RecordPageColumns<typeof symptoms> = {
 export function listSymptomPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(getDb(d1), symptoms, catIds, page, PAGE_COLUMNS);
 }
@@ -49,7 +49,7 @@ export function listSymptomPages(
 /** 複数の猫の症状の記録の件数 */
 export function countSymptoms(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), symptoms, catIds, PAGE_COLUMNS);
 }
@@ -60,7 +60,7 @@ export function countSymptoms(
  */
 export async function listSymptomsByIds(
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, Symptom>> {
   const db = getDb(d1);
   const rows = await Promise.all(

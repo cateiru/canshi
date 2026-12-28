@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { mcpConnectionUsages, mcpPermissions, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   getGrantClientId,
   getMcpClientSummaries,
@@ -22,7 +24,6 @@ vi.mock("@/db/client", () => ({
   getDb: () => db,
 }));
 
-const d1 = {} as D1Database;
 const NOW = new Date("2026-10-12T00:00:00Z");
 const NOW_SECONDS = NOW.getTime() / 1000;
 
@@ -44,7 +45,7 @@ afterEach(() => {
  * 同じキー・形式で、クライアント・grant・アクセストークンを保存する
  */
 async function seed() {
-  const store = new D1KvStore(d1);
+  const store = new D1KvStore(TEST_D1);
   await store.put(
     "client:client-chatgpt",
     JSON.stringify({
@@ -149,7 +150,7 @@ describe("listUserMcpConnections", () => {
   it("ユーザーの期限内の接続を新しい順に、クライアントの名前と合わせて返す", async () => {
     await seed();
 
-    expect(await listUserMcpConnections("user-1", d1)).toEqual([
+    expect(await listUserMcpConnections("user-1", TEST_D1)).toEqual([
       {
         id: "grantNew2",
         clientId: "client-noname",
@@ -171,12 +172,12 @@ describe("listUserMcpConnections", () => {
 
   it("CIMD のクライアントは、同意したときに grant に残した名前を返す", async () => {
     await seed();
-    await new D1KvStore(d1).put(
+    await new D1KvStore(TEST_D1).put(
       "grant:user-1:grantCimd",
       JSON.stringify(cimdGrant("grantCimd", "https://claude.ai/cb")),
     );
 
-    const [connection] = await listUserMcpConnections("user-1", d1);
+    const [connection] = await listUserMcpConnections("user-1", TEST_D1);
     expect(connection).toMatchObject({
       id: "grantCimd",
       clientId: CIMD_CLIENT_ID,
@@ -215,7 +216,7 @@ describe("listUserMcpConnections", () => {
     ]);
 
     expect(
-      (await listUserMcpConnections("user-1", d1)).map(
+      (await listUserMcpConnections("user-1", TEST_D1)).map(
         ({ id, lastUsedAt }) => ({ id, lastUsedAt }),
       ),
     ).toEqual([
@@ -233,15 +234,21 @@ describe("getUserMcpConnection", () => {
   it("ユーザーの期限内の接続だけを返す", async () => {
     await seed();
 
-    expect(await getUserMcpConnection("user-1", "grant_old-1", d1)).toEqual(
+    expect(
+      await getUserMcpConnection("user-1", "grant_old-1", TEST_D1),
+    ).toEqual(
       expect.objectContaining({
         id: "grant_old-1",
         clientId: "client-chatgpt",
       }),
     );
-    expect(await getUserMcpConnection("user-1", "grantExpired", d1)).toBeNull();
-    expect(await getUserMcpConnection("user-1", "grantOther", d1)).toBeNull();
-    expect(await getUserMcpConnection("user-1", "missing", d1)).toBeNull();
+    expect(
+      await getUserMcpConnection("user-1", "grantExpired", TEST_D1),
+    ).toBeNull();
+    expect(
+      await getUserMcpConnection("user-1", "grantOther", TEST_D1),
+    ).toBeNull();
+    expect(await getUserMcpConnection("user-1", "missing", TEST_D1)).toBeNull();
   });
 });
 
@@ -249,12 +256,12 @@ describe("getGrantClientId", () => {
   it("ユーザーの grant のクライアントの ID を返し、無い・キーの区切りを含む ID なら null", async () => {
     await seed();
 
-    expect(await getGrantClientId("user-1", "grant_old-1", d1)).toBe(
+    expect(await getGrantClientId("user-1", "grant_old-1", TEST_D1)).toBe(
       "client-chatgpt",
     );
-    expect(await getGrantClientId("user-1", "grantOther", d1)).toBeNull();
+    expect(await getGrantClientId("user-1", "grantOther", TEST_D1)).toBeNull();
     expect(
-      await getGrantClientId("user-1", "grantNew2:token-c", d1),
+      await getGrantClientId("user-1", "grantNew2:token-c", TEST_D1),
     ).toBeNull();
   });
 });
@@ -263,9 +270,9 @@ describe("revokeUserMcpConnection", () => {
   it("接続の grant とアクセストークンだけを削除する", async () => {
     const store = await seed();
 
-    expect(await revokeUserMcpConnection("user-1", "grant_old-1", d1)).toBe(
-      true,
-    );
+    expect(
+      await revokeUserMcpConnection("user-1", "grant_old-1", TEST_D1),
+    ).toBe(true);
 
     expect(await store.get("grant:user-1:grant_old-1")).toBeNull();
     expect(await store.get("token:user-1:grant_old-1:token-a")).toBeNull();
@@ -276,7 +283,7 @@ describe("revokeUserMcpConnection", () => {
     expect(await store.get("grant:user-2:grantOther")).not.toBeNull();
     expect(await store.get("client:client-chatgpt")).not.toBeNull();
     expect(
-      (await listUserMcpConnections("user-1", d1)).map(({ id }) => id),
+      (await listUserMcpConnections("user-1", TEST_D1)).map(({ id }) => id),
     ).toEqual(["grantNew2"]);
   });
 
@@ -292,7 +299,7 @@ describe("revokeUserMcpConnection", () => {
       { userId: "user-2", clientId: "client-chatgpt", readableCatIds: ["c"] },
     ]);
 
-    await revokeUserMcpConnection("user-1", "grant_old-1", d1);
+    await revokeUserMcpConnection("user-1", "grant_old-1", TEST_D1);
 
     expect(
       (await db.select().from(mcpPermissions)).map(({ userId, clientId }) => ({
@@ -322,10 +329,10 @@ describe("revokeUserMcpConnection", () => {
       readableCatIds: ["c"],
     });
 
-    await revokeUserMcpConnection("user-1", "grantCimdA", d1);
+    await revokeUserMcpConnection("user-1", "grantCimdA", TEST_D1);
     expect(await db.select().from(mcpPermissions)).toHaveLength(1);
 
-    await revokeUserMcpConnection("user-1", "grantCimdB", d1);
+    await revokeUserMcpConnection("user-1", "grantCimdB", TEST_D1);
     expect(await db.select().from(mcpPermissions)).toEqual([]);
   });
 
@@ -341,7 +348,7 @@ describe("revokeUserMcpConnection", () => {
       { userId: "user-2", grantId: "grantOther", lastUsedAt: NOW },
     ]);
 
-    await revokeUserMcpConnection("user-1", "grant_old-1", d1);
+    await revokeUserMcpConnection("user-1", "grant_old-1", TEST_D1);
 
     expect(
       (await db.select().from(mcpConnectionUsages)).map(
@@ -359,13 +366,13 @@ describe("revokeUserMcpConnection", () => {
     await recordMcpConnectionUsage(
       "user-1",
       "grant_old-1",
-      d1,
+      TEST_D1,
       new Date(NOW.getTime() - 600 * 1000),
     );
 
-    await revokeUserMcpConnection("user-1", "grant_old-1", d1);
+    await revokeUserMcpConnection("user-1", "grant_old-1", TEST_D1);
     // 解除の前にトークンを確かめたリクエストの記録が、解除の後に書き込まれる場合を再現する
-    await recordMcpConnectionUsage("user-1", "grant_old-1", d1, NOW);
+    await recordMcpConnectionUsage("user-1", "grant_old-1", TEST_D1, NOW);
 
     expect(await db.select().from(mcpConnectionUsages)).toEqual([]);
   });
@@ -375,7 +382,7 @@ describe("revokeUserMcpConnection", () => {
     // 解除の前にトークンの更新が grant を読んでいた場合の書き戻しを再現する
     const grantBeforeRevoke = await store.get("grant:user-1:grant_old-1");
 
-    await revokeUserMcpConnection("user-1", "grant_old-1", d1);
+    await revokeUserMcpConnection("user-1", "grant_old-1", TEST_D1);
     await store.put("grant:user-1:grant_old-1", grantBeforeRevoke as string);
     await store.put("token:user-1:grant_old-1:token-new", "{}", {
       expirationTtl: 3600,
@@ -384,7 +391,7 @@ describe("revokeUserMcpConnection", () => {
     expect(await store.get("grant:user-1:grant_old-1")).toBeNull();
     expect(await store.get("token:user-1:grant_old-1:token-new")).toBeNull();
     expect(
-      (await listUserMcpConnections("user-1", d1)).map(({ id }) => id),
+      (await listUserMcpConnections("user-1", TEST_D1)).map(({ id }) => id),
     ).toEqual(["grantNew2"]);
     // ほかの接続のトークンは引き続き書き込める
     await store.put("token:user-1:grantNew2:token-new", "{}");
@@ -394,7 +401,7 @@ describe("revokeUserMcpConnection", () => {
   it("別のユーザーの接続は解除できない", async () => {
     const store = await seed();
 
-    expect(await revokeUserMcpConnection("user-1", "grantOther", d1)).toBe(
+    expect(await revokeUserMcpConnection("user-1", "grantOther", TEST_D1)).toBe(
       false,
     );
 
@@ -405,12 +412,14 @@ describe("revokeUserMcpConnection", () => {
   it("存在しない ID や、キーの区切りを含む ID は何も削除しない", async () => {
     const store = await seed();
 
-    expect(await revokeUserMcpConnection("user-1", "missing", d1)).toBe(false);
-    expect(await revokeUserMcpConnection("user-2:grantOther", "x", d1)).toBe(
+    expect(await revokeUserMcpConnection("user-1", "missing", TEST_D1)).toBe(
       false,
     );
     expect(
-      await revokeUserMcpConnection("user-1", "grantNew2:token-c", d1),
+      await revokeUserMcpConnection("user-2:grantOther", "x", TEST_D1),
+    ).toBe(false);
+    expect(
+      await revokeUserMcpConnection("user-1", "grantNew2:token-c", TEST_D1),
     ).toBe(false);
 
     expect(await store.get("grant:user-1:grantNew2")).not.toBeNull();
@@ -433,14 +442,16 @@ describe("getMcpClientSummaries", () => {
   it("登録の名前と、grant の認可コードの渡し先のアプリを返す", async () => {
     await seed();
 
-    expect(await getMcpClientSummary("user-1", "client-chatgpt", d1)).toEqual({
+    expect(
+      await getMcpClientSummary("user-1", "client-chatgpt", TEST_D1),
+    ).toEqual({
       clientName: "ChatGPT",
       app: "openai",
     });
   });
 
   it("CIMD のクライアントは grant に残した名前と、渡し先のアプリを返す", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     await store.put(
       "grant:user-1:grantCimd",
       JSON.stringify(
@@ -448,21 +459,25 @@ describe("getMcpClientSummaries", () => {
       ),
     );
 
-    expect(await getMcpClientSummary("user-1", CIMD_CLIENT_ID, d1)).toEqual({
+    expect(
+      await getMcpClientSummary("user-1", CIMD_CLIENT_ID, TEST_D1),
+    ).toEqual({
       clientName: "Claude",
       app: "claude",
     });
   });
 
   it("接続を解除した CIMD のクライアントは、ID の URL からアプリを決める", async () => {
-    expect(await getMcpClientSummary("user-1", CIMD_CLIENT_ID, d1)).toEqual({
+    expect(
+      await getMcpClientSummary("user-1", CIMD_CLIENT_ID, TEST_D1),
+    ).toEqual({
       clientName: null,
       app: "claude",
     });
   });
 
   it("接続を解除したクライアントは、登録の渡し先がすべて同じアプリのときだけアプリを返す", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     await store.put(
       "client:client-same",
       JSON.stringify({
@@ -486,18 +501,22 @@ describe("getMcpClientSummaries", () => {
       }),
     );
 
-    expect(await getMcpClientSummary("user-1", "client-same", d1)).toEqual({
-      clientName: "ChatGPT",
-      app: "openai",
-    });
-    expect(await getMcpClientSummary("user-1", "client-mixed", d1)).toEqual({
+    expect(await getMcpClientSummary("user-1", "client-same", TEST_D1)).toEqual(
+      {
+        clientName: "ChatGPT",
+        app: "openai",
+      },
+    );
+    expect(
+      await getMcpClientSummary("user-1", "client-mixed", TEST_D1),
+    ).toEqual({
       clientName: "ChatGPT",
       app: null,
     });
   });
 
   it("grant の渡し先がわからないアプリなら、登録の渡し先は使わない", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     await store.put(
       "client:client-spoofed",
       JSON.stringify({
@@ -520,21 +539,25 @@ describe("getMcpClientSummaries", () => {
       }),
     );
 
-    expect(await getMcpClientSummary("user-1", "client-spoofed", d1)).toEqual({
+    expect(
+      await getMcpClientSummary("user-1", "client-spoofed", TEST_D1),
+    ).toEqual({
       clientName: "ChatGPT",
       app: null,
     });
   });
 
   it("登録も grant も無いクライアントは、名前もアプリも返さない", async () => {
-    expect(await getMcpClientSummary("user-1", "client-gone", d1)).toEqual({
-      clientName: null,
-      app: null,
-    });
+    expect(await getMcpClientSummary("user-1", "client-gone", TEST_D1)).toEqual(
+      {
+        clientName: null,
+        app: null,
+      },
+    );
   });
 
   it("ユーザーごとの grant を取り違えず、期限切れの登録は使わない", async () => {
-    const store = new D1KvStore(d1);
+    const store = new D1KvStore(TEST_D1);
     const chatgpt = {
       clientId: "shared",
       clientName: "共有のアプリ",
@@ -566,7 +589,7 @@ describe("getMcpClientSummaries", () => {
       { userId: "user-10", clientId: "shared" },
       { userId: "user-1", clientId: "expired" },
     ];
-    const summaries = await getMcpClientSummaries(refs, d1);
+    const summaries = await getMcpClientSummaries(refs, TEST_D1);
 
     expect(refs.map((ref) => summaries.get(mcpClientSummaryKey(ref)))).toEqual([
       { clientName: "共有のアプリ", app: "openai" },

@@ -10,8 +10,7 @@ import { listFeedingRecordItemRows } from "../infrastructure/queries";
 
 /*
  * ごはん記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 /** 商品を選び直せば保存できるときは、`field` に明細（`items`）を入れる */
@@ -42,7 +41,7 @@ export async function createFeedingRecord(
   cat: FeedingRecordCat,
   data: FeedingRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveFeedingRecordResult> {
   const repository = createFeedingRecordRepository(d1);
   const householdId = cat.householdId;
@@ -82,7 +81,7 @@ export async function updateFeedingRecord(
   id: string,
   data: FeedingRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveFeedingRecordResult> {
   const repository = createFeedingRecordRepository(d1);
   const occurredAt = await repository.findOccurredAtForCat(cat.id, id);
@@ -132,7 +131,7 @@ export async function deleteFeedingRecord(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createFeedingRecordRepository(d1).remove(catId, id, actor);
 }

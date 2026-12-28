@@ -9,7 +9,7 @@ import {
   symptoms,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import {
   errorCodeOf,
@@ -150,6 +150,7 @@ describe("服薬の GraphQL", () => {
       "cat-1",
       medicationFormSchema.parse({ ...INPUT, dosesPerDay: "2" }),
       userActor(user),
+      TEST_D1,
     );
     expect(await contentOf(record.id)).toEqual(
       await contentOf("id" in byForm ? byForm.id : ""),

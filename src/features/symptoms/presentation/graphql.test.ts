@@ -7,7 +7,7 @@ import {
   symptoms,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
@@ -103,6 +103,7 @@ describe("症状の記録の書き込み", () => {
       "cat-1",
       symptomFormSchema.parse({ ...INPUT, status: "ongoing" }),
       userActor(user),
+      TEST_D1,
     );
     expect(await contentOf(record.id)).toEqual(
       await contentOf("id" in byForm ? byForm.id : ""),

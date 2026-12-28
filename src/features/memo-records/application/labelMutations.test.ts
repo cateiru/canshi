@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -14,6 +15,7 @@ import {
   memoRecords,
   users,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   listMemoLabels,
   listMemoLabelsByRecordIds,
@@ -105,77 +107,99 @@ function memoInput(labelIds: string[], labels: LabelInput[] = []) {
 }
 
 async function addMemo(labelIds: string[], cat = tama) {
-  const saved = await createMemoRecord(cat, memoInput(labelIds), actor);
+  const saved = await createMemoRecord(
+    cat,
+    memoInput(labelIds),
+    actor,
+    TEST_D1,
+  );
   if (!("id" in saved)) throw new Error("メモを追加できなかった");
   return saved.id;
 }
 
 async function labelIdsOf(memoRecordId: string) {
-  const labels = await listMemoLabelsByRecordIds([memoRecordId]);
+  const labels = await listMemoLabelsByRecordIds([memoRecordId], TEST_D1);
   return (labels.get(memoRecordId) ?? []).map(({ id }) => id);
 }
 
 describe("ラベルの追加", () => {
   it("家のメンバーがラベルを追加できる", async () => {
-    const saved = await createMemoLabel("owner", "home", {
-      name: "性格",
-    });
+    const saved = await createMemoLabel(
+      "owner",
+      "home",
+      {
+        name: "性格",
+      },
+      TEST_D1,
+    );
 
     expect(saved).toEqual({ id: expect.any(String) });
-    expect((await listMemoLabels("home")).map(({ name }) => name)).toEqual([
-      "お手入れ",
-      "病院",
-      "性格",
-    ]);
+    expect(
+      (await listMemoLabels("home", TEST_D1)).map(({ name }) => name),
+    ).toEqual(["お手入れ", "病院", "性格"]);
   });
 
   it("同じ家に同じ名前のラベルは追加できない。別の家のラベルとは重なってよい", async () => {
-    expect(await createMemoLabel("owner", "home", { name: "病院" })).toEqual({
+    expect(
+      await createMemoLabel("owner", "home", { name: "病院" }, TEST_D1),
+    ).toEqual({
       failure: "duplicateName",
     });
-    expect(await createMemoLabel("owner", "home", { name: "別の家" })).toEqual({
+    expect(
+      await createMemoLabel("owner", "home", { name: "別の家" }, TEST_D1),
+    ).toEqual({
       id: expect.any(String),
     });
   });
 
   it("メンバーでない家には追加できず、同じ名前のラベルがあるかもわからない", async () => {
     for (const name of ["性格", "別の家"]) {
-      expect(await createMemoLabel("owner", "other", { name })).toEqual({
+      expect(
+        await createMemoLabel("owner", "other", { name }, TEST_D1),
+      ).toEqual({
         failure: "notFound",
       });
     }
-    expect(await listMemoLabels("other")).toHaveLength(1);
+    expect(await listMemoLabels("other", TEST_D1)).toHaveLength(1);
   });
 });
 
 describe("ラベルの編集", () => {
   it("名前を変えられる（今と同じ名前でも保存できる）", async () => {
-    expect(await updateMemoLabel("owner", "care", { name: "ケア" })).toEqual({
+    expect(
+      await updateMemoLabel("owner", "care", { name: "ケア" }, TEST_D1),
+    ).toEqual({
       id: "care",
     });
-    expect(await updateMemoLabel("owner", "care", { name: "ケア" })).toEqual({
+    expect(
+      await updateMemoLabel("owner", "care", { name: "ケア" }, TEST_D1),
+    ).toEqual({
       id: "care",
     });
-    expect((await listMemoLabels("home"))[0]).toEqual({
+    expect((await listMemoLabels("home", TEST_D1))[0]).toEqual({
       id: "care",
       name: "ケア",
     });
   });
 
   it("同じ家の別のラベルと同じ名前にはできない", async () => {
-    expect(await updateMemoLabel("owner", "care", { name: "病院" })).toEqual({
+    expect(
+      await updateMemoLabel("owner", "care", { name: "病院" }, TEST_D1),
+    ).toEqual({
       failure: "duplicateName",
     });
-    expect((await listMemoLabels("home"))[0].name).toBe("お手入れ");
+    expect((await listMemoLabels("home", TEST_D1))[0].name).toBe("お手入れ");
   });
 
   it("メンバーでない家のラベルは、存在しないラベルと区別せずに断る", async () => {
     for (const id of ["other-label", "unknown"]) {
-      expect(await updateMemoLabel("owner", id, { name: "変更" })).toEqual({
+      expect(
+        await updateMemoLabel("owner", id, { name: "変更" }, TEST_D1),
+      ).toEqual({
         failure: "notFound",
       });
     }
-    expect((await listMemoLabels("other"))[0].name).toBe("別の家");
+    expect((await listMemoLabels("other", TEST_D1))[0].name).toBe("別の家");
   });
 });
 
@@ -183,20 +207,20 @@ describe("ラベルの削除", () => {
   it("メモに付いていないラベルを削除できる", async () => {
     await addMemo(["hospital"]);
 
-    expect(await deleteMemoLabel("owner", "care")).toBe("deleted");
-    expect((await listMemoLabels("home")).map(({ id }) => id)).toEqual([
-      "hospital",
-    ]);
+    expect(await deleteMemoLabel("owner", "care", TEST_D1)).toBe("deleted");
+    expect((await listMemoLabels("home", TEST_D1)).map(({ id }) => id)).toEqual(
+      ["hospital"],
+    );
   });
 
   it("メモに付いているラベルは削除できない。外すと削除できる", async () => {
     const id = await addMemo(["care"]);
 
-    expect(await deleteMemoLabel("owner", "care")).toBe("inUse");
+    expect(await deleteMemoLabel("owner", "care", TEST_D1)).toBe("inUse");
     expect(await labelIdsOf(id)).toEqual(["care"]);
 
-    await updateMemoRecord(tama, id, memoInput([]), actor);
-    expect(await deleteMemoLabel("owner", "care")).toBe("deleted");
+    await updateMemoRecord(tama, id, memoInput([]), actor, TEST_D1);
+    expect(await deleteMemoLabel("owner", "care", TEST_D1)).toBe("deleted");
   });
 
   it("削除したメモにだけ付いているラベルは、紐付けごと削除できる", async () => {
@@ -206,7 +230,7 @@ describe("ラベルの削除", () => {
       .set({ deletedAt: new Date() })
       .where(eq(memoRecords.id, deletedId));
 
-    expect(await deleteMemoLabel("owner", "care")).toBe("deleted");
+    expect(await deleteMemoLabel("owner", "care", TEST_D1)).toBe("deleted");
     // ほかのラベルの紐付けは残す
     expect(await db.select().from(memoRecordLabels)).toEqual([
       { memoRecordId: deletedId, memoLabelId: "hospital" },
@@ -221,7 +245,7 @@ describe("ラベルの削除", () => {
       .set({ deletedAt: new Date() })
       .where(eq(memoRecords.id, deletedId));
 
-    expect(await deleteMemoLabel("owner", "care")).toBe("inUse");
+    expect(await deleteMemoLabel("owner", "care", TEST_D1)).toBe("inUse");
     expect(await db.select().from(memoRecordLabels)).toHaveLength(2);
   });
 
@@ -232,15 +256,15 @@ describe("ラベルの削除", () => {
       .set({ deletedAt: new Date() })
       .where(eq(memoRecords.id, id));
 
-    expect(await deleteMemoLabel("stranger", "care")).toBe("notFound");
+    expect(await deleteMemoLabel("stranger", "care", TEST_D1)).toBe("notFound");
     expect(
-      await createMemoLabelRepository().removeUnusedForMember(
+      await createMemoLabelRepository(TEST_D1).removeUnusedForMember(
         "stranger",
         "care",
       ),
     ).toBe(false);
     expect(await db.select().from(memoRecordLabels)).toHaveLength(1);
-    expect(await listMemoLabels("home")).toHaveLength(2);
+    expect(await listMemoLabels("home", TEST_D1)).toHaveLength(2);
   });
 });
 
@@ -249,7 +273,7 @@ describe("メモに付けるラベル", () => {
     const id = await addMemo(["hospital", "care"]);
     expect(await labelIdsOf(id)).toEqual(["care", "hospital"]);
 
-    await updateMemoRecord(tama, id, memoInput(["hospital"]), actor);
+    await updateMemoRecord(tama, id, memoInput(["hospital"]), actor, TEST_D1);
     expect(await labelIdsOf(id)).toEqual(["hospital"]);
   });
 
@@ -258,16 +282,17 @@ describe("メモに付けるラベル", () => {
       tama,
       memoInput([], ["病院", "性格", "別の家"]),
       actor,
+      TEST_D1,
     );
     if (!("id" in saved)) throw new Error("メモを追加できなかった");
 
     // 「別の家」は別の家のラベルの名前だが、その家のラベルは使わない
-    const labels = await listMemoLabels("home");
+    const labels = await listMemoLabels("home", TEST_D1);
     expect(labels.map(({ name }) => name).sort()).toEqual(
       ["お手入れ", "病院", "性格", "別の家"].sort(),
     );
     expect(await labelIdsOf(saved.id)).not.toContain("other-label");
-    const names = (await listMemoLabelsByRecordIds([saved.id]))
+    const names = (await listMemoLabelsByRecordIds([saved.id], TEST_D1))
       .get(saved.id)
       ?.map(({ name }) => name);
     expect(names?.sort()).toEqual(["病院", "性格", "別の家"].sort());
@@ -278,36 +303,37 @@ describe("メモに付けるラベル", () => {
       saved.id,
       memoInput(["care"], ["性格", "大事"]),
       actor,
+      TEST_D1,
     );
     expect(
-      (await listMemoLabelsByRecordIds([saved.id]))
+      (await listMemoLabelsByRecordIds([saved.id], TEST_D1))
         .get(saved.id)
         ?.map(({ name }) => name)
         .sort(),
     ).toEqual(["お手入れ", "性格", "大事"].sort());
-    expect(await listMemoLabels("home")).toHaveLength(5);
+    expect(await listMemoLabels("home", TEST_D1)).toHaveLength(5);
   });
 
   it("画面を開いた後に名前が変わったラベルは、元の名前で作り直さず、そのラベルのまま付ける", async () => {
     const id = await addMemo(["care"]);
-    await updateMemoLabel("owner", "care", { name: "ケア" });
+    await updateMemoLabel("owner", "care", { name: "ケア" }, TEST_D1);
 
     await updateMemoRecord(
       tama,
       id,
       memoInput([], [{ id: "care", name: "お手入れ" }]),
       actor,
+      TEST_D1,
     );
 
     expect(await labelIdsOf(id)).toEqual(["care"]);
-    expect((await listMemoLabels("home")).map(({ name }) => name)).toEqual([
-      "ケア",
-      "病院",
-    ]);
+    expect(
+      (await listMemoLabels("home", TEST_D1)).map(({ name }) => name),
+    ).toEqual(["ケア", "病院"]);
   });
 
   it("画面を開いた後に削除されたラベル・別の家のラベルは、名前で付ける", async () => {
-    await deleteMemoLabel("owner", "care");
+    await deleteMemoLabel("owner", "care", TEST_D1);
 
     const saved = await createMemoRecord(
       tama,
@@ -320,18 +346,20 @@ describe("メモに付けるラベル", () => {
         ],
       ),
       actor,
+      TEST_D1,
     );
     if (!("id" in saved)) throw new Error("メモを追加できなかった");
 
     const labels =
-      (await listMemoLabelsByRecordIds([saved.id])).get(saved.id) ?? [];
+      (await listMemoLabelsByRecordIds([saved.id], TEST_D1)).get(saved.id) ??
+      [];
     expect(labels.map(({ name }) => name).sort()).toEqual(
       ["お手入れ", "別の家", "病院"].sort(),
     );
     const labelIds = labels.map(({ id }) => id);
     expect(labelIds).toContain("hospital");
     expect(labelIds).not.toContain("other-label");
-    expect(await listMemoLabels("other")).toHaveLength(1);
+    expect(await listMemoLabels("other", TEST_D1)).toHaveLength(1);
   });
 
   it("メモを保存できなかったときは、名前で指定したラベルも作らない", async () => {
@@ -342,6 +370,7 @@ describe("メモに付けるラベル", () => {
         id,
         memoInput([], ["性格"]),
         actor,
+        TEST_D1,
       ),
     ).toEqual({ failure: "rejected" });
     await db
@@ -349,26 +378,37 @@ describe("メモに付けるラベル", () => {
       .set({ memorialDate: "2026-11-20" })
       .where(eq(cats.id, "tama"));
     for (const save of [
-      createMemoRecord(tama, memoInput([], ["性格"]), actor),
-      updateMemoRecord(tama, id, memoInput([], ["性格"]), actor),
+      createMemoRecord(tama, memoInput([], ["性格"]), actor, TEST_D1),
+      updateMemoRecord(tama, id, memoInput([], ["性格"]), actor, TEST_D1),
     ]) {
       expect(await save).toEqual({ failure: "rejected" });
     }
 
-    expect(await listMemoLabels("home")).toHaveLength(2);
+    expect(await listMemoLabels("home", TEST_D1)).toHaveLength(2);
   });
 
   it("別の家のラベル・存在しないラベルは付けられず、メモも保存しない", async () => {
     for (const labelId of ["other-label", "unknown"]) {
       expect(
-        await createMemoRecord(tama, memoInput(["care", labelId]), actor),
+        await createMemoRecord(
+          tama,
+          memoInput(["care", labelId]),
+          actor,
+          TEST_D1,
+        ),
       ).toEqual({ failure: "labelNotFound" });
     }
     expect(await db.select().from(memoRecords)).toEqual([]);
 
     const id = await addMemo(["care"]);
     expect(
-      await updateMemoRecord(tama, id, memoInput(["other-label"]), actor),
+      await updateMemoRecord(
+        tama,
+        id,
+        memoInput(["other-label"]),
+        actor,
+        TEST_D1,
+      ),
     ).toEqual({ failure: "labelNotFound" });
     expect(await labelIdsOf(id)).toEqual(["care"]);
   });
@@ -381,11 +421,11 @@ describe("メモに付けるラベル", () => {
       .where(eq(cats.id, "tama"));
 
     expect(
-      await updateMemoRecord(tama, id, memoInput(["hospital"]), actor),
+      await updateMemoRecord(tama, id, memoInput(["hospital"]), actor, TEST_D1),
     ).toEqual({ failure: "rejected" });
     expect(await labelIdsOf(id)).toEqual(["care"]);
     expect(
-      await createMemoRecord(tama, memoInput(["hospital"]), actor),
+      await createMemoRecord(tama, memoInput(["hospital"]), actor, TEST_D1),
     ).toEqual({ failure: "rejected" });
     expect(await db.select().from(memoRecordLabels)).toHaveLength(1);
   });
@@ -399,6 +439,7 @@ describe("メモに付けるラベル", () => {
         id,
         memoInput(["hospital"]),
         actor,
+        TEST_D1,
       ),
     ).toEqual({ failure: "rejected" });
     expect(await labelIdsOf(id)).toEqual(["care"]);
@@ -418,20 +459,22 @@ describe("ラベルの読み取り", () => {
       .where(eq(memoRecords.id, deletedId));
 
     const ids = async (labelId?: string) =>
-      (await listMemoRecords("tama", { labelId })).map(({ id }) => id).sort();
+      (await listMemoRecords("tama", { labelId }, TEST_D1))
+        .map(({ id }) => id)
+        .sort();
     expect(await ids("care")).toEqual([careId, bothId].sort());
     expect(await ids("hospital")).toEqual([bothId]);
     expect(await ids()).toHaveLength(3);
 
-    expect((await listMemoLabelsUsedByCat("tama")).map(({ id }) => id)).toEqual(
-      ["care", "hospital"],
-    );
-    expect((await listMemoLabelsUsedByCat("kuro")).map(({ id }) => id)).toEqual(
-      ["care"],
-    );
+    expect(
+      (await listMemoLabelsUsedByCat("tama", TEST_D1)).map(({ id }) => id),
+    ).toEqual(["care", "hospital"]);
+    expect(
+      (await listMemoLabelsUsedByCat("kuro", TEST_D1)).map(({ id }) => id),
+    ).toEqual(["care"]);
 
     expect(
-      (await listMemoLabelsWithCount(["home", "other"])).map(
+      (await listMemoLabelsWithCount(["home", "other"], TEST_D1)).map(
         ({ id, memoCount }) => ({ id, memoCount }),
       ),
     ).toEqual([

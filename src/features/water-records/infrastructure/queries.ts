@@ -12,7 +12,7 @@ import { type WaterRecord, waterRecords } from "@/db/schema";
 export async function getWaterRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<WaterRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -35,7 +35,7 @@ export async function getWaterRecordForCat(
 export async function listWaterRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, RecordPage<WaterRecord>>> {
   return selectRecordPages(getDb(d1), waterRecords, catIds, page);
 }
@@ -43,7 +43,7 @@ export async function listWaterRecordPages(
 /** 複数の猫の飲水の記録の件数を、猫ごとに数える。猫を参照できるかは、呼び出し元で確かめておくこと */
 export async function countWaterRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), waterRecords, catIds);
 }

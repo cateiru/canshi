@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appLoginCodes, sessions, users } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   APP_LOGIN_CODE_MAX_AGE_SECONDS,
   APP_LOGIN_REDIRECT_URIS,
@@ -19,7 +19,7 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 const [REDIRECT_URI] = APP_LOGIN_REDIRECT_URIS;
 const CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const USER_AGENT = "CANSHI/1.0.0 (iPhone; iOS 26.1)";
-const env = { EMAIL_HASH_SALT: "test-salt-0123456789" };
+const env = { DB: TEST_D1, EMAIL_HASH_SALT: "test-salt-0123456789" };
 
 let db: TestDb;
 
@@ -56,6 +56,7 @@ const exchange = (code: string, override: Record<string, string> = {}) =>
       ...override,
     },
     USER_AGENT,
+    TEST_D1,
   );
 
 describe("issueAppLoginCode", () => {
@@ -71,7 +72,7 @@ describe("issueAppLoginCode", () => {
   it("はじめてのメールアドレスでは、ユーザーを作る", async () => {
     const session = await exchange(await issue("New@example.com"));
 
-    expect(await getSessionUser(session?.token ?? "")).toMatchObject({
+    expect(await getSessionUser(session?.token ?? "", TEST_D1)).toMatchObject({
       email: "new@example.com",
     });
   });
@@ -93,12 +94,12 @@ describe("exchangeAppLoginCode", () => {
     const session = await exchange(await issue());
 
     const token = session?.token ?? "";
-    expect((await getSessionUser(token))?.id).toBe("user-1");
-    const [listed] = await listUserSessions("user-1", undefined);
+    expect((await getSessionUser(token, TEST_D1))?.id).toBe("user-1");
+    const [listed] = await listUserSessions("user-1", undefined, TEST_D1);
     expect(listed.userAgent).toBe(USER_AGENT);
 
-    await deleteUserSession("user-1", listed.id, undefined);
-    expect(await getSessionUser(token)).toBeNull();
+    await deleteUserSession("user-1", listed.id, undefined, TEST_D1);
+    expect(await getSessionUser(token, TEST_D1)).toBeNull();
   });
 
   it("コードは 1 回しか使えない", async () => {

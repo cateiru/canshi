@@ -11,7 +11,7 @@ import { type VomitRecord, vomitRecords } from "@/db/schema";
 export async function getVomitRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<VomitRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -34,7 +34,7 @@ export async function getVomitRecordForCat(
 export function listVomitRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(getDb(d1), vomitRecords, catIds, page);
 }
@@ -42,7 +42,7 @@ export function listVomitRecordPages(
 /** 複数の猫の嘔吐の記録の件数 */
 export function countVomitRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), vomitRecords, catIds);
 }

@@ -27,7 +27,7 @@ import { hoursBefore, sendableCondition } from "./conditions";
 
 /** D1 に保存する `EmailDeliveryRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createEmailDeliveryRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): EmailDeliveryRepository {
   const db = getDb(d1);
 

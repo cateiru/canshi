@@ -79,7 +79,7 @@ export interface PermissionSubjects {
 /** ユーザーが範囲を選べる家（所属する家）・猫（参照できる猫） */
 export async function getPermissionSubjects(
   userId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PermissionSubjects> {
   const [households, cats, user] = await Promise.all([
     listHouseholdsForUser(userId, d1),
@@ -101,7 +101,7 @@ export async function getPermissionSubjects(
 export async function getPermissionTree(
   userId: string,
   permissions: AccessPermissions,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<PermissionTree> {
   const { households, cats, canUseCatalog } = await getPermissionSubjects(
     userId,
@@ -121,7 +121,7 @@ export async function getPermissionTree(
 export async function parsePermissionsFromForm(
   userId: string,
   formData: FormData,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AccessPermissions | null> {
   return parsePermissionsInput(
     formData.get(PERMISSIONS_FIELD_NAME),
@@ -133,7 +133,7 @@ export async function parsePermissionsFromForm(
 export async function parsePermissions(
   userId: string,
   value: unknown,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<AccessPermissions | null> {
   return parsePermissionsValue(
     value,

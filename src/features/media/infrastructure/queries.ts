@@ -8,7 +8,7 @@ const ORDER = [asc(mediaAssets.sortOrder), asc(mediaAssets.createdAt)];
 
 export async function getMediaAssetById(
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MediaAsset | null> {
   const db = getDb(d1);
   const [asset] = await db
@@ -22,7 +22,7 @@ export async function getMediaAssetById(
 /** ID → メディア。猫のプロフィール画像のように、1 枚を ID で参照するものをまとめて読む */
 export async function listMediaAssetsByIds(
   ids: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MediaAsset>> {
   const db = getDb(d1);
   const byId = new Map<string, MediaAsset>();
@@ -41,7 +41,7 @@ export async function listMediaAssetsByIds(
 /** `createdBefore` より前に保存して、まだサムネイルを作れていないもの。試した回数の少ない順・古い順 */
 export async function listMediaAssetsWaitingForThumbnail(
   { createdBefore, limit }: { createdBefore: Date; limit: number },
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MediaAsset[]> {
   return getDb(d1)
     .select()
@@ -61,7 +61,7 @@ export async function listMediaAssetsWaitingForThumbnail(
 export async function listMediaAssetsByRecord(
   recordType: string,
   recordId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MediaAsset[]> {
   const db = getDb(d1);
   return db
@@ -83,7 +83,7 @@ export async function listMediaAssetsByRecord(
 export async function listMediaAssetsByRecords(
   recordType: string,
   recordIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MediaAsset[]>> {
   const grouped = new Map<string, MediaAsset[]>();
   if (recordIds.length === 0) {
@@ -117,7 +117,7 @@ export async function listMediaAssetsByRecords(
 export async function listRecordIdsWithMedia(
   recordType: string,
   recordIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Set<string>> {
   const db = getDb(d1);
   const withMedia = new Set<string>();
@@ -139,7 +139,7 @@ export async function listRecordIdsWithMedia(
   return withMedia;
 }
 
-export async function sumMediaStorageBytes(d1?: D1Database): Promise<number> {
+export async function sumMediaStorageBytes(d1: D1Database): Promise<number> {
   const db = getDb(d1);
   const [row] = await db
     .select({
@@ -153,7 +153,7 @@ export async function sumMediaStorageBytes(d1?: D1Database): Promise<number> {
 export async function nextMediaSortOrder(
   recordType: string,
   recordId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<number> {
   const db = getDb(d1);
   const [row] = await db
@@ -178,7 +178,7 @@ export type MediaRecordRef = { recordType: string; recordId: string };
  */
 export async function listMediaAssetsForRecords(
   refs: MediaRecordRef[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MediaAsset[]>> {
   const grouped = new Map<string, MediaAsset[]>();
   if (refs.length === 0) {

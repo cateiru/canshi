@@ -117,7 +117,7 @@ describe("使われているごはん商品", () => {
 
     expect(
       Object.fromEntries(
-        await listFoodProductUsedIn([...unknown, "food", "both"]),
+        await listFoodProductUsedIn([...unknown, "food", "both"], TEST_D1),
       ),
     ).toEqual({
       food: ["feedingPreset"],
@@ -138,7 +138,9 @@ describe("使われているごはん商品", () => {
 
     // 削除済みの記録の明細は「使っている」に数えない
     expect(
-      Object.fromEntries(await listFoodProductUsedIn(["food", "other"])),
+      Object.fromEntries(
+        await listFoodProductUsedIn(["food", "other"], TEST_D1),
+      ),
     ).toEqual({ other: ["feedingRecord"] });
     expect(await deleteFoodProduct("user-1", "food", ENV)).toEqual({
       status: "ok",
@@ -154,7 +156,7 @@ describe("保管庫", () => {
     const archivedAt = new Date("2026-10-05");
     await addProduct("stored", archivedAt);
 
-    expect(await archiveFoodProduct("user-1", "stored")).toBe("ok");
+    expect(await archiveFoodProduct("user-1", "stored", TEST_D1)).toBe("ok");
     expect((await findProduct("stored")).archivedAt).toEqual(archivedAt);
   });
 
@@ -163,8 +165,10 @@ describe("保管庫", () => {
     await addFeeding("meal", ["food", "both"]);
     await addPreset(["both"]);
 
-    expect(await archiveFoodProduct("user-1", "food")).toBe("ok");
-    expect(await archiveFoodProduct("user-1", "both")).toBe("usedInPreset");
+    expect(await archiveFoodProduct("user-1", "food", TEST_D1)).toBe("ok");
+    expect(await archiveFoodProduct("user-1", "both", TEST_D1)).toBe(
+      "usedInPreset",
+    );
     expect((await findProduct("both")).archivedAt).toBeNull();
   });
 
@@ -174,9 +178,13 @@ describe("保管庫", () => {
     await addProduct("c", new Date("2026-10-01"));
 
     expect(
-      (await listArchivedFoodProductsForUser("user-1")).map(({ id }) => id),
+      (await listArchivedFoodProductsForUser("user-1", TEST_D1)).map(
+        ({ id }) => id,
+      ),
     ).toEqual(["b", "a", "c"]);
-    expect(await listArchivedFoodProductsForUser("user-2")).toEqual([]);
+    expect(await listArchivedFoodProductsForUser("user-2", TEST_D1)).toEqual(
+      [],
+    );
   });
 
   it("確認の後に保管庫へ移された商品も削除せず、削除済みの記録の明細も残す", async () => {
@@ -188,7 +196,9 @@ describe("保管庫", () => {
     });
     expect(deleteMediaAssetsByRecord).not.toHaveBeenCalled();
     // 削除の文の中でも、保管庫にないことを確かめる
-    expect(await deleteFoodProductForUser("user-1", "stored")).toBe("archived");
+    expect(await deleteFoodProductForUser("user-1", "stored", TEST_D1)).toBe(
+      "archived",
+    );
     expect(await findProduct("stored")).toBeDefined();
     expect(await listItemIds()).toEqual(["deleted-stored"]);
   });

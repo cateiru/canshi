@@ -5,7 +5,7 @@ import { withoutMemorialCats } from "@/features/external-access/infrastructure/p
 import type { ApiTokenRepository } from "../domain/apiTokenRepository";
 
 /** D1 に保存する `ApiTokenRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
-export function createApiTokenRepository(d1?: D1Database): ApiTokenRepository {
+export function createApiTokenRepository(d1: D1Database): ApiTokenRepository {
   const db = getDb(d1);
   const ownedBy = (userId: string, id: string) =>
     and(eq(apiTokens.id, id), eq(apiTokens.userId, userId));

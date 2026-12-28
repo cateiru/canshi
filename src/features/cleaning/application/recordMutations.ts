@@ -11,8 +11,7 @@ import { createCleaningTargetRepository } from "../infrastructure/cleaningTarget
 
 /*
  * 記録の保存（ユースケース）。画面（`../presentation/recordGraphql.ts`）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 /**
@@ -26,7 +25,7 @@ export async function createCleaningRecord(
   cleaningTargetId: string,
   data: CleaningRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return addCleaningRecord(
     catId,
@@ -47,7 +46,7 @@ export async function createCleaningRecordNow(
   catId: string,
   cleaningTargetId: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   return addCleaningRecord(
     catId,
@@ -63,7 +62,7 @@ async function addCleaningRecord(
   cleaningTargetId: string,
   content: CleaningRecordContent,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<string | null> {
   const target = await createCleaningTargetRepository(d1).findScheduleForCat(
     catId,
@@ -94,7 +93,7 @@ export async function updateCleaningRecord(
   id: string,
   data: CleaningRecordFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const records = createCleaningRecordRepository(d1);
   const performedAt = await records.findPerformedAt(
@@ -131,7 +130,7 @@ export async function deleteCleaningRecord(
   cleaningTargetId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   return createCleaningRecordRepository(d1).remove(
     catId,

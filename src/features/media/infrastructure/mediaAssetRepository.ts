@@ -9,7 +9,7 @@ import { liveMediaRecordCondition } from "./recordOwner";
 
 /** D1 に保存する `MediaAssetRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createMediaAssetRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): MediaAssetRepository {
   return {
     async listPendingForUser(ids, userId) {

@@ -2,11 +2,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
-import {
-  createTestDb,
-  requireD1Argument,
-  type TestDb,
-} from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { DELETED_USER_NAME } from "../domain/accountDeletion";
 import { getAccountDeletionPlan } from "../infrastructure/queries";
 import {
@@ -22,13 +18,11 @@ const auth0 = vi.hoisted(() => ({ deleteAuth0Users: vi.fn() }));
 vi.mock("@/features/auth/infrastructure/auth0Users", () => auth0);
 
 const ME = { id: "me", email: "me@example.com" };
-const D1 = {} as D1Database;
-
 let db: TestDb;
 const deletedKeys: string[] = [];
 const bucketDelete = vi.fn();
 const env = {
-  DB: D1,
+  DB: TEST_D1,
   MEDIA_BUCKET: { delete: bucketDelete },
   AUTH0_DOMAIN: "tenant.example.com",
   AUTH0_CLIENT_ID: "client-id",
@@ -90,15 +84,13 @@ async function run({
   successors?: typeof SUCCESSORS;
   env?: AccountDeletionEnv;
 } = {}) {
-  return requireD1Argument(async () =>
-    deleteAccount(
-      ME,
-      {
-        version: version ?? (await getAccountDeletionPlan("me", D1)).version,
-        successors,
-      },
-      target,
-    ),
+  return deleteAccount(
+    ME,
+    {
+      version: version ?? (await getAccountDeletionPlan("me", TEST_D1)).version,
+      successors,
+    },
+    target,
   );
 }
 
@@ -267,7 +259,7 @@ describe("deleteAccount", () => {
     }
 
     it("確かめた内容と、今の状態が違う", async () => {
-      const { version } = await getAccountDeletionPlan("me", D1);
+      const { version } = await getAccountDeletionPlan("me", TEST_D1);
       await insertSolo();
       await expectUnchanged(() => run({ version }), "changed");
       expect(auth0.deleteAuth0Users).not.toHaveBeenCalled();
@@ -296,7 +288,7 @@ describe("deleteAccount", () => {
     it("途中の文が失敗すると、すべて元に戻す", async () => {
       await insertSolo();
       const before = await dumpTables(db);
-      const { version } = await getAccountDeletionPlan("me", D1);
+      const { version } = await getAccountDeletionPlan("me", TEST_D1);
       const batch = db.batch.bind(db);
       vi.spyOn(db, "batch").mockImplementation((statements) =>
         batch([

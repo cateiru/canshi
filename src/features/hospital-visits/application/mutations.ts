@@ -8,8 +8,7 @@ import { createHospitalVisitRepository } from "../infrastructure/hospitalVisitRe
 
 /*
  * 通院記録の保存（ユースケース）。画面（GraphQL）と AI との接続（MCP）の
- * 両方から使う。猫を参照できるかは呼び出し側で確かめる。MCP は Next.js（OpenNext）の外で動き
- * `getCloudflareContext()` を使えないため、D1 は引数で受け取る
+ * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 
 /** `field` は、エラーのもとになった入力の項目 */
@@ -28,7 +27,7 @@ type HospitalVisitCat = { id: string; householdId: string };
 async function verifySymptomBelongsToCat(
   symptomId: string | undefined,
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (symptomId == null) {
     return true;
@@ -44,7 +43,7 @@ async function verifyLinkableExpense(
   householdId: string,
   expenseRecordId: string | undefined,
   visitedDate: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   if (expenseRecordId == null) {
     return true;
@@ -61,7 +60,7 @@ export async function createHospitalVisit(
   cat: HospitalVisitCat,
   data: HospitalVisitFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveHospitalVisitResult> {
   if (!(await verifySymptomBelongsToCat(data.symptomId, cat.id, d1))) {
     return SYMPTOM_NOT_FOUND;
@@ -111,7 +110,7 @@ export async function updateHospitalVisit(
   id: string,
   data: HospitalVisitFormInput,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<SaveHospitalVisitResult> {
   if (!(await verifySymptomBelongsToCat(data.symptomId, cat.id, d1))) {
     return SYMPTOM_NOT_FOUND;
@@ -145,7 +144,7 @@ export async function deleteHospitalVisit(
   catId: string,
   id: string,
   actor: RecordActor,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<boolean> {
   const repository = createHospitalVisitRepository(d1);
   if (!(await repository.existsForCat(catId, id))) return false;

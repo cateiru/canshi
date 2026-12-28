@@ -13,7 +13,7 @@ import { type WeightRecord, weightRecords } from "@/db/schema";
 export async function getWeightRecordForCat(
   catId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<WeightRecord | null> {
   const [record] = await getDb(d1)
     .select()
@@ -36,7 +36,7 @@ export async function getWeightRecordForCat(
 export function listWeightRecordPages(
   catIds: readonly string[],
   page: RecordPageRequest,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   return selectRecordPages(getDb(d1), weightRecords, catIds, page);
 }
@@ -44,7 +44,7 @@ export function listWeightRecordPages(
 /** 複数の猫の体重の記録の件数 */
 export function countWeightRecords(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   return countRecords(getDb(d1), weightRecords, catIds);
 }
@@ -59,7 +59,7 @@ export type WeightChartRecord = Pick<
 export function listWeightChartRecords(
   catIds: readonly string[],
   range: DateRange,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, WeightChartRecord[]>> {
   return selectRecordsInRange(getDb(d1), weightRecords, catIds, range, [
     "id",

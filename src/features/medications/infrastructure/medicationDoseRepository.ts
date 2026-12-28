@@ -7,7 +7,7 @@ import type { MedicationDoseRepository } from "../domain/medicationDoseRepositor
 
 /** D1 に保存する `MedicationDoseRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createMedicationDoseRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): MedicationDoseRepository {
   const db = getDb(d1);
   const byId = (catId: string, medicationId: string, id: string) =>

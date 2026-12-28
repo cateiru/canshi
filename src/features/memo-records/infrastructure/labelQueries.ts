@@ -13,7 +13,7 @@ import type { MemoLabelView } from "../domain/memoLabel";
 /** 家のメモのラベルの一覧。作った順（ユーザーが家に所属していることは呼び出し元で確認する） */
 export async function listMemoLabels(
   householdId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoLabelView[]> {
   return getDb(d1)
     .select({
@@ -31,7 +31,7 @@ export async function listMemoLabels(
  */
 export async function listMemoLabelsByHouseholdIds(
   householdIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MemoLabel[]>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -49,7 +49,7 @@ export async function listMemoLabelsByHouseholdIds(
 /** ラベルの ID → 付いているメモ（削除したものを除く）の数。付いていないラベルは含まない */
 export async function countMemoRecordsByLabelIds(
   labelIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, number>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -80,7 +80,7 @@ export type MemoLabelWithCount = MemoLabel & { memoCount: number };
  */
 export async function listMemoLabelsWithCount(
   householdIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoLabelWithCount[]> {
   const db = getDb(d1);
   const rows: MemoLabelWithCount[] = [];
@@ -114,7 +114,7 @@ export async function listMemoLabelsWithCount(
 export async function getMemoLabelForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoLabel | null> {
   const [row] = await getDb(d1)
     .select({ label: memoLabels })
@@ -133,7 +133,7 @@ export async function getMemoLabelByNameForUser(
   userId: string,
   householdId: string,
   name: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoLabel | null> {
   const [row] = await getDb(d1)
     .select({ label: memoLabels })
@@ -156,7 +156,7 @@ export async function getMemoLabelByNameForUser(
 /** 猫のメモ（削除したものを除く）に付いているラベルの一覧。作った順 */
 export async function listMemoLabelsUsedByCat(
   catId: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<MemoLabelView[]> {
   return (await listMemoLabelsUsedByCats([catId], d1)).get(catId) ?? [];
 }
@@ -164,7 +164,7 @@ export async function listMemoLabelsUsedByCat(
 /** 猫の ID → メモに付いているラベルの一覧（`listMemoLabelsUsedByCat`）。ラベルのない猫は含まない */
 export async function listMemoLabelsUsedByCats(
   catIds: readonly string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MemoLabelView[]>> {
   const db = getDb(d1);
   const rows = await Promise.all(
@@ -207,7 +207,7 @@ export async function listMemoLabelsUsedByCats(
  */
 export async function listMemoLabelsByRecordIds(
   memoRecordIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<Map<string, MemoLabelView[]>> {
   const db = getDb(d1);
   const labelsByRecordId = new Map<string, MemoLabelView[]>();

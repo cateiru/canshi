@@ -31,7 +31,7 @@ const DEFAULT_LIST_LIMIT = 1000;
  */
 export class D1KvStore {
   /** `d1` を省略すると `getDb()` と同じくリクエストスコープの D1 を使う */
-  constructor(private readonly d1?: D1Database) {}
+  constructor(private readonly d1: D1Database) {}
 
   async get(
     key: string,

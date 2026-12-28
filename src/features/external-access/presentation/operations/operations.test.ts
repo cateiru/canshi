@@ -50,14 +50,7 @@ import type { OperationRegistry, OperationResult } from "./registry";
 // このテストの対象外のため差し替える（共通のごはん商品の画像の加工は差し替えずに行う）
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
-  // MCP のツールは Next.js（OpenNext）の外で動き、`getCloudflareContext()` を使えないため、
-  // D1 を渡し忘れた呼び出しはテストでも失敗させる
-  getDb: (d1?: unknown) => {
-    if (d1 === undefined) {
-      throw new Error("getDb に D1 が渡されていません");
-    }
-    return db;
-  },
+  getDb: () => db,
 }));
 const { createThumbnails } = vi.hoisted(() => ({
   createThumbnails: vi.fn(async () => {}),

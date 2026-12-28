@@ -43,7 +43,7 @@ function jsonError(
  */
 export async function POST(request: Request) {
   const { env } = getCloudflareContext();
-  const user = await getRequestUser(request);
+  const user = await getRequestUser(request, env.DB);
   if (!user) {
     return jsonError("ログインしてください", 401);
   }
@@ -88,9 +88,12 @@ export async function POST(request: Request) {
     if (!isMediaRecordType(recordType)) {
       return jsonError("添付先のレコード種別が正しくありません", 400);
     }
-    const owner = await resolveMediaRecordOwner(recordType, recordId);
+    const owner = await resolveMediaRecordOwner(recordType, recordId, env.DB);
     // 別の家の記録・メモリーへ移した猫の記録は、存在しない記録と同じ扱いにする
-    if (!owner || !(await canAttachToMediaRecordOwner(user.id, owner))) {
+    if (
+      !owner ||
+      !(await canAttachToMediaRecordOwner(user.id, owner, env.DB))
+    ) {
       return jsonError("添付先のレコードが見つかりませんでした", 404);
     }
     catId = owner.catId;

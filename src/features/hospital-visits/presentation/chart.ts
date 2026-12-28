@@ -7,7 +7,7 @@ export type HospitalVisitCalendarDatum = {
 };
 
 /**
- * listHospitalVisits() の結果を、Nivo の Calendar グラフ用に
+ * 通院記録を、Nivo の Calendar グラフ用に
  * 「日付ごとの通院回数」の形式へ変換する。
  */
 export function toHospitalVisitCalendarData(

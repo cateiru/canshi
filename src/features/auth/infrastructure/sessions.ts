@@ -16,7 +16,7 @@ import {
 export async function createSession(
   userId: string,
   { userAgent }: { userAgent?: string | null } = {},
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const token = generateSessionToken();
@@ -45,7 +45,7 @@ export async function createSession(
  * ハッシュにして保存していたころ（#593 より前）のユーザーをログアウトさせ、次のログインで
  * メールアドレスを保存させるため。全員のメールアドレスがそろったら、この条件は外してよい
  */
-export async function getSession(token: string, d1?: D1Database) {
+export async function getSession(token: string, d1: D1Database) {
   const db = getDb(d1);
   const [row] = await db
     .select({ user: users, userAgent: sessions.userAgent })
@@ -64,7 +64,7 @@ export async function getSession(token: string, d1?: D1Database) {
 }
 
 /** `getSession` のユーザーだけを返す */
-export async function getSessionUser(token: string, d1?: D1Database) {
+export async function getSessionUser(token: string, d1: D1Database) {
   return (await getSession(token, d1))?.user ?? null;
 }
 
@@ -75,7 +75,7 @@ export async function getSessionUser(token: string, d1?: D1Database) {
 export async function updateSessionUserAgent(
   token: string,
   userAgent: string,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   await getDb(d1)
     .update(sessions)
@@ -84,7 +84,7 @@ export async function updateSessionUserAgent(
 }
 
 /** ログアウトしたセッションを削除する。以降そのトークンでは何も参照できない */
-export async function deleteSession(token: string, d1?: D1Database) {
+export async function deleteSession(token: string, d1: D1Database) {
   const db = getDb(d1);
   await db
     .delete(sessions)
@@ -99,7 +99,7 @@ export async function deleteSession(token: string, d1?: D1Database) {
 export async function listUserSessions(
   userId: string,
   currentToken: string | undefined,
-  d1?: D1Database,
+  d1: D1Database,
 ) {
   const db = getDb(d1);
   const currentTokenHash = currentToken
@@ -134,7 +134,7 @@ export async function deleteUserSession(
   userId: string,
   sessionId: string,
   currentToken: string | undefined,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<{ deleted: boolean; isCurrent: boolean }> {
   const db = getDb(d1);
   const [row] = await db
@@ -156,7 +156,7 @@ export async function deleteUserSession(
  * ユーザーのセッションをすべて削除する（すべての端末からログアウト）。ほかの端末に残った
  * Cookie も、次のリクエストからは使えなくなる
  */
-export async function deleteUserSessions(userId: string, d1?: D1Database) {
+export async function deleteUserSessions(userId: string, d1: D1Database) {
   const db = getDb(d1);
   await db.delete(sessions).where(eq(sessions.userId, userId));
 }

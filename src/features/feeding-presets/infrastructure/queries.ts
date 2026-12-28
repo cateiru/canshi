@@ -17,7 +17,7 @@ import {
  */
 export async function listFeedingPresetsByHouseholdIds(
   householdIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingPreset[]> {
   const db = getDb(d1);
   const presets: FeedingPreset[] = [];
@@ -49,7 +49,7 @@ export type FeedingPresetItemSummary = {
 /** 複数のプリセットの明細。プリセットごとの並び順 */
 export async function listFeedingPresetItemSummaries(
   presetIds: string[],
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingPresetItemSummary[]> {
   const db = getDb(d1);
   const rows: FeedingPresetItemSummary[] = [];
@@ -83,7 +83,7 @@ export async function listFeedingPresetItemSummaries(
 export async function getFeedingPresetRowForUser(
   userId: string,
   id: string,
-  d1?: D1Database,
+  d1: D1Database,
 ): Promise<FeedingPreset | null> {
   const [row] = await getDb(d1)
     .select({ preset: feedingPresets })

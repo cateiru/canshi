@@ -1,10 +1,12 @@
 // @vitest-environment node
+
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import { hashEmail } from "../domain/emailHash";
 import { loginWithEmail } from "./login";
 
@@ -15,7 +17,7 @@ vi.mock("@/db/client", () => ({
 }));
 
 const SALT = "test-salt-0123456789";
-const env = { EMAIL_HASH_SALT: SALT };
+const env = { DB: TEST_D1, EMAIL_HASH_SALT: SALT };
 
 beforeEach(async () => {
   const SQL = await initSqlJs();

@@ -43,10 +43,6 @@ type NotificationWorkflowParams = Record<string, never>;
 /**
  * `29` のスケジュール実行本体。`worker.ts` の `scheduled` ハンドラから 15 分ごとに
  * インスタンスが作られる（`wrangler.toml` の `[triggers]`）。
- *
- * Workflow のステップはリクエストの外で実行されるため `getCloudflareContext()`
- * （`src/db/client.ts` の `getDb()` が内部で使う）が使えない。そのため、この
- * Workflow だけは自身の `this.env.DB` を明示的に渡す
  */
 export class NotificationWorkflow extends WorkflowEntrypoint<
   Env,

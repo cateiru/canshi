@@ -10,7 +10,7 @@ import {
   symptoms,
   type User,
 } from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
@@ -125,6 +125,7 @@ describe("通院の記録の書き込み", () => {
       { id: "cat-1", householdId: "house-1" },
       hospitalVisitFormSchema.parse(INPUT),
       userActor(user),
+      TEST_D1,
     );
     const formId = "id" in byForm ? byForm.id : "";
     expect(await contentOf(record.id)).toEqual(await contentOf(formId));

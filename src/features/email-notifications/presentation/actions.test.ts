@@ -6,6 +6,11 @@ vi.mock("./unsubscribe", () => ({
   unsubscribeByToken: mocks.unsubscribeByToken,
 }));
 
+const ENV = {};
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: () => ({ env: ENV }),
+}));
+
 const { unsubscribeFromEmailAction } = await import("./actions");
 
 beforeEach(() => {
@@ -19,7 +24,7 @@ describe("unsubscribeFromEmailAction", () => {
 
     expect(await unsubscribeFromEmailAction("token")).toEqual({});
 
-    expect(mocks.unsubscribeByToken).toHaveBeenCalledWith("token");
+    expect(mocks.unsubscribeByToken).toHaveBeenCalledWith("token", ENV);
   });
 
   it("使えないトークン・文字列でない引数・保存の失敗では、エラーを返す", async () => {

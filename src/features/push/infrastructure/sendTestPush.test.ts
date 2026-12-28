@@ -9,6 +9,7 @@ import initSqlJs from "sql.js";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { pushSubscriptions, pushTestRequests, users } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブ（`sendPush.test.ts` と同様）。
 // `listPushTestTargets` が内部で呼ぶ `getDb` も、このテスト用の db に差し替える
@@ -141,7 +142,7 @@ describe("sendTestPush", () => {
   async function requestFor(userId = "user-1", failureCount = 0) {
     const subscription = await insertSubscription(userId, failureCount);
     await requestTestPush(db, userId, subscription.endpoint);
-    const [target] = await listPushTestTargets();
+    const [target] = await listPushTestTargets(TEST_D1);
     return target;
   }
 
@@ -149,7 +150,7 @@ describe("sendTestPush", () => {
     const subscription = await insertSubscription();
     await requestTestPush(db, "user-1", subscription.endpoint);
 
-    const targets = await listPushTestTargets();
+    const targets = await listPushTestTargets(TEST_D1);
 
     expect(targets).toHaveLength(1);
     expect(targets[0].subscription.id).toBe(subscription.id);

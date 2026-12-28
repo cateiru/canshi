@@ -11,7 +11,7 @@ import type { BrushingRecordRepository } from "../domain/brushingRecordRepositor
 
 /** D1 に保存する `BrushingRecordRepository`。`d1` を省略すると Next.js のリクエストの D1 を使う */
 export function createBrushingRecordRepository(
-  d1?: D1Database,
+  d1: D1Database,
 ): BrushingRecordRepository {
   const db = getDb(d1);
   const byId = (catId: string, id: string) =>

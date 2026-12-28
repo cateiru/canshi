@@ -197,6 +197,15 @@
 - `router.refresh()` は、ヘッダーとガイドがブラウザで読むようになって要らなくなったため、GraphQL の画面からすべて消した。
   残っているのは、サーバーで描画しているメールの配信停止の画面だけ
 
+### D1・R2 を引数で受け取る（#991）
+
+- `application`・`infrastructure` の関数は、D1・R2 などのバインディングを必須の引数で受け取る。前は D1 を省略でき、省略すると
+  `getCloudflareContext()` から取っていたため、Next.js の外から呼んだときの渡し忘れが、動かすまでわからなかった
+- 必須にしたことで、渡し忘れは型で止まる。テストで D1 の渡し忘れを見つけるための仕組み（`requireD1Argument`）は消した
+- `getCloudflareContext()` は `src/app/**`・`src/middleware.ts` と、ログイン・配信停止の presentation にだけ残っている。
+  Next.js の外へ移すとき（#1036）になくす
+- 省略できる引数の後ろに D1 を置く関数では、間の引数を省略できない（`undefined` を渡す）
+
 ### 写真を持つ記録
 
 - 写真は選んだときに `/api/media/uploads` へ送り、保存では ID だけを送る。記録は保存できて写真だけ失敗したとき（`mediaError`）は、
