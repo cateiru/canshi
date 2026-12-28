@@ -48,13 +48,31 @@ export function notifyTourCookieChange() {
   }
 }
 
+/** ページを開いてから最後に書いた Cookie。同じ値を書き直したことも見分けられるよう、書くたびに新しい object にする */
+let latestWrite: { cookie: string } | null = null;
+
 /** ユーザーのガイドの状態を書く。null ならガイドをやめる */
 export function writeTourState(userId: string, state: TourCookieState | null) {
+  latestWrite = {
+    cookie: serializeTourCookie(state && encodeTourCookie(userId, state)),
+  };
   // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は、対応していないブラウザがある
-  document.cookie = serializeTourCookie(
-    state && encodeTourCookie(userId, state),
-  );
+  document.cookie = latestWrite.cookie;
   notifyTourCookieChange();
+}
+
+/**
+ * サーバーがガイドの Cookie を付け直す前に呼ぶ。返した関数は、呼んでから書いた状態があれば、最後の状態
+ * （やめたことも含む）を書き直す。付け直した Cookie は、頼んだときの状態のため
+ */
+export function keepTourWrites(): () => void {
+  const writeBefore = latestWrite;
+  return () => {
+    if (latestWrite && latestWrite !== writeBefore) {
+      // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API は、対応していないブラウザがある
+      document.cookie = latestWrite.cookie;
+    }
+  };
 }
 
 /** ユーザーが所属する家に、各ステップで登録するものがあるか */
