@@ -583,6 +583,21 @@ test("プリセットの削除ダイアログの見た目", async ({ page }, tes
   await takeSnapshot(page, testInfo, { fullPage: false });
 });
 
+// 1 つ動かした後の、端のボタンが押せない状態も写す。保存はしないため、フィクスチャの順番は変わらない
+test("プリセットの並べ替えダイアログの見た目", async ({ page }, testInfo) => {
+  await page.goto("/feeding-presets?householdId=vrt-household");
+  const dialog = page.getByRole("dialog", { name: "プリセットの並べ替え" });
+  await pressUntilVisible(
+    page.getByRole("button", { name: "並べ替える" }),
+    dialog,
+  );
+  await dialog.getByRole("button", { name: "「VRT朝ごはん」を上へ" }).click();
+  await expect(dialog.getByRole("listitem").first()).toContainText(
+    "VRT朝ごはん",
+  );
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
 test("設定ページの見た目", async ({ page }, testInfo) => {
   await page.goto("/settings");
   await expect(
