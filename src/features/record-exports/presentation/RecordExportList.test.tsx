@@ -4,8 +4,8 @@ import { RecordExportList } from "./RecordExportList";
 import type { RecordExportFieldsFragment } from "./recordExports.generated";
 
 const deleteRecordExport = vi.hoisted(() => vi.fn(async () => true));
-vi.mock("@/features/graphql/presentation/client/useGraphqlAction", () => ({
-  useGraphqlAction: () => deleteRecordExport,
+vi.mock("@/features/graphql/presentation/client/useGraphqlDelete", () => ({
+  useGraphqlDelete: () => deleteRecordExport,
 }));
 vi.mock("@/features/navigation/router", () => ({
   useRouter: () => ({ replace: vi.fn() }),
