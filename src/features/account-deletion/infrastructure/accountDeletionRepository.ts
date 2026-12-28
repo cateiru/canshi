@@ -104,7 +104,6 @@ export function createAccountDeletionRepository(
             deletedAt: new Date(),
             deletionId,
             email: null,
-            emailHash: null,
             iconMediaAssetId: null,
             role: "member",
             updatedAt: new Date(),

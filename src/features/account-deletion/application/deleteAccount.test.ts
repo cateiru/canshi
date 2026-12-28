@@ -136,7 +136,6 @@ describe("deleteAccount", () => {
     expect(after.users.find(({ id }) => id === "me")).toMatchObject({
       name: "わたし",
       email: null,
-      emailHash: null,
       iconMediaAssetId: null,
       role: "member",
       deletedAt: expect.any(Date),

@@ -181,8 +181,8 @@ describe("/login/start → /login/callback", () => {
     // ログインしたブラウザの User-Agent をセッションに保存する（端末一覧の表示用）
     expect(loginWithEmail).toHaveBeenCalledWith(
       "Owner@Example.com",
-      env,
       USER_AGENT,
+      env.DB,
     );
 
     // 認可コードは PKCE の code_verifier・client secret と一緒に交換する
@@ -349,7 +349,7 @@ describe("/login/app → /login/callback", () => {
         codeChallenge: APP_REQUEST.code_challenge,
         state: APP_REQUEST.state,
       },
-      env,
+      env.DB,
     );
   });
 
@@ -501,8 +501,8 @@ describe("開発用のログイン", () => {
     );
     expect(loginWithEmail).toHaveBeenCalledWith(
       "taro@example.com",
-      expect.anything(),
       USER_AGENT,
+      env.DB,
     );
   });
 

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
 import { normalizeUserAgent } from "../domain/deviceName";
@@ -40,10 +40,6 @@ export async function createSession(
  * セッションのユーザーが削除されている場合は null。
  *
  * アカウントの削除と同時に作られたセッションも、使えないようにする（`users.deleted_at`）。
- *
- * メールアドレス（`users.email`）を持たないユーザーのセッションも null にする。メールアドレスを
- * ハッシュにして保存していたころ（#593 より前）のユーザーをログアウトさせ、次のログインで
- * メールアドレスを保存させるため。全員のメールアドレスがそろったら、この条件は外してよい
  */
 export async function getSession(token: string, d1: D1Database) {
   const db = getDb(d1);
@@ -55,7 +51,6 @@ export async function getSession(token: string, d1: D1Database) {
       and(
         eq(sessions.tokenHash, await hashSessionToken(token)),
         gt(sessions.expiresAt, new Date()),
-        isNotNull(users.email),
         isNull(users.deletedAt),
       ),
     )

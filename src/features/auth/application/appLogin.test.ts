@@ -19,7 +19,6 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 const [REDIRECT_URI] = APP_LOGIN_REDIRECT_URIS;
 const CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const USER_AGENT = "CANSHI/1.0.0 (iPhone; iOS 26.1)";
-const env = { DB: TEST_D1, EMAIL_HASH_SALT: "test-salt-0123456789" };
 
 let db: TestDb;
 
@@ -43,7 +42,7 @@ async function issue(email = "owner@example.com") {
       codeChallenge: await createCodeChallenge(CODE_VERIFIER),
       state: "app-state",
     },
-    env,
+    TEST_D1,
   );
 }
 

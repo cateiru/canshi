@@ -230,7 +230,7 @@ async function finishLogin(c: AuthContext) {
 
   if (loginState.app) {
     return redirectToApp(c, loginState.app, {
-      code: await issueAppLoginCode(email, loginState.app, c.env),
+      code: await issueAppLoginCode(email, loginState.app, c.env.DB),
     });
   }
 
@@ -246,8 +246,8 @@ async function startSession(
 ) {
   const { token, expiresAt, userId, isNewUser } = await loginWithEmail(
     email,
-    c.env,
     c.req.header("User-Agent") ?? null,
+    c.env.DB,
   );
   setCookie(c, SESSION_COOKIE_NAME, token, sessionCookieOptions(expiresAt));
   // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（招待 URL から来たときはお礼だけ、

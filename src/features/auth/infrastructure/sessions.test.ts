@@ -100,21 +100,6 @@ describe("createSession / getSessionUser", () => {
     expect(await getSessionUser(token, TEST_D1)).toBeNull();
   });
 
-  it("メールアドレスを持たないユーザーのセッションでは null（ログインし直してもらう）", async () => {
-    await db
-      .insert(users)
-      .values({ id: "legacy", name: "以前のユーザー", emailHash: "hash" });
-    const { token } = await createSession("legacy", undefined, TEST_D1);
-
-    expect(await getSessionUser(token, TEST_D1)).toBeNull();
-
-    await db
-      .update(users)
-      .set({ email: "legacy@example.com" })
-      .where(eq(users.id, "legacy"));
-    expect((await getSessionUser(token, TEST_D1))?.id).toBe("legacy");
-  });
-
   it("新しくログインすると、同じユーザーの期限切れのセッションを削除する", async () => {
     const expired = await createSession("user-1", undefined, TEST_D1);
     await db

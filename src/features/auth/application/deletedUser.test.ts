@@ -10,7 +10,6 @@ import {
   acceptHouseholdInvitation,
   createHouseholdInvitation,
 } from "@/features/households/application/invitations";
-import { hashEmail } from "../domain/emailHash";
 import { createSession, getSessionUser } from "../infrastructure/sessions";
 import { getUserById } from "../infrastructure/users";
 import { loginWithEmail } from "./login";
@@ -21,8 +20,6 @@ import { loginWithEmail } from "./login";
  */
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
-
-const SALT = "test-salt-0123456789";
 
 let db: TestDb;
 
@@ -56,16 +53,13 @@ describe("アカウントを削除したユーザー", () => {
     expect(await getUserById("user-1", TEST_D1)).toBeNull();
   });
 
-  it("ハッシュが残っていても、ログインで元に戻らず、別のユーザーになる", async () => {
-    await markDeleted({
-      email: null,
-      emailHash: hashEmail("user-1@example.com", SALT),
-    });
+  it("同じメールアドレスでログインしても元に戻らず、別のユーザーになる", async () => {
+    await markDeleted({ email: null });
 
     const { userId, isNewUser } = await loginWithEmail(
       "user-1@example.com",
-      { DB: TEST_D1, EMAIL_HASH_SALT: SALT },
       null,
+      TEST_D1,
     );
 
     expect(isNewUser).toBe(true);

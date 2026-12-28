@@ -5,7 +5,7 @@ import {
 } from "../infrastructure/appLoginCodes";
 import { createCodeChallenge } from "../infrastructure/oidc";
 import { createSession } from "../infrastructure/sessions";
-import { findOrCreateLoginUser, type LoginEnv } from "./login";
+import { findOrCreateLoginUser } from "./login";
 
 /*
  * スマホアプリのログイン（ユースケース）。決まりは `../domain/appLogin.ts` を参照
@@ -18,10 +18,10 @@ import { findOrCreateLoginUser, type LoginEnv } from "./login";
 export async function issueAppLoginCode(
   email: string,
   request: AppLoginRequest,
-  env: LoginEnv,
+  d1: D1Database,
 ): Promise<string> {
-  const { user } = await findOrCreateLoginUser(email, env);
-  return createAppLoginCode(user.id, request, env.DB);
+  const { user } = await findOrCreateLoginUser(email, d1);
+  return createAppLoginCode(user.id, request, d1);
 }
 
 /**

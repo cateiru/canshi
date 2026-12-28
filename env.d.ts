@@ -10,9 +10,6 @@ interface Env {
   AUTH0_DOMAIN?: string;
   AUTH0_CLIENT_ID?: string;
   AUTH0_CLIENT_SECRET?: string;
-  // メールアドレスをハッシュにするときの SALT（`src/features/auth/domain/emailHash.ts`）。
-  // `users.email` を持たない以前のユーザーを `email_hash` で探すときだけ使う（#593）
-  EMAIL_HASH_SALT?: string;
   // お知らせのメールの配信停止の URL（トークン）に署名する鍵
   // （`src/features/email-notifications/infrastructure/unsubscribeToken.ts`）
   EMAIL_UNSUBSCRIBE_SECRET?: string;
