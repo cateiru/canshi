@@ -126,7 +126,7 @@ Workers Builds の設定（ビルドコマンド・デプロイコマンド）�
 
 管理画面の見た目は、メインアプリの VRT とは別に reg-suit で比較する。spec は
 リポジトリルートの `e2e/admin/`、設定は `e2e/configs/playwright.admin-vrt.config.ts` と
-`regconfig.admin.json` にある。データはメインアプリの VRT と同じ固定フィクスチャ
+`e2e/configs/regconfig.admin.json` にある。データはメインアプリの VRT と同じ固定フィクスチャ
 （`e2e/fixtures/vrt-seed.sql`）を使う。
 
 比較はメインアプリの VRT と同じく、1 ピクセルでも違えば差分にし、色の差のしきい値

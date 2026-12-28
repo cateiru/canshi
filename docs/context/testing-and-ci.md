@@ -2,10 +2,15 @@
 
 コマンドは [`README.md`](../../README.md) と各パッケージの `README.md` にある。
 
-## Playwright の配置
+## Playwright・reg-suit の配置
 
 - メインアプリのテストは `e2e/app/`、管理画面・共通の部品・LP・メールの VRT は `e2e/<対象>/` に置く（#1071）
 - `e2e/configs/` の各設定は `testDir` で対象を選ぶ。`webServer.cwd` は、起動コマンドがワークスペースを読めるようリポジトリのルートを指す
+- reg-suit の設定（`regconfig*.json`）も `e2e/configs/` に置き、`--config` で渡す（`pnpm vrt:reg` など）。`--config` と、設定の中の
+  `core.workingDir`・`core.actualDir` は、設定ファイルの場所ではなく、一番近い `package.json` のディレクトリ（リポジトリのルート）を
+  起点にするため、`../` を付けない（#1119）
+- reg-suit は、`--config` のパスを間違えても設定がないとは言わず、既定の設定で進む。`directory_contains_actual_images` がないという
+  ENOENT で落ちたら、画像ではなく `--config` のパスを疑う。`-v` を付けると `Failed to load config file` が出る（#1119）
 - reg-suit はテスト名と `test.describe` の名前から作ったファイル名で画像を照合する。spec を分割するときも名前の組み合わせを保つ
 
 ## CI は本番と同じ形で動かす

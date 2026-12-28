@@ -103,7 +103,7 @@ VRT のワークフロー（`.github/workflows/vrt.yml` の `shared-storybook`�
 
 Storybook のストーリーを Playwright で 1 つずつ撮り、reg-suit で前のコミットと比べる
 （ビジュアルリグレッションテスト）。テストはリポジトリルートの `e2e/shared/`、設定は
-`e2e/configs/playwright.shared-vrt.config.ts` と `regconfig.shared.json` にある。
+`e2e/configs/playwright.shared-vrt.config.ts` と `e2e/configs/regconfig.shared.json` にある。
 
 - ビルドした Storybook の `storybook-static/index.json` からストーリーを読むため、ストーリーを足すと
   自動で撮影の対象になる。実行するたびに見た目が変わるストーリーは、`tags: ["no-vrt"]` を付けて除く。
