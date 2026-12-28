@@ -4,6 +4,7 @@ import { isPublicPath } from "@/features/auth/domain/publicPaths";
 import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
+import { migratedTourCookies } from "@/features/tour/domain/tourCookie";
 
 // Next.js 16 では `proxy.ts`（Node.js ランタイム固定）が推奨だが、OpenNext の
 // Cloudflare 向けビルドでは Node.js ランタイムのミドルウェアが実験的な扱いのため、
@@ -15,12 +16,14 @@ import { readSessionToken } from "@/features/auth/presentation/sessionToken";
 // Cookie があるかどうかだけで通さず、必ず DB のセッションと照合する
 export default async function middleware(request: NextRequest) {
   const response = await checkSession(request);
-  // ページを開いたときだけ、見た目の設定の Cookie を付け直す。ほかの通信でも付けると、応答を待つあいだに
-  // ブラウザで変えた設定を、古い値に戻すことがある
+  // ページを開いたときだけ、見た目の設定・ガイドの Cookie を付け直す。ほかの通信でも付けると、応答を待つあいだに
+  // ブラウザで変えたものを、古い値に戻すことがある
   if (request.headers.get("Accept")?.includes("text/html")) {
-    for (const cookie of reissuedAppearanceCookies(
-      (name) => request.cookies.get(name)?.value,
-    )) {
+    const read = (name: string) => request.cookies.get(name)?.value;
+    for (const cookie of [
+      ...reissuedAppearanceCookies(read),
+      ...migratedTourCookies(read),
+    ]) {
       response.headers.append("Set-Cookie", cookie);
     }
   }

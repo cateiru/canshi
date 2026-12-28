@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
 import type { SubmitRedirect } from "@/features/navigation/types";
@@ -21,7 +20,6 @@ export function useGraphqlDelete<Data, Variables>(
   document: GraphqlDocument<Data, Variables>,
   reload: () => Promise<void>,
 ): (variables: Variables) => Promise<boolean> {
-  const router = useRouter();
   const mutate = useGraphqlMutation(document);
   return useCallback(
     async (variables) => {
@@ -40,11 +38,9 @@ export function useGraphqlDelete<Data, Variables>(
       // 猫の記録は、読み直すのを待たずに一覧から消える（`cache.ts`）。ほかのものは、読み直すと消える。
       // 失敗したときも、使われているため削除できなくなったなど、今の内容を出す
       await reload();
-      // 猫のページ・タイムラインなど、サーバーで作る画面に古い内容を残さない
-      router.refresh();
       return isDeleted;
     },
-    [mutate, reload, router],
+    [mutate, reload],
   );
 }
 

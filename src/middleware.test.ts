@@ -61,6 +61,18 @@ describe("middleware", () => {
     expect(response.cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
   });
 
+  it("ページを開いたときに、前の版のガイドの Cookie を今の名前へ移す", async () => {
+    const Cookie = "canshi-tour=user-1%3Afood";
+    const cookiesOf = async (accept: string) =>
+      (await open("/login", { Accept: accept, Cookie })).headers.getSetCookie();
+
+    expect(await cookiesOf("text/html")).toEqual([
+      expect.stringMatching(/^canshi-guide=user-1%3Afood; /),
+      expect.stringMatching(/^canshi-tour=; .*Max-Age=0/),
+    ]);
+    expect(await cookiesOf("*/*")).toEqual([]);
+  });
+
   it("ページを開いたときに、見た目の設定の Cookie を一度だけ付け直す", async () => {
     const page = { Accept: "text/html,application/xhtml+xml" };
     const Cookie = "canshi-theme=dark";

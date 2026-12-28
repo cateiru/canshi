@@ -1,8 +1,7 @@
 "use client";
 
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { TbArrowRight, TbCheck, TbChevronRight, TbX } from "react-icons/tb";
 import { addToast, Button, ButtonLink, IconButton } from "@/components/ui";
 import {
@@ -18,12 +17,8 @@ import {
   tourScheduleHref,
   tourStepHref,
 } from "../domain/tour";
-import {
-  advanceTourAction,
-  getTourViewAction,
-  quitTourAction,
-} from "./actions";
 import styles from "./TourGuide.module.css";
+import { writeTourState } from "./tourState";
 
 type StepContent = {
   /** 進み具合の表示と、次のステップへ進むボタンに使う短い名前 */
@@ -86,7 +81,8 @@ const STEP_CONTENT: Record<TourStep, StepContent> = {
 };
 
 type TourGuideProps = {
-  /** サーバーで求めた状態。Cookie を書き換える操作（次へ・やめる）のあとは新しい値が渡される */
+  /** ガイドをはじめたユーザー（ログイン中のユーザー）の ID */
+  userId: string;
   view: TourView;
 };
 
@@ -94,50 +90,15 @@ type TourGuideProps = {
  * はじめてガイドのパネル。ヘッダーの下に出し、今のステップの登録画面へ案内する。
  * 登録を終えると「次へ」を出し、家の作成以外はスキップできる。いつでもやめられる
  */
-export function TourGuide({ view: serverView }: TourGuideProps) {
+export function TourGuide({ userId, view }: TourGuideProps) {
   const pathname = usePathname();
-  const [isPending, startTransition] = useTransition();
-  // ページを移ったあとに読み直した状態。サーバーから新しい状態が渡されたら、古い読み直しは捨てる
-  const [refreshed, setRefreshed] = useState<{
-    base: TourView;
-    view: TourView | null;
-  } | null>(null);
-  const view = refreshed?.base === serverView ? refreshed.view : serverView;
+  const router = useRouter();
 
-  // 登録を終えて別のページへ移ったときに、登録済みの表示へ変える。レイアウトはページの移動では
-  // 描き直されないことがあるため、移動のたびに読み直す（最初の表示はサーバーの状態をそのまま使う）
-  const lastPathname = useRef(pathname);
-  useEffect(() => {
-    if (lastPathname.current === pathname) {
-      return;
-    }
-    lastPathname.current = pathname;
-    let ignore = false;
-    getTourViewAction()
-      .then((next) => {
-        if (!ignore) {
-          setRefreshed({ base: serverView, view: next });
-        }
-      })
-      // 読み直せなくても、今の表示のまま使える
-      .catch(() => {});
-    return () => {
-      ignore = true;
-    };
-  }, [pathname, serverView]);
-
-  if (!view || isTourHiddenPath(pathname)) {
+  if (isTourHiddenPath(pathname)) {
     return null;
   }
 
-  const quit = (message?: string) => {
-    startTransition(async () => {
-      await quitTourAction();
-      if (message) {
-        addToast({ title: message, color: "info" });
-      }
-    });
-  };
+  const quit = () => writeTourState(userId, null);
 
   if (view.position === "done") {
     return (
@@ -155,11 +116,7 @@ export function TourGuide({ view: serverView }: TourGuideProps) {
           はじめてガイドはこれで終わりです。ねこのページから、毎日の記録をはじめましょう。ガイドは、ヘルプからいつでももう一度はじめられます。
         </p>
         <div className={styles.actions}>
-          <Button
-            variant="primary"
-            isDisabled={isPending}
-            onPress={() => quit()}
-          >
+          <Button variant="primary" onPress={quit}>
             ガイドを閉じる
           </Button>
         </div>
@@ -178,10 +135,12 @@ export function TourGuide({ view: serverView }: TourGuideProps) {
       : isDone;
   const onStepPage = isTourStepPage(step, pathname);
   const next = nextTourPosition(step);
+  // 次のステップがまだ登録されていなければ、その登録画面へ移る
   const advance = () => {
-    startTransition(async () => {
-      await advanceTourAction(step);
-    });
+    writeTourState(userId, next);
+    if (next !== "done" && !isTourStepDone(next, view.progress)) {
+      router.push(tourStepHref(next, view.householdId));
+    }
   };
 
   return (
@@ -198,10 +157,14 @@ export function TourGuide({ view: serverView }: TourGuideProps) {
           className={styles.quit}
           aria-label="ガイドをやめる"
           title="ガイドをやめる"
-          isDisabled={isPending}
-          onPress={() =>
-            quit("はじめてガイドをやめました。ヘルプからいつでも再開できます。")
-          }
+          onPress={() => {
+            quit();
+            addToast({
+              title:
+                "はじめてガイドをやめました。ヘルプからいつでも再開できます。",
+              color: "info",
+            });
+          }}
         />
       </div>
       <ol className={styles.steps} aria-label="ガイドの進み具合">
@@ -268,7 +231,6 @@ export function TourGuide({ view: serverView }: TourGuideProps) {
           <Button
             variant={isDone ? "primary" : "secondary"}
             className={isDone ? undefined : styles.secondaryOnPanel}
-            isDisabled={isPending}
             onPress={advance}
           >
             {advanceLabel(isDone, next)}

@@ -3,12 +3,12 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { welcomeOnLogin } from "@/features/tour/domain/tour";
 import {
   encodeTourCookie,
   TOUR_COOKIE_NAME,
-  welcomeOnLogin,
-} from "@/features/tour/domain/tour";
-import { tourCookieOptions } from "@/features/tour/presentation/tourState";
+  TOUR_COOKIE_OPTIONS,
+} from "@/features/tour/domain/tourCookie";
 import { loginWithEmail } from "../application/login";
 import { sanitizeCallbackUrl } from "../domain/callbackUrl";
 import {
@@ -51,7 +51,7 @@ export async function developmentLoginAction(
     cookieStore.set(
       TOUR_COOKIE_NAME,
       encodeTourCookie(userId, welcome),
-      tourCookieOptions(),
+      TOUR_COOKIE_OPTIONS,
     );
   } else {
     cookieStore.delete(TOUR_COOKIE_NAME);

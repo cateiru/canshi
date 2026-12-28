@@ -51,16 +51,16 @@ export function WelcomeModalPreview() {
       {opened?.kind === "choice" ? (
         <WelcomeModalView
           key={opened.key}
-          onSkip={async () => {
+          onSkip={() => {
             setOpened(null);
             setResult(
               "「もっていない」を選びました。本物では、ねこ一覧へ移ってはじめてガイドをはじめます。",
             );
           }}
-          onApply={async (invitationUrl) => {
+          onApply={(invitationUrl) => {
             const token = householdInvitationTokenFromUrl(invitationUrl);
             if (!token) {
-              return { error: INVALID_INVITATION_URL_MESSAGE };
+              return INVALID_INVITATION_URL_MESSAGE;
             }
             setOpened(null);
             setResult(
@@ -71,7 +71,7 @@ export function WelcomeModalPreview() {
       ) : opened?.kind === "invited" ? (
         <InvitedWelcomeModalView
           key={opened.key}
-          onClose={async () => {
+          onClose={() => {
             setOpened(null);
             setResult(
               "お礼のモーダルを閉じました。本物では、招待のページのままで、はじめてガイドははじめません。",
