@@ -17,7 +17,8 @@
 | `src/domain/highlights/highlight.ts`・`charts.ts` | カードの形と並び順・グラフ 13 種類の形 |
 | `src/domain/highlights/calculations.ts`・`labels.ts` | どの記録でも使う計算と、数・日付の表し方 |
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
-| `src/presentation/highlights/` | GraphQL（`Cat.highlights`） |
+| `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
+| `src/presentation/highlights/HighlightCard.tsx`・`charts/` | カードと、グラフの種類ごとの部品 |
 
 - 文とグラフの値は、保存せずに読むたびに求める。Web とスマホアプリで同じ文と条件になるよう、画面では作らない
 - グラフは見た目ではなく値で返す。`value` は描く大きさ、`valueText` は表示する文字（単位付き）。色・間引き方・余白は画面が決める
@@ -45,7 +46,8 @@
    `cache.test.ts` の一覧に足す。記録の書き込みは `refreshRecords`・`removeFromCatList` を使っていれば、足さなくてよい
 
 カードを足すだけでは、`schema.graphql` は変わらない。グラフの種類を足すときは、`charts.ts`・`chartGraphql.ts` と、`cache.ts` の
-`keys`、`src/testing/highlights/chartFields.ts` を合わせて変える。画面は 13 種類を 1 つのクエリで並べて読むため、違う型の
+`keys`、`highlights.graphql` の `HighlightChartFields`、`charts/HighlightChart.tsx` と開発用ページの見本
+（`src/app/dev/highlights/samples.ts`）を合わせて変える。画面は 13 種類を 1 つのクエリで並べて読むため、違う型の
 同じ名前の項目は、null になるかも含めて同じ型にする（`note` など）。
 
 ## 読み取り
@@ -59,6 +61,18 @@
   D1 ではエラーにならないため、テスト用の DB（`src/db/testing/testDb.ts`）が代わりに失敗させる。両方要るときは別名を付ける
 - 先の日付で入力された記録は数えない
 - 補足の情報なので、読めなかったときは `highlights` だけが null になり、ねこのほかの項目は返る
+
+## 画面の部品
+
+- 部品は `highlights.graphql` の `HighlightCardFields` で読んだ値をそのまま受け取る。GraphQL のテストも同じフラグメントを使い、
+  項目の読み忘れに気づけるようにする
+- 見た目は `/dev/highlights` に固定の値で並べ、VRT で撮る。本物のカードは記録と「きょう」で変わるため
+- 色はカード（`HighlightCard.module.css`）の `--highlight-*` で決め、グラフの CSS に色を直接書かない
+- 図は `@nivo` を使わずに CSS で描き、大きさも測らない。一覧に何十枚も並ぶため
+- 図形と、値の付かない目盛りは `aria-hidden` にする。値・内訳・補足は読ませる
+- 移る先は、猫のページの記録の導線（`recordNav.ts`）の `recordType` から探す。見つからない種類（誕生日・記録の数など）は
+  リンクにしない。リンクは文だけに付け、押せる範囲を CSS でカード全体に広げる
+- カードの文は、長くなっても省略せずに折り返す。文節で折り返す指定（`word-break: auto-phrase`）は Chromium だけで効く
 
 ## 決めたこと
 
