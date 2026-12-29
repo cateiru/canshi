@@ -296,10 +296,37 @@ describe("/api/v2/graphql", () => {
     expect(form.status).toBe(415);
   });
 
+  it("ブラウザで開くと、API を試す画面を返す", async () => {
+    const response = await call("/api/v2/graphql", {
+      headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe(
+      "text/html; charset=utf-8",
+    );
+    const policy = response.headers.get("Content-Security-Policy") ?? "";
+    expect(policy).toContain("frame-ancestors 'none'");
+    const html = await response.text();
+    // 画面に置いたスクリプトだけを動かし、ほかのサイトからは何も読まない
+    const nonce = policy.match(/'nonce-([^']+)'/)?.[1];
+    expect(html).toContain(`<script nonce="${nonce}">`);
+    expect(`${html}${policy}`).not.toMatch(/https?:\/\//);
+  });
+
   it("スキーマを、イントロスペクションでも、トークンなしのファイルでも読める", async () => {
-    const { json } = await query(await issue(), getIntrospectionQuery());
-    expect(json.errors).toBeUndefined();
-    expect(json.data.__schema.queryType.name).toBe("Query");
+    const { json } = await query(
+      await issue(),
+      getIntrospectionQuery({
+        directiveIsRepeatable: true,
+        experimentalDirectiveDeprecation: true,
+        inputValueDeprecation: true,
+        oneOf: true,
+        schemaDescription: true,
+        specifiedByUrl: true,
+      }),
+    );
+    const introspection = await call("/api/v2/schema.json");
+    expect(await introspection.json()).toEqual(json);
 
     const file = await call("/api/v2/schema.graphql");
     expect(file.status).toBe(200);

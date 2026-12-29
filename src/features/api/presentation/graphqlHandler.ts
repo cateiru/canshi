@@ -1,6 +1,7 @@
 import {
   type DocumentNode,
   getOperationAST,
+  introspectionFromSchema,
   Kind,
   lexicographicSortSchema,
   printSchema,
@@ -124,12 +125,22 @@ function createApi() {
 }
 
 let sdl: string | undefined;
+let introspection: string | undefined;
 
 /** 公開しているスキーマ。リポジトリの `schema.external.graphql` と同じもの */
 export function apiSchemaSdl(): string {
   api ??= createApi();
   sdl ??= `${printSchema(lexicographicSortSchema(api.schema))}\n`;
   return sdl;
+}
+
+/** 公開しているスキーマの、イントロスペクションの応答と同じ形の JSON */
+export function apiSchemaIntrospection(): string {
+  api ??= createApi();
+  introspection ??= JSON.stringify({
+    data: introspectionFromSchema(api.schema),
+  });
+  return introspection;
 }
 
 /**

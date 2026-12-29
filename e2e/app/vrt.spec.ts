@@ -711,6 +711,20 @@ test("外部接続ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
+test("API を試す画面（GraphiQL）の見た目", async ({ page }, testInfo) => {
+  // 型の一覧は開かない。スキーマに型を足すたびに差分になるため
+  await page.goto("/api/v2/graphql");
+  // 上下のエディターの文字に色が付くのを待つ。色が付くと、値だけの要素に分かれる
+  await expect(page.getByText("# CANSHI の API を試せます。")).toHaveCSS(
+    "color",
+    "rgb(0, 128, 0)",
+  );
+  await expect(
+    page.getByText('"Bearer canshi_xxxx"', { exact: true }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo, { fullPage: false });
+});
+
 // 発行したトークンのダイアログを撮るときは実際にトークンを発行するため、一覧の撮影と重ならないよう
 // 直列にし、撮影後に発行したトークンを削除して元に戻す
 test.describe("APIトークン", () => {

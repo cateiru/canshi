@@ -75,6 +75,13 @@ AI との接続の範囲。API トークンの権限は「読む」「書く」�
 - 写真・動画は、画面の `/api/media/uploads` ではなく `/api/v2/media/uploads` に送る。応答に URL を入れないのは、`/media` が
   ログインを必要とし、トークンでは開けないため
 - レート制限はリクエストの数で数えるため、1 回で行える書き込みの数を別に抑える（`MAX_MUTATIONS_PER_REQUEST`）
+- **決定** API をブラウザで試す画面（GraphiQL）を入れる（#1126）。**要確認** 開発だけでなく、本番でも誰でも開ける
+  - ログイン中の人と同じオリジンで動くため、スクリプトを外から読まず、CSP でも自分のサイトに限る。Yoga に組み込みのものは
+    CDN から読むため使わない
+  - トークンはブラウザに保存しない。GraphiQL の設定の既定では `localStorage` に残るため、`shouldPersistHeaders` を必ず false にする
+  - 画面のバンドルには入れない。CSS を 1 つにまとめているため、GraphiQL を開かない人にも読み込ませることになる
+  - `@graphql-yoga/graphiql` の依存は、取り込み済みで使わないため、`pnpm-workspace.yaml` の `overrides` で外している。
+    版を上げて依存が増えたら、そこにも足す
 - 入力の説明のうち、API では違うもの（アップロード先）は、表の `describeInput` で書き換える
 - ヘルプに載せる項目の一覧（`src/features/api/domain/operations.ts`）と例は、スキーマと合っていることをテストで確かめている
 

@@ -28,6 +28,19 @@ catalog:
   vitest: ^5.0.0
   wrangler: ^4.135.0
 
+# API を試す画面（GraphiQL）のファイルは、必要なものを取り込んだものをそのまま配信する（scripts/viteGraphiql.mts）。
+# 依存に書かれているパッケージは使わないため、入れない
+overrides:
+  "@graphql-yoga/graphiql>@graphiql/plugin-explorer": "-"
+  "@graphql-yoga/graphiql>@graphiql/toolkit": "-"
+  "@graphql-yoga/graphiql>@graphql-tools/url-loader": "-"
+  "@graphql-yoga/graphiql>graphiql": "-"
+  "@graphql-yoga/graphiql>graphql": "-"
+  "@graphql-yoga/graphiql>json-bigint-patch": "-"
+  "@graphql-yoga/graphiql>react": "-"
+  "@graphql-yoga/graphiql>react-dom": "-"
+  "@graphql-yoga/graphiql>tslib": "-"
+
 allowBuilds:
   core-js-pure: false
   esbuild: true
