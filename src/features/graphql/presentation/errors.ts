@@ -1,11 +1,11 @@
 import { GraphQLError } from "graphql";
 import type { z } from "zod";
-import { MEMORIAL_CAT_READ_ONLY_MESSAGE } from "@/features/cats/domain/memorial";
+import { MEMORIAL_CAT_READ_ONLY_MESSAGE } from "@/domain/cats/memorial";
+import { RATE_LIMITED_MESSAGE } from "@/domain/rate-limits/rateLimitPolicy";
 import {
   type FormValues,
   mergeFormValues,
 } from "@/features/external-access/presentation/operations/formValues";
-import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
 import { logError } from "@/features/shared/logError";
 import { splitZodErrors } from "./zodFieldErrors";
 

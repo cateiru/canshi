@@ -18,11 +18,11 @@ import {
   emailSubscriptions,
   notifications,
 } from "@/db/schema";
-import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
+import { MAX_EMAILS_PER_DAY } from "@/domain/email-notifications/defaults";
 import type {
   EmailClaim,
   EmailDeliveryRepository,
-} from "../domain/emailDeliveryRepository";
+} from "@/domain/email-notifications/emailDeliveryRepository";
 import { hoursBefore, sendableCondition } from "./conditions";
 
 /** D1 に保存する `EmailDeliveryRepository` */

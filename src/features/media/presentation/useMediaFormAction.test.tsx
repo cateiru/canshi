@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MEDIA_ASSET_IDS_FIELD,
   MEDIA_FIELD_MARKER,
-} from "../domain/formFields";
+} from "@/domain/media/formFields";
 import type {
   MediaAttachmentsController,
   MediaUploadSummary,

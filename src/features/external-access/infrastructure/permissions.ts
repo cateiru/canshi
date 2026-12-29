@@ -1,11 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { cats } from "@/db/schema";
-import { getUserById } from "@/features/auth/infrastructure/users";
-import {
-  listCatsForUser,
-  listHouseholdsForUser,
-} from "@/features/households/infrastructure/queries";
 import {
   type AccessPermissions,
   buildPermissionTree,
@@ -16,7 +11,12 @@ import {
   type PermissionTree,
   parsePermissionsInput,
   parsePermissionsValue,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import { getUserById } from "@/features/auth/infrastructure/users";
+import {
+  listCatsForUser,
+  listHouseholdsForUser,
+} from "@/features/households/infrastructure/queries";
 
 /*
  * 外部接続（AI との接続・API トークン）に許可した範囲の読み書きのうち、保存先

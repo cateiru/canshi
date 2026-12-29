@@ -1,21 +1,21 @@
 import type { Page } from "@playwright/test";
-import { unsubscribePagePath } from "../../src/features/email-notifications/domain/unsubscribe";
+import { unsubscribePagePath } from "../../src/domain/email-notifications/unsubscribe";
+import { DEFAULT_PERMISSIONS } from "../../src/domain/external-access/permissionRules";
+import type { TourPosition } from "../../src/domain/tour/tour";
+import {
+  encodeTourCookie,
+  TOUR_COOKIE_NAME,
+} from "../../src/domain/tour/tourCookie";
 import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,
 } from "../../src/features/email-notifications/infrastructure/unsubscribeToken";
-import { DEFAULT_PERMISSIONS } from "../../src/features/external-access/domain/permissionRules";
 import {
   getHelpTopic,
   HELP_CATEGORIES,
   helpHref,
 } from "../../src/features/help/topics";
 import { createPng } from "../../src/features/media/testing/createPng";
-import type { TourPosition } from "../../src/features/tour/domain/tour";
-import {
-  encodeTourCookie,
-  TOUR_COOKIE_NAME,
-} from "../../src/features/tour/domain/tourCookie";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
   executeSql,

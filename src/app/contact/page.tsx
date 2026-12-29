@@ -1,4 +1,4 @@
-import { CATALOG_REQUEST_CONTACT_PARAM } from "@/features/catalog-food-products/domain/catalogRequest";
+import { CATALOG_REQUEST_CONTACT_PARAM } from "@/domain/catalog-food-products/catalogRequest";
 import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { InquiriesPage } from "@/features/inquiries/presentation/InquiriesPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";

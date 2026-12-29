@@ -2,12 +2,12 @@ import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, NavCard } from "@/components/ui";
+import { HOUSEHOLD_ROLE_LABEL } from "@/domain/households/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { HOUSEHOLD_ROLE_LABEL } from "../domain/labels";
 import styles from "./HouseholdsPage.module.css";
 import { HouseholdsPageDocument } from "./households.generated";
 

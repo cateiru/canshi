@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { MediaAssetView } from "../domain/view";
+import type { MediaAssetView } from "@/domain/media/view";
 import { MediaGallery } from "./MediaGallery";
 
 function asset(id: string, kind: "image" | "video" = "image"): MediaAssetView {

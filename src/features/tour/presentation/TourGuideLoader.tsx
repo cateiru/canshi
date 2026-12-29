@@ -1,10 +1,10 @@
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import {
   effectiveTourPosition,
   TOUR_WELCOME,
   TOUR_WELCOME_INVITED,
-} from "../domain/tour";
-import { parseTourCookie } from "../domain/tourCookie";
+} from "@/domain/tour/tour";
+import { parseTourCookie } from "@/domain/tour/tourCookie";
+import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { TourGuide } from "./TourGuide";
 import { useTourCookie, useTourRegistrations } from "./tourState";
 import { InvitedWelcomeModal, WelcomeModal } from "./WelcomeModal";

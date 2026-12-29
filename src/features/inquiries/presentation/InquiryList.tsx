@@ -1,7 +1,7 @@
 import { NavCard } from "@/components/ui";
+import { inquiryPath } from "@/domain/inquiries/inquiryNotification";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { formatTimestampJst } from "@/features/shared/datetime";
-import { inquiryPath } from "../domain/inquiryNotification";
 import styles from "./InquiryList.module.css";
 import { InquiryStatusBadge } from "./InquiryStatusBadge";
 import type { InquirySummaryFieldsFragment } from "./inquiries.generated";

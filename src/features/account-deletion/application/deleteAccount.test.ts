@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { DELETED_USER_NAME } from "../domain/accountDeletion";
+import { DELETED_USER_NAME } from "@/domain/account-deletion/accountDeletion";
 import { getAccountDeletionPlan } from "../infrastructure/queries";
 import {
   dumpTables,

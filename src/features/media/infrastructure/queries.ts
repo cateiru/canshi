@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { chunkForBoundParameters, D1_MAX_BOUND_PARAMETERS } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
-import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
+import { MAX_THUMBNAIL_ATTEMPTS } from "@/domain/media/thumbnailQueue";
 
 const ORDER = [asc(mediaAssets.sortOrder), asc(mediaAssets.createdAt)];
 

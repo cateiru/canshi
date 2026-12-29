@@ -11,7 +11,7 @@ export const meta = pageMeta({
   canonical: true,
 });
 
-/** ヘルプの一覧。ログインしていなくても見られる（`src/features/auth/domain/publicPaths.ts`） */
+/** ヘルプの一覧。ログインしていなくても見られる（`src/domain/auth/publicPaths.ts`） */
 export default function HelpIndexPage() {
   return (
     <main className={styles.main}>

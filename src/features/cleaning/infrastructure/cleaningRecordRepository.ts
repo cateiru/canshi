@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { insertWhere, writableCatCondition } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { cleaningRecords, notifications } from "@/db/schema";
-import type { CleaningRecordRepository } from "../domain/cleaningRecordRepository";
+import type { CleaningRecordRepository } from "@/domain/cleaning/cleaningRecordRepository";
 
 /** D1 に保存する `CleaningRecordRepository` */
 export function createCleaningRecordRepository(

@@ -2,8 +2,8 @@ import { and, eq, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { insertWhere } from "@/db/conditionalInsert";
 import { RUNNING_RECORD_EXPORT_STATUSES, recordExports } from "@/db/schema";
+import type { RecordExportRepository } from "@/domain/record-exports/recordExportRepository";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
-import type { RecordExportRepository } from "../domain/recordExportRepository";
 
 const RUNNING = [...RUNNING_RECORD_EXPORT_STATUSES];
 

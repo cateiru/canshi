@@ -9,6 +9,7 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import {
   errorCodeOf,
@@ -17,7 +18,6 @@ import {
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createCleaningRecord } from "../application/recordMutations";
-import { cleaningRecordFormSchema } from "../domain/recordSchema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

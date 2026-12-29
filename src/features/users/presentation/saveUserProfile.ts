@@ -1,12 +1,12 @@
-import { readProfileImageId } from "@/features/cats/domain/profileImageForm";
+import { readProfileImageId } from "@/domain/cats/profileImageForm";
+import {
+  type UserProfileFormFieldErrors,
+  userProfileFormSchema,
+} from "@/domain/users/schema";
 import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
-  type UserProfileFormFieldErrors,
-  userProfileFormSchema,
-} from "../domain/schema";
 
 export type UserProfileFormState =
   GraphqlFormState<UserProfileFormFieldErrors> & {

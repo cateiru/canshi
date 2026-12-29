@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { TbCopy } from "react-icons/tb";
 import { addToast, Button, FormField, Modal } from "@/components/ui";
+import { API_TOKEN_EXPIRATION_LABEL } from "@/domain/api/labels";
 import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
-import { API_TOKEN_EXPIRATION_LABEL } from "../domain/labels";
 import styles from "./IssuedApiTokenModal.module.css";
 
 type IssuedApiTokenModalProps = {

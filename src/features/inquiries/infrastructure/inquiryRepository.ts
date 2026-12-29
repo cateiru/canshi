@@ -2,7 +2,7 @@ import { and, count, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { insertWhere } from "@/db/conditionalInsert";
 import { inquiries, inquiryMessages, notifications } from "@/db/schema";
-import type { InquiryRepository } from "../domain/inquiryRepository";
+import type { InquiryRepository } from "@/domain/inquiries/inquiryRepository";
 
 /**
  * お問い合わせへの運営の返信を知らせる、ユーザーの未対応の通知（`inquiry_replied`）を完了にする文。

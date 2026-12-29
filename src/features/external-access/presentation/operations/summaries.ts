@@ -1,21 +1,21 @@
 import type { Cat } from "@/db/schema";
-import { formatCoat } from "@/features/cats/domain/coat";
-import { formatNeuterStatus } from "@/features/cats/domain/labels";
-import { roundKcal } from "@/features/feeding-records/domain/calculations";
+import { formatCoat } from "@/domain/cats/coat";
+import { formatNeuterStatus } from "@/domain/cats/labels";
+import { roundKcal } from "@/domain/feeding-records/calculations";
 import {
   FEEDING_MODE_LABEL,
   GIVEN_AMOUNT_LEVEL_LABEL,
   LEFTOVER_LEVEL_LABEL,
-} from "@/features/feeding-records/domain/labels";
+} from "@/domain/feeding-records/labels";
 import type {
   RecordContributions,
   RecordContributor,
-} from "@/features/record-contributors/domain/contributor";
-import type { TimelineEntry } from "@/features/timeline/domain/timelineEntry";
+} from "@/domain/record-contributors/contributor";
+import type { TimelineEntry } from "@/domain/timeline/timelineEntry";
 import {
   BCS_LABEL,
   isBodyConditionScore,
-} from "@/features/weight-records/domain/labels";
+} from "@/domain/weight-records/labels";
 
 /**
  * MCP ツール向けの猫プロフィールの要約。避妊・去勢の状況と毛色は値だけでは意味が伝わりにくいため、

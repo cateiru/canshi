@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, mediaAssets, poopRecords } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
+import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
+import type { PoopRecordFormInput } from "@/domain/poop-records/schema";
 import { resolveMediaRecordOwner } from "@/features/media/infrastructure/recordOwner";
-import { POOP_RECORD_MEDIA_TYPE } from "../domain/media";
-import type { PoopRecordFormInput } from "../domain/schema";
 import {
   getPoopRecordForCat,
   listPoopChartRecords,

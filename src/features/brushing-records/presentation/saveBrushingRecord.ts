@@ -1,13 +1,13 @@
 import {
+  type BrushingRecordFormFieldErrors,
+  type BrushingRecordFormInput,
+  brushingRecordFormSchema,
+} from "@/domain/brushing-records/schema";
+import {
   type GraphqlFormState,
   submitGraphqlForm,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import {
-  type BrushingRecordFormFieldErrors,
-  type BrushingRecordFormInput,
-  brushingRecordFormSchema,
-} from "../domain/schema";
 
 export type BrushingRecordFormState =
   GraphqlFormState<BrushingRecordFormFieldErrors>;

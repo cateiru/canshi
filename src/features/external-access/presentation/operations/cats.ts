@@ -1,20 +1,19 @@
 import { z } from "zod";
 import { CAT_COAT_COLORS, CAT_NEUTER_STATUSES, type Cat } from "@/db/schema";
-import {
-  createCatForUser,
-  updateCatForUser,
-} from "@/features/cats/application/mutations";
-import {
-  type CatValues,
-  HOUSEHOLD_NOT_ALLOWED_ERROR,
-} from "@/features/cats/domain/cat";
-import { COAT_COLOR_LABEL } from "@/features/cats/domain/labels";
+import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
+import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
 import {
   BIRTH_DATE_PRECISIONS,
   type BirthDatePrecision,
   catFormSchema,
   resolveBirthDate,
-} from "@/features/cats/domain/schema";
+} from "@/domain/cats/schema";
+import { toCatNotificationSettingsInput } from "@/domain/notifications/notificationSettings";
+import { catNotificationSettingsFormSchema } from "@/domain/notifications/settingsSchema";
+import {
+  createCatForUser,
+  updateCatForUser,
+} from "@/features/cats/application/mutations";
 import {
   toBirthDateFormValues,
   toCatFormValues,
@@ -22,8 +21,6 @@ import {
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
 import { getCatForUser } from "@/features/households/infrastructure/queries";
 import { saveCatNotificationSettings } from "@/features/notifications/application/settingsUpsert";
-import { toCatNotificationSettingsInput } from "@/features/notifications/domain/notificationSettings";
-import { catNotificationSettingsFormSchema } from "@/features/notifications/domain/settingsSchema";
 import { getResolvedSettingsForCat } from "@/features/notifications/infrastructure/queries";
 import {
   type OperationContext,

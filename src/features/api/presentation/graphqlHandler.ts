@@ -9,6 +9,10 @@ import {
 } from "graphql";
 import type { Plugin } from "graphql-yoga";
 import type { RecordActor } from "@/db/schema";
+import {
+  API_GRAPHQL_PATH,
+  MAX_MUTATIONS_PER_REQUEST,
+} from "@/domain/api/endpoint";
 import type {
   GraphqlContext,
   GraphqlEnv,
@@ -22,10 +26,6 @@ import { createGraphqlServer } from "@/features/graphql/presentation/server";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
-import {
-  API_GRAPHQL_PATH,
-  MAX_MUTATIONS_PER_REQUEST,
-} from "../domain/endpoint";
 import {
   type ApiCaller,
   authenticateApiToken,

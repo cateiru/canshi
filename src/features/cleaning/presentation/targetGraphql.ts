@@ -1,4 +1,10 @@
 import { type CleaningTarget, cleaningTargets } from "@/db/schema";
+import {
+  calculateNextDueAt,
+  isCleaningOverdue,
+} from "@/domain/cleaning/calculations";
+import { CLEANING_TARGET_PRESETS } from "@/domain/cleaning/presets";
+import { cleaningTargetFormSchema } from "@/domain/cleaning/targetSchema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -17,9 +23,6 @@ import {
   deleteCleaningTarget,
   updateCleaningTarget,
 } from "../application/targetMutations";
-import { calculateNextDueAt, isCleaningOverdue } from "../domain/calculations";
-import { CLEANING_TARGET_PRESETS } from "../domain/presets";
-import { cleaningTargetFormSchema } from "../domain/targetSchema";
 import { listLastCleanedAt } from "../infrastructure/recordQueries";
 import {
   getCleaningTargetForCat,

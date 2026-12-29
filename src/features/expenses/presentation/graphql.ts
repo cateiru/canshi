@@ -5,6 +5,13 @@ import {
   type ExpenseRecord,
   type HospitalVisit,
 } from "@/db/schema";
+import {
+  type ExpenseCategoryTotal,
+  sumExpenseAmounts,
+  sumExpenseAmountsByCategory,
+} from "@/domain/expenses/calculations";
+import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
+import { expenseFormSchema } from "@/domain/expenses/schema";
 import { catRef, loadCats } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -57,13 +64,6 @@ import {
   type SaveExpenseResult,
   updateExpense,
 } from "../application/mutations";
-import {
-  type ExpenseCategoryTotal,
-  sumExpenseAmounts,
-  sumExpenseAmountsByCategory,
-} from "../domain/calculations";
-import { EXPENSE_MEDIA_TYPE } from "../domain/media";
-import { expenseFormSchema } from "../domain/schema";
 import {
   countExpenses,
   type ExpenseOwner,

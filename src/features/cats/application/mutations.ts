@@ -1,8 +1,8 @@
+import type { CatValues, NewCatValues } from "@/domain/cats/cat";
 import {
   deleteMediaAssetsByCat,
   type MediaEnv,
 } from "@/features/media/infrastructure/storage";
-import type { CatValues, NewCatValues } from "../domain/cat";
 import { createCatRepository } from "../infrastructure/catRepository";
 
 /*
@@ -36,7 +36,7 @@ export async function updateCatForUser(
 
 /**
  * 猫をメモリーへ移す（`memorialDate` はメモリーへ移した日、YYYY-MM-DD）。まだ終わっていない通知を閉じ、
- * AI との接続からこの猫への書き込みの許可を外す（`../domain/memorial.ts` 参照）。
+ * AI との接続からこの猫への書き込みの許可を外す（`src/domain/cats/memorial.ts` 参照）。
  * ユーザーが猫の家に所属していない・猫が見つからない・すでにメモリーへ移していれば false を返す
  */
 export async function memorializeCatForUser(

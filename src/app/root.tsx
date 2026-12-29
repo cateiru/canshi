@@ -10,7 +10,7 @@ import {
   useMatches,
 } from "react-router";
 import { Footer, ToastRegionRoot } from "@/components/ui";
-import { applyAppearanceScript } from "@/features/appearance/domain/cookies";
+import { applyAppearanceScript } from "@/domain/appearance/cookies";
 import { CookieRenewal } from "@/features/appearance/presentation/CookieRenewal";
 import { ViewerProvider } from "@/features/auth/presentation/ViewerProvider";
 import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";

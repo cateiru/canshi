@@ -8,9 +8,9 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { NEUTER_TERM } from "@/features/cats/domain/labels";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import { formatYen } from "@/features/expenses/domain/labels";
+import { NEUTER_TERM } from "@/domain/cats/labels";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { formatYen } from "@/domain/expenses/labels";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";

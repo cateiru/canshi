@@ -6,8 +6,11 @@ import {
   cleaningRecords,
   cleaningTargets,
 } from "@/db/schema";
-import { calculateNextDueAt, isCleaningOverdue } from "../domain/calculations";
-import type { CleaningTargetWithStatus } from "../domain/cleaningTarget";
+import {
+  calculateNextDueAt,
+  isCleaningOverdue,
+} from "@/domain/cleaning/calculations";
+import type { CleaningTargetWithStatus } from "@/domain/cleaning/cleaningTarget";
 
 export async function listCleaningTargets(catId: string, d1: D1Database) {
   const db = getDb(d1);

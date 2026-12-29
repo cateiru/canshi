@@ -1,5 +1,5 @@
 import type { ObjectRef } from "@pothos/core";
-import type { MediaSaveError } from "@/features/media/domain/saveError";
+import type { MediaSaveError } from "@/domain/media/saveError";
 import { mediaSaveErrorRef } from "@/features/media/presentation/graphql";
 import { type GraphqlBuilder, graphqlObjectRef } from "./builder";
 

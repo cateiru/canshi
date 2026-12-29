@@ -4,6 +4,10 @@ import {
   type Cat,
   cats,
 } from "@/db/schema";
+import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
+import { isMemorialCat, memorialFormSchema } from "@/domain/cats/memorial";
+import { toProfileImageChange } from "@/domain/cats/profileImageForm";
+import type { BirthDatePrecision } from "@/domain/cats/schema";
 import { mergeFormValues } from "@/features/external-access/presentation/operations/formValues";
 import {
   type GraphqlBuilder,
@@ -32,10 +36,6 @@ import {
   restoreCatFromMemorialForUser,
   updateCatForUser,
 } from "../application/mutations";
-import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "../domain/cat";
-import { isMemorialCat, memorialFormSchema } from "../domain/memorial";
-import { toProfileImageChange } from "../domain/profileImageForm";
-import type { BirthDatePrecision } from "../domain/schema";
 import { applyProfileImageChange } from "../infrastructure/applyProfileImage";
 import {
   parseCatForm,

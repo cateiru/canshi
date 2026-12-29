@@ -12,6 +12,7 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { feedingRecordScreenFormSchema } from "@/domain/feeding-records/schema";
 import {
   errorCodeOf,
   executeGraphql,
@@ -19,7 +20,6 @@ import {
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createFeedingRecord } from "../application/mutations";
-import { feedingRecordScreenFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

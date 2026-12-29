@@ -14,13 +14,13 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
+import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
 import {
   createSession,
   deleteSession,
 } from "@/features/auth/infrastructure/sessions";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
-import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
 import type { GraphqlEnv } from "./context";
 import { handleGraphqlRequest } from "./handler";
 import { GRAPHQL_PATH } from "./server";

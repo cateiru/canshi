@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LoginOptions } from "@/domain/auth/loginOptions";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import type { LoginOptions } from "../domain/loginOptions";
 import { LoginPage } from "./LoginPage";
 
 const replace = vi.fn();

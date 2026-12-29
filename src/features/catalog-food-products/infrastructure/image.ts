@@ -1,22 +1,19 @@
-import { sanitizeImage } from "@/features/media/domain/exif";
-import { parseImageDimensions } from "@/features/media/domain/imageDimensions";
-import {
-  formatBytes,
-  resolveMediaLimits,
-} from "@/features/media/domain/limits";
+import type { CatalogFoodProductImageFile } from "@/domain/catalog-food-products/catalogFoodProductRepository";
+import { sanitizeImage } from "@/domain/media/exif";
+import { parseImageDimensions } from "@/domain/media/imageDimensions";
+import { formatBytes, resolveMediaLimits } from "@/domain/media/limits";
 import {
   HEIC_MIME_TYPE,
   SNIFF_HEAD_BYTES,
   type SupportedImageMimeType,
   sniffMediaType,
-} from "@/features/media/domain/mimeSniff";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
+} from "@/domain/media/mimeSniff";
+import { MediaUploadError } from "@/domain/media/uploadError";
 import type {
   ImageProcessorEnv,
   ImageToProcess,
 } from "@/features/media/infrastructure/imageProcessor";
 import { processUploadedImage } from "@/features/media/infrastructure/processUpload";
-import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
 
 /**
  * AI との接続（MCP）・API から登録する、共通のごはん商品の画像の加工。管理画面はブラウザで正方形に

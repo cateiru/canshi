@@ -1,3 +1,4 @@
+import { formatDeviceName } from "@/domain/auth/deviceName";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -8,7 +9,6 @@ import type {
 } from "@/features/graphql/presentation/context";
 import { notFoundError } from "@/features/graphql/presentation/errors";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import { formatDeviceName } from "../domain/deviceName";
 import {
   deleteSession,
   deleteUserSession,

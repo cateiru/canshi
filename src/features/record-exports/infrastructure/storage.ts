@@ -1,6 +1,6 @@
 import { makeZip, predictLength } from "client-zip";
+import { formatCsv } from "@/domain/record-exports/csv";
 import { logWarning } from "@/features/shared/logError";
-import { formatCsv } from "../domain/csv";
 import type { RecordExportContents } from "./exportContents";
 
 /** 記録の出力で使う D1 と R2 のバインディング */

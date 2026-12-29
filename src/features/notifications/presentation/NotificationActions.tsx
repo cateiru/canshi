@@ -1,9 +1,9 @@
 import { useTransition } from "react";
 import { addToast, Button, ButtonLink } from "@/components/ui";
 import type { NotificationKind } from "@/db/schema";
+import { INQUIRY_REPLY_FORM_ID } from "@/domain/inquiries/inquiryNotification";
+import { isCelebrationNotificationKind } from "@/domain/notifications/celebration";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
-import { INQUIRY_REPLY_FORM_ID } from "@/features/inquiries/domain/inquiryNotification";
-import { isCelebrationNotificationKind } from "../domain/celebration";
 import styles from "./NotificationActions.module.css";
 import {
   DismissNotificationDocument,

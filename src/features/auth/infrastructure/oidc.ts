@@ -1,6 +1,9 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
-import { type AppLoginRequest, toAppLoginRequest } from "../domain/appLogin";
-import { sanitizeCallbackUrl } from "../domain/callbackUrl";
+import {
+  type AppLoginRequest,
+  toAppLoginRequest,
+} from "@/domain/auth/appLogin";
+import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
 
 /**
  * Auth0 でログインするための処理（認可コードフロー + PKCE）。

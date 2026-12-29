@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   inquiryRepliedDedupeKey as mainInquiryRepliedDedupeKey,
   inquiryRepliedNotificationMessage as mainInquiryRepliedNotificationMessage,
-} from "../../../src/features/inquiries/domain/inquiryNotification";
+} from "../../../src/domain/inquiries/inquiryNotification";
 import type {
   AnnouncementResponse,
   AnnouncementsResponse,

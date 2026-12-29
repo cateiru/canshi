@@ -4,15 +4,15 @@ import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";
 import {
   householdInvitationPath,
   householdInvitationTokenFromUrl,
-} from "@/features/households/domain/household";
-import { usePathname, useRouter } from "@/features/navigation/router";
+} from "@/domain/households/household";
 import {
   INVALID_INVITATION_URL_MESSAGE,
   isWelcomeHiddenPath,
   TOUR_STEPS,
   TOUR_WELCOME,
   TOUR_WELCOME_INVITED,
-} from "../domain/tour";
+} from "@/domain/tour/tour";
+import { usePathname, useRouter } from "@/features/navigation/router";
 import { writeTourState } from "./tourState";
 import styles from "./WelcomeModal.module.css";
 

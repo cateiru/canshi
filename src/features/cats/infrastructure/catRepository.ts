@@ -7,8 +7,8 @@ import {
   mcpPermissions,
   notifications,
 } from "@/db/schema";
+import type { CatRepository } from "@/domain/cats/catRepository";
 import { dismissFeedingNotificationsOfCatlessHouseholds } from "@/features/feeding-schedules/infrastructure/feedingScheduleRepository";
-import type { CatRepository } from "../domain/catRepository";
 import { deleteCatRows } from "./catDeletion";
 
 /** D1 に保存する `CatRepository` */

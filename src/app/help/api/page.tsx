@@ -5,12 +5,12 @@ import {
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
   MAX_MUTATIONS_PER_REQUEST,
-} from "@/features/api/domain/endpoint";
+} from "@/domain/api/endpoint";
 import {
   API_MUTATION_EXAMPLE,
   API_MUTATION_EXAMPLE_VARIABLES,
   API_QUERY_EXAMPLE,
-} from "@/features/api/domain/examples";
+} from "@/domain/api/examples";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";

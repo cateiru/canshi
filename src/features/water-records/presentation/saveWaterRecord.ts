@@ -1,13 +1,13 @@
 import {
+  type WaterRecordFormFieldErrors,
+  type WaterRecordFormInput,
+  waterRecordFormSchema,
+} from "@/domain/water-records/schema";
+import {
   type GraphqlFormState,
   submitGraphqlForm,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import {
-  type WaterRecordFormFieldErrors,
-  type WaterRecordFormInput,
-  waterRecordFormSchema,
-} from "../domain/schema";
 
 export type WaterRecordFormState = GraphqlFormState<WaterRecordFormFieldErrors>;
 

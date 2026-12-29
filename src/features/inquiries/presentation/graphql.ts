@@ -1,5 +1,15 @@
 import { pageOfRecords } from "@/db/recordPages";
 import { INQUIRY_CLOSED_STATUSES, INQUIRY_MESSAGE_SENDERS } from "@/db/schema";
+import { inquiryDisplayStatus } from "@/domain/inquiries/inquiry";
+import {
+  AWAITING_INQUIRIES_LIMIT_MESSAGE,
+  CLOSED_INQUIRY_MESSAGE,
+  inquiryAlreadyClosedMessage,
+} from "@/domain/inquiries/labels";
+import {
+  INQUIRY_MESSAGE_MAX_LENGTH,
+  inquiryMessageFormSchema,
+} from "@/domain/inquiries/schema";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -27,16 +37,6 @@ import {
   closeInquiry,
   createInquiry,
 } from "../application/mutations";
-import { inquiryDisplayStatus } from "../domain/inquiry";
-import {
-  AWAITING_INQUIRIES_LIMIT_MESSAGE,
-  CLOSED_INQUIRY_MESSAGE,
-  inquiryAlreadyClosedMessage,
-} from "../domain/labels";
-import {
-  INQUIRY_MESSAGE_MAX_LENGTH,
-  inquiryMessageFormSchema,
-} from "../domain/schema";
 import {
   getInquirySummaryForUser,
   INQUIRY_SUMMARY_LENGTH,

@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense } from "react";
 import { Collapsible } from "@/components/ui";
-import { CALENDAR_COLORS } from "../domain/labels";
+import { CALENDAR_COLORS } from "@/domain/hospital-visits/labels";
 import type { CalendarDateRange, HospitalVisitCalendarDatum } from "./chart";
 import styles from "./HospitalVisitChart.module.css";
 

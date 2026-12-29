@@ -27,8 +27,8 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
+import { HOUSEHOLD_HAS_CATS_MESSAGE } from "@/domain/households/labels";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
-import { HOUSEHOLD_HAS_CATS_MESSAGE } from "../domain/labels";
 import {
   createHousehold,
   deleteHousehold,

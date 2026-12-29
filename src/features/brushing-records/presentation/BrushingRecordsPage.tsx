@@ -8,7 +8,9 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { SHED_AMOUNT_LABEL } from "@/domain/brushing-records/labels";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { calculateElapsedDays } from "@/domain/shampoo-records/calculations";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -18,12 +20,10 @@ import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { notFound } from "@/features/navigation/router";
 import { toRecordContributions } from "@/features/record-contributors/presentation/graphqlContributions";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
-import { calculateElapsedDays } from "@/features/shampoo-records/domain/calculations";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { combineDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { SHED_AMOUNT_LABEL } from "../domain/labels";
 import styles from "./BrushingRecordsPage.module.css";
 import {
   BrushingRecordsPageDocument,

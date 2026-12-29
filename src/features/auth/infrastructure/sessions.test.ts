@@ -11,7 +11,7 @@ import { TEST_D1 } from "@/db/testing/testDb";
 import {
   hashSessionToken,
   SESSION_MAX_AGE_SECONDS,
-} from "../domain/sessionToken";
+} from "@/domain/auth/sessionToken";
 import {
   createSession,
   deleteSession,

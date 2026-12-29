@@ -1,4 +1,5 @@
 import type { User } from "@/db/schema";
+import { nextScheduledRunAt } from "@/domain/notifications/schedule";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -8,7 +9,6 @@ import {
   rateLimitedError,
 } from "@/features/graphql/presentation/errors";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { nextScheduledRunAt } from "@/features/notifications/domain/schedule";
 import { testNotificationPayload } from "@/features/notifications/presentation/testNotificationGraphql";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";

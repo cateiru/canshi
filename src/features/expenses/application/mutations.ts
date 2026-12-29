@@ -4,11 +4,11 @@ import {
   type ResolvedExpenseLinks,
   resolveExpenseLinks,
   toExpenseRecordContent,
-} from "../domain/expenseRecord";
+} from "@/domain/expenses/expenseRecord";
 import type {
   ExpenseFormFieldErrors,
   ExpenseFormInput,
-} from "../domain/schema";
+} from "@/domain/expenses/schema";
 import { createExpenseRecordRepository } from "../infrastructure/expenseRecordRepository";
 
 /*

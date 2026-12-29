@@ -2,7 +2,7 @@ import {
   CALENDAR_FEED_ACCESS_INTERVAL_SECONDS,
   generateCalendarFeedToken,
   hashCalendarFeedToken,
-} from "../domain/calendarFeed";
+} from "@/domain/calendar-feeds/calendarFeed";
 import { createCalendarFeedRepository } from "../infrastructure/calendarFeedRepository";
 
 /*

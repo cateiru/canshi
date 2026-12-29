@@ -1,8 +1,8 @@
-import type { ServerApp } from "@/server/types";
 import {
   type UnsubscribeStatus,
   unsubscribePagePath,
-} from "../domain/unsubscribe";
+} from "@/domain/email-notifications/unsubscribe";
+import type { ServerApp } from "@/server/types";
 import { isSubscribedToEmail } from "../infrastructure/queries";
 import { readUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 

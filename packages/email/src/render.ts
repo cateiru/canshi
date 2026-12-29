@@ -20,7 +20,7 @@ const IMAGE_PRELOAD_LINK =
  *
  * React Email の `render` は使わない。`render` は整形（`pretty`）のための Prettier と、テキストにするための
  * html-to-text を読み込むため、Worker にバンドルすると 300KB ほど大きくなる。メールは送るだけで整形はいらず、
- * テキストの本文は別に作っている（src/features/email-notifications/domain/emailMessage.ts）ため、React の
+ * テキストの本文は別に作っている（src/domain/email-notifications/emailMessage.ts）ため、React の
  * `renderToStaticMarkup` で HTML にして、`render` と同じ後始末だけをする
  */
 export function renderEmail(element: ReactElement): string {

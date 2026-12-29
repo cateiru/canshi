@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
-import type { VomitRecordFormInput } from "../domain/schema";
-import { toVomitRecordContent } from "../domain/vomitRecord";
+import type { VomitRecordFormInput } from "@/domain/vomit-records/schema";
+import { toVomitRecordContent } from "@/domain/vomit-records/vomitRecord";
 import { createVomitRecordRepository } from "../infrastructure/vomitRecordRepository";
 
 /*

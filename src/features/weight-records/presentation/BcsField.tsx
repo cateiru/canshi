@@ -11,7 +11,7 @@ import {
   BCS_VALUES,
   type BodyConditionScore,
   isBodyConditionScore,
-} from "../domain/labels";
+} from "@/domain/weight-records/labels";
 import styles from "./BcsField.module.css";
 import { BcsIllustration } from "./BcsIllustration";
 import {

@@ -11,7 +11,7 @@ import {
   getLifeStageMessage,
   toHumanAge,
   toLocalCalendarDate,
-} from "../domain/birthday";
+} from "@/domain/cats/birthday";
 import styles from "./BirthdayCelebration.module.css";
 import { CatAvatar } from "./CatAvatar";
 

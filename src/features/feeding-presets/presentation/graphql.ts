@@ -1,5 +1,9 @@
 import type { FeedingPreset } from "@/db/schema";
 import {
+  feedingPresetFormSchema,
+  feedingPresetScreenFormSchema,
+} from "@/domain/feeding-presets/schema";
+import {
   BASE_AMOUNT_DESCRIPTION,
   feedingEnums,
   GIVEN_AMOUNT_RATE_DESCRIPTION,
@@ -35,10 +39,6 @@ import {
   type SaveFeedingPresetResult,
   updateFeedingPreset,
 } from "../application/mutations";
-import {
-  feedingPresetFormSchema,
-  feedingPresetScreenFormSchema,
-} from "../domain/schema";
 import {
   type FeedingPresetItemSummary,
   getFeedingPresetRowForUser,

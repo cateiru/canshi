@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Coat } from "../domain/coat";
+import type { Coat } from "@/domain/cats/coat";
 import { CoatField } from "./CoatField";
 
 function renderInForm(initialCoat?: Coat) {

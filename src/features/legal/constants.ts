@@ -1,4 +1,4 @@
-/** 利用規約のページの URL。ログインしていなくても見られる（`src/features/auth/domain/publicPaths.ts`） */
+/** 利用規約のページの URL。ログインしていなくても見られる（`src/domain/auth/publicPaths.ts`） */
 export const TERMS_PATH = "/terms";
 
 /** 利用規約の差分のページの URL。使い方は `PRIVACY_CHANGES_PATH` と同じ */

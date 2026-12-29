@@ -8,7 +8,7 @@
 
 - 置く：メールのテンプレート（React Email のコンポーネント）と、HTML にする関数
 - 置かない：メールに載せる中身を決める規則（件名・並べるお知らせ・URL の作り方）と、テキストの本文。
-  これらはメインアプリの `src/features/email-notifications/domain/emailMessage.ts` に置き、テンプレートには
+  これらはメインアプリの `src/domain/email-notifications/emailMessage.ts` に置き、テンプレートには
   props で渡す。React Router・Hono・DB・アプリの実装（`@/*`）にも依存しない（Biome の `noRestrictedImports`、
   `biome.json` の `packages/email/**` の overrides で禁止している）
 

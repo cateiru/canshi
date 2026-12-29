@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CleaningRecord, RecordActor } from "@/db/schema";
+import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
   type GraphqlBuilder,
@@ -31,7 +32,6 @@ import {
   deleteCleaningRecord,
   updateCleaningRecord,
 } from "../application/recordMutations";
-import { cleaningRecordFormSchema } from "../domain/recordSchema";
 import {
   countCleaningRecords,
   getCleaningRecordForCat,

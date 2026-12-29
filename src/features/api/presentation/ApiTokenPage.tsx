@@ -2,13 +2,13 @@ import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbLock, TbPlus } from "react-icons/tb";
 import { Alert, Breadcrumb, ButtonLink } from "@/components/ui";
+import { LEGACY_API_TOKEN_MESSAGE } from "@/domain/api/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { LEGACY_API_TOKEN_MESSAGE } from "../domain/labels";
 import styles from "./ApiTokenPage.module.css";
 import { ApiTokenPermissionForm } from "./ApiTokenPermissionForm";
 import {

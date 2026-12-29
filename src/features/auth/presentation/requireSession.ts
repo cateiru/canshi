@@ -1,7 +1,7 @@
 import { deleteCookie, getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import type { ServerEnv } from "@/server/types";
-import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
 import { getRequestUser } from "./sessionToken";
 
 /**

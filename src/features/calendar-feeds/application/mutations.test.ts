@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { hashCalendarFeedToken } from "../domain/calendarFeed";
+import { hashCalendarFeedToken } from "@/domain/calendar-feeds/calendarFeed";
 import {
   findCalendarFeedByTokenHash,
   getCalendarFeedForUser,

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/features/auth/domain/loginOptions";
-import { TOUR_COOKIE_NAME } from "../../src/features/tour/domain/tourCookie";
+import { DEVELOPMENT_LOGIN_EMAIL } from "../../src/domain/auth/loginOptions";
+import { TOUR_COOKIE_NAME } from "../../src/domain/tour/tourCookie";
 import { fillAndKeep, skipWelcomeModal } from "./helpers";
 
 // はじめてガイドは、はじめてログインしたユーザーに出るため、保存済みのセッションを使わず、

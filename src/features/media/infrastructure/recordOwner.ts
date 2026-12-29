@@ -11,8 +11,11 @@ import {
   symptoms,
   vomitRecords,
 } from "@/db/schema";
-import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
-import { isMediaRecordType, type MediaRecordType } from "../domain/recordTypes";
+import { isArchivedFoodProduct } from "@/domain/food-products/foodProduct";
+import {
+  isMediaRecordType,
+  type MediaRecordType,
+} from "@/domain/media/recordTypes";
 
 export type MediaRecordOwner = {
   /** 猫に紐付かないレコード（ごはん商品・支出）は null */

@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { writableCatCondition } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { medicationDoses, medications } from "@/db/schema";
-import type { MedicationDoseRepository } from "../domain/medicationDoseRepository";
+import type { MedicationDoseRepository } from "@/domain/medications/medicationDoseRepository";
 
 /** D1 に保存する `MedicationDoseRepository` */
 export function createMedicationDoseRepository(

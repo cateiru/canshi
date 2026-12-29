@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { TbApi, TbRobot } from "react-icons/tb";
 import { Modal } from "@/components/ui";
-import { MCP_CLIENT_APP_ICON } from "@/features/mcp/presentation/clientIcons";
-import { formatTimestampJst } from "@/features/shared/datetime";
-import { UserAvatar } from "@/features/users/presentation/UserAvatar";
 import {
   formatRecordContributorLabel,
   type RecordContributions,
   type RecordContributor,
-} from "../domain/contributor";
+} from "@/domain/record-contributors/contributor";
+import { MCP_CLIENT_APP_ICON } from "@/features/mcp/presentation/clientIcons";
+import { formatTimestampJst } from "@/features/shared/datetime";
+import { UserAvatar } from "@/features/users/presentation/UserAvatar";
 import styles from "./RecordContributors.module.css";
 
 /** 並べて表示するアイコンの最大数。超えた分は「+N」にまとめる */

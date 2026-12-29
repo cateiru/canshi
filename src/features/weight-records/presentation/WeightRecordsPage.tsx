@@ -8,7 +8,12 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import {
+  formatBcs,
+  INPUT_METHOD_LABEL,
+  isBodyConditionScore,
+} from "@/domain/weight-records/labels";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -21,11 +26,6 @@ import { RecordContributors } from "@/features/record-contributors/presentation/
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import {
-  formatBcs,
-  INPUT_METHOD_LABEL,
-  isBodyConditionScore,
-} from "../domain/labels";
 import { CatWeightChart } from "./CatWeightChart";
 import styles from "./WeightRecordsPage.module.css";
 import {

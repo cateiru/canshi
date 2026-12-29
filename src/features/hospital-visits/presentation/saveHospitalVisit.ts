@@ -1,14 +1,14 @@
+import {
+  type HospitalVisitFormFieldErrors,
+  type HospitalVisitFormInput,
+  hospitalVisitFormSchema,
+} from "@/domain/hospital-visits/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import {
   submitGraphqlMediaForm,
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type HospitalVisitFormFieldErrors,
-  type HospitalVisitFormInput,
-  hospitalVisitFormSchema,
-} from "../domain/schema";
 import type { CreateHospitalVisitMutation } from "./hospitalVisits.generated";
 
 export type HospitalVisitFormState = MediaFormState &

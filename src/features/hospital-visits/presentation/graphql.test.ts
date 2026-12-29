@@ -11,12 +11,12 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { hospitalVisitFormSchema } from "@/domain/hospital-visits/schema";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createHospitalVisit } from "../application/mutations";
-import { hospitalVisitFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

@@ -11,7 +11,7 @@ const MESSAGE =
 
 /**
  * 通知設定で予約された、届くかを確かめるためのメール。ねこの名前などは含めない。
- * テキストの本文（src/features/email-notifications/domain/emailMessage.ts の `buildTestEmail`）と同じ内容を載せる
+ * テキストの本文（src/domain/email-notifications/emailMessage.ts の `buildTestEmail`）と同じ内容を載せる
  */
 export function TestEmail(links: TestEmailProps) {
   return (

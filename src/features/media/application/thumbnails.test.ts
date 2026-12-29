@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { buildMinimalExifTiff, buildPngChunk } from "@/domain/media/exif";
+import { MAX_THUMBNAIL_ATTEMPTS } from "@/domain/media/thumbnailQueue";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { buildMinimalExifTiff, buildPngChunk } from "../domain/exif";
-import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
 import {
   deleteMediaAssetRows,
   storePendingMediaAsset,

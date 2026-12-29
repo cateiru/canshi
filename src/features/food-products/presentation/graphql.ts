@@ -4,7 +4,19 @@ import {
   type FoodProduct,
   foodProducts,
 } from "@/db/schema";
-import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/features/cats/domain/cat";
+import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
+import {
+  type ChangeFoodProductResult,
+  isArchivedFoodProduct,
+} from "@/domain/food-products/foodProduct";
+import {
+  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
+  FOOD_PRODUCT_ARCHIVED_MESSAGE,
+  FOOD_PRODUCT_IN_USE_MESSAGE,
+  type FoodProductUsage,
+} from "@/domain/food-products/labels";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import { foodProductFormSchema } from "@/domain/food-products/schema";
 import {
   type GraphqlBuilder,
   graphqlDefinition,
@@ -35,18 +47,6 @@ import {
   restoreFoodProduct,
   updateFoodProduct,
 } from "../application/mutations";
-import {
-  type ChangeFoodProductResult,
-  isArchivedFoodProduct,
-} from "../domain/foodProduct";
-import {
-  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
-  FOOD_PRODUCT_ARCHIVED_MESSAGE,
-  FOOD_PRODUCT_IN_USE_MESSAGE,
-  type FoodProductUsage,
-} from "../domain/labels";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
-import { foodProductFormSchema } from "../domain/schema";
 import {
   getFoodProductForUser,
   listArchivedFoodProductsForUser,

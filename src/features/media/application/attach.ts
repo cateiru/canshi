@@ -1,6 +1,6 @@
-import { planMediaSync } from "../domain/mediaSync";
-import type { MediaRecordType } from "../domain/recordTypes";
-import type { MediaSaveError } from "../domain/saveError";
+import { planMediaSync } from "@/domain/media/mediaSync";
+import type { MediaRecordType } from "@/domain/media/recordTypes";
+import type { MediaSaveError } from "@/domain/media/saveError";
 import { createMediaAssetRepository } from "../infrastructure/mediaAssetRepository";
 import { listMediaAssetsByRecord } from "../infrastructure/queries";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";

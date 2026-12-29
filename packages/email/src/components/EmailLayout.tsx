@@ -35,7 +35,7 @@ const LOGO_SIZE = 40;
 
 /**
  * お知らせのメールの枠。ロゴ・本文のカード・配信停止の案内を並べる。
- * 配信停止の案内は、テキストの本文（src/features/email-notifications/domain/emailMessage.ts の `withFooter`）と
+ * 配信停止の案内は、テキストの本文（src/domain/email-notifications/emailMessage.ts の `withFooter`）と
  * 同じことを書く。変えるときは両方をそろえる
  */
 export function EmailLayout({

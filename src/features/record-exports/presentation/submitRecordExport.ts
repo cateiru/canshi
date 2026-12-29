@@ -1,12 +1,12 @@
 import {
+  type RecordExportFormFieldErrors,
+  recordExportFormSchema,
+} from "@/domain/record-exports/schema";
+import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlNameEnum } from "@/features/graphql/presentation/enumValues";
-import {
-  type RecordExportFormFieldErrors,
-  recordExportFormSchema,
-} from "../domain/schema";
 import type { RecordExportType } from "./recordExports.generated";
 
 export type RecordExportFormState = Pick<

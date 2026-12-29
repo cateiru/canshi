@@ -1,7 +1,7 @@
 import { and, eq, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { pushSubscriptions } from "@/db/schema";
-import type { PushSubscriptionRepository } from "../domain/pushSubscriptionRepository";
+import type { PushSubscriptionRepository } from "@/domain/push/pushSubscriptionRepository";
 import { requestTestPush } from "./sendTestPush";
 
 /** D1 に保存する `PushSubscriptionRepository` */

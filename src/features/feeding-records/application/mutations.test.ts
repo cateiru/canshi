@@ -10,8 +10,8 @@ import {
   recordChangeLogs,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { feedingRecordScreenFormSchema } from "@/domain/feeding-records/schema";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { feedingRecordScreenFormSchema } from "../domain/schema";
 import { listRecentlyUsedFoodProductIds } from "../infrastructure/queries";
 import { createFeedingRecord, updateFeedingRecord } from "./mutations";
 

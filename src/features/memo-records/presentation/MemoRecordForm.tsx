@@ -8,13 +8,13 @@ import {
   TagInput,
   Textarea,
 } from "@/components/ui";
+import { MEMO_LABEL_NAME_MAX_LENGTH } from "@/domain/memo-records/labelSchema";
+import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
 import { getLocalNowParts } from "@/features/shared/datetime";
-import { MEMO_LABEL_NAME_MAX_LENGTH } from "../domain/labelSchema";
-import type { MemoLabelView } from "../domain/memoLabel";
 import styles from "./MemoRecordForm.module.css";
 import type { MemoRecordFormValuesFragment } from "./memoRecords.generated";
 import type { MemoRecordFormState } from "./saveMemoRecord";

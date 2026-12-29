@@ -1,5 +1,5 @@
 import { type Browser, expect, test } from "@playwright/test";
-import { TOUR_COOKIE_NAME } from "../../src/features/tour/domain/tourCookie";
+import { TOUR_COOKIE_NAME } from "../../src/domain/tour/tourCookie";
 import { executeSql, fillAndKeep, pressUntilVisible } from "./helpers";
 
 /** 共有の e2e ユーザーを消さないよう、このテスト専用の新しいユーザーでログインする */

@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { hashCalendarFeedToken } from "../domain/calendarFeed";
+import { hashCalendarFeedToken } from "@/domain/calendar-feeds/calendarFeed";
 import { respondCalendarFeed } from "./feedResponse";
 
 const mocks = vi.hoisted(() => ({

@@ -2,16 +2,30 @@ import { CalorieIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPencil } from "react-icons/tb";
 import { Badge, ButtonLink, IconButtonLink } from "@/components/ui";
-import { SHED_AMOUNT_LABEL } from "@/features/brushing-records/domain/labels";
-import {
-  EXPENSE_CATEGORY_LABEL,
-  formatYen,
-} from "@/features/expenses/domain/labels";
-import { listIntakeTotals } from "@/features/feeding-records/domain/calculations";
+import { SHED_AMOUNT_LABEL } from "@/domain/brushing-records/labels";
+import { EXPENSE_CATEGORY_LABEL, formatYen } from "@/domain/expenses/labels";
+import { listIntakeTotals } from "@/domain/feeding-records/calculations";
 import {
   FEEDING_INTAKE_LABEL,
   FEEDING_MODE_LABEL,
-} from "@/features/feeding-records/domain/labels";
+} from "@/domain/feeding-records/labels";
+import { CONSISTENCY_LABEL } from "@/domain/poop-records/labels";
+import { STATUS_LABEL } from "@/domain/symptoms/labels";
+import {
+  formatAdoptionRecord,
+  formatBirthdayRecord,
+  formatMemorialRecord,
+} from "@/domain/timeline/anniversaries";
+import {
+  TIMELINE_TYPE_ICON,
+  TIMELINE_TYPE_LABEL,
+} from "@/domain/timeline/labels";
+import { isTimelineAnniversaryType } from "@/domain/timeline/timelineEntry";
+import { SUBJECTIVE_AMOUNT_LABEL } from "@/domain/water-records/labels";
+import {
+  formatBcs,
+  isBodyConditionScore,
+} from "@/domain/weight-records/labels";
 import { formatFeedingItemAmountsOf } from "@/features/feeding-records/presentation/feedingItemAmounts";
 import { FEEDING_INTAKE_ICON } from "@/features/feeding-records/presentation/intakeIcons";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
@@ -22,22 +36,8 @@ import {
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaThumbnailStrip } from "@/features/media/presentation/MediaThumbnailStrip";
 import { MemoLabelList } from "@/features/memo-records/presentation/MemoLabelChip";
-import { CONSISTENCY_LABEL } from "@/features/poop-records/domain/labels";
 import { toRecordContributions } from "@/features/record-contributors/presentation/graphqlContributions";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
-import { STATUS_LABEL } from "@/features/symptoms/domain/labels";
-import { SUBJECTIVE_AMOUNT_LABEL } from "@/features/water-records/domain/labels";
-import {
-  formatBcs,
-  isBodyConditionScore,
-} from "@/features/weight-records/domain/labels";
-import {
-  formatAdoptionRecord,
-  formatBirthdayRecord,
-  formatMemorialRecord,
-} from "../domain/anniversaries";
-import { TIMELINE_TYPE_ICON, TIMELINE_TYPE_LABEL } from "../domain/labels";
-import { isTimelineAnniversaryType } from "../domain/timelineEntry";
 import styles from "./TimelineEntryCard.module.css";
 import type { TimelineEntriesQuery } from "./timeline.generated";
 

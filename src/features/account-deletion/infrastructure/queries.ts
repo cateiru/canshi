@@ -2,12 +2,12 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { cats, householdMembers, households } from "@/db/schema";
-import { listHouseholdMembersByHouseholds } from "@/features/households/infrastructure/queries";
 import {
   type AccountDeletionPlan,
   accountDeletionAction,
   toAccountDeletionPlan,
-} from "../domain/accountDeletion";
+} from "@/domain/account-deletion/accountDeletion";
+import { listHouseholdMembersByHouseholds } from "@/features/households/infrastructure/queries";
 
 /** ユーザーがアカウントを削除すると、入っている家がどうなるか */
 export async function getAccountDeletionPlan(

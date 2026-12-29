@@ -21,20 +21,20 @@ import {
   symptoms,
   weightRecords,
 } from "@/db/schema";
-import { NOTIFY_TIMEZONE } from "../domain/defaults";
-import type { NotificationMessage } from "../domain/messages";
-import type { NotificationGenerationRepository } from "../domain/notificationGenerationRepository";
+import { NOTIFY_TIMEZONE } from "@/domain/notifications/defaults";
+import type { NotificationMessage } from "@/domain/notifications/messages";
+import type { NotificationGenerationRepository } from "@/domain/notifications/notificationGenerationRepository";
 import type {
   FeedingScheduleForRule,
   HouseholdNotificationCandidate,
   OpenSymptom,
   SymptomOngoingCandidate,
-} from "../domain/rules";
+} from "@/domain/notifications/rules";
 import {
   FEEDING_RECORD_LOOKBACK_MS,
   feedingRecordedUntil,
-} from "../domain/rules/feedingSchedule";
-import { getNaiveLocalNow } from "../domain/rules/localDate";
+} from "@/domain/notifications/rules/feedingSchedule";
+import { getNaiveLocalNow } from "@/domain/notifications/rules/localDate";
 
 type Db = ReturnType<typeof getDb>;
 

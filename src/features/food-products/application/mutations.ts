@@ -1,16 +1,16 @@
 import {
-  deleteMediaAssetsByRecord,
-  type MediaEnv,
-} from "@/features/media/infrastructure/storage";
-import {
   type ArchiveFoodProductResult,
   type ChangeFoodProductResult,
   type DeleteFoodProductResult,
   isArchivedFoodProduct,
   toFoodProductContent,
-} from "../domain/foodProduct";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
-import type { FoodProductFormInput } from "../domain/schema";
+} from "@/domain/food-products/foodProduct";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import type { FoodProductFormInput } from "@/domain/food-products/schema";
+import {
+  deleteMediaAssetsByRecord,
+  type MediaEnv,
+} from "@/features/media/infrastructure/storage";
 import { createFoodProductRepository } from "../infrastructure/foodProductRepository";
 import {
   getFoodProductForUser,

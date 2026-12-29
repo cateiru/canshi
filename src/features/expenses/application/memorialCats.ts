@@ -1,6 +1,6 @@
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import type { ExpenseFormFieldErrors } from "@/domain/expenses/schema";
 import { listCatsForUser } from "@/features/households/infrastructure/queries";
-import type { ExpenseFormFieldErrors } from "../domain/schema";
 
 /**
  * 関連する猫に、メモリーへ移した猫を新しく加えようとしていれば、入力のエラーを返す。すでに関連する猫に

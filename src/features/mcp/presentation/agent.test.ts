@@ -18,8 +18,8 @@ import {
   recordChangeLogs,
   users,
 } from "@/db/schema";
-import { PERMISSION_RECORD_TYPES } from "@/features/external-access/domain/permissionRules";
-import type { McpProps } from "../domain/props";
+import { PERMISSION_RECORD_TYPES } from "@/domain/external-access/permissionRules";
+import type { McpProps } from "@/domain/mcp/props";
 
 // `./tools/tools.test.ts` と同様に、`getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;

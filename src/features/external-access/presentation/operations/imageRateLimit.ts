@@ -1,8 +1,8 @@
-import { MediaUploadError } from "@/features/media/domain/uploadError";
+import { MediaUploadError } from "@/domain/media/uploadError";
 import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,
-} from "@/features/rate-limits/domain/rateLimitPolicy";
+} from "@/domain/rate-limits/rateLimitPolicy";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import type { OperationContext } from "./context";
 

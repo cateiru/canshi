@@ -1,4 +1,4 @@
-import type { Coat } from "../domain/coat";
+import type { Coat } from "@/domain/cats/coat";
 import { CoatArt, swatchPalette } from "./CoatArt";
 import styles from "./CoatSwatch.module.css";
 

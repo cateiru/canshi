@@ -1,15 +1,15 @@
 import { and, eq, exists, like, notExists } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { cats, mediaAssets } from "@/db/schema";
-import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
-import type { MediaSaveError } from "@/features/media/domain/saveError";
+import { CAT_PROFILE_MEDIA_TYPE } from "@/domain/cats/media";
+import type { ProfileImageChange } from "@/domain/cats/profileImageForm";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import type { MediaSaveError } from "@/domain/media/saveError";
 import {
   deleteMediaAssetRows,
   type MediaEnv,
 } from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
-import { CAT_PROFILE_MEDIA_TYPE } from "../domain/media";
-import type { ProfileImageChange } from "../domain/profileImageForm";
 
 /**
  * 猫に紐付くプロフィール画像のうち、その時点で猫が参照していない画像（差し替え・削除前の古い画像）を

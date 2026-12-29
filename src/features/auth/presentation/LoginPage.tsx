@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { LOGIN_OPTIONS_PATH, type LoginOptions } from "../domain/loginOptions";
+import {
+  LOGIN_OPTIONS_PATH,
+  type LoginOptions,
+} from "@/domain/auth/loginOptions";
 import { LoginView } from "./LoginView";
 
 type LoginPageProps = {
   /** ログイン後に戻るアプリ内のパス（`sanitizeCallbackUrl` 済み） */
   callbackUrl: string;
-  /** `/login?error=` の値（`../domain/loginError.ts`） */
+  /** `/login?error=` の値（`src/domain/auth/loginError.ts`） */
   error?: string | string[];
 };
 

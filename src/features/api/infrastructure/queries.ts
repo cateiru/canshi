@@ -1,9 +1,9 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { apiAccessLogs, apiTokens, type User, users } from "@/db/schema";
-import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
+import { hashApiToken } from "@/domain/api/apiToken";
+import type { AccessPermissions } from "@/domain/external-access/permissionRules";
 import { toAccessPermissions } from "@/features/external-access/infrastructure/permissions";
-import { hashApiToken } from "../domain/apiToken";
 
 /** 設定の「APIトークン」に表示するトークンと、その権限。トークンのハッシュは画面に渡さない */
 export interface ApiTokenSummary {

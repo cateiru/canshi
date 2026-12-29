@@ -1,5 +1,5 @@
 import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
-import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
+import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
 import {
   TERMS_CHANGES_PATH,
   TERMS_ENACTED_ON,
@@ -18,7 +18,7 @@ export const meta = pageMeta({
 
 /**
  * 利用規約。新規登録の前にも読めるよう、ログインしていなくても見られる
- * （`src/features/auth/domain/publicPaths.ts`）。ログイン画面から開いたときは、
+ * （`src/domain/auth/publicPaths.ts`）。ログイン画面から開いたときは、
  * ログイン後の遷移先（`callbackUrl`）を引き継いでログイン画面へ戻れるようにする
  */
 export default function TermsPage() {

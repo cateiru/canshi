@@ -118,14 +118,14 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     `feeding_presets.household_id` を持つ（「ごはん記録」の節を参照）
   - メモのラベルも家に属するため `memo_labels.household_id` を持つ（「メモ」の節を参照）
   - Web Push の購読（`push_subscriptions.user_id`）は購読したユーザーを持ち、通知はその猫の家のメンバーの
-    購読にだけ送る（`src/features/push/domain/targets.ts`）。ユーザーの導入前の購読（NULL）には送らない
+    購読にだけ送る（`src/domain/push/targets.ts`）。ユーザーの導入前の購読（NULL）には送らない
   - 通知設定の「テスト通知を送る」は、ユーザー自身の購読へのテスト通知を `push_test_requests` に予約し、
     次のスケジュール実行で送って行を削除する（`src/features/push/infrastructure/sendTestPush.ts`）。予約は購読ごとに 1 件
     （`subscription_id` が一意）で、通知（`notifications`）は作らない
   - お知らせをメールでも受け取るユーザーは `email_subscriptions`（`user_id` が主キー）に行を持つ（「通知」の節を参照）
 - ログインは Auth0 で行い、ID トークンの確認済みのメールアドレスだけを受け取る。メールアドレスは
   正規化して `users.email`（一意）に保存し、同じユーザーかどうかもこの値で判定する
-  （`src/features/auth/domain/email.ts`・`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に
+  （`src/domain/auth/email.ts`・`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に
   表示せず、本人も変えられない（変更はお問い合わせで受け、`pnpm user:link-email` で設定する）
   - 初めてログインしたメールアドレスでは、ユーザーを新しく作る。名前はメールアドレスから作らず、
     既定の名前にする
@@ -185,7 +185,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   ログインしたときに削除する（`src/features/auth/infrastructure/sessions.ts`）
   - アカウント設定（`/settings/account`）の「ログイン中の端末」の一覧のため、ログインしたブラウザの
     User-Agent（`user_agent`、512 文字までに切り詰める）を保存する。生の値を保存し、表示するときに
-    「iPhone・Safari」のような端末名に変換する（`src/features/auth/domain/deviceName.ts`）。`0042` より前の
+    「iPhone・Safari」のような端末名に変換する（`src/domain/auth/deviceName.ts`）。`0042` より前の
     セッションは NULL で、「不明な端末」と表示する
   - スマホアプリのセッションでは、アプリを更新して User-Agent の版が変わると、`user_agent` も今のものに変える
     （GraphQL を使ったとき、`src/features/graphql/presentation/handler.ts`）。使われている版を知るため（#967）
@@ -204,12 +204,12 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 - 避妊・去勢手術の状況は `neuter_status`（`intact`=未・`neutered`=済）で持ち、NULL は未設定（`0065`）。
   避妊（メス）と去勢（オス）は性別で決まるため列は分けず、表示するときに性別から呼び方を選ぶ
-  （`src/features/cats/domain/labels.ts` の `NEUTER_TERM`）
+  （`src/domain/cats/labels.ts` の `NEUTER_TERM`）
 - 毛色は、ベース色（`coat_color`）の 1 列で持ち、プリセット（`src/db/schema/cats.ts` の `CAT_COAT_COLORS`）
   から選ぶ。NULL は未設定（`0065`）。三毛・サビのように 2 色が混ざる毛色は、ベース色の `tortoiseshell`（黒と茶）・
   `blue_cream`（グレーとクリーム）で表す。柄（`coat_pattern`）・白い毛の割合（`coat_white`）の列は `0067` で削除した
 - メモリー（思い出）へ移した日を `memorial_date`（`YYYY-MM-DD`、日本時間、nullable）で持つ（`0068`）。NULL ならメモリーへ移していない。
-  旅立った猫を、記録を残したまま記録・通知の対象から外すためのもので、`src/features/cats/domain/memorial.ts` に規則をまとめる
+  旅立った猫を、記録を残したまま記録・通知の対象から外すためのもので、`src/domain/cats/memorial.ts` に規則をまとめる
   - メモリーへ移した猫の記録の追加・編集・削除、プロフィール・通知の設定の変更は、画面の GraphQL では
     `requireWritableCat`、MCP では `resolveWritableCat`・`resolveCatOperation` で断る。プロフィールの更新文
     （`updateForMember`・`markNeuteredForMember`）は WHERE でも `memorial_date IS NULL` を確かめる
@@ -241,7 +241,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     `leftover_level`（`none`・`little`・`most`）、「普通」にあたる基準量 `base_amount`（商品の単位）を持ち、
     量った量の `given_amount_g`・`leftover_amount_g` は NULL。`estimated_intake_g`・`estimated_kcal` は、
     基準量と記録の増減率（`feeding_records.given_amount_rate`・`leftover_rate`。%）から保存時に計算する
-    （`src/features/feeding-records/domain/approximateAmounts.ts`）
+    （`src/domain/feeding-records/approximateAmounts.ts`）
   - 基準量は画面では必須だが、外部接続（MCP・API）では互換のため省略できる。基準量のない明細
     （基準量を持つ前の記録を含む）は推定値も NULL で、推定値のない明細を含む記録は合計・グラフの集計から除外する
 - `feeding_presets.mode` も同様で、厳格モードのプリセットの明細は `given_amount_g`、
@@ -274,7 +274,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   絞り込める形で持つ
   - `life_stages` は `kitten`・`adult`・`senior`・`care`（療養）の JSON 配列で、複数を選べる。空配列は未設定。
     `src/db/schema/food-products.ts` の `FOOD_PRODUCT_LIFE_STAGES` の順に並べて保存し、検索では `json_each` で絞り込む
-  - `target_breed` は `cats.breed` と同じく猫種の候補（`src/features/cats/domain/breeds.ts`）から選ぶか自由に入力し、
+  - `target_breed` は `cats.breed` と同じく猫種の候補（`src/domain/cats/breeds.ts`）から選ぶか自由に入力し、
     NULL はすべての猫種向けを表す。`manufacturer` も NULL は未入力
 - ごはん商品は量の単位（`amount_unit`、`g`・`ml`、#672・`0071`）を持つ。スープ・ミルクなどの液体を ml で
   登録できるようにするためのもので、単位を追加する前の商品は `g`
@@ -285,7 +285,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 明細には単位を写さず、表示するときに商品の単位を読む。g と ml は商品の性質で、変えるのは登録の誤りを
     直すときのため、過去の記録の量も直した単位で表示する（推定カロリーは保存した値のまま変わらない）
   - 1 回の食事・1 日の合計は、g の商品を「食べた量」、ml の商品を「飲んだ量」として単位ごとに分けて足す
-    （`src/features/feeding-records/domain/calculations.ts`）。g と ml は足さない
+    （`src/domain/feeding-records/calculations.ts`）。g と ml は足さない
 
 ## 共通のごはん商品（`catalog_food_products`）
 
@@ -298,7 +298,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     管理画面だけで行う
   - 内容量は管理画面と同じく、`package_amount_g`・`package_unit` に先頭の候補を、`package_sizes` に先頭を含む
     すべての候補を書く（`src/features/catalog-food-products/application/mutations.ts`）。入力の規則は管理画面の
-    `packages/admin/src/catalog/form.ts` と `src/features/catalog-food-products/domain/schema.ts` で揃える
+    `packages/admin/src/catalog/form.ts` と `src/domain/catalog-food-products/schema.ts` で揃える
 - 家に追加するときは、内容を写した `food_products` の行を作る（`src/features/catalog-food-products/presentation/actions.ts`）。
   追加した商品は手動で登録した商品と同じく家ごとに自由に編集でき、共通のごはん商品の変更・削除は反映しない
   - 追加は、共通のごはん商品と追加先の家のメンバーの行を結合した `INSERT ... SELECT` の 1 文で行い、
@@ -315,7 +315,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     よく、`json_each` の各要素に LIKE をかける（JSON の文字列そのものに LIKE をかけると、区切りの `","` にも
     一致するため）
   - 管理画面では 1 行 1 語で入力する。前後の空白を除き、空の語と重複した語は保存しない（20 件・1 語 50 文字まで）。
-    規則は `packages/admin/src/catalog/form.ts` と `src/features/catalog-food-products/domain/schema.ts` で揃える
+    規則は `packages/admin/src/catalog/form.ts` と `src/domain/catalog-food-products/schema.ts` で揃える
   - 家に追加するときには写さない（`food_products` は検索の対象ではないため）
 - 画像は `media_assets`（`record_type = "catalog_food_product"`・`cat_id` と `uploaded_by_user_id` は NULL）に
   1 枚だけ持つ。管理画面はブラウザで縮小した画像（長辺 800px 以下・メタデータのない JPEG であることをサーバーでも
@@ -337,11 +337,11 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     候補を書き続ける（後で削除する）。`0050` を適用してから管理画面をデプロイするまでの間は、古い管理画面が
     `package_amount_g`・`package_unit` だけを登録・更新する（`package_sizes` は空か、`0050` で埋めた値のまま残る）。
     その更新も反映するため、読む側は先頭の候補を `package_amount_g`・`package_unit` から取り、`package_sizes` からは
-    2 件目以降だけを使う（`src/features/catalog-food-products/domain/packageSizes.ts`）
+    2 件目以降だけを使う（`src/domain/catalog-food-products/packageSizes.ts`）
 - 検索結果の並び順のため `(manufacturer, name)` のインデックスを設定する
 - 共通のごはん商品のリクエスト（`catalog_food_product_requests`、#355・`0059`）は、#805 でお問い合わせ（`inquiries`）に
   まとめ、`0077` でテーブルを削除した。検索して見つからなかった条件は、お問い合わせの本文にして送ってもらう
-  （`src/features/catalog-food-products/domain/catalogRequest.ts`）。同時に、完了の通知（`catalog_request_completed`）も削除した
+  （`src/domain/catalog-food-products/catalogRequest.ts`）。同時に、完了の通知（`catalog_request_completed`）も削除した
 
 ## 支出記録（`expense_records`・`expense_record_cats`・`expense_record_hospital_visits`）
 
@@ -377,7 +377,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## 服薬予定と服薬歴（`medications`）
 
-- 服薬予定の一覧は、服用中のものと、折りたたんで表示する「服薬歴」に分ける（`src/features/medications/domain/history.ts`）
+- 服薬予定の一覧は、服用中のものと、折りたたんで表示する「服薬歴」に分ける（`src/domain/medications/history.ts`）
 - 次のどちらかに当てはまるものを服薬歴にする
   - 終了予定日（`end_date`）を過ぎたもの（自動）。終了予定日の当日はまだ服用中として扱い、「今日」は JST で判定する
   - 「服薬歴に移す」で手動で移したもの。移した日時を `archived_at`（`0051`）に持ち、「服薬予定に戻す」で null に戻す
@@ -450,7 +450,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - 運営が返信すると、お問い合わせたユーザーへの通知（`notifications.user_id`、`inquiry_replied`、`reference_id` は
   `inquiries.id`）を作る。本文は返信の先頭 100 文字、URL は会話のページ（`/contact/{ID}`）で、重複を防ぐキーは返信の
   メッセージごと（`inquiry_replied:{メッセージの ID}`）。文言・URL・キーは管理画面とメインアプリ
-  （`src/features/inquiries/domain/inquiryNotification.ts`）で揃える
+  （`src/domain/inquiries/inquiryNotification.ts`）で揃える
   - ユーザーが続きを送ったら、そのお問い合わせへの返信の未対応の通知（`pending`・`snoozed`）を、メッセージの INSERT と
     同じ batch で完了にする（メッセージを追加できたときだけ）
 - お問い合わせは、お問い合わせたユーザーと運営（管理画面）のどちらも、解決済み（`resolved`）・クローズ（`closed`）に
@@ -484,7 +484,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 ## 画像・動画（`media_assets`）
 
 - 画像・動画は個別の記録テーブルにカラムを持たせず、`media_assets` テーブルで一元管理する
-- `recordType`（例: `"poop_record"`）+ `recordId` の polymorphic な組で対象レコードに紐付ける。使える `recordType` は `src/features/media/domain/recordTypes.ts` で管理する
+- `recordType`（例: `"poop_record"`）+ `recordId` の polymorphic な組で対象レコードに紐付ける。使える `recordType` は `src/domain/media/recordTypes.ts` で管理する
 - `catId` は猫に紐付かないメディア（ごはん商品画像など）を許容するため nullable
 - 書き込み実装済み（`docs/plans/18_media_upload_foundation.md`）。R2 との連携・行の作成・削除は `src/features/media/infrastructure/storage.ts` に集約し、アップロードの経路・各記録の削除はこれを通して操作する
   - `objectKey`・`thumbnailObjectKey`：R2 のオブジェクトキー（`{recordType}/{recordId}/{assetId}` と `...{assetId}.thumb.webp`。サムネイルは後から作るため、作り終えるまで `thumbnailObjectKey` は NULL。フォームから先にアップロードした下書きは `pending/{assetId}` で、記録に紐付けた後もキーは変えない）
@@ -524,7 +524,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     （`src/features/notifications/infrastructure/access.ts`）。通知センターで猫を選んで絞り込んだときは、家・ユーザーについての
     通知は表示しない
   - Push は、猫についての通知はその猫の家のメンバー、家についての通知はその家のメンバー、ユーザーについての通知は
-    そのユーザー本人の購読にだけ送る（`src/features/push/domain/targets.ts`）
+    そのユーザー本人の購読にだけ送る（`src/domain/push/targets.ts`）
   - メール（#717）の宛先も同じ規則で、`email_subscriptions` に行があるユーザーにだけ送る。オンにしたら行を作り、
     オフにしたときと、メールの配信停止の URL（`/unsubscribe/<トークン>`、#916）から止めたときに消す。URL のトークンは
     署名した JWT で、DB には保存しない。宛先は `users.email` で、`email_subscriptions` には持たない。`test_requested_at` は
@@ -554,7 +554,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 各時刻の前後の範囲は、前の時刻との中間から次の時刻との中間まで（時刻が 1 つなら前後 12 時間）。
     範囲は始まりを含み終わりを含まない半開区間で、1 件の記録が隣り合う 2 つの時刻の両方に数えられない。
     家のどれかの猫のごはん記録の `occurred_at`（naive UTC）が範囲内にあれば記録があるとみなす
-    （`src/features/notifications/domain/rules/feedingSchedule.ts`）
+    （`src/domain/notifications/rules/feedingSchedule.ts`）
   - 記録がないときのリマインダーは、時刻の 1 時間後か次の時刻との中間の早いほうに出す。範囲の始まりから
     判定する時刻（範囲の終わりを越えない）までの記録を数える
   - 通知の INSERT は、ごはんの時間がまだ有効で範囲内に記録がないことを確かめる `INSERT ... SELECT` にし、

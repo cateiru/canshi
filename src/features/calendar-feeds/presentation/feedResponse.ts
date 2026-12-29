@@ -1,4 +1,14 @@
-import { RATE_LIMITED_MESSAGE } from "@/features/rate-limits/domain/rateLimitPolicy";
+import {
+  hashCalendarFeedToken,
+  readCalendarFeedToken,
+} from "@/domain/calendar-feeds/calendarFeed";
+import {
+  buildCalendarFeedEvents,
+  CALENDAR_FEED_NAME,
+  CALENDAR_FEED_REFRESH_MINUTES,
+} from "@/domain/calendar-feeds/feedEvents";
+import { serializeCalendar } from "@/domain/calendar-feeds/icalendar";
+import { RATE_LIMITED_MESSAGE } from "@/domain/rate-limits/rateLimitPolicy";
 import {
   isRateLimited,
   type RateLimitEnv,
@@ -7,16 +17,6 @@ import { rateLimitedHeaders } from "@/features/rate-limits/presentation/response
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { recordCalendarFeedAccess } from "../application/mutations";
-import {
-  hashCalendarFeedToken,
-  readCalendarFeedToken,
-} from "../domain/calendarFeed";
-import {
-  buildCalendarFeedEvents,
-  CALENDAR_FEED_NAME,
-  CALENDAR_FEED_REFRESH_MINUTES,
-} from "../domain/feedEvents";
-import { serializeCalendar } from "../domain/icalendar";
 import {
   findCalendarFeedByTokenHash,
   listCalendarFeedSources,

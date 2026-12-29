@@ -2,7 +2,8 @@ import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPlus, TbStack2 } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { CLEANING_TARGET_PRESETS } from "@/domain/cleaning/presets";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import {
   submitGraphqlForm,
@@ -13,7 +14,6 @@ import { notFound } from "@/features/navigation/router";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { CLEANING_TARGET_PRESETS } from "../domain/presets";
 import { CleaningTargetForm } from "./CleaningTargetForm";
 import { CleaningTargetPresetButton } from "./CleaningTargetPresetButton";
 import {

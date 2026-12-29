@@ -1,4 +1,4 @@
-import type { PermissionTree } from "@/features/external-access/domain/permissionRules";
+import type { PermissionTree } from "@/domain/external-access/permissionRules";
 
 /**
  * 同意画面に表示する内容（`GET /oauth/consent` の応答）。画面の URL のクエリは誰でも作れるため、そのまま表示せず、

@@ -21,22 +21,14 @@ import {
   waterRecords,
   weightRecords,
 } from "@/db/schema";
-import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
-import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/features/hospital-visits/domain/media";
-import type { MediaRecordType } from "@/features/media/domain/recordTypes";
-import { toMediaAssetView } from "@/features/media/domain/view";
-import {
-  listMediaAssetsForRecords,
-  mediaRecordKey,
-} from "@/features/media/infrastructure/queries";
-import { MEMO_RECORD_MEDIA_TYPE } from "@/features/memo-records/domain/media";
-import { listMemoLabelsByRecordIds } from "@/features/memo-records/infrastructure/labelQueries";
-import { POOP_RECORD_MEDIA_TYPE } from "@/features/poop-records/domain/media";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
-import type { YearMonth } from "@/features/shared/yearMonth";
-import { SYMPTOM_MEDIA_TYPE } from "@/features/symptoms/domain/media";
-import { VOMIT_RECORD_MEDIA_TYPE } from "@/features/vomit-records/domain/media";
-import { listAnniversariesForMonth } from "../domain/anniversaries";
+import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
+import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/domain/hospital-visits/media";
+import type { MediaRecordType } from "@/domain/media/recordTypes";
+import { toMediaAssetView } from "@/domain/media/view";
+import { MEMO_RECORD_MEDIA_TYPE } from "@/domain/memo-records/media";
+import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
+import { SYMPTOM_MEDIA_TYPE } from "@/domain/symptoms/media";
+import { listAnniversariesForMonth } from "@/domain/timeline/anniversaries";
 import {
   isTimelineAnniversaryType,
   TIMELINE_ANNIVERSARY_TYPES,
@@ -44,7 +36,15 @@ import {
   type TimelineFeedingItem,
   type TimelineRecordType,
   type TimelineSourceType,
-} from "../domain/timelineEntry";
+} from "@/domain/timeline/timelineEntry";
+import { VOMIT_RECORD_MEDIA_TYPE } from "@/domain/vomit-records/media";
+import {
+  listMediaAssetsForRecords,
+  mediaRecordKey,
+} from "@/features/media/infrastructure/queries";
+import { listMemoLabelsByRecordIds } from "@/features/memo-records/infrastructure/labelQueries";
+import { splitDateTimeUtc } from "@/features/shared/datetime";
+import type { YearMonth } from "@/features/shared/yearMonth";
 
 /**
  * タイムラインの記録種別と media_assets.record_type の対応。

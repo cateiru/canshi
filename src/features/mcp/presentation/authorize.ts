@@ -4,11 +4,11 @@ import {
   CimdFetchError,
   type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
-import { withCallbackUrl } from "@/features/auth/domain/callbackUrl";
-import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
+import { withCallbackUrl } from "@/domain/auth/callbackUrl";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
+import { PERMISSIONS_FIELD_NAME } from "@/domain/external-access/permissionRules";
+import type { McpProps } from "@/domain/mcp/props";
 import { getSessionUser } from "@/features/auth/infrastructure/sessions";
-import { PERMISSIONS_FIELD_NAME } from "@/features/external-access/domain/permissionRules";
-import type { McpProps } from "../domain/props";
 import {
   getMcpPermissionTree,
   saveMcpPermissionsFromForm,

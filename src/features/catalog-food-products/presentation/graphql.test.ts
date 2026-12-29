@@ -9,12 +9,12 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { MediaUploadError } from "@/domain/media/uploadError";
 import {
   errorCodeOf,
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
 import * as storage from "@/features/media/infrastructure/storage";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 

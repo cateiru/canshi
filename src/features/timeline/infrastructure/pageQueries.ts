@@ -29,8 +29,8 @@ import {
   waterRecords,
   weightRecords,
 } from "@/db/schema";
+import type { TimelineSourceType } from "@/domain/timeline/timelineEntry";
 import { EXPENSE_COLUMNS } from "@/features/expenses/infrastructure/ownerQueries";
-import type { TimelineSourceType } from "../domain/timelineEntry";
 
 /*
  * タイムラインの記録を、種別ごとに 1 ページずつ読む（猫を参照できるかは呼び出し元で確かめる）。

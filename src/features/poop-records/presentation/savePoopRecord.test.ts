@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import {
   MEDIA_ASSET_IDS_FIELD,
   MEDIA_FIELD_MARKER,
-} from "@/features/media/domain/formFields";
+} from "@/domain/media/formFields";
 import { savePoopRecord } from "./savePoopRecord";
 
 function formData(values: Record<string, string>) {

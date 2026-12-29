@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Breadcrumb } from "@/components/ui";
-import { withCallbackUrl } from "../domain/callbackUrl";
+import { withCallbackUrl } from "@/domain/auth/callbackUrl";
 import { useViewer } from "./ViewerProvider";
 
 type PublicPageBreadcrumbProps = {

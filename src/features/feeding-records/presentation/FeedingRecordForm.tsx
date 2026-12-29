@@ -22,19 +22,19 @@ import {
 import {
   feedingPresetHelpHref,
   newFeedingPresetHref,
-} from "@/features/feeding-presets/domain/labels";
+} from "@/domain/feeding-presets/labels";
+import {
+  GIVEN_AMOUNT_LEVEL_LABEL,
+  LEFTOVER_LEVEL_LABEL,
+} from "@/domain/feeding-records/labels";
+import { formatPackageAmount } from "@/domain/food-products/labels";
 import type { FeedingPresetView } from "@/features/feeding-presets/presentation/feedingPresetView";
-import { formatPackageAmount } from "@/features/food-products/domain/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { Link } from "@/features/navigation/Link";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { getLocalNowParts } from "@/features/shared/datetime";
-import {
-  GIVEN_AMOUNT_LEVEL_LABEL,
-  LEFTOVER_LEVEL_LABEL,
-} from "../domain/labels";
 import { ApproximateEstimate } from "./ApproximateEstimate";
 import { ApproximateSettings } from "./ApproximateSettings";
 import { hasApproximateSettingsError, toRateValues } from "./approximateValues";

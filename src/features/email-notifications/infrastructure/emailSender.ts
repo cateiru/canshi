@@ -1,5 +1,5 @@
+import type { EmailMessageContent } from "@/domain/email-notifications/emailMessage";
 import { logError } from "@/features/shared/logError";
-import type { EmailMessageContent } from "../domain/emailMessage";
 import { getUnsubscribeSecret } from "./unsubscribeToken";
 
 /** お知らせのメールの差出人の名前 */

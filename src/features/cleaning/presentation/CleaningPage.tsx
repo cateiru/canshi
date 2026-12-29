@@ -10,7 +10,7 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";

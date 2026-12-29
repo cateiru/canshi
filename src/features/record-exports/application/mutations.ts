@@ -1,10 +1,10 @@
-import { logError } from "@/features/shared/logError";
 import {
   normalizeRecordExportTypes,
   recordExportObjectKey,
   recordExportStaleBefore,
-} from "../domain/recordExport";
-import type { RecordExportFormInput } from "../domain/schema";
+} from "@/domain/record-exports/recordExport";
+import type { RecordExportFormInput } from "@/domain/record-exports/schema";
+import { logError } from "@/features/shared/logError";
 import { loadRecordExportContents } from "../infrastructure/exportContents";
 import { createRecordExportRepository } from "../infrastructure/recordExportRepository";
 import {

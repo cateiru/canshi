@@ -1,14 +1,14 @@
+import {
+  type VomitRecordFormFieldErrors,
+  type VomitRecordFormInput,
+  vomitRecordFormSchema,
+} from "@/domain/vomit-records/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import {
   submitGraphqlMediaForm,
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type VomitRecordFormFieldErrors,
-  type VomitRecordFormInput,
-  vomitRecordFormSchema,
-} from "../domain/schema";
 import type { CreateVomitRecordMutation } from "./vomitRecords.generated";
 
 export type VomitRecordFormState = MediaFormState &

@@ -14,7 +14,7 @@ import {
   pushDeliveries,
   pushSubscriptions,
 } from "@/db/schema";
-import { MAX_PUSH_FAILURE_COUNT } from "../domain/defaults";
+import { MAX_PUSH_FAILURE_COUNT } from "@/domain/push/defaults";
 import { sendPushToSubscription } from "./sendPush";
 
 function toBase64Url(bytes: ArrayBuffer | Uint8Array) {

@@ -2,6 +2,12 @@ import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
 import { useEffect } from "react";
 import { TbPencil } from "react-icons/tb";
 import { addToast, Breadcrumb, ButtonLink, Heading } from "@/components/ui";
+import { inquiryClosure } from "@/domain/inquiries/inquiry";
+import {
+  INQUIRIES_PATH,
+  INQUIRY_REPLY_FORM_ID,
+} from "@/domain/inquiries/inquiryNotification";
+import { INQUIRY_STATUS_LABEL } from "@/domain/inquiries/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
@@ -14,12 +20,6 @@ import {
 import { formatTimestampJst } from "@/features/shared/datetime";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { inquiryClosure } from "../domain/inquiry";
-import {
-  INQUIRIES_PATH,
-  INQUIRY_REPLY_FORM_ID,
-} from "../domain/inquiryNotification";
-import { INQUIRY_STATUS_LABEL } from "../domain/labels";
 import { InquiryCloseActions } from "./InquiryCloseActions";
 import { InquiryConversation } from "./InquiryConversation";
 import styles from "./InquiryPage.module.css";

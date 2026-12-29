@@ -1,5 +1,9 @@
 import { BRUSHING_SHED_AMOUNTS, type BrushingRecord } from "@/db/schema";
 import {
+  BRUSHING_DURATION_MAX_MINUTES,
+  brushingRecordFormSchema,
+} from "@/domain/brushing-records/schema";
+import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
@@ -18,10 +22,6 @@ import {
   deleteBrushingRecord,
   updateBrushingRecord,
 } from "../application/mutations";
-import {
-  BRUSHING_DURATION_MAX_MINUTES,
-  brushingRecordFormSchema,
-} from "../domain/schema";
 import {
   countBrushingRecords,
   getBrushingRecordForCat,

@@ -90,7 +90,7 @@ APP_ORIGIN = "https://canshi.app"
 NOTIFICATION_EMAIL_FROM = "noreply@canshi.app"
 
 # レート制限（Workers Rate Limiting、#704）。数え方と使う場所は
-# `src/features/rate-limits/domain/rateLimitPolicy.ts` を参照。数は Cloudflare のロケーションごとの
+# `src/domain/rate-limits/rateLimitPolicy.ts` を参照。数は Cloudflare のロケーションごとの
 # おおよその値で、`period` は 10 か 60（秒）だけを選べる。`namespace_id` はアカウントの中で一意の整数で、
 # 同じ ID のバインディングは数を共有するため、`[previews]` には別の ID を書く（2 つの値は揃える）
 #

@@ -1,4 +1,4 @@
-import { splitAnnouncementBody } from "../domain/bodyLinks";
+import { splitAnnouncementBody } from "@/domain/announcements/bodyLinks";
 import styles from "./AnnouncementBody.module.css";
 
 type AnnouncementBodyProps = {

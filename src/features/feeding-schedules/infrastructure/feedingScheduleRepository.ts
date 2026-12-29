@@ -6,12 +6,12 @@ import {
   householdMembers,
   notifications,
 } from "@/db/schema";
-import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 import {
   FEEDING_NOTIFICATION_KINDS,
   type FeedingNotificationKind,
-} from "../domain/feedingSchedule";
-import type { FeedingScheduleRepository } from "../domain/feedingScheduleRepository";
+} from "@/domain/feeding-schedules/feedingSchedule";
+import type { FeedingScheduleRepository } from "@/domain/feeding-schedules/feedingScheduleRepository";
+import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 
 type Db = ReturnType<typeof getDb>;
 

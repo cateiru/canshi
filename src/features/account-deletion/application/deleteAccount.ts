@@ -1,4 +1,9 @@
 import type { User } from "@/db/schema";
+import {
+  areValidSuccessors,
+  type HouseholdSuccessor,
+} from "@/domain/account-deletion/accountDeletion";
+import type { RemovedFiles } from "@/domain/account-deletion/accountDeletionRepository";
 import { deleteAuth0Users } from "@/features/auth/infrastructure/auth0Users";
 import {
   type DevelopmentLoginEnv,
@@ -11,11 +16,6 @@ import {
 } from "@/features/media/infrastructure/storage";
 import { deleteRecordExportObjects } from "@/features/record-exports/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
-import {
-  areValidSuccessors,
-  type HouseholdSuccessor,
-} from "../domain/accountDeletion";
-import type { RemovedFiles } from "../domain/accountDeletionRepository";
 import { createAccountDeletionRepository } from "../infrastructure/accountDeletionRepository";
 import { getAccountDeletionPlan } from "../infrastructure/queries";
 

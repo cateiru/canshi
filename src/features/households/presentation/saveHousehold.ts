@@ -1,11 +1,11 @@
 import {
+  type HouseholdNameFormFieldErrors,
+  householdNameFormSchema,
+} from "@/domain/households/schema";
+import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
-  type HouseholdNameFormFieldErrors,
-  householdNameFormSchema,
-} from "../domain/schema";
 
 /** 家の名前のフォームの状態 */
 export type HouseholdFormState = GraphqlFormState<HouseholdNameFormFieldErrors>;

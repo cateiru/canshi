@@ -1,6 +1,6 @@
 import { TbUser } from "react-icons/tb";
 import { ImagePreview } from "@/components/ui";
-import { mediaThumbnailUrl } from "@/features/media/domain/view";
+import { mediaThumbnailUrl } from "@/domain/media/view";
 import styles from "./UserAvatar.module.css";
 
 type UserAvatarProps = {

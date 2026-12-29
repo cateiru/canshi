@@ -1,10 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { catalogFoodProducts, mediaAssets } from "@/db/schema";
-import { buildObjectKey } from "@/features/media/domain/objectKey";
+import type { CatalogFoodProductRepository } from "@/domain/catalog-food-products/catalogFoodProductRepository";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
+import { buildObjectKey } from "@/domain/media/objectKey";
 import { logError } from "@/features/shared/logError";
-import type { CatalogFoodProductRepository } from "../domain/catalogFoodProductRepository";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
 
 function isProductImage(productId: string) {
   return and(

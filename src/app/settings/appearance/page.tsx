@@ -1,6 +1,6 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
+import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
 import { AppearanceSettings } from "@/features/appearance/presentation/AppearanceSettings";
-import { sanitizeCallbackUrl } from "@/features/auth/domain/callbackUrl";
 import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
@@ -13,7 +13,7 @@ export const meta = pageMeta({
 
 /**
  * 見た目設定。端末ごとの cookie に保存するだけなので、ログインしていなくても開ける
- * （`src/features/auth/domain/publicPaths.ts`）
+ * （`src/domain/auth/publicPaths.ts`）
  */
 export default function AppearanceSettingsPage() {
   const { callbackUrl } = useSearchParamsRecord();

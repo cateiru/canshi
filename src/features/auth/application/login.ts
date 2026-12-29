@@ -1,4 +1,4 @@
-import { normalizeEmail } from "../domain/email";
+import { normalizeEmail } from "@/domain/auth/email";
 import { createSession } from "../infrastructure/sessions";
 import {
   findOrCreateUserByEmail,

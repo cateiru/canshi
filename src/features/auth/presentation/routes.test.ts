@@ -2,7 +2,11 @@
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
+import {
+  APP_COMPATIBILITY_PATH,
+  MINIMUM_APP_VERSIONS,
+} from "@/domain/auth/appVersion";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
@@ -15,10 +19,6 @@ import {
   TEST_ORIGIN as ORIGIN,
   setCookieOf,
 } from "@/server/testing/testServer";
-import {
-  APP_COMPATIBILITY_PATH,
-  MINIMUM_APP_VERSIONS,
-} from "../domain/appVersion";
 import { defineAuthRoutes } from "./routes";
 
 const USER_AGENT =

@@ -4,24 +4,29 @@ import {
   FOOD_AMOUNT_UNITS,
   FOOD_PRODUCT_LIFE_STAGES,
 } from "@/db/schema";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
+import { catalogPackageSizes } from "@/domain/catalog-food-products/packageSizes";
+import {
+  catalogFoodProductSchema,
+  MAX_CATALOG_PACKAGE_SIZES,
+  MAX_CATALOG_SEARCH_KEYWORD_LENGTH,
+  MAX_CATALOG_SEARCH_KEYWORDS,
+} from "@/domain/catalog-food-products/schema";
+import {
+  CATALOG_SEARCH_LIMIT,
+  parseCatalogSearchParams,
+} from "@/domain/catalog-food-products/search";
+import {
+  type CatalogOperation,
+  isCatalogOperationAllowed,
+} from "@/domain/external-access/permissionRules";
+import { MediaUploadError } from "@/domain/media/uploadError";
 import { getUserById } from "@/features/auth/infrastructure/users";
 import {
   createCatalogFoodProduct,
   replaceCatalogFoodProductImage,
   updateCatalogFoodProduct,
 } from "@/features/catalog-food-products/application/mutations";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/features/catalog-food-products/domain/media";
-import { catalogPackageSizes } from "@/features/catalog-food-products/domain/packageSizes";
-import {
-  catalogFoodProductSchema,
-  MAX_CATALOG_PACKAGE_SIZES,
-  MAX_CATALOG_SEARCH_KEYWORD_LENGTH,
-  MAX_CATALOG_SEARCH_KEYWORDS,
-} from "@/features/catalog-food-products/domain/schema";
-import {
-  CATALOG_SEARCH_LIMIT,
-  parseCatalogSearchParams,
-} from "@/features/catalog-food-products/domain/search";
 import {
   CATALOG_IMAGE_MAX_EDGE,
   CATALOG_IMAGE_MAX_PIXELS,
@@ -32,14 +37,9 @@ import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
 } from "@/features/catalog-food-products/infrastructure/queries";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
 import type { ImageProcessorEnv } from "@/features/media/infrastructure/imageProcessor";
 import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
 import { logError } from "@/features/shared/logError";
-import {
-  type CatalogOperation,
-  isCatalogOperationAllowed,
-} from "../../domain/permissionRules";
 import {
   type OperationAccess,
   type OperationContext,

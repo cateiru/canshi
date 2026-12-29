@@ -1,8 +1,8 @@
-import { disabledFeedingNotificationKinds } from "../domain/feedingSchedule";
+import { disabledFeedingNotificationKinds } from "@/domain/feeding-schedules/feedingSchedule";
 import type {
   FeedingScheduleFormInput,
   FeedingScheduleNotifyFormInput,
-} from "../domain/schema";
+} from "@/domain/feeding-schedules/schema";
 import { createFeedingScheduleRepository } from "../infrastructure/feedingScheduleRepository";
 
 /*

@@ -1,4 +1,3 @@
-import { toGraphqlNameEnum } from "@/features/graphql/presentation/enumValues";
 import {
   type AccessPermissions,
   buildPermissionTree,
@@ -8,7 +7,8 @@ import {
   PERMISSION_RECORD_TYPES,
   PERMISSIONS_FIELD_NAME,
   type PermissionTree,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import { toGraphqlNameEnum } from "@/features/graphql/presentation/enumValues";
 import type {
   AccessPermissionFieldsFragment,
   PermissionSubjectFieldsFragment,

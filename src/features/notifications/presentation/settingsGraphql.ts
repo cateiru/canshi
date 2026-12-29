@@ -1,4 +1,9 @@
 import type { CleaningTarget, NotificationSettings } from "@/db/schema";
+import { toCatNotificationSettingsInput } from "@/domain/notifications/notificationSettings";
+import {
+  type CatNotificationSettingsFormInput,
+  catNotificationSettingsFormSchema,
+} from "@/domain/notifications/settingsSchema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
@@ -18,11 +23,6 @@ import {
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { saveCatNotificationSettings } from "../application/settingsUpsert";
-import { toCatNotificationSettingsInput } from "../domain/notificationSettings";
-import {
-  type CatNotificationSettingsFormInput,
-  catNotificationSettingsFormSchema,
-} from "../domain/settingsSchema";
 import {
   getResolvedSettingsForCat,
   listNotificationSettingsByCatIds,

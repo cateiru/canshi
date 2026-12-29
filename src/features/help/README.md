@@ -1,7 +1,7 @@
 # ヘルプ
 
 アプリの使い方を説明するヘルプ（`/help/*`）。ログインしていなくても見られる
-（`src/features/auth/domain/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
+（`src/domain/auth/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
 
 ヘルプは、利用規約・プライバシーポリシーとともに、検索エンジン・AI のクローラーに読ませる
 （`public/robots.txt`。ほかのページは読ませない）。`public/sitemap.xml` には `topics.ts` の記事をすべて載せる。

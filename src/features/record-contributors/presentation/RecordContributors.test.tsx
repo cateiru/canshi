@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type {
   RecordContributions,
   RecordContributor,
-} from "../domain/contributor";
+} from "@/domain/record-contributors/contributor";
 import { RecordContributors } from "./RecordContributors";
 
 function user(name: string): RecordContributor {

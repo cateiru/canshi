@@ -2,6 +2,11 @@ import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbArchive, TbPencil, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, IconButtonLink } from "@/components/ui";
+import {
+  FOOD_PRODUCT_ARCHIVE_HINT,
+  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
+  FOOD_PRODUCT_IN_USE_MESSAGE,
+} from "@/domain/food-products/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
@@ -13,11 +18,6 @@ import {
 } from "@/features/households/presentation/householdFilter";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import {
-  FOOD_PRODUCT_ARCHIVE_HINT,
-  FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
-  FOOD_PRODUCT_IN_USE_MESSAGE,
-} from "../domain/labels";
 import { ArchiveFoodProductButton } from "./ArchiveFoodProductButton";
 import { DeleteFoodProductButton } from "./DeleteFoodProductButton";
 import { FoodProductCard } from "./FoodProductCard";

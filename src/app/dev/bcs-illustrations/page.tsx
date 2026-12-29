@@ -1,5 +1,5 @@
 import { CAT_COAT_COLORS, type CatCoatColor } from "@/db/schema";
-import { COAT_COLOR_LABEL } from "@/features/cats/domain/labels";
+import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
 import { CatCoatIconScope } from "@/features/cats/presentation/CatCoatIconScope";
 import { BcsIllustration } from "@/features/weight-records/presentation/BcsIllustration";
 import {

@@ -1,4 +1,13 @@
 import {
+  type ApiTokenExpiration,
+  isApiTokenExpired,
+} from "@/domain/api/apiToken";
+import { LEGACY_API_TOKEN_MESSAGE } from "@/domain/api/labels";
+import {
+  API_TOKEN_NAME_MAX_LENGTH,
+  apiTokenFormSchema,
+} from "@/domain/api/schema";
+import {
   accessPermissionsInput,
   accessPermissionsRef,
 } from "@/features/external-access/presentation/graphql";
@@ -21,12 +30,6 @@ import {
   deleteApiToken,
   updateApiTokenCanWrite,
 } from "../application/mutations";
-import { type ApiTokenExpiration, isApiTokenExpired } from "../domain/apiToken";
-import { LEGACY_API_TOKEN_MESSAGE } from "../domain/labels";
-import {
-  API_TOKEN_NAME_MAX_LENGTH,
-  apiTokenFormSchema,
-} from "../domain/schema";
 import {
   type ApiTokenSummary,
   getApiTokenForUser,

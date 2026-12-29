@@ -1,13 +1,13 @@
 import {
+  type FeedingRecordFormInput,
+  feedingRecordScreenFormSchema,
+} from "@/domain/feeding-records/schema";
+import {
   type GraphqlFormState,
   submitGraphqlForm,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { splitZodErrors } from "@/features/graphql/presentation/zodFieldErrors";
-import {
-  type FeedingRecordFormInput,
-  feedingRecordScreenFormSchema,
-} from "../domain/schema";
 import { readFormItems } from "./formItems";
 
 /** フォームの値を確かめて保存し、ごはんの記録の一覧へ移る。商品の行のエラーは `items.0.givenAmountG` のような名前にする */

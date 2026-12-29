@@ -15,8 +15,8 @@ import {
 import {
   DEFAULT_SHAMPOO_ELAPSED_MONTHS,
   DEFAULT_WEIGHT_MEASUREMENT_DAYS,
-} from "../domain/defaults";
-import type { ResolvedNotificationSettings } from "../domain/rules";
+} from "@/domain/notifications/defaults";
+import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
 import {
   ACCESSIBLE_NOTIFICATIONS_CONDITION_PARAMETERS,
   accessibleNotificationsCondition,
@@ -117,7 +117,7 @@ export type NotificationFilter = {
 /** 未対応（`pending`、または `snoozed` で `snoozedUntil` が到来済み）か、対応済み（`done`・`dismissed`）か */
 export type NotificationState = "pending" | "resolved";
 
-/** 未対応の通知に一致する条件。`src/features/notifications/domain/status.ts` の `isNotificationPending` と同じ判定 */
+/** 未対応の通知に一致する条件。`src/domain/notifications/status.ts` の `isNotificationPending` と同じ判定 */
 function pendingCondition(now: Date) {
   return or(
     eq(notifications.status, "pending"),

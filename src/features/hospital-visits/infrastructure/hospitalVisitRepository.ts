@@ -13,8 +13,8 @@ import {
   medications,
   symptoms,
 } from "@/db/schema";
+import type { HospitalVisitRepository } from "@/domain/hospital-visits/hospitalVisitRepository";
 import { saveHospitalVisitWithExpense } from "@/features/expenses/infrastructure/hospitalVisitExpense";
-import type { HospitalVisitRepository } from "../domain/hospitalVisitRepository";
 
 /** D1 に保存する `HospitalVisitRepository` */
 export function createHospitalVisitRepository(

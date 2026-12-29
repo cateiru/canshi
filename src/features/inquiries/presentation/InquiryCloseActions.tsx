@@ -4,11 +4,11 @@ import { addToast, Button, Modal } from "@/components/ui";
 import {
   INQUIRY_CLOSED_STATUSES,
   type InquiryClosedStatus,
-} from "../domain/inquiry";
+} from "@/domain/inquiries/inquiry";
 import {
   INQUIRY_CLOSE_ACTION_LABEL,
   INQUIRY_CLOSED_LABEL,
-} from "../domain/labels";
+} from "@/domain/inquiries/labels";
 import styles from "./InquiryCloseActions.module.css";
 
 type InquiryCloseActionsProps = {

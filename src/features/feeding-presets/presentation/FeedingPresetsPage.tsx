@@ -2,10 +2,11 @@ import { FeedingPresetIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbPencil, TbPlus } from "react-icons/tb";
 import { Badge, Breadcrumb, ButtonLink, IconButtonLink } from "@/components/ui";
+import { newFeedingPresetHref } from "@/domain/feeding-presets/labels";
 import {
   FEEDING_MODE_LABEL,
   GIVEN_AMOUNT_LEVEL_LABEL,
-} from "@/features/feeding-records/domain/labels";
+} from "@/domain/feeding-records/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
@@ -18,7 +19,6 @@ import {
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { newFeedingPresetHref } from "../domain/labels";
 import styles from "./FeedingPresetsPage.module.css";
 import {
   DeleteFeedingPresetDocument,

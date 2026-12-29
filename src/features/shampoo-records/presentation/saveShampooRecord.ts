@@ -1,12 +1,12 @@
 import {
-  type GraphqlFormState,
-  submitGraphqlForm,
-} from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
   type ShampooRecordFormFieldErrors,
   type ShampooRecordFormInput,
   shampooRecordFormSchema,
-} from "../domain/schema";
+} from "@/domain/shampoo-records/schema";
+import {
+  type GraphqlFormState,
+  submitGraphqlForm,
+} from "@/features/graphql/presentation/client/useGraphqlMutation";
 
 export type ShampooRecordFormState =
   GraphqlFormState<ShampooRecordFormFieldErrors>;

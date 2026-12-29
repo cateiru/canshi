@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
-import type { WaterRecordFormInput } from "../domain/schema";
-import { toWaterRecordContent } from "../domain/waterRecord";
+import type { WaterRecordFormInput } from "@/domain/water-records/schema";
+import { toWaterRecordContent } from "@/domain/water-records/waterRecord";
 import { createWaterRecordRepository } from "../infrastructure/waterRecordRepository";
 
 /*

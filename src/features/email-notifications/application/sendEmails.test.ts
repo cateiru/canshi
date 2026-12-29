@@ -27,7 +27,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
+import { MAX_EMAILS_PER_DAY } from "@/domain/email-notifications/defaults";
 import type { EmailConfig } from "../infrastructure/emailSender";
 import { verifyUnsubscribeToken } from "../infrastructure/unsubscribeToken";
 

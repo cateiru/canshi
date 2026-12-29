@@ -1,11 +1,14 @@
 import { TbCircleCheck } from "react-icons/tb";
 import { RecordCard } from "@/components/ui";
-import { formatTimestampJst } from "@/features/shared/datetime";
-import type { InquiryClosure, InquiryMessageSender } from "../domain/inquiry";
+import type {
+  InquiryClosure,
+  InquiryMessageSender,
+} from "@/domain/inquiries/inquiry";
 import {
   INQUIRY_SENDER_LABEL,
   inquiryClosedDescription,
-} from "../domain/labels";
+} from "@/domain/inquiries/labels";
+import { formatTimestampJst } from "@/features/shared/datetime";
 import styles from "./InquiryConversation.module.css";
 
 type InquiryConversationProps = {

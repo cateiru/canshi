@@ -1,4 +1,4 @@
-import type { RequestTestEmailResult } from "../domain/emailSubscriptionRepository";
+import type { RequestTestEmailResult } from "@/domain/email-notifications/emailSubscriptionRepository";
 import { createEmailSubscriptionRepository } from "../infrastructure/emailSubscriptionRepository";
 
 /*

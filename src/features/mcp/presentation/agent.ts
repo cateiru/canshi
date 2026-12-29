@@ -1,6 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { type ZodRawShape, z } from "zod";
+import {
+  getClientIdFromProps,
+  getUserIdFromProps,
+  type McpProps,
+  MISSING_CLIENT_ERROR_MESSAGE,
+  MISSING_USER_ERROR_MESSAGE,
+} from "@/domain/mcp/props";
 import { getUserById } from "@/features/auth/infrastructure/users";
 import { registerOperations } from "@/features/external-access/presentation/operations";
 import type {
@@ -15,13 +22,6 @@ import type {
   OperationResult,
 } from "@/features/external-access/presentation/operations/registry";
 import { logError } from "@/features/shared/logError";
-import {
-  getClientIdFromProps,
-  getUserIdFromProps,
-  type McpProps,
-  MISSING_CLIENT_ERROR_MESSAGE,
-  MISSING_USER_ERROR_MESSAGE,
-} from "../domain/props";
 import { getMcpPermissions } from "../infrastructure/permissions";
 
 /**

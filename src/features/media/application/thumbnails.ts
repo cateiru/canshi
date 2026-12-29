@@ -1,18 +1,18 @@
 import type { MediaAsset } from "@/db/schema";
-import { logError, logWarning } from "@/features/shared/logError";
-import { sanitizeImage } from "../domain/exif";
+import { sanitizeImage } from "@/domain/media/exif";
 import {
   HEIC_MIME_TYPE,
   mediaKindOf,
   SNIFF_HEAD_BYTES,
   sniffMediaType,
   THUMBNAIL_MIME_TYPE,
-} from "../domain/mimeSniff";
+} from "@/domain/media/mimeSniff";
 import {
   thumbnailObjectKeyOf,
   videoFrameObjectKeyOf,
-} from "../domain/objectKey";
-import { THUMBNAIL_RETRY_DELAY_MS } from "../domain/thumbnailQueue";
+} from "@/domain/media/objectKey";
+import { THUMBNAIL_RETRY_DELAY_MS } from "@/domain/media/thumbnailQueue";
+import { logError, logWarning } from "@/features/shared/logError";
 import {
   type ImageProcessorEnv,
   processImage,
@@ -157,7 +157,7 @@ async function createThumbnail(
   return true;
 }
 
-/** 保存した画像には、EXIF の向きだけが残っている（`../domain/exif.ts`） */
+/** 保存した画像には、EXIF の向きだけが残っている（`src/domain/media/exif.ts`） */
 function readOrientation(bytes: Uint8Array): number {
   const sniffed = sniffMediaType(bytes.slice(0, SNIFF_HEAD_BYTES));
   return sniffed?.kind === "image" && sniffed.mimeType !== HEIC_MIME_TYPE

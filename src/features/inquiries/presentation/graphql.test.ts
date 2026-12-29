@@ -8,17 +8,17 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { MAX_AWAITING_INQUIRIES } from "@/domain/inquiries/inquiry";
+import {
+  AWAITING_INQUIRIES_LIMIT_MESSAGE,
+  CLOSED_INQUIRY_MESSAGE,
+} from "@/domain/inquiries/labels";
+import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
 import {
   errorCodeOf,
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { MAX_AWAITING_INQUIRIES } from "../domain/inquiry";
-import {
-  AWAITING_INQUIRIES_LIMIT_MESSAGE,
-  CLOSED_INQUIRY_MESSAGE,
-} from "../domain/labels";
-import { INQUIRY_MESSAGE_MAX_LENGTH } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

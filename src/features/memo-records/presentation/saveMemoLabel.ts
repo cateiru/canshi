@@ -1,10 +1,10 @@
-import { toGraphqlFormErrors } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import {
   type MemoLabelFormFieldErrors,
   type MemoLabelFormInput,
   memoLabelFormSchema,
-} from "../domain/labelSchema";
-import type { MemoLabelView } from "../domain/memoLabel";
+} from "@/domain/memo-records/labelSchema";
+import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
+import { toGraphqlFormErrors } from "@/features/graphql/presentation/client/useGraphqlMutation";
 
 /** ラベルを保存した結果。断られたときは、項目ごとのエラーかフォーム全体のエラー */
 export type MemoLabelFormResult =

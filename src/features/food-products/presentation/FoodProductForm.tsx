@@ -15,18 +15,18 @@ import {
   FOOD_AMOUNT_UNITS,
   type FoodAmountUnit,
 } from "@/db/schema/food-amount-units";
-import { CAT_BREEDS, matchesBreed } from "@/features/cats/domain/breeds";
-import { HouseholdField } from "@/features/households/presentation/HouseholdField";
-import { DEFAULT_MEDIA_LIMITS } from "@/features/media/domain/limits";
-import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
-import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
-import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
+import { CAT_BREEDS, matchesBreed } from "@/domain/cats/breeds";
 import {
   AMOUNT_UNIT_LABEL,
   kcalPer100Unit,
   LIFE_STAGE_LABEL,
   TEXTURE_TYPE_LABEL,
-} from "../domain/labels";
+} from "@/domain/food-products/labels";
+import { DEFAULT_MEDIA_LIMITS } from "@/domain/media/limits";
+import { HouseholdField } from "@/features/households/presentation/HouseholdField";
+import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
+import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
+import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
 import styles from "./FoodProductForm.module.css";
 import type { FoodProductView } from "./foodProductView";
 import type { FoodProductFormState } from "./saveFoodProduct";

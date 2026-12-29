@@ -4,7 +4,7 @@
  * import しない）
  */
 
-import type { McpClientApp } from "../../../src/features/mcp/domain/clientApp";
+import type { McpClientApp } from "../../../src/domain/mcp/clientApp";
 import type { CatalogFoodProductValues } from "./catalog/form";
 
 export interface Overview {
@@ -168,7 +168,7 @@ export interface CatalogFoodProduct extends CatalogFoodProductValues {
 
 /**
  * お問い合わせのメッセージの長さの上限。メインアプリの `INQUIRY_MESSAGE_MAX_LENGTH`
- * （`src/features/inquiries/domain/schema.ts`）と揃える
+ * （`src/domain/inquiries/schema.ts`）と揃える
  */
 export const INQUIRY_MESSAGE_MAX_LENGTH = 2000;
 
@@ -286,7 +286,7 @@ export interface Announcement extends AnnouncementSummary {
  */
 export interface McpProvider {
   /**
-   * アイコンを見分けられるアプリ（メインアプリの `src/features/mcp/domain/clientApp.ts`）。
+   * アイコンを見分けられるアプリ（メインアプリの `src/domain/mcp/clientApp.ts`）。
    * 見分けられないプロバイダーなら null
    */
   app: McpClientApp | null;

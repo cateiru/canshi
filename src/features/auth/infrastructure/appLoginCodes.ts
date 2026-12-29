@@ -4,8 +4,11 @@ import { type AppLoginCode, appLoginCodes } from "@/db/schema";
 import {
   APP_LOGIN_CODE_MAX_AGE_SECONDS,
   type AppLoginRequest,
-} from "../domain/appLogin";
-import { generateSessionToken, hashSessionToken } from "../domain/sessionToken";
+} from "@/domain/auth/appLogin";
+import {
+  generateSessionToken,
+  hashSessionToken,
+} from "@/domain/auth/sessionToken";
 
 /** ユーザーのコードを作り、アプリに渡す値を返す。ついでに、使われないまま期限を過ぎたコードを消す */
 export async function createAppLoginCode(

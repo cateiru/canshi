@@ -3,13 +3,11 @@ import { chunk, chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { insertWhere } from "@/db/conditionalInsert";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
-import { detachProfileImages } from "@/features/cats/infrastructure/profileImage";
-import { detachUserIcons } from "@/features/users/infrastructure/iconImage";
-import { sanitizeImage } from "../domain/exif";
+import { sanitizeImage } from "@/domain/media/exif";
 import {
   orientedDimensions,
   parseImageDimensions,
-} from "../domain/imageDimensions";
+} from "@/domain/media/imageDimensions";
 import {
   formatBytes,
   hasStorageCapacity,
@@ -17,7 +15,7 @@ import {
   type MediaLimits,
   maxBytesForKind,
   resolveMediaLimits,
-} from "../domain/limits";
+} from "@/domain/media/limits";
 import {
   HEIC_MIME_TYPE,
   SNIFF_HEAD_BYTES,
@@ -27,15 +25,17 @@ import {
   type SupportedMimeType,
   type SupportedVideoMimeType,
   sniffMediaType,
-} from "../domain/mimeSniff";
+} from "@/domain/media/mimeSniff";
 import {
   buildObjectKey,
   buildPendingObjectKey,
   mediaObjectKeysOf,
   videoFrameObjectKeyOf,
-} from "../domain/objectKey";
-import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
-import { MediaUploadError } from "../domain/uploadError";
+} from "@/domain/media/objectKey";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import { MediaUploadError } from "@/domain/media/uploadError";
+import { detachProfileImages } from "@/features/cats/infrastructure/profileImage";
+import { detachUserIcons } from "@/features/users/infrastructure/iconImage";
 import type { ImageProcessorEnv } from "./imageProcessor";
 import { processUploadedImage } from "./processUpload";
 import {

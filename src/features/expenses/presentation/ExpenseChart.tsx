@@ -4,7 +4,7 @@ import { EXPENSE_CATEGORIES } from "@/db/schema";
 import {
   EXPENSE_CATEGORY_COLOR,
   EXPENSE_CATEGORY_LABEL,
-} from "../domain/labels";
+} from "@/domain/expenses/labels";
 import {
   EXPENSE_CHART_PERIOD_LABEL,
   type ExpenseChartMonth,

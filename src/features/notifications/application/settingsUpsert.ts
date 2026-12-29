@@ -1,8 +1,8 @@
-import type { CleaningTargetSetting } from "../domain/notificationSettings";
-import type { CatNotificationSettingsFormInput } from "../domain/settingsSchema";
+import type { CleaningTargetSetting } from "@/domain/notifications/notificationSettings";
+import type { CatNotificationSettingsFormInput } from "@/domain/notifications/settingsSchema";
 import { createNotificationSettingsRepository } from "../infrastructure/notificationSettingsRepository";
 
-export type { CleaningTargetSetting } from "../domain/notificationSettings";
+export type { CleaningTargetSetting } from "@/domain/notifications/notificationSettings";
 
 /**
  * 猫ごとの通知設定を保存する（ユースケース）。すべての項目をまとめて保存し、一部項目だけの保存を防ぐ

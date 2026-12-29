@@ -8,7 +8,7 @@
 //   git show origin/main:schema.graphql > /tmp/base.graphql && pnpm graphql:check /tmp/base.graphql
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { compareGraphqlSchemas } from "../src/features/graphql/domain/schemaChanges.ts";
+import { compareGraphqlSchemas } from "../src/domain/graphql/schemaChanges.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

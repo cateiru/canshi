@@ -1,14 +1,14 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, addToast, Button, ButtonLink } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
-import { NOTIFICATION_SETTINGS_PATH } from "../domain/defaults";
+import { NOTIFICATION_SETTINGS_PATH } from "@/domain/email-notifications/defaults";
 import {
   oneClickUnsubscribePath,
   type UnsubscribeStatus,
   unsubscribeStatusPath,
-} from "../domain/unsubscribe";
+} from "@/domain/email-notifications/unsubscribe";
+import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { Surface } from "@/features/shared/Surface";
 import styles from "./UnsubscribePage.module.css";
 
 type Status = "loading" | "error" | "invalid" | "subscribed" | "stopped";

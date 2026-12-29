@@ -3,7 +3,7 @@ import { Button, FormField } from "@/components/ui";
 import {
   type BirthdayMilestone,
   formatMilestoneAge,
-} from "@/features/cats/domain/birthday";
+} from "@/domain/cats/birthday";
 import { BirthdayCelebrationModal } from "@/features/cats/presentation/BirthdayCelebration";
 import styles from "./page.module.css";
 

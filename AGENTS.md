@@ -192,7 +192,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 入口も、許可のしかたも別のもの。
 
-- AI との接続は、家・ねこ・記録の種類・操作ごとに選んだ範囲（`src/features/external-access/domain/permissionRules.ts`）で動く。
+- AI との接続は、家・ねこ・記録の種類・操作ごとに選んだ範囲（`src/domain/external-access/permissionRules.ts`）で動く。
   MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼び、操作ごとに範囲を確かめる。
   呼んだものの呼び方（「この接続」）は、メッセージに直接書かず `caller` を使う
 - API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する
@@ -324,7 +324,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 - 開発コマンド・ディレクトリ構成は [`README.md`](README.md) を参照。
 - DB 設計規約は [`src/db/README.md`](src/db/README.md) を参照。
 - お知らせのメールの HTML のテンプレートは `packages/email`（`@canshi/email`、React Email）に置き、テキストの本文は
-  `src/features/email-notifications/domain/emailMessage.ts` で作る。文言を変えるときは両方をそろえ、見た目を変えたときは
+  `src/domain/email-notifications/emailMessage.ts` で作る。文言を変えるときは両方をそろえ、見た目を変えたときは
   `pnpm vrt:email` で確かめる。詳細は [`packages/email/README.md`](packages/email/README.md) を参照。
 - メインアプリ・管理画面（`packages/admin`）・LP（`packages/lp`）などで共通の実装（デザイントークン・UI コンポーネント）は
   `packages/shared`（`@canshi/shared`）に置く。React Router・Hono などに依存しないものだけを置き、リンク・ページ移動は

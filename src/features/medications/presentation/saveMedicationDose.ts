@@ -1,12 +1,12 @@
 import {
-  type GraphqlFormState,
-  submitGraphqlForm,
-} from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
   type MedicationDoseFormFieldErrors,
   type MedicationDoseFormInput,
   medicationDoseFormSchema,
-} from "../domain/doseSchema";
+} from "@/domain/medications/doseSchema";
+import {
+  type GraphqlFormState,
+  submitGraphqlForm,
+} from "@/features/graphql/presentation/client/useGraphqlMutation";
 
 export type MedicationDoseFormState =
   GraphqlFormState<MedicationDoseFormFieldErrors>;

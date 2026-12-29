@@ -1,4 +1,8 @@
 import type { FeedingSchedule } from "@/db/schema";
+import {
+  feedingScheduleFormSchema,
+  feedingScheduleNotifyFormSchema,
+} from "@/domain/feeding-schedules/schema";
 import { toCheckboxValue } from "@/features/external-access/presentation/operations/formValues";
 import {
   type GraphqlBuilder,
@@ -24,10 +28,6 @@ import {
   type FeedingScheduleMutationResult,
   updateFeedingScheduleNotify,
 } from "../application/mutations";
-import {
-  feedingScheduleFormSchema,
-  feedingScheduleNotifyFormSchema,
-} from "../domain/schema";
 import {
   getFeedingScheduleByTime,
   getFeedingScheduleForUser,

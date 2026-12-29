@@ -18,7 +18,7 @@ import {
   DEFAULT_PERMISSIONS,
   isCatAllowed,
   isHouseholdAllowed,
-} from "@/features/external-access/domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import {
   deleteMcpPermissions,
   getMcpPermissions,

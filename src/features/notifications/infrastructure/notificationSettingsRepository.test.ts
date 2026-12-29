@@ -6,7 +6,7 @@ import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, cleaningTargets, notificationSettings } from "@/db/schema";
-import type { CatNotificationSettingsFormInput } from "../domain/settingsSchema";
+import type { CatNotificationSettingsFormInput } from "@/domain/notifications/settingsSchema";
 import { buildCatNotificationSettingsBatch } from "./notificationSettingsRepository";
 
 /**

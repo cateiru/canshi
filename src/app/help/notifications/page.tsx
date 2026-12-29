@@ -1,9 +1,9 @@
+import { NOTIFY_TIME } from "@/domain/notifications/defaults";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpShortcuts } from "@/features/help/HelpShortcuts";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic } from "@/features/help/topics";
-import { NOTIFY_TIME } from "@/features/notifications/domain/defaults";
 import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 

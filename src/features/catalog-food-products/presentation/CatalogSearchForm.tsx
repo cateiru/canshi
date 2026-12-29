@@ -7,12 +7,12 @@ import {
   FormField,
   Select,
 } from "@/components/ui";
-import { CAT_BREEDS, matchesBreed } from "@/features/cats/domain/breeds";
+import { CAT_BREEDS, matchesBreed } from "@/domain/cats/breeds";
 import {
   LIFE_STAGE_LABEL,
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
-} from "@/features/food-products/domain/labels";
+} from "@/domain/food-products/labels";
 import { markReplaceNavigation } from "@/features/navigation/history";
 import { useRouter } from "@/features/navigation/router";
 import styles from "./CatalogSearchForm.module.css";

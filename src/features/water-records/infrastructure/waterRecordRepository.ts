@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { waterRecords } from "@/db/schema";
-import type { WaterRecordRepository } from "../domain/waterRecordRepository";
+import type { WaterRecordRepository } from "@/domain/water-records/waterRecordRepository";
 
 /** D1 に保存する `WaterRecordRepository` */
 export function createWaterRecordRepository(

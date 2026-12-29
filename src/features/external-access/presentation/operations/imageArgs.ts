@@ -1,8 +1,5 @@
-import { DEFAULT_MEDIA_LIMITS } from "@/features/media/domain/limits";
-import {
-  SNIFF_HEAD_BYTES,
-  sniffMediaType,
-} from "@/features/media/domain/mimeSniff";
+import { DEFAULT_MEDIA_LIMITS } from "@/domain/media/limits";
+import { SNIFF_HEAD_BYTES, sniffMediaType } from "@/domain/media/mimeSniff";
 
 /*
  * ツールの引数で受け取る画像（base64）。ごはん商品・共通のごはん商品のツールで使う

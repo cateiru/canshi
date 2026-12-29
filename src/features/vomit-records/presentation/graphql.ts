@@ -1,4 +1,6 @@
 import type { VomitRecord } from "@/db/schema";
+import { VOMIT_RECORD_MEDIA_TYPE } from "@/domain/vomit-records/media";
+import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -21,8 +23,6 @@ import {
   deleteVomitRecord,
   updateVomitRecord,
 } from "../application/mutations";
-import { VOMIT_RECORD_MEDIA_TYPE } from "../domain/media";
-import { vomitRecordFormSchema } from "../domain/schema";
 import {
   countVomitRecords,
   getVomitRecordForCat,

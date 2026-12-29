@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BirthdayCelebrationCat } from "../domain/birthday";
+import type { BirthdayCelebrationCat } from "@/domain/cats/birthday";
 import { BirthdayCelebration } from "./BirthdayCelebration";
 
 function buildCat(

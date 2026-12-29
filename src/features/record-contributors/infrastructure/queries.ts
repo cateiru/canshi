@@ -8,6 +8,10 @@ import {
   recordChangeLogs,
   users,
 } from "@/db/schema";
+import type {
+  RecordContributions,
+  RecordContributor,
+} from "@/domain/record-contributors/contributor";
 import { listUserIdsSharingHousehold } from "@/features/households/infrastructure/queries";
 import {
   getMcpClientSummaries,
@@ -15,10 +19,6 @@ import {
   type McpClientSummary,
   mcpClientSummaryKey,
 } from "@/features/mcp/infrastructure/connections";
-import type {
-  RecordContributions,
-  RecordContributor,
-} from "../domain/contributor";
 
 /** 作成・編集した人を求める記録 */
 export type RecordContributorRef = {

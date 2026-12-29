@@ -4,7 +4,7 @@ import {
   type AccessPermissions,
   PERMISSION_RECORD_TYPES,
   type PermissionTreeHousehold,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import { PermissionTreeField } from "./PermissionTreeField";
 
 const allTypes = [...PERMISSION_RECORD_TYPES];

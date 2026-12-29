@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/db/schema";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
-import { DEFAULT_PERMISSIONS } from "@/features/external-access/domain/permissionRules";
+import { DEFAULT_PERMISSIONS } from "@/domain/external-access/permissionRules";
 import {
   errorCodeOf,
   executeGraphql,

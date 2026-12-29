@@ -10,7 +10,10 @@ import { flushSync } from "react-dom";
 import { TbAdjustments, TbChevronDown } from "react-icons/tb";
 import { HelpTooltip, SegmentedControl } from "@/components/ui";
 import { FEEDING_MODES, type FeedingMode } from "@/db/schema/feeding-modes";
-import { FEEDING_MODE_HELP_HREF, FEEDING_MODE_LABEL } from "../domain/labels";
+import {
+  FEEDING_MODE_HELP_HREF,
+  FEEDING_MODE_LABEL,
+} from "@/domain/feeding-records/labels";
 import styles from "./FeedingModeField.module.css";
 
 type FeedingModeFieldProps = {

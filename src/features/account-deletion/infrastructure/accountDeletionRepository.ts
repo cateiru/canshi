@@ -32,19 +32,19 @@ import {
   sessions,
   users,
 } from "@/db/schema";
-import { deleteCatRows } from "@/features/cats/infrastructure/catDeletion";
-import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
-import { deleteHouseholdRows } from "@/features/households/infrastructure/householdDeletion";
-import { mediaObjectKeysOf } from "@/features/media/domain/objectKey";
-import { PENDING_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
-import { USER_ICON_MEDIA_TYPE } from "@/features/users/domain/media";
 import {
   type AccountDeletionHousehold,
   DELETED_USER_NAME,
   type HouseholdSuccessor,
-} from "../domain/accountDeletion";
-import type { AccountDeletionRepository } from "../domain/accountDeletionRepository";
+} from "@/domain/account-deletion/accountDeletion";
+import type { AccountDeletionRepository } from "@/domain/account-deletion/accountDeletionRepository";
+import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import { mediaObjectKeysOf } from "@/domain/media/objectKey";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import { USER_ICON_MEDIA_TYPE } from "@/domain/users/media";
+import { deleteCatRows } from "@/features/cats/infrastructure/catDeletion";
+import { deleteHouseholdRows } from "@/features/households/infrastructure/householdDeletion";
 
 type Db = ReturnType<typeof getDb>;
 

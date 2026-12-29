@@ -1,6 +1,9 @@
 import type { FoodAmountUnit } from "@/db/schema";
-import { hasFeedingEstimates, sumFeedingTotals } from "../domain/calculations";
-import { FEEDING_INTAKE_LABEL } from "../domain/labels";
+import {
+  hasFeedingEstimates,
+  sumFeedingTotals,
+} from "@/domain/feeding-records/calculations";
+import { FEEDING_INTAKE_LABEL } from "@/domain/feeding-records/labels";
 
 export type FeedingChartPoint = {
   occurredAtIso: string;

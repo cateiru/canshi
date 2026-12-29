@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   MEDIA_ASSET_IDS_FIELD,
   MEDIA_FIELD_MARKER,
-} from "@/features/media/domain/formFields";
+} from "@/domain/media/formFields";
 import { saveFoodProduct } from "./saveFoodProduct";
 
 function productForm(values: Record<string, string | string[]> = {}): FormData {

@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from "react";
-import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import {
   EMPTY_TOUR_PROGRESS,
   type TourCookieState,
   type TourProgress,
-} from "../domain/tour";
+} from "@/domain/tour/tour";
 import {
   encodeTourCookie,
   serializeTourCookie,
   TOUR_COOKIE_NAME,
-} from "../domain/tourCookie";
+} from "@/domain/tour/tourCookie";
+import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { TourProgressDocument, type TourProgressQuery } from "./tour.generated";
 
 const listeners = new Set<() => void>();

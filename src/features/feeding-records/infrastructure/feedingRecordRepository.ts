@@ -9,12 +9,12 @@ import {
   foodProducts,
   notifications,
 } from "@/db/schema";
-import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
 import type {
   FeedingRecordContent,
   FeedingRecordItemContent,
-} from "../domain/feedingRecord";
-import type { FeedingRecordRepository } from "../domain/feedingRecordRepository";
+} from "@/domain/feeding-records/feedingRecord";
+import type { FeedingRecordRepository } from "@/domain/feeding-records/feedingRecordRepository";
+import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
 
 /**
  * INSERT ... SELECT の取得元。猫がまだ `householdId` の家にいて、メモリーへ移されていないときだけ

@@ -45,7 +45,7 @@ export function householdRoleLabel(role: string) {
   return HOUSEHOLD_ROLE_LABEL[role] ?? role;
 }
 
-// メインアプリの `src/features/cats/domain/labels.ts` と同じ表記にする
+// メインアプリの `src/domain/cats/labels.ts` と同じ表記にする
 const SEX_LABEL: Record<string, string> = {
   female: "メス",
   male: "オス",
@@ -81,7 +81,7 @@ export function invitationStatusLabel(status: HouseholdInvitationStatus) {
   return INVITATION_STATUS_LABEL[status];
 }
 
-// メインアプリの `src/features/food-products/domain/labels.ts` と同じ表記にする
+// メインアプリの `src/domain/food-products/labels.ts` と同じ表記にする
 export const NUTRITION_TYPE_LABEL: Record<NutritionType, string> = {
   complete: "総合栄養食",
   general: "一般食",

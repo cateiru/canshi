@@ -1,4 +1,4 @@
-import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
+import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
 import { CONTACT_EMAIL, LP_URL, TERMS_PATH } from "./constants";
 import { type LegalSection, revised } from "./document";
 import { InlineLink } from "./InlineLink";

@@ -3,7 +3,7 @@ import {
   type AccessPermissions,
   buildPermissionTree,
   DEFAULT_PERMISSIONS,
-} from "../../src/features/external-access/domain/permissionRules";
+} from "../../src/domain/external-access/permissionRules";
 import type { McpConsent } from "../../src/features/mcp/presentation/consent";
 import { OAUTH_CONSENT_PATH } from "../../src/features/mcp/presentation/paths";
 

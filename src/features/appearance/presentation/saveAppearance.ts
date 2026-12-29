@@ -1,5 +1,5 @@
-import { changedAppearanceCookies } from "../domain/cookies";
-import type { Appearance } from "../domain/preferences";
+import { changedAppearanceCookies } from "@/domain/appearance/cookies";
+import type { Appearance } from "@/domain/appearance/preferences";
 
 const changeCounts: Partial<Record<keyof Appearance, number>> = {};
 

@@ -1,4 +1,5 @@
 import { type WeightRecord, weightRecords } from "@/db/schema";
+import { weightRecordFormSchema } from "@/domain/weight-records/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import type { FormValues } from "@/features/external-access/presentation/operations/formValues";
 import {
@@ -26,7 +27,6 @@ import {
   deleteWeightRecord,
   updateWeightRecord,
 } from "../application/mutations";
-import { weightRecordFormSchema } from "../domain/schema";
 import {
   countWeightRecords,
   getWeightRecordForCat,

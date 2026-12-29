@@ -1,13 +1,13 @@
 import {
-  type GraphqlFormState,
-  toGraphqlFormErrors,
-} from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
   type FeedingScheduleFormInput,
   type FeedingScheduleNotifyFormInput,
   feedingScheduleFormSchema,
   feedingScheduleNotifyFormSchema,
-} from "../domain/schema";
+} from "@/domain/feeding-schedules/schema";
+import {
+  type GraphqlFormState,
+  toGraphqlFormErrors,
+} from "@/features/graphql/presentation/client/useGraphqlMutation";
 
 /** ごはんの時間のフォームの状態。保存した後も同じ画面にとどまるため、移る先は持たない */
 export type FeedingScheduleFormState = Pick<

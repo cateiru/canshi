@@ -1,12 +1,12 @@
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
+import { MAX_AWAITING_INQUIRIES } from "@/domain/inquiries/inquiry";
+import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
+import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpSteps } from "@/features/help/HelpSteps";
 import { getHelpTopic, helpHref } from "@/features/help/topics";
-import { MAX_AWAITING_INQUIRIES } from "@/features/inquiries/domain/inquiry";
-import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
-import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/features/inquiries/domain/schema";
 import { CONTACT_EMAIL, TERMS_PATH } from "@/features/legal/constants";
 import { Link } from "@/features/navigation/Link";
 import { pageMeta } from "@/features/shared/pageMeta";

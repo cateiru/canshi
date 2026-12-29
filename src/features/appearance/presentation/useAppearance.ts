@@ -5,7 +5,7 @@ import {
   parseContrast,
   parseFontSize,
   parseTheme,
-} from "../domain/preferences";
+} from "@/domain/appearance/preferences";
 
 const DATA_KEYS = ["theme", "accent", "contrast", "fontSize"] as const;
 

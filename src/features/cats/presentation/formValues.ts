@@ -1,12 +1,12 @@
 import type { Cat } from "@/db/schema";
-import type { FormValues } from "@/features/external-access/presentation/operations/formValues";
-import type { CatValues } from "../domain/cat";
+import type { CatValues } from "@/domain/cats/cat";
 import {
   type BirthDatePrecision,
   type CatFormFieldErrors,
   catFormSchema,
   resolveBirthDate,
-} from "../domain/schema";
+} from "@/domain/cats/schema";
+import type { FormValues } from "@/features/external-access/presentation/operations/formValues";
 
 /** 猫の今の値を、生年月日を除いてフォームの値に直す。編集で省略された項目を、今の値のままにするのに使う */
 export function toCatFormValues(cat: Cat): FormValues {

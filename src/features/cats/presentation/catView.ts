@@ -1,5 +1,5 @@
+import type { Cat } from "@/domain/cats/cat";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import type { Cat } from "../domain/cat";
 import type { CatProfileFieldsFragment } from "./cats.generated";
 
 /** 画面の部品が受け取る、猫のプロフィール */

@@ -1,8 +1,8 @@
-import { loadImage } from "@/features/media/presentation/imageFile";
 import {
   type CropArea,
   computeProfileCropDrawing,
-} from "../domain/profileCrop";
+} from "@/domain/cats/profileCrop";
+import { loadImage } from "@/features/media/presentation/imageFile";
 
 const JPEG_QUALITY = 0.9;
 

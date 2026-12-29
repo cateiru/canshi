@@ -1,12 +1,12 @@
+import type { ApiTokenExpiration } from "@/domain/api/apiToken";
+import {
+  type ApiTokenFormFieldErrors,
+  apiTokenFormSchema,
+} from "@/domain/api/schema";
 import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import type { ApiTokenExpiration } from "../domain/apiToken";
-import {
-  type ApiTokenFormFieldErrors,
-  apiTokenFormSchema,
-} from "../domain/schema";
 import type { ApiTokenExpiration as ApiTokenExpirationEnum } from "./apiTokens.generated";
 
 /** GraphQL の enum の名前は数字から始められないため、フォームの値と別の名前にしてある */

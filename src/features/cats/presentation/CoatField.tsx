@@ -5,9 +5,9 @@ import {
   Label,
 } from "react-aria-components";
 import { CAT_COAT_COLORS, type CatCoatColor } from "@/db/schema";
-import { type Coat, formatCoat } from "../domain/coat";
-import { COAT_COLOR_LABEL } from "../domain/labels";
-import type { CatFormFieldErrors } from "../domain/schema";
+import { type Coat, formatCoat } from "@/domain/cats/coat";
+import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
+import type { CatFormFieldErrors } from "@/domain/cats/schema";
 import {
   CAT_COAT_ICON_SCOPE_CLASS,
   CatCoatPatternDefs,

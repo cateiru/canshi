@@ -1,7 +1,7 @@
 import { MapperKind, mapSchema } from "@graphql-tools/utils";
+import { API_MEDIA_UPLOAD_PATH } from "@/domain/api/endpoint";
 import { toExternalSchema } from "@/features/graphql/presentation/externalSchema";
 import { createGraphqlSchema } from "@/features/graphql/presentation/schema";
-import { API_MEDIA_UPLOAD_PATH } from "../domain/endpoint";
 
 /**
  * 外部接続の API に公開するスキーマを作る。画面のスキーマのうち、定義に印を付けて公開すると決めたものだけを残す

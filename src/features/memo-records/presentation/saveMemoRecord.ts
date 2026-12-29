@@ -1,14 +1,14 @@
+import {
+  type MemoRecordFormFieldErrors,
+  type MemoRecordFormInput,
+  memoRecordFormSchema,
+} from "@/domain/memo-records/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import {
   submitGraphqlMediaForm,
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type MemoRecordFormFieldErrors,
-  type MemoRecordFormInput,
-  memoRecordFormSchema,
-} from "../domain/schema";
 import type { CreateMemoRecordMutation } from "./memoRecords.generated";
 
 export type MemoRecordFormState = MediaFormState &

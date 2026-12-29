@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
-import type { MedicationDoseFormInput } from "../domain/doseSchema";
-import { toMedicationDoseContent } from "../domain/medicationDose";
+import type { MedicationDoseFormInput } from "@/domain/medications/doseSchema";
+import { toMedicationDoseContent } from "@/domain/medications/medicationDose";
 import { createMedicationDoseRepository } from "../infrastructure/medicationDoseRepository";
 
 /*

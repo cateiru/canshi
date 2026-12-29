@@ -1,4 +1,6 @@
 import { NOTIFICATION_KINDS, type Notification } from "@/db/schema";
+import { MAX_SNOOZE_DAYS, snoozeUntil } from "@/domain/notifications/snooze";
+import { isNotificationPending } from "@/domain/notifications/status";
 import { requireCat } from "@/features/cats/presentation/graphqlAccess";
 import {
   type GraphqlBuilder,
@@ -29,8 +31,6 @@ import {
   resolveSymptomNotification,
   snoozeNotification,
 } from "../application/mutations";
-import { MAX_SNOOZE_DAYS, snoozeUntil } from "../domain/snooze";
-import { isNotificationPending } from "../domain/status";
 import {
   countNotifications,
   countUnreadNotifications,

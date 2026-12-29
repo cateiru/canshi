@@ -1,11 +1,5 @@
 import type { Cat, RecordActor } from "@/db/schema";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import {
-  getCatForUser,
-  listHouseholdsForUser,
-} from "@/features/households/infrastructure/queries";
-import type { ThumbnailEnv } from "@/features/media/application/thumbnails";
-import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import {
   type AccessPermissions,
   allowedWriteRecordTypes,
@@ -15,7 +9,13 @@ import {
   isHouseholdAllowed,
   isHouseholdOperationAllowed,
   type PermissionRecordType,
-} from "../../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import {
+  getCatForUser,
+  listHouseholdsForUser,
+} from "@/features/households/infrastructure/queries";
+import type { ThumbnailEnv } from "@/features/media/application/thumbnails";
+import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 import {
   conflictError,
   forbiddenError,

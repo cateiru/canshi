@@ -5,7 +5,7 @@ import {
   RECORD_EXPORT_TYPE_LABEL,
   RECORD_EXPORT_TYPES,
   type RecordExportType,
-} from "../domain/recordExport";
+} from "@/domain/record-exports/recordExport";
 import styles from "./RecordExportForm.module.css";
 import type { RecordExportFormState } from "./submitRecordExport";
 

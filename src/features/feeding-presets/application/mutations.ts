@@ -1,13 +1,13 @@
-import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/features/cats/domain/cat";
-import { isArchivedFoodProduct } from "@/features/food-products/domain/foodProduct";
-import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/features/food-products/domain/labels";
-import { listFoodProductsByIds } from "@/features/food-products/infrastructure/queries";
+import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
 import {
   type FeedingPresetContent,
   feedingPresetFoodProductIds,
   toFeedingPresetContent,
-} from "../domain/feedingPreset";
-import type { FeedingPresetFormInput } from "../domain/schema";
+} from "@/domain/feeding-presets/feedingPreset";
+import type { FeedingPresetFormInput } from "@/domain/feeding-presets/schema";
+import { isArchivedFoodProduct } from "@/domain/food-products/foodProduct";
+import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/domain/food-products/labels";
+import { listFoodProductsByIds } from "@/features/food-products/infrastructure/queries";
 import { createFeedingPresetRepository } from "../infrastructure/feedingPresetRepository";
 
 /*

@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/features/auth/domain/sessionToken";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
+import type { MediaAssetView } from "@/domain/media/view";
 import { createSession } from "@/features/auth/infrastructure/sessions";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createTestServer, setCookieOf } from "@/server/testing/testServer";
-import type { MediaAssetView } from "../domain/view";
 import { solidPng } from "../testing/createPng";
 import { defineMediaRoutes } from "./routes";
 

@@ -1,4 +1,7 @@
-import { fitWithinEdge, VIDEO_FRAME_MAX_EDGE } from "../domain/thumbnailSize";
+import {
+  fitWithinEdge,
+  VIDEO_FRAME_MAX_EDGE,
+} from "@/domain/media/thumbnailSize";
 
 /**
  * ブラウザ側で動画の先頭フレームを切り出し、サムネイル用の画像 Blob を作る。

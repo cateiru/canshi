@@ -1,12 +1,12 @@
 import {
-  type GraphqlFormState,
-  submitGraphqlForm,
-} from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
   type CleaningRecordFormFieldErrors,
   type CleaningRecordFormInput,
   cleaningRecordFormSchema,
-} from "../domain/recordSchema";
+} from "@/domain/cleaning/recordSchema";
+import {
+  type GraphqlFormState,
+  submitGraphqlForm,
+} from "@/features/graphql/presentation/client/useGraphqlMutation";
 
 export type CleaningRecordFormState =
   GraphqlFormState<CleaningRecordFormFieldErrors>;

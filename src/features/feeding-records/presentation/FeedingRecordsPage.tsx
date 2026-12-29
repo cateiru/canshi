@@ -10,7 +10,12 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { listIntakeTotals } from "@/domain/feeding-records/calculations";
+import {
+  FEEDING_INTAKE_LABEL,
+  FEEDING_MODE_LABEL,
+} from "@/domain/feeding-records/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
@@ -30,8 +35,6 @@ import {
 } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { listIntakeTotals } from "../domain/calculations";
-import { FEEDING_INTAKE_LABEL, FEEDING_MODE_LABEL } from "../domain/labels";
 import { CatFeedingChart } from "./CatFeedingChart";
 import styles from "./FeedingRecordsPage.module.css";
 import { formatFeedingItemAmountsOf } from "./feedingItemAmounts";

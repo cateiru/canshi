@@ -4,9 +4,9 @@ import { notificationSettings } from "@/db/schema";
 import {
   type CleaningTargetSetting,
   toCatNotificationKindSettings,
-} from "../domain/notificationSettings";
-import type { NotificationSettingsRepository } from "../domain/notificationSettingsRepository";
-import type { CatNotificationSettingsFormInput } from "../domain/settingsSchema";
+} from "@/domain/notifications/notificationSettings";
+import type { NotificationSettingsRepository } from "@/domain/notifications/notificationSettingsRepository";
+import type { CatNotificationSettingsFormInput } from "@/domain/notifications/settingsSchema";
 
 /**
  * 猫ごとの通知設定を保存する insert/update 文を組み立てる。

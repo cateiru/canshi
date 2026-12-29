@@ -3,6 +3,12 @@ import type {
   CatalogPackageSize,
   FoodProduct,
 } from "@/db/schema";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
+import { catalogPackageSizes } from "@/domain/catalog-food-products/packageSizes";
+import {
+  CATALOG_SEARCH_LIMIT,
+  parseCatalogSearchParams,
+} from "@/domain/catalog-food-products/search";
 import { listFoodProductsAddedFromCatalog } from "@/features/food-products/infrastructure/queries";
 import {
   foodProductEnums,
@@ -22,12 +28,6 @@ import {
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { recordImageField } from "@/features/media/presentation/graphql";
 import { addCatalogFoodProductToHousehold } from "../application/mutations";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
-import { catalogPackageSizes } from "../domain/packageSizes";
-import {
-  CATALOG_SEARCH_LIMIT,
-  parseCatalogSearchParams,
-} from "../domain/search";
 import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,

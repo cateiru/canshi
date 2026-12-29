@@ -1,5 +1,5 @@
 import { Alert, Badge, Table } from "@canshi/shared/ui";
-import { MCP_CLIENT_APP_LABEL } from "../../../../../src/features/mcp/domain/labels";
+import { MCP_CLIENT_APP_LABEL } from "../../../../../src/domain/mcp/labels";
 import {
   MCP_CLIENT_APP_ICON,
   UNKNOWN_MCP_CLIENT_ICON,
@@ -63,7 +63,7 @@ export function AiConnectionsPage() {
                 <p>
                   アイコンを設定していないプロバイダーとの接続があります。メインアプリの{" "}
                   <code className={styles.code}>
-                    src/features/mcp/domain/clientApp.ts
+                    src/domain/mcp/clientApp.ts
                   </code>{" "}
                   にアプリと接続先のドメインを、
                   <code className={styles.code}>labels.ts</code> に表示名を、
