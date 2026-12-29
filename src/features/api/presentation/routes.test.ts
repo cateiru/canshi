@@ -307,6 +307,21 @@ describe("/api/v2/graphql", () => {
   });
 });
 
+describe("/api/v1", () => {
+  it("終了したことと、新しい API を伝える", async () => {
+    for (const method of ["GET", "POST"]) {
+      const response = await call("/api/v1/cats", { method });
+      expect(response.status).toBe(410);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "gone",
+          message: expect.stringContaining("/api/v2/graphql"),
+        },
+      });
+    }
+  });
+});
+
 describe("/api/v2/media/uploads", () => {
   function upload(token: string | null, env?: Partial<Env>) {
     const body = new FormData();

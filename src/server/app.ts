@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { handleApiRequest } from "@/features/api/presentation/app";
 import { defineApiRoutes } from "@/features/api/presentation/routes";
 import { defineAppearanceRoutes } from "@/features/appearance/presentation/routes";
 import { defineAuthRoutes } from "@/features/auth/presentation/routes";
@@ -62,13 +61,6 @@ export function createServer(pages: PageHandler): ServerApp {
     handleGraphqlRequest(c.req.raw, c.env, deferWith(c.executionCtx)),
   );
   defineApiRoutes(app);
-  // 前の版の API。エンドポイントは `src/features/api/domain/routes.ts` にまとめる
-  app.all("/api/v1/*", (c) =>
-    handleApiRequest(c.req.raw, {
-      env: c.env,
-      defer: deferWith(c.executionCtx),
-    }),
-  );
 
   app.notFound((c) =>
     isServerOnlyPath(new URL(c.req.url).pathname)

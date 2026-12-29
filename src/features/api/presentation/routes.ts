@@ -44,6 +44,18 @@ export function defineApiRoutes(app: ServerApp) {
   app.post(API_MEDIA_UPLOAD_PATH, requireUploadToken, (c) =>
     uploadPending(c, toUploadedView),
   );
+  // 前の版（REST）。使っていた人が、動かなくなった理由に気づけるようにする
+  app.all("/api/v1/*", (c) =>
+    c.json(
+      {
+        error: {
+          code: "gone",
+          message: `この API は終了しました。GraphQL の API（${API_GRAPHQL_PATH}）を使ってください。使い方は、CANSHI のヘルプの「APIの使い方」にあります`,
+        },
+      },
+      410,
+    ),
+  );
 }
 
 /** ファイルの URL は、CANSHI にログインしていないと開けないため返さない */

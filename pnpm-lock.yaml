@@ -280,9 +280,6 @@ importers:
       '@dnd-kit/react':
         specifier: 0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@hono/zod-openapi':
-        specifier: ^1.6.3
-        version: 1.7.0(hono@5.0.5)(zod@4.6.7)
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
@@ -711,11 +708,6 @@ packages:
     resolution: {integrity: sha512-Tc0Z2NmfUAIIs7y+Z/jI5na6OrIiFjs66XR1GR5RNNTrugq4t8Fkr5vxL2GNKE6l7a0lEL3JjyFNCiCmUYhBsQ==}
     peerDependencies:
       graphql: '*'
-
-  '@asteasolutions/zod-to-openapi@9.3.0':
-    resolution: {integrity: sha512-QjzeCHSiA2BXFtm/bO0260E+Pq/TaeyAm/fHBcE+tmrvRDjTjcGx5mWr62AJk/LMmfVKA9IahjzDTplRpUWZFA==}
-    peerDependencies:
-      zod: ^4.0.0
 
   '@astrojs/astro2tsx@0.1.6':
     resolution: {integrity: sha512-dbGUIf6YyX7Rba7pdspLMfixXGz0+0jlcs490FJjeupJHKjACC4kFBpPPSBAUbpCNVuZomr9u1/4F0vNCrHmZQ==}
@@ -2172,19 +2164,6 @@ packages:
   '@graphql-yoga/typed-event-target@4.0.0':
     resolution: {integrity: sha512-kqe6SXPi91qe5Ql3tB4mnD8SGXhplv5E0SpBG7JDzxDPYfxbDSVuxz/RKn0uAVLw4URkSy2P84LiMd88YxCJBQ==}
     engines: {node: '>=22.15.0'}
-
-  '@hono/zod-openapi@1.7.0':
-    resolution: {integrity: sha512-D+RiCtLq3mMAgbxBnIggm/e8gXaT3vyN7YWmW2VqCVm9k2VZuFMSHB+5IEQ7CjdUbUzDBXco7LLLvZbTw6HVGg==}
-    engines: {node: '>=16.0.0'}
-    peerDependencies:
-      hono: '>=4.13.18'
-      zod: ^4.0.0
-
-  '@hono/zod-validator@0.9.2':
-    resolution: {integrity: sha512-ZQYspiuCcxcy3vPEIegrs+8NcSnDzdQYRzJmu/Y8rZJi0DFJX73IYCK8jXp+ulLRZ/R14LwElylyGURaQWGJaw==}
-    peerDependencies:
-      hono: '>=4.11.2'
-      zod: ^3.25.0 || ^4.0.0
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -5712,9 +5691,6 @@ packages:
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
 
-  openapi3-ts@4.6.3:
-    resolution: {integrity: sha512-3KUUWpzGY/SAZ3zejYxP/0wz3gR14MW6m4jDTrNup9/AjnpcQ2MLwa9pcfNx/LXrkZBJYDqVF7reSxmuPfsjKw==}
-
   ora@5.4.1:
     resolution: {integrity: sha512-5b6Y85tPxZZ7QytO+BQzysW31HJku27cRIlkbAXaNx+BdcVi+LlRFmVXzeF6a7JCwJpyw5c4b+YSVImQIrBpuQ==}
     engines: {node: '>=10'}
@@ -7105,11 +7081,6 @@ snapshots:
       graphql: 17.1.0
       immutable: 5.2.1
       invariant: 2.2.4
-
-  '@asteasolutions/zod-to-openapi@9.3.0(zod@4.6.7)':
-    dependencies:
-      openapi3-ts: 4.6.3
-      zod: 4.6.7
 
   '@astrojs/astro2tsx@0.1.6':
     dependencies:
@@ -8648,19 +8619,6 @@ snapshots:
     dependencies:
       '@repeaterjs/repeater': 3.1.0
       tslib: 2.9.1
-
-  '@hono/zod-openapi@1.7.0(hono@5.0.5)(zod@4.6.7)':
-    dependencies:
-      '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.2(hono@5.0.5)(zod@4.6.7)
-      hono: 5.0.5
-      openapi3-ts: 4.6.3
-      zod: 4.6.7
-
-  '@hono/zod-validator@0.9.2(hono@5.0.5)(zod@4.6.7)':
-    dependencies:
-      hono: 5.0.5
-      zod: 4.6.7
 
   '@img/colour@1.1.0': {}
 
@@ -11886,10 +11844,6 @@ snapshots:
       oniguruma-parser: 0.12.2
       regex: 6.1.0
       regex-recursion: 6.0.2
-
-  openapi3-ts@4.6.3:
-    dependencies:
-      yaml: 2.9.1
 
   ora@5.4.1:
     dependencies:

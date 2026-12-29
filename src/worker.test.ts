@@ -122,11 +122,11 @@ describe("Worker", () => {
   });
 
   it("末尾の / は外した URL へ送る", async () => {
-    const response = await request("/api/v1/cats/?limit=1");
+    const response = await request("/api/v2/schema.json/?limit=1");
 
     expect(response.status).toBe(308);
     expect(response.headers.get("Location")).toBe(
-      "https://canshi.test/api/v1/cats?limit=1",
+      "https://canshi.test/api/v2/schema.json?limit=1",
     );
   });
 
