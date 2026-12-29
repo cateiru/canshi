@@ -70,7 +70,7 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
   });
 
   builder.objectType(apiTokenRef(builder), {
-    description: "API（/api/v1）を使うためのトークン",
+    description: "API（/api/v2）を使うためのトークン",
     fields: (t) => ({
       id: t.exposeID("id"),
       name: t.exposeString("name"),

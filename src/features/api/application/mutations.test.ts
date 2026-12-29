@@ -27,7 +27,7 @@ vi.mock("@/db/client", () => ({
 
 const ACCESS = {
   method: "GET",
-  path: "/api/v1/cats",
+  path: "/api/v2/graphql#cats",
   status: 200,
   ipAddress: "192.0.2.1",
   userAgent: "curl/8.0",
@@ -172,7 +172,7 @@ describe("アクセス履歴", () => {
       id,
       {
         ...ACCESS,
-        path: `/api/v1/${"a".repeat(600)}`,
+        path: `/api/v2/graphql#${"a".repeat(600)}`,
         userAgent: "b".repeat(600),
       },
       new Date(),

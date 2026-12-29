@@ -4,7 +4,7 @@ import { accessPermissionColumns } from "./access-permission-columns";
 import { users } from "./users";
 
 /**
- * API（`/api/v1`）のトークン。トークンそのものは保存せず、そのハッシュ（SHA-256）を持つ
+ * API（`/api/v2`）のトークン。トークンそのものは保存せず、そのハッシュ（SHA-256）を持つ
  * （`sessions`・`household_invitations` と同じ）ため、トークンを表示できるのは発行したときだけ。
  *
  * 読み取れる範囲・許可する操作は、AI との接続（`mcp_permissions`）と同じ形で持つ。トークンには

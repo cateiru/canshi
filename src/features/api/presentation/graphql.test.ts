@@ -87,7 +87,7 @@ const list = async () =>
 
 const ACCESS = {
   method: "GET",
-  path: "/api/v1/cats",
+  path: "/api/v2/graphql#cats",
   status: 200,
   ipAddress: null,
   userAgent: null,

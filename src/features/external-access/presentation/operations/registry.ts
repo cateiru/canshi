@@ -1,18 +1,18 @@
 import type { ZodRawShape, z } from "zod";
 
 /**
- * 外部接続（AI との接続・API）から行える操作の型。操作の実装は通信の方式（MCP・HTTP）に依存せず、
- * MCP のツール（`src/features/mcp/presentation/agent.ts`）と API のエンドポイント
- * （`src/features/api/presentation/app.ts`）の両方から同じものを呼ぶ
+ * AI との接続から行える操作の型。操作の実装は通信の方式に依存させず、MCP のツール
+ * （`src/features/mcp/presentation/agent.ts`）として公開する。API は、この操作ではなく GraphQL を使う
+ * （`../graphql/restriction.ts`）
  */
 
-/** 操作に失敗した理由の種類。API では HTTP のステータスに対応させる */
+/** 操作に失敗した理由の種類 */
 export type OperationErrorCode =
   "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict";
 
 export interface OperationError {
   code: OperationErrorCode;
-  /** AI・API の利用者に返すメッセージ */
+  /** AI に返すメッセージ */
   message: string;
 }
 
@@ -24,7 +24,7 @@ export interface OperationConfig<TShape extends ZodRawShape> {
   description: string;
   /** 引数。省略すると引数を取らない */
   inputSchema?: TShape;
-  /** MCP のツールの annotations。API では使わない */
+  /** MCP のツールの annotations */
   annotations?: {
     readOnlyHint?: boolean;
     destructiveHint?: boolean;

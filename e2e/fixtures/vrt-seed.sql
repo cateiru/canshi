@@ -391,9 +391,9 @@ VALUES
 -- API のアクセス履歴。一覧には、トークンごとの最も新しい日時を最終利用日時として表示する
 INSERT INTO api_access_logs (id, api_token_id, method, path, status, ip_address, user_agent, created_at)
 VALUES
-  ('vrt-api-log-1', 'vrt-api-token-active', 'GET', '/api/v1/cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-05 01:00:00')),
-  ('vrt-api-log-2', 'vrt-api-token-active', 'POST', '/api/v1/cats/vrt-cat-populated/weight-records', 201, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-06 01:00:00')),
-  ('vrt-api-log-3', 'vrt-api-token-expired', 'GET', '/api/v1/cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-01 01:00:00'));
+  ('vrt-api-log-1', 'vrt-api-token-active', 'POST', '/api/v2/graphql#cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-05 01:00:00')),
+  ('vrt-api-log-2', 'vrt-api-token-active', 'POST', '/api/v2/graphql#createWeightRecord', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-06 01:00:00')),
+  ('vrt-api-log-3', 'vrt-api-token-expired', 'POST', '/api/v2/graphql#cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-01 01:00:00'));
 
 -- ここまでに登録した猫をすべて VRT 用の家に所属させる
 UPDATE cats SET household_id = 'vrt-household' WHERE id LIKE 'vrt-cat-%';

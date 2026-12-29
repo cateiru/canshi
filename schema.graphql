@@ -97,7 +97,7 @@ type Announcement {
   title: String!
 }
 
-"""API（/api/v1）を使うためのトークン"""
+"""API（/api/v2）を使うためのトークン"""
 type ApiToken {
   createdAt: DateTime!
 

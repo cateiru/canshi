@@ -3,7 +3,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { apiTokens } from "./api-tokens";
 
 /**
- * API（`/api/v1`）へのアクセスの履歴。使えるトークンで呼ばれたリクエストごとに 1 行を追加する。
+ * API（`/api/v2`）へのアクセスの履歴。使えるトークンで呼ばれたリクエストごとに 1 行を追加する。
  * 画面では、トークンを最後に使った日時（トークンごとの `created_at` の最大値）だけに使う。
  * トークンを削除したときに、その履歴も削除する
  */
