@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
-import { MedicationDosesPage } from "@/features/medications/presentation/MedicationDosesPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { MedicationDosesPage } from "@/presentation/medications/MedicationDosesPage";
 
 export const meta = pageMeta({ title: "投薬実績" });
 

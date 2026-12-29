@@ -9,7 +9,7 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 // Workers のランタイムにしかないモジュールを置き換える
 vi.mock("cloudflare:workers", () => ({ WorkflowEntrypoint: class {} }));
-vi.mock("@/features/mcp/presentation/agent", () => ({
+vi.mock("@/presentation/mcp/agent", () => ({
   createCanshiMcpHandler: () => ({ fetch: () => new Response("MCP") }),
 }));
 type Options = {

@@ -6,7 +6,7 @@ import { createSymptomRepository } from "@/infrastructure/symptoms/symptomReposi
 
 /*
  * 通知センター（`30`）の操作（ユースケース）。ユーザーが参照できる通知（ユーザーの家の猫・
- * ユーザーの家の通知）だけを対象にする。結果をどう伝えるかは呼び出し側（`src/features/notifications/presentation/graphql.ts`）で決める
+ * ユーザーの家の通知）だけを対象にする。結果をどう伝えるかは呼び出し側（`src/presentation/notifications/graphql.ts`）で決める
  */
 
 /** 通知を完了にする。参照できない・存在しない通知では何もしない */

@@ -1,6 +1,6 @@
 import type { PoopRecord } from "@/db/schema";
-import { toPoopChartPoints } from "@/features/poop-records/presentation/chart";
-import { PoopRecordChart } from "@/features/poop-records/presentation/PoopRecordChart";
+import { toPoopChartPoints } from "@/presentation/poop-records/chart";
+import { PoopRecordChart } from "@/presentation/poop-records/PoopRecordChart";
 import styles from "./page.module.css";
 
 // グラフは「今日」を右端にした日ごとの列で描くため、VRT では今日を固定する

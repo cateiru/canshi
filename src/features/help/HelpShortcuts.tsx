@@ -1,7 +1,7 @@
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
-import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import styles from "./HelpShortcuts.module.css";
 import { HelpShortcutsDocument } from "./helpShortcuts.generated";
 import { buildHelpShortcuts, type HelpShortcutTarget } from "./shortcuts";

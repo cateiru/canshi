@@ -1,5 +1,5 @@
-import { EditFeedingRecordPage } from "@/features/feeding-records/presentation/EditFeedingRecordPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { EditFeedingRecordPage } from "@/presentation/feeding-records/EditFeedingRecordPage";
 
 export const meta = pageMeta({ title: "ごはん記録を編集する" });
 

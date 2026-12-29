@@ -1,0 +1,228 @@
+import { useEffect, useState } from "react";
+import { Alert, addToast } from "@/components/ui";
+import {
+  GraphqlRequestError,
+  toToastMessage,
+} from "@/presentation/graphql/client/request";
+import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
+import {
+  formatScheduledTime,
+  NotificationChannelToggle,
+} from "@/presentation/notifications/NotificationChannelToggle";
+import styles from "./PushSubscriptionToggle.module.css";
+import {
+  RequestTestPushDocument,
+  SubscribeToPushDocument,
+  UnsubscribeFromPushDocument,
+} from "./push.generated";
+
+const VAPID_PUBLIC_KEY = import.meta.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+type SupportState =
+  "checking" | "unsupported" | "ios-not-installed" | "unconfigured" | "ready";
+
+function isIosSafari(): boolean {
+  const ua = navigator.userAgent;
+  return /iphone|ipad|ipod/i.test(ua) && !("MSStream" in window);
+}
+
+function isStandalone(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    // iOS Safari 独自のプロパティ
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function urlBase64ToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
+  const base64 = (base64Url + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    bytes[i] = raw.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function subscriptionToPayload(subscription: PushSubscription) {
+  const json = subscription.toJSON();
+  return {
+    endpoint: json.endpoint ?? "",
+    p256dh: json.keys?.p256dh ?? "",
+    auth: json.keys?.auth ?? "",
+    userAgent: navigator.userAgent,
+  };
+}
+
+/** 通知の設定やテスト通知の予約に失敗したことを、トーストで知らせる */
+function showError(message: string) {
+  addToast({ title: message, color: "error" });
+}
+
+/** サーバーが断ったならその理由を、ブラウザの購読の処理で失敗したなら `fallback` を知らせる */
+function showFailure(error: unknown, fallback: string) {
+  showError(
+    error instanceof GraphqlRequestError ? toToastMessage(error) : fallback,
+  );
+}
+
+/**
+ * この端末の Push 購読を登録・解除するトグル。`Notification.permission` と
+ * PWA としての起動状態（`display-mode: standalone`）を見て、iOS Safari から
+ * タブで開いている場合は購読できない旨を案内する
+ */
+export function PushSubscriptionToggle() {
+  const subscribeToPush = useGraphqlMutation(SubscribeToPushDocument);
+  const unsubscribeFromPush = useGraphqlMutation(UnsubscribeFromPushDocument);
+  const requestTestPush = useGraphqlMutation(RequestTestPushDocument);
+  const [supportState, setSupportState] = useState<SupportState>("checking");
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const [isTestPending, setIsTestPending] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function detect() {
+      if (!VAPID_PUBLIC_KEY) {
+        setSupportState("unconfigured");
+        return;
+      }
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        setSupportState("unsupported");
+        return;
+      }
+      if (isIosSafari() && !isStandalone()) {
+        setSupportState("ios-not-installed");
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (cancelled) {
+        return;
+      }
+      setIsSubscribed(subscription != null);
+      setSupportState("ready");
+    }
+
+    detect().catch(() => {
+      if (!cancelled) {
+        setSupportState("unsupported");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleChange(nextEnabled: boolean) {
+    if (!VAPID_PUBLIC_KEY) {
+      return;
+    }
+    setIsPending(true);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+
+      if (nextEnabled) {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          showError(
+            "通知が許可されませんでした。ブラウザの設定から通知を許可してください",
+          );
+          return;
+        }
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+        await subscribeToPush({ input: subscriptionToPayload(subscription) });
+        setIsSubscribed(true);
+      } else {
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+          const endpoint = subscription.endpoint;
+          await subscription.unsubscribe();
+          await unsubscribeFromPush({ endpoint });
+        }
+        setIsSubscribed(false);
+      }
+    } catch (error) {
+      showFailure(error, "通知の設定に失敗しました");
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  async function handleTestPush() {
+    setIsTestPending(true);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        setIsSubscribed(false);
+        showError(
+          "この端末の通知の登録が見つかりませんでした。通知をオンにしてください",
+        );
+        return;
+      }
+      const { scheduledAt } = (
+        await requestTestPush({ endpoint: subscription.endpoint })
+      ).requestTestPush;
+      addToast({
+        title: `テスト通知を予約しました。${formatScheduledTime(scheduledAt)}ごろにこの端末へ届きます（数分遅れることがあります）。`,
+        color: "success",
+      });
+    } catch (error) {
+      showFailure(error, "テスト通知の予約に失敗しました");
+    } finally {
+      setIsTestPending(false);
+    }
+  }
+
+  if (supportState === "checking") {
+    return (
+      <p className={styles.notice} role="status">
+        この端末の通知設定を確認しています…
+      </p>
+    );
+  }
+
+  if (supportState === "unconfigured") {
+    return (
+      <Alert color="info" className={styles.notice}>
+        Push 通知はこの環境では設定されていません
+      </Alert>
+    );
+  }
+
+  if (supportState === "unsupported") {
+    return (
+      <Alert color="info" className={styles.notice}>
+        このブラウザは通知の購読に対応していません
+      </Alert>
+    );
+  }
+
+  if (supportState === "ios-not-installed") {
+    return (
+      <Alert color="info" className={styles.notice}>
+        通知を受け取るには、ホーム画面に追加してから有効化してください
+      </Alert>
+    );
+  }
+
+  return (
+    <NotificationChannelToggle
+      label="この端末で通知を受け取る"
+      isSelected={isSubscribed}
+      isPending={isPending}
+      onChange={handleChange}
+      testLabel="テスト通知を送る"
+      isTestPending={isTestPending}
+      onTest={handleTestPush}
+    />
+  );
+}

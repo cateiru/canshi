@@ -1,7 +1,7 @@
 /**
  * MCP の認可（`/oauth/authorize` の同意）で `completeAuthorization()` の `props` に
  * 渡す値と対応する。トークンに暗号化して保存され、リクエストごとの `ctx.props` から
- * ツール実装に渡す（`src/features/mcp/presentation/agent.ts`）
+ * ツール実装に渡す（`src/presentation/mcp/agent.ts`）
  */
 export interface McpProps extends Record<string, unknown> {
   /** 同意したときにログインしていた CANSHI のユーザー ID */

@@ -10,9 +10,7 @@ const read = (path: string) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 const tokensCss = read("packages/shared/src/styles/tokens.css");
-const loginViewCss = read(
-  "src/features/auth/presentation/LoginView.module.css",
-);
+const loginViewCss = read("src/presentation/auth/LoginView.module.css");
 const brandingTf = read("infra/auth0/branding.tf");
 
 /** tokens.css の `:root { ... }`（ライトテーマ）の宣言 */

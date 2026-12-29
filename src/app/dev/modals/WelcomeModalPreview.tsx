@@ -8,7 +8,7 @@ import { INVALID_INVITATION_URL_MESSAGE } from "@/domain/tour/tour";
 import {
   InvitedWelcomeModalView,
   WelcomeModalView,
-} from "@/features/tour/presentation/WelcomeModal";
+} from "@/presentation/tour/WelcomeModal";
 import styles from "./page.module.css";
 
 /** 開いているウェルカムモーダル。招待 URL を持っているかを聞くものか、招待 URL から登録したときのお礼だけのものか */

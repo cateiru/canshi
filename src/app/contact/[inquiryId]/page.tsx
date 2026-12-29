@@ -1,5 +1,5 @@
-import { InquiryPage } from "@/features/inquiries/presentation/InquiryPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { InquiryPage } from "@/presentation/inquiries/InquiryPage";
 
 export const meta = pageMeta({ title: "お問い合わせ" });
 

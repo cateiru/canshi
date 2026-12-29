@@ -1,15 +1,5 @@
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { createWaitingThumbnails } from "@/application/media/thumbnails";
-import { createCanshiMcpHandler } from "@/features/mcp/presentation/agent";
-import {
-  MCP_API_ROUTE,
-  OAUTH_AUTHORIZE_PATH,
-  OAUTH_REGISTER_PATH,
-  OAUTH_TOKEN_PATH,
-  withMcpAuthorize,
-} from "@/features/mcp/presentation/authorize";
-import { withMcpRateLimit } from "@/features/mcp/presentation/rateLimit";
-import { limitRequestByIp } from "@/features/rate-limits/presentation/requestRateLimit";
 import { logError } from "@/features/shared/logError";
 import { withMcpClientId } from "@/infrastructure/mcp/clientId";
 import {
@@ -17,6 +7,16 @@ import {
   purgeExpiredOAuthKvEntries,
 } from "@/infrastructure/mcp/d1KvStore";
 import { purgeOrphanedMcpConnectionUsages } from "@/infrastructure/mcp/usages";
+import { createCanshiMcpHandler } from "@/presentation/mcp/agent";
+import {
+  MCP_API_ROUTE,
+  OAUTH_AUTHORIZE_PATH,
+  OAUTH_REGISTER_PATH,
+  OAUTH_TOKEN_PATH,
+  withMcpAuthorize,
+} from "@/presentation/mcp/authorize";
+import { withMcpRateLimit } from "@/presentation/mcp/rateLimit";
+import { limitRequestByIp } from "@/presentation/rate-limits/requestRateLimit";
 import { createServer } from "@/server/app";
 import { withDefaultCacheControl } from "@/server/cacheControl";
 import { pages } from "@/server/pages";

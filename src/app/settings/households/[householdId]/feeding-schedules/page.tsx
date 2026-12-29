@@ -1,5 +1,5 @@
-import { FeedingSchedulesPage } from "@/features/feeding-schedules/presentation/FeedingSchedulesPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { FeedingSchedulesPage } from "@/presentation/feeding-schedules/FeedingSchedulesPage";
 
 export const meta = pageMeta({ title: "ごはんの時間" });
 

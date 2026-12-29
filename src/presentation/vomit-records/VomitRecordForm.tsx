@@ -1,0 +1,154 @@
+import { useState } from "react";
+import { TbCheck } from "react-icons/tb";
+import {
+  Button,
+  Checkbox,
+  FormField,
+  FormRow,
+  Textarea,
+} from "@/components/ui";
+import { getLocalNowParts } from "@/features/shared/datetime";
+import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
+import { MediaAttachmentField } from "@/presentation/media/MediaAttachmentField";
+import { useMediaAttachments } from "@/presentation/media/useMediaAttachments";
+import { useMediaFormAction } from "@/presentation/media/useMediaFormAction";
+import type { VomitRecordFormState } from "./saveVomitRecord";
+import styles from "./VomitRecordForm.module.css";
+import type { VomitRecordFormValuesFragment } from "./vomitRecords.generated";
+
+type FormAction = (
+  state: VomitRecordFormState,
+  formData: FormData,
+) => Promise<VomitRecordFormState>;
+
+type VomitRecordFormProps = {
+  catId: string;
+  action: FormAction;
+  /**
+   * 新規作成でアップロードだけ失敗したときの再送信に使う、編集の保存。
+   * 編集フォームでは不要
+   */
+  updateAction?: (
+    recordId: string,
+    state: VomitRecordFormState,
+    formData: FormData,
+  ) => Promise<VomitRecordFormState>;
+  vomitRecord?: VomitRecordFormValuesFragment;
+  submitLabel: string;
+};
+
+const initialState: VomitRecordFormState = {};
+
+export function VomitRecordForm({
+  catId,
+  action,
+  updateAction,
+  vomitRecord,
+  submitLabel,
+}: VomitRecordFormProps) {
+  const media = useMediaAttachments({
+    initial: toMediaAssetViews(vomitRecord?.media ?? []),
+  });
+  const [state, formAction, isPending] = useMediaFormAction({
+    action,
+    updateAction: updateAction
+      ? (recordId) => updateAction.bind(null, recordId)
+      : undefined,
+    initialState,
+    media,
+    redirectTo: `/cats/${catId}/vomit-records`,
+  });
+  const [now] = useState(() => new Date());
+  const { date: defaultDate, time: defaultTime } = vomitRecord
+    ? { date: vomitRecord.occurredDate, time: vomitRecord.occurredTime }
+    : getLocalNowParts(now);
+
+  return (
+    <form action={formAction} className={styles.form}>
+      <FormRow>
+        <FormField
+          name="occurredDate"
+          label="記録日"
+          type="date"
+          defaultValue={defaultDate}
+          errorMessage={state.fieldErrors?.occurredDate?.[0]}
+          isRequired
+        />
+        <FormField
+          name="occurredTime"
+          label="記録時刻"
+          type="time"
+          defaultValue={defaultTime}
+          errorMessage={state.fieldErrors?.occurredTime?.[0]}
+          isRequired
+        />
+      </FormRow>
+
+      <FormField
+        name="amount"
+        label="量"
+        defaultValue={vomitRecord?.amount ?? ""}
+        errorMessage={state.fieldErrors?.amount?.[0]}
+        placeholder="少なめ／ふつう／多め など"
+      />
+
+      <FormField
+        name="color"
+        label="色"
+        defaultValue={vomitRecord?.color ?? ""}
+        errorMessage={state.fieldErrors?.color?.[0]}
+      />
+
+      <Checkbox name="hasBlood" defaultSelected={vomitRecord?.hasBlood}>
+        血液が混じっていた
+      </Checkbox>
+      <Checkbox
+        name="hasForeignObject"
+        defaultSelected={vomitRecord?.hasForeignObject}
+      >
+        異物が混じっていた
+      </Checkbox>
+
+      <MediaAttachmentField
+        controller={media}
+        label="写真"
+        isDisabled={isPending}
+      />
+
+      <FormField
+        name="appetiteNote"
+        label="食欲メモ"
+        defaultValue={vomitRecord?.appetiteNote ?? ""}
+        errorMessage={state.fieldErrors?.appetiteNote?.[0]}
+      />
+
+      <FormField
+        name="energyNote"
+        label="元気メモ"
+        defaultValue={vomitRecord?.energyNote ?? ""}
+        errorMessage={state.fieldErrors?.energyNote?.[0]}
+      />
+
+      <Textarea
+        name="memo"
+        label="備考"
+        rows={3}
+        defaultValue={vomitRecord?.memo ?? ""}
+        errorMessage={state.fieldErrors?.memo?.[0]}
+      />
+
+      {state.formError ? (
+        <p className={styles.errorMessage}>{state.formError}</p>
+      ) : null}
+
+      <Button
+        type="submit"
+        variant="primary"
+        isDisabled={isPending}
+        leftIcon={TbCheck}
+      >
+        {isPending ? "保存中..." : submitLabel}
+      </Button>
+    </form>
+  );
+}

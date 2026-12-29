@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Alert, Button, Card, FormField } from "@/components/ui";
 import { DEV_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
 import type { MediaAssetView } from "@/domain/media/view";
-import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import { DeleteMediaAssetDocument } from "@/features/media/presentation/mediaAsset.generated";
-import { uploadMedia } from "@/features/media/presentation/upload";
+import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
+import { DeleteMediaAssetDocument } from "@/presentation/media/mediaAsset.generated";
+import { uploadMedia } from "@/presentation/media/upload";
 import styles from "./page.module.css";
 
 type UploadLog = {

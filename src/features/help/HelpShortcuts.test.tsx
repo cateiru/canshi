@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ViewerProvider } from "@/features/auth/presentation/ViewerProvider";
-import { GraphqlProvider } from "@/features/graphql/presentation/client/GraphqlProvider";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { ViewerProvider } from "@/presentation/auth/ViewerProvider";
+import { GraphqlProvider } from "@/presentation/graphql/client/GraphqlProvider";
 import { HelpShortcuts } from "./HelpShortcuts";
 
 const goToLogin = vi.hoisted(() => vi.fn());
-vi.mock("@/features/graphql/presentation/client/login", async (original) => ({
+vi.mock("@/presentation/graphql/client/login", async (original) => ({
   ...(await original<object>()),
   goToLogin,
 }));

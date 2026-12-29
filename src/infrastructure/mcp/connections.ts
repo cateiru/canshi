@@ -44,7 +44,7 @@ export interface McpConnection {
  * ライブラリを更新したときは、キーの形式が変わっていないか確かめること（管理画面の
  * `packages/admin/src/db/mcpConnections.ts` も同じキーを読む）。
  * CIMD のクライアントは `client:{clientId}` が無いため、同意したときに grant に残した
- * 名前（`src/features/mcp/presentation/authorize.ts`）を使う
+ * 名前（`src/presentation/mcp/authorize.ts`）を使う
  */
 export async function listUserMcpConnections(
   userId: string,
@@ -291,7 +291,7 @@ interface StoredGrant {
   /** unix 秒。grant の有効期限を設定していない場合は無い */
   expiresAt?: number;
   redirectUri?: string;
-  /** 同意したときに残したクライアントの名前（`metadata.clientName`、`src/features/mcp/presentation/authorize.ts`） */
+  /** 同意したときに残したクライアントの名前（`metadata.clientName`、`src/presentation/mcp/authorize.ts`） */
   clientName?: string;
 }
 

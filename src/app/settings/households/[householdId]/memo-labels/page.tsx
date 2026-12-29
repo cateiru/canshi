@@ -1,5 +1,5 @@
-import { MemoLabelsPage } from "@/features/memo-records/presentation/MemoLabelsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { MemoLabelsPage } from "@/presentation/memo-records/MemoLabelsPage";
 
 export const meta = pageMeta({ title: "メモのラベル" });
 

@@ -1,5 +1,5 @@
-import { UnsubscribePage } from "@/features/email-notifications/presentation/UnsubscribePage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { UnsubscribePage } from "@/presentation/email-notifications/UnsubscribePage";
 
 export const meta = pageMeta({
   title: "メールの配信停止",

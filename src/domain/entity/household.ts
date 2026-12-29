@@ -20,7 +20,7 @@ export function householdInvitationPath(token: string) {
 }
 
 /**
- * 招待した人のアイコン画像のパス（`src/features/households/presentation/routes.ts`）。招待された人は
+ * 招待した人のアイコン画像のパス（`src/presentation/households/routes.ts`）。招待された人は
  * まだ同じ家のメンバーではなく、`/media/<ID>` では読めないため、招待のトークンで読む。
  * アイコンを変えたときに古い画像のキャッシュを使わないよう、画像の ID を付ける
  */

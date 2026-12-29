@@ -5,7 +5,7 @@
  * - 見た目設定は、端末ごとの cookie に保存するだけでアカウントに関係しないため、ログイン画面の文字の大きさや配色も
  *   ログイン前に変えられるようにする
  * - お知らせのメールの配信停止は、URL のトークンのユーザーをサーバーが確かめる
- *   （`src/features/email-notifications/presentation/unsubscribe.ts`）
+ *   （`src/presentation/email-notifications/unsubscribe.ts`）
  * - `/dev/login-page` は、Auth0 でのログイン画面をログインしていないときの見た目で確かめる開発用ページ
  *   （VRT・ヘルプの画像で撮る）。開発用ページは本番では 404 になる（`src/app/dev/layout.tsx`）
  */
@@ -22,7 +22,7 @@ const PUBLIC_PAGE_PATHS = [
 
 /**
  * ログインしていなくても見られる画面か。ほかの画面では、ログインしていなければログイン画面へ移す
- * （`src/features/auth/presentation/ViewerProvider.tsx`）。データの認可は、サーバーが読むたびに行う
+ * （`src/presentation/auth/ViewerProvider.tsx`）。データの認可は、サーバーが読むたびに行う
  */
 export function isPublicPath(pathname: string) {
   return PUBLIC_PAGE_PATHS.some(

@@ -1,5 +1,5 @@
-import { InvitationPage } from "@/features/households/presentation/InvitationPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { InvitationPage } from "@/presentation/households/InvitationPage";
 
 export const meta = pageMeta({
   title: "家への招待",

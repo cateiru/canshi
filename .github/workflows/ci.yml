@@ -86,7 +86,7 @@ jobs:
 
   # GraphQL（schema.graphql・schema.external.graphql）の互換性を壊す変更を見つける。公開した後は、古い版の
   # スマホアプリや、API を使うプログラムが同じ API を使い続けるため、項目の削除や型の変更をマージ前に止める。
-  # コードと、この 2 つのファイルのずれは、ci ジョブの Test（src/features/graphql/presentation/schemaFile.test.ts）で
+  # コードと、この 2 つのファイルのずれは、ci ジョブの Test（src/presentation/graphql/schemaFile.test.ts）で
   # 見つける。
   # わざと壊すときは、PR に graphql-breaking-change のラベルを付けて、このジョブを再実行する
   graphql-schema:

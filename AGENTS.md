@@ -108,7 +108,7 @@ domain・application・infrastructure は、層ごとに `src` の直下のデ�
 presentation は `src/features/<機能>/presentation/` にあり、これから移す（#1137）。
 
 - `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
-  外部接続（MCP のツール・API）の操作（`src/features/external-access/presentation/operations/**`）。ログイン・猫や家を参照できるかの確認、
+  外部接続（MCP のツール・API）の操作（`src/presentation/external-access/operations/**`）。ログイン・猫や家を参照できるかの確認、
   フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/server/**`・`src/components/**` もこの層として扱う。
   application・infrastructure・domain を使ってよい。
 - `src/application/<機能>/`：ユースケース（`mutations.ts` など）。見つからない・無効などの判断をし、domain で中身を作って
@@ -185,7 +185,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 `src/worker.ts` が、送信元ごとの数の確認・OAuth の後に呼ぶ。
 
 - 経路は `src/features/<機能>/presentation/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
-- ログインの要る経路には `requireSession`（`src/features/auth/presentation/requireSession.ts`）を付け、`c.get("user")` で読む
+- ログインの要る経路には `requireSession`（`src/presentation/auth/requireSession.ts`）を付け、`c.get("user")` で読む
 - D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/features/shared/defer.ts`）で登録する
 - 残してよい応答には `Cache-Control` を付ける。付けなければ `private, no-store` になる（`src/server/cacheControl.ts`）
 - `/api`・`/media`・`/calendar` の外に経路を足すときは、`src/server/paths.ts` の `SERVER_PATHS` と、`wrangler.toml` の
@@ -196,9 +196,9 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 入口も、許可のしかたも別のもの。
 
 - AI との接続は、家・ねこ・記録の種類・操作ごとに選んだ範囲（`src/domain/external-access/permissionRules.ts`）で動く。
-  MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼び、操作ごとに範囲を確かめる。
+  MCP のツールは、操作（`src/presentation/external-access/operations/**`）を呼び、操作ごとに範囲を確かめる。
   呼んだものの呼び方（「この接続」）は、メッセージに直接書かず `caller` を使う
-- API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する
+- API（`/api/v2`、`src/presentation/api/routes.ts`）は、画面と同じ GraphQL の一部を公開する
   （下の「外部接続に公開する項目」）。トークンは発行したユーザーとして動き、書き込みは「書く」を許可したものだけができる
 - できることを足すときは、MCP の操作と GraphQL の両方に要るかを確かめる
 - 公開した API の型・項目・引数を、互換性のない形で変えない（CI の `graphql-schema` が確かめる）
@@ -206,15 +206,15 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 ## GraphQL（Web の画面・スマホアプリ）
 
 `/api/app/graphql` は、Web の画面とスマホアプリの両方が使う API（Yoga・Pothos）。ログイン中のユーザーとして動き、
-外部接続の API（`/api/v2`）とは入口もログインの方法も別のもの。手本はうんちの記録（`src/features/poop-records/presentation/graphql.ts`）。
+外部接続の API（`/api/v2`）とは入口もログインの方法も別のもの。手本はうんちの記録（`src/presentation/poop-records/graphql.ts`）。
 
 機能を足す手順：
 
 1. `src/features/<機能>/presentation/graphql.ts` に `defineXxxGraphql(builder)` を書き、
-   `src/features/graphql/presentation/schema.ts` の `DEFINITIONS` に足す
+   `src/presentation/graphql/schema.ts` の `DEFINITIONS` に足す
 2. `pnpm graphql:schema` で `schema.graphql`・`schema.external.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）。
    `schema.external.graphql`（外部接続の API に公開するもの）に差分が出たら、下の「外部接続に公開する項目」を確かめる
-3. `src/features/graphql/presentation/client/cache.ts` に、足した型・書き込みを書く（下の「GraphQL で作る画面」を参照。
+3. `src/presentation/graphql/client/cache.ts` に、足した型・書き込みを書く（下の「GraphQL で作る画面」を参照。
    画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
 4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
    変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる。DB は `createTestDb`（`src/db/testing/testDb.ts`）で
@@ -229,17 +229,17 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 - 猫の ID を受け取るリゾルバーは、必ず `requireCat`（書き込みは `requireWritableCat`）を、家の ID を受け取るものは
   `requireHousehold` を通す。参照できないものは、存在しないものと区別せず `notFoundError` にする
 - 猫に属する記録の一覧・1 件の読み取り・削除は `defineCatRecord`、追加・編集は `defineCatRecordSave`
-  （`src/features/graphql/presentation/catRecord.ts`）で足す。猫の確認・入力の確認・添付の反映は、この中で行う
+  （`src/presentation/graphql/catRecord.ts`）で足す。猫の確認・入力の確認・添付の反映は、この中で行う
   薬ごとの投薬実績のように、一覧が猫ではないものに属するときは、`defineRecordConnection` と `defineCatRecordItem` に分けて使う
 - 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
   `ctx.actor` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
   null で空にする
-- 作成・編集は、保存したものを直接返さず、`defineSavePayload`（`src/features/graphql/presentation/savePayload.ts`）で作る
+- 作成・編集は、保存したものを直接返さず、`defineSavePayload`（`src/presentation/graphql/savePayload.ts`）で作る
   `Save<名前>Payload` で包む。公開した後に、互換性を保ったまま項目を足せるようにするため（飲水の記録だけは、決める前に
   公開したため直接返す）。記録は、項目の名前を `record` にする
 - 写真・動画を持つ型には `media: t.field(recordMediaField(builder, "<種別>"))` を足し、作成・編集の入力には `mediaAssetIds` を
-  足して `saveInputMedia` で反映する（`src/features/media/presentation/graphql.ts`）。ファイルの本体は GraphQL で送らず、先に
+  足して `saveInputMedia` で反映する（`src/presentation/media/graphql.ts`）。ファイルの本体は GraphQL で送らず、先に
   `/api/media/uploads` へ送った下書きの ID を渡す。本体は保存できて添付だけ失敗したときは、エラーにせず、結果の
   `mediaError` に理由を入れて返す（`defineSavePayload` の `hasMedia`）
 - 一覧はページ番号ではなくカーソルでページに分ける（`connectionArgs`・`toRecordPageRequest`・`defineConnectionType`・
@@ -249,7 +249,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 - 同じ記録の一覧をいくつかの型（支出の `Household`・`Cat` など）に足すときは、`defineConnectionType` で作った 1 つの型を
   `defineRecordConnectionField` に渡す。期間でも絞る一覧は `filtersByDate` を付ける
 - グラフのように期間に入るものをすべて返す項目は、`dateRangeArgs`・`toDateRange`
-  （`src/features/graphql/presentation/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
+  （`src/presentation/graphql/dateRange.ts`）で期間を受け取り、点だけの軽い型を配列で返す
 - 猫・記録ごとの項目は `graphqlLoader` でまとめて読み、1 件ずつ D1 と往復しない。猫ごとの記録のページは
   `selectRecordPages`（`src/db/recordPages.ts`）で読む。日時の列が `occurredAt` でない記録や、猫ではなく薬などに属する記録は、
   読む列を最後の引数で指定する
@@ -266,7 +266,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 ### 外部接続に公開する項目
 
 外部接続の API には、同じ定義・同じリゾルバーのうち、定義に付けたディレクティブで公開すると決めたものだけを公開する
-（しくみは `src/features/graphql/presentation/externalSchema.ts`）。トークンは発行したユーザーとして動く。
+（しくみは `src/presentation/graphql/externalSchema.ts`）。トークンは発行したユーザーとして動く。
 
 - Query・Mutation は、`directives: { api: {} }` を付けた項目だけを公開する。`defineCatRecordSave` で足す追加・編集は、
   `api: true` を渡したときだけ公開する。1 件の読み取り（`defineCatRecordItem`）は公開し、削除は公開しない
@@ -274,15 +274,15 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
   差分が出たら、トークンから使えてよいものかを確かめ、公開しない項目には `directives: { internal: {} }` を付ける。
   `Viewer` は型に `internal` を付けてあり、`api` を付けた項目だけを公開する
 - 家・猫を参照できるかは、画面と同じリゾルバーが確かめる（`requireCat` など）。別の人の家・猫に使えないことを、公開した
-  すべての Query・Mutation について `src/features/api/presentation/schema.test.ts` で確かめている
+  すべての Query・Mutation について `src/presentation/api/schema.test.ts` で確かめている
 - リゾルバーの中で、記録を操作した人には `ctx.actor` を渡す。`userActor(ctx.user)` にすると、トークンの操作が
   画面からの操作として残る
 
 ### GraphQL で作る画面
 
 画面のデータはブラウザから GraphQL で読み書きし、サーバーでは読まない（SSR しない）。手本は飲水の記録の 3 画面
-（`src/features/water-records/presentation/` の `WaterRecordsPage.tsx`・`NewWaterRecordPage.tsx`・`EditWaterRecordPage.tsx`）。
-共通の部品は `src/features/graphql/presentation/client/` にある。通信とキャッシュは urql と Graphcache を使うが、
+（`src/presentation/water-records/` の `WaterRecordsPage.tsx`・`NewWaterRecordPage.tsx`・`EditWaterRecordPage.tsx`）。
+共通の部品は `src/presentation/graphql/client/` にある。通信とキャッシュは urql と Graphcache を使うが、
 画面からは直接使わず、下の hook を通す。
 
 1. クエリを `src/features/<機能>/presentation/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
@@ -298,9 +298,9 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
    `useGraphqlQuery` が返す `reload` を渡す
    ボタンを押すだけのほかの操作（服薬歴に移すなど）は、同じ形の `useGraphqlAction` を使う
 7. enum の値は GraphQL では大文字なので、表示名・フォームに使うときは `fromGraphqlEnum`、送るときは `toGraphqlEnum`
-   （`src/features/graphql/presentation/enumValues.ts`）で変える
+   （`src/presentation/graphql/enumValues.ts`）で変える
 8. ログインしていなくても見られる画面（ヘルプ・規約など）で、ログイン中だけ出すものは `useViewer`
-   （`src/features/auth/presentation/ViewerProvider.tsx`）で決める。ログインの要る画面では使わず、自分のデータを読む
+   （`src/presentation/auth/ViewerProvider.tsx`）で決める。ログインの要る画面では使わず、自分のデータを読む
 
 読んだデータは型と `id` ごとに 1 つにまとまり、画面をまたいで使われる（`client/cache.ts`）。次は `cache.test.ts` で確かめている。
 

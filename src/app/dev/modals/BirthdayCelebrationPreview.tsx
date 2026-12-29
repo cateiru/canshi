@@ -4,7 +4,7 @@ import {
   type BirthdayMilestone,
   formatMilestoneAge,
 } from "@/domain/cats/birthday";
-import { BirthdayCelebrationModal } from "@/features/cats/presentation/BirthdayCelebration";
+import { BirthdayCelebrationModal } from "@/presentation/cats/BirthdayCelebration";
 import styles from "./page.module.css";
 
 /** 1歳未満は生後1〜11ヶ月の毎月の記念日 */

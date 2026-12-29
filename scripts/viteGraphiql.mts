@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, extname, join } from "node:path";
 import type { Plugin } from "vite";
 
-/** 配信する URL のディレクトリ。`src/features/api/presentation/graphiqlPage.ts` から読む */
+/** 配信する URL のディレクトリ。`src/presentation/api/graphiqlPage.ts` から読む */
 const BASE = "/graphiql";
 
 const PACKAGE = "@graphql-yoga/graphiql/package.json";

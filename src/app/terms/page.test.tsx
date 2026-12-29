@@ -1,6 +1,5 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import {
   CONTACT_EMAIL,
   SERVICE_TERMINATION_NOTICE_DAYS,
@@ -8,9 +7,10 @@ import {
 import { TERMS_ARTICLES } from "@/features/legal/terms";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { renderMeta } from "@/features/shared/testing/renderMeta";
+import { useViewer } from "@/presentation/auth/ViewerProvider";
 import TermsPage, { meta } from "./page";
 
-vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
+vi.mock("@/presentation/auth/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 

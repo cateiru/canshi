@@ -2,7 +2,7 @@ import * as RecordIcons from "@canshi/shared/ui/RecordIcons";
 import type { ComponentType } from "react";
 import { CAT_COAT_COLORS, type CatCoatColor } from "@/db/schema";
 import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
-import { CatCoatIconScope } from "@/features/cats/presentation/CatCoatIconScope";
+import { CatCoatIconScope } from "@/presentation/cats/CatCoatIconScope";
 import styles from "./page.module.css";
 
 /** RecordIcons から書き出しているアイコン（名前が Icon で終わるコンポーネント）をすべて、名前順に並べる */

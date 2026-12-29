@@ -3,7 +3,7 @@ import { MCP_CLIENT_APP_LABEL } from "../../../../../src/domain/mcp/labels";
 import {
   MCP_CLIENT_APP_ICON,
   UNKNOWN_MCP_CLIENT_ICON,
-} from "../../../../../src/features/mcp/presentation/clientIcons";
+} from "../../../../../src/presentation/mcp/clientIcons";
 import type { McpProviderJson, McpProvidersResponse } from "../../api/types";
 import common from "../common.module.css";
 import { Loadable } from "../components/Loadable";
@@ -68,7 +68,7 @@ export function AiConnectionsPage() {
                   にアプリと接続先のドメインを、
                   <code className={styles.code}>labels.ts</code> に表示名を、
                   <code className={styles.code}>
-                    src/features/mcp/presentation/clientIcons.ts
+                    src/presentation/mcp/clientIcons.ts
                   </code>{" "}
                   にアイコンを追加してください。
                 </p>

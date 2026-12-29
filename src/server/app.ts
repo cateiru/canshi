@@ -1,15 +1,15 @@
 import { Hono } from "hono";
-import { defineApiRoutes } from "@/features/api/presentation/routes";
-import { defineAppearanceRoutes } from "@/features/appearance/presentation/routes";
-import { defineAuthRoutes } from "@/features/auth/presentation/routes";
-import { defineCalendarFeedRoutes } from "@/features/calendar-feeds/presentation/routes";
-import { defineEmailNotificationRoutes } from "@/features/email-notifications/presentation/routes";
-import { handleGraphqlRequest } from "@/features/graphql/presentation/handler";
-import { defineHouseholdRoutes } from "@/features/households/presentation/routes";
-import { defineMediaRoutes } from "@/features/media/presentation/routes";
-import { defineRecordExportRoutes } from "@/features/record-exports/presentation/routes";
 import { deferWith } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
+import { defineApiRoutes } from "@/presentation/api/routes";
+import { defineAppearanceRoutes } from "@/presentation/appearance/routes";
+import { defineAuthRoutes } from "@/presentation/auth/routes";
+import { defineCalendarFeedRoutes } from "@/presentation/calendar-feeds/routes";
+import { defineEmailNotificationRoutes } from "@/presentation/email-notifications/routes";
+import { handleGraphqlRequest } from "@/presentation/graphql/handler";
+import { defineHouseholdRoutes } from "@/presentation/households/routes";
+import { defineMediaRoutes } from "@/presentation/media/routes";
+import { defineRecordExportRoutes } from "@/presentation/record-exports/routes";
 import { isServerOnlyPath } from "./paths";
 import type { ServerApp, ServerEnv } from "./types";
 

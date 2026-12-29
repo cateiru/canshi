@@ -1,13 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { CONTACT_EMAIL } from "@/features/legal/constants";
 import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { renderMeta } from "@/features/shared/testing/renderMeta";
+import { useViewer } from "@/presentation/auth/ViewerProvider";
 import PrivacyPage, { meta } from "./page";
 
-vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
+vi.mock("@/presentation/auth/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 

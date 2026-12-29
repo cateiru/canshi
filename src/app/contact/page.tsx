@@ -1,8 +1,8 @@
 import { CATALOG_REQUEST_CONTACT_PARAM } from "@/domain/catalog-food-products/catalogRequest";
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
-import { InquiriesPage } from "@/features/inquiries/presentation/InquiriesPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { InquiriesPage } from "@/presentation/inquiries/InquiriesPage";
 
 export const meta = pageMeta({ title: "お問い合わせ" });
 

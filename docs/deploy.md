@@ -223,7 +223,7 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処理（`requireSession` など）が、Cookie
 （スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合し、有効なセッションがなければ 401 にする。
 画面の HTML は利用者のデータを含まないため、誰にでも返す。画面はデータを GraphQL で読み、ログインしていなければ
-`/login` へ移る（`src/features/auth/presentation/ViewerProvider.tsx`）。
+`/login` へ移る（`src/presentation/auth/ViewerProvider.tsx`）。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
 [`src/db/README.md`](../src/db/README.md) を参照）。
 
@@ -258,7 +258,7 @@ GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処�
 - 初めてログインしたメールアドレスでは、ユーザーを新しく作る（家には所属しない。家への招待 URL で
   参加する）。ユーザーが 1 件もないときに最初にログインしたユーザーは管理者になる
 - この端末でログアウトすると、Auth0 の `/v2/logout` を通して `/login` に戻る
-  （`src/features/auth/presentation/logoutRedirect.ts`）。Auth0 のセッションが残ると、次に「ログイン・新規登録」を
+  （`src/presentation/auth/logoutRedirect.ts`）。Auth0 のセッションが残ると、次に「ログイン・新規登録」を
   押したときに同じアカウントで自動的にログインし、別のアカウントに切り替えられないため。`/oidc/logout` は
   ID トークンを渡さないと確認の画面を出し、CANSHI は ID トークンを保存しないため使わない
 
@@ -691,10 +691,10 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
   保護）・`/oauth/token`・`/oauth/register`（DCR）・`/.well-known/oauth-*` は、
   サーバーに渡さずに処理する
 - `/oauth/authorize` は同意画面。Worker が認可リクエストを検証してから、画面
-  （`src/features/mcp/presentation/McpConsentPage.tsx`）を開き、画面は `/oauth/consent` を同じクエリで呼んで、
+  （`src/presentation/mcp/McpConsentPage.tsx`）を開き、画面は `/oauth/consent` を同じクエリで呼んで、
   検証済みの内容（アプリの名前・接続先・許可する範囲）を読む。未ログインならログイン画面へ送り、ログイン後に
   同意画面へ戻る。「許可する」を押すと、ログイン中のユーザーの ID をトークンに保存して認可を完了する
-  （`src/features/mcp/presentation/authorize.ts`）。DCR は誰でも呼べるため、一度許可したクライアントでも
+  （`src/presentation/mcp/authorize.ts`）。DCR は誰でも呼べるため、一度許可したクライアントでも
   毎回同意画面を表示する
 - クライアントの登録は、MCP の 2026-07-28 版で推奨される Client ID Metadata Document（CIMD、
   クライアントの情報を置いた HTTPS の URL を `client_id` にする方式）と、従来の Dynamic Client
@@ -711,7 +711,7 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
   KV と同じ操作を D1 で実装したもの（`src/infrastructure/mcp/d1KvStore.ts`）を `OAUTH_KV` として渡している。
   期限切れの行は定期実行（15 分ごとの `scheduled`）で削除する
 - MCP サーバーは MCP の 2026-07-28 版の仕様に沿ってセッションを持たず、リクエストごとに
-  作り直して応答する（`src/features/mcp/presentation/agent.ts`、MCP の SDK v2 と `agents` の
+  作り直して応答する（`src/presentation/mcp/agent.ts`、MCP の SDK v2 と `agents` の
   `createMcpHandler()`）。2025-11-25 版など `initialize` で始めるそれより前の版のクライアントにも、
   同じくセッションを持たずに応答する
 - 以前はセッション状態を Durable Object（`CanshiMcp`、バインディング名 `MCP_OBJECT`）に
@@ -752,7 +752,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 ## API
 
 設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v2` で公開している
-（`src/features/api/presentation/routes.ts`）。`/mcp` と違って `pnpm dev` でも使える。
+（`src/presentation/api/routes.ts`）。`/mcp` と違って `pnpm dev` でも使える。
 
 - `/api/v2/graphql`：画面と同じ GraphQL の定義のうち、公開すると決めたものだけを使える。`POST` の JSON だけを受け付ける
   - ブラウザで開くと、API を試す画面（GraphiQL）を返す。ファイルは CDN から読まず、ビルドのときに `@graphql-yoga/graphiql` から
@@ -924,10 +924,10 @@ GitHub Actions からはデプロイしない。`canshi-admin` の Worker を同
    - Build watch paths の Include：`packages/admin/*`・`packages/shared/*`・`src/db/schema/*`・
      `src/db/conditionalInsert.ts`・`src/domain/auth/deviceName.ts`・
      `src/domain/mcp/clientApp.ts`・`src/domain/mcp/labels.ts`・
-     `src/features/mcp/presentation/clientIcons.ts`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`。
+     `src/presentation/mcp/clientIcons.ts`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`。
      `packages/shared/*` はメインアプリと共通のパッケージ（デザイントークンなど）、`src/db/schema/*`・
      `src/db/conditionalInsert.ts`・`src/domain/auth/deviceName.ts`・`src/domain/mcp/clientApp.ts`・
-     `src/domain/mcp/labels.ts`・`src/features/mcp/presentation/clientIcons.ts` は
+     `src/domain/mcp/labels.ts`・`src/presentation/mcp/clientIcons.ts` は
      管理画面が import するメインアプリのファイル。ルートの `package.json` は PR ごとにバージョンを上げるため含めない
    - ダッシュボードの Previews Base には本番の設定をインポートしない（「プレビュー（Worker Previews）」節と同じ理由）
 3. この変更を `main` にマージし、`canshi-admin` のビルドが成功して本番にデプロイされたことを確かめる。

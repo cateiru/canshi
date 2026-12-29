@@ -1,5 +1,5 @@
-import { CatNotificationSettingsPage } from "@/features/notifications/presentation/CatNotificationSettingsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { CatNotificationSettingsPage } from "@/presentation/notifications/CatNotificationSettingsPage";
 
 export const meta = pageMeta({ title: "通知設定" });
 

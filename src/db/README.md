@@ -108,9 +108,9 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
 - ユーザーは所属する家の猫だけを参照・編集できる。画面の GraphQL・写真の配信などの経路・外部接続（AI との接続・API）の
-  操作（`src/features/external-access/presentation/operations/`）は、いずれも `src/infrastructure/households/queries.ts` の
+  操作（`src/presentation/external-access/operations/`）は、いずれも `src/infrastructure/households/queries.ts` の
   `getCatForUser`・`listCatsForUser`・`accessibleCatIdsQuery` で絞り込む（GraphQL の認可の入口は
-  `src/features/cats/presentation/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。AI との接続の操作はさらに、
+  `src/presentation/cats/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。AI との接続の操作はさらに、
   ユーザーが接続ごとに許可した範囲（`mcp_permissions`）で絞り込む
   - 猫に紐付くテーブル（記録・通知など）は `cat_id` 経由で家に紐付くため、家の列は持たない
   - 支出記録は猫ではなく家に属するため `expense_records.household_id` を持つ（「支出記録」の節を参照）
@@ -188,7 +188,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     「iPhone・Safari」のような端末名に変換する（`src/domain/auth/deviceName.ts`）。`0042` より前の
     セッションは NULL で、「不明な端末」と表示する
   - スマホアプリのセッションでは、アプリを更新して User-Agent の版が変わると、`user_agent` も今のものに変える
-    （GraphQL を使ったとき、`src/features/graphql/presentation/handler.ts`）。使われている版を知るため（#967）
+    （GraphQL を使ったとき、`src/presentation/graphql/handler.ts`）。使われている版を知るため（#967）
   - 端末を指定してログアウトするときは、`token_hash` を画面に出さず、画面用の ID（`id`、一意）で指す。
     `id` は DB 側の既定値（`lower(hex(randomblob(16)))`）で振るため、既存の行にも値が入る。削除は
     ユーザーの一致を WHERE に含め、別のユーザーのセッションは削除できない
@@ -293,7 +293,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   管理画面（`packages/admin`）が登録・編集・削除する。列は `food_products` から `household_id` を除き、
   内容量の候補（`package_sizes`）と検索キーワード（`search_keywords`）を足したもの
   - `users.role` が `admin` のユーザーは、AI との接続（MCP）からも検索・登録・編集できる（#363、
-    `src/features/external-access/presentation/operations/catalogFoodProducts.ts`）。接続に許可した操作（`mcp_permissions.catalog_operations`）
+    `src/presentation/external-access/operations/catalogFoodProducts.ts`）。接続に許可した操作（`mcp_permissions.catalog_operations`）
     だけを行え、権限はツールが呼ばれるたびに DB で確かめる。商品の削除と、画像だけの削除は
     管理画面だけで行う
   - 内容量は管理画面と同じく、`package_amount_g`・`package_unit` に先頭の候補を、`package_sizes` に先頭を含む

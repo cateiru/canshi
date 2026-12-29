@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { RECORD_NAV_ITEMS } from "@/features/cats/presentation/recordNav";
+import { RECORD_NAV_ITEMS } from "@/presentation/cats/recordNav";
 import { RECORD_HELPS } from "./recordHelps";
 import { getHelpTopic, HELP_CATEGORIES, recordHelpSlug } from "./topics";
 
