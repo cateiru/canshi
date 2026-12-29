@@ -3,6 +3,8 @@ import ComplexityPlugin from "@pothos/plugin-complexity";
 import { GraphQLError } from "graphql";
 import type { GraphqlContext } from "./context";
 import { COMPLEXITY_OPTIONS } from "./limits";
+import type { SchemaRestriction } from "./restriction";
+import "./restriction";
 
 /** Pothos に渡す型の設定 */
 interface GraphqlSchemaTypes {
@@ -18,13 +20,19 @@ interface GraphqlSchemaTypes {
 
 /**
  * GraphQL のスキーマを組み立てる builder（Pothos）を作る。
- * 項目は null にならないものとして扱い、null になりうるものだけに `nullable: true` を付ける
+ * 項目は null にならないものとして扱い、null になりうるものだけに `nullable: true` を付ける。
+ *
+ * `restriction` を渡すと、その表に書いた型・項目だけを公開するスキーマになる（`./restriction.ts`）
  */
-export function createGraphqlBuilder() {
+export function createGraphqlBuilder(restriction?: SchemaRestriction) {
   const builder = new SchemaBuilder<GraphqlSchemaTypes>({
     defaultFieldNullability: false,
-    plugins: [ComplexityPlugin],
+    // 上限の確認が先になる順に並べる（前のものほど外側で動く）
+    plugins: restriction
+      ? [ComplexityPlugin, "restriction"]
+      : [ComplexityPlugin],
     complexity: COMPLEXITY_OPTIONS,
+    restriction,
   });
   builder.scalarType("LocalDate", {
     description: "時刻を持たない日付（YYYY-MM-DD）",
