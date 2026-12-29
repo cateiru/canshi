@@ -300,16 +300,49 @@ export async function selectRecordsInRange(
   fields: readonly string[],
   columns: RecordPageColumns<never> = CAT_RECORD_COLUMNS,
 ): Promise<Map<string, unknown[]>> {
-  const columnOf = table as unknown as Record<string, SQLiteColumn>;
-  const rows = await db
-    .select({
-      ownerId: sql<string>`cat_ids.value`,
-      record: Object.fromEntries(fields.map((name) => [name, columnOf[name]])),
-    })
+  return groupByOwner(
+    await recordsInRangeQuery(
+      db,
+      table,
+      ownerIds,
+      range,
+      fields as never,
+      columns as RecordPageColumns<RecordTable>,
+    ),
+  );
+}
+
+/**
+ * `selectRecordsInRange` の文だけを作る。ほかの読み取りと一緒に、1 回の `db.batch` で読むときに使い、
+ * 結果は `groupByOwner` で猫ごとにまとめる
+ */
+export function recordsInRangeQuery<
+  Table extends RecordTable,
+  Field extends keyof Table["$inferSelect"] & string,
+>(
+  db: ReturnType<typeof getDb>,
+  table: Table,
+  ownerIds: readonly string[],
+  range: DateRange,
+  fields: readonly Field[],
+  columns: RecordPageColumns<Table>,
+) {
+  const columnOf = table as unknown as Table["_"]["columns"];
+  const record = Object.fromEntries(
+    fields.map((name) => [name, columnOf[name]]),
+  ) as Pick<Table["_"]["columns"], Field>;
+  return db
+    .select({ ownerId: sql<string>`cat_ids.value`, record })
     .from(catIdsTable(ownerIds))
-    .innerJoin(table, belongsTo(table as never, columns, range))
-    .orderBy(asc(columns.at(table as never)), asc(table.id));
-  const records = new Map<string, unknown[]>();
+    .innerJoin(table, belongsTo(table, columns, range))
+    .orderBy(asc(columns.at(table)), asc(table.id));
+}
+
+/** 属するもの（猫など）の ID → 記録。並び順は `rows` のまま */
+export function groupByOwner<Row>(
+  rows: readonly { ownerId: string; record: Row }[],
+): Map<string, Row[]> {
+  const records = new Map<string, Row[]>();
   for (const { ownerId, record } of rows) {
     const ofOwner = records.get(ownerId) ?? [];
     ofOwner.push(record);
