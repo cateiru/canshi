@@ -19,6 +19,7 @@
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
 | `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
 | `src/presentation/highlights/HighlightCard.tsx`・`HighlightChart.tsx` | GraphQL で読んだカードを、共通の部品につなぐ |
+| `src/presentation/highlights/CatHighlights.tsx`・`HighlightsPage.tsx` | 猫の詳細に出す先頭の数件と、すべてを見るページ（`/cats/:id/highlights`） |
 | `packages/shared/src/ui/HighlightCard/` | カードと、グラフの種類ごとの部品。見本は Storybook |
 
 - 文とグラフの値は、保存せずに読むたびに求める。Web とスマホアプリで同じ文と条件になるよう、画面では作らない
@@ -47,7 +48,7 @@
    `cache.test.ts` の一覧に足す。記録の書き込みは `refreshRecords`・`removeFromCatList` を使っていれば、足さなくてよい
 
 カードを足すだけでは、`schema.graphql` は変わらない。グラフの種類を足すときは、`charts.ts`・`chartGraphql.ts` と、`cache.ts` の
-`keys`、`highlights.graphql` の `HighlightChartFields`、`HighlightChart.tsx`（忘れると型のエラーになる）と、共通のパッケージの部品・
+`keys`・`possibleTypes`、`highlights.graphql` の `HighlightChartFields`、`HighlightChart.tsx`（忘れると型のエラーになる）と、共通のパッケージの部品・
 ストーリー（`packages/shared/src/ui/HighlightCard/charts/`、一覧の `allChartStories.ts`）を合わせて変える。画面は 13 種類を 1 つのクエリで並べて読むため、違う型の
 同じ名前の項目は、null になるかも含めて同じ型にする（`note` など）。
 
@@ -62,6 +63,18 @@
   D1 ではエラーにならないため、テスト用の DB（`src/db/testing/testDb.ts`）が代わりに失敗させる。両方要るときは別名を付ける
 - 先の日付で入力された記録は数えない
 - 補足の情報なので、読めなかったときは `highlights` だけが null になり、ねこのほかの項目は返る
+
+## 画面
+
+- 猫の詳細では、詳細のクエリと分け、同時に読み始める。計算に時間がかかっても、読めなくても、記録の導線を待たせないため。
+  読めなかったときは、「ハイライト」の見出しの下だけにエラーと「もう一度読み込む」を出す
+- 猫の詳細では、`main` の直下に置く。基本情報の開閉を読むまで下を隠す指定（`CatDetailPage.module.css`）が、直下の要素だけに効くため
+- 残りがあるかは、出す件数より 1 件多く読んで決める（`useCatHighlights`）
+- すべてを見るページの中の並びは、読んだ順のまま。見出しの順（`HIGHLIGHT_GROUPS`）と、猫の詳細での並び順は違う
+- **Graphcache には、グラフの union を `possibleTypes` で渡しておく。** 渡さないと、`... on 型` に当てはまるかを同じ名前の項目を
+  持つかで推測する。「項目の一覧」と「順位の横棒」はどちらも `items` を持つため取り違え、猫の詳細ごとエラーになるところだった（#1147）
+- VRT では、`e2e/app/vrtHighlights.ts` の固定のカードを出す。詳細は [testing-and-ci.md](testing-and-ci.md) の「VRT・E2E を書くとき」
+- ヘルプの説明と画像は、カードがそろってからまとめて足す（#1166）
 
 ## 画面の部品
 
@@ -95,6 +108,9 @@
 - **決定** 日ごとの帯は、50 日を超えたら 10 日ずつを 1 本にまとめる（100 日なら 10 本）。1 日 1 本のままだと細くなって
   つながり、日数を読み取れないため（#1146）
 - **決定** 外部接続の API には公開しない（`internal`）。一度公開すると、互換性のない変更ができないため（#1145）
+- **要確認** 猫の詳細に出すのは先頭の 3 件。「もっと見る」は、残りがあるときだけ出す（#1147）
+- **要確認** すべてのカードがそろうのを待たずに公開し、記録ごとに増やしていく（#1147）
+- **要確認** すべてを見るページは、メモリーへ移した猫でも開ける。出すものがなければ、ないことだけを伝える（#1147）
 - **要確認** 重なる文字の優先：進み具合の線は両端を残して「きょう」を隠し、日ごとの帯は印の日付を残して両端を隠す（#1146）
 - **要確認** 縦棒は 0 を細い線で描き、記録のない `null` は何も描かない。8 本以上ではラベルをおよそ 4 つに間引く（#1146）
 - **決定** 折れ線は、点のあいだをなだらかな曲線でつなぐ。隣り合う 2 点の値の外にふくらまない曲線（`smoothPath.ts`）にし、
