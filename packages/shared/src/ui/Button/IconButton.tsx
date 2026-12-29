@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -19,6 +20,7 @@ export type IconButtonProps = Omit<
    */
   title?: string;
   className?: string;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /** 編集・削除などアイコンだけのボタン */

@@ -1,5 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoodProductOption } from "@/features/food-products/presentation/foodProductView";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { FeedingPresetForm } from "./FeedingPresetForm";
@@ -30,6 +36,144 @@ function renderForm(state: GraphqlFormState = {}) {
     />,
   );
 }
+
+/** 商品と量の違う 3 件のプリセットを編集する */
+function renderReorderForm(state: GraphqlFormState = {}) {
+  const names = ["カリカリ", "ウェット", "おやつ"];
+  const action = vi.fn(
+    async (_state: GraphqlFormState, _formData: FormData) => state,
+  );
+  render(
+    <FeedingPresetForm
+      action={action}
+      households={[
+        {
+          id: "household-1",
+          name: "うち",
+          foodProducts: names.map((name, index) => ({
+            ...foodProduct,
+            id: `food-${index + 1}`,
+            name,
+          })),
+        },
+      ]}
+      preset={{
+        id: "preset-1",
+        name: "朝ごはん",
+        mode: "strict",
+        givenAmountRate: null,
+        leftoverRate: null,
+        items: names.map((name, index) => ({
+          key: `item-${index + 1}`,
+          foodProductId: `food-${index + 1}`,
+          foodProductName: name,
+          givenAmountG: (index + 1) * 10,
+          givenAmountLevel: null,
+          baseAmount: null,
+          amountUnit: "g",
+          thumbnailUrl: undefined,
+        })),
+      }}
+      submitLabel="保存する"
+    />,
+  );
+  return action;
+}
+
+const button = (name: string) => screen.getByRole("button", { name });
+const amounts = () =>
+  screen
+    .getAllByLabelText("与える量（g）")
+    .map((input) => (input as HTMLInputElement).value);
+const submit = () =>
+  fireEvent.submit(button("保存する").closest("form") as Element);
+
+// つかんで動かすところは、jsdom には要素の位置がないため、E2E（e2e/app/feeding-presets.spec.ts）で確かめる
+describe("商品の並べ替え", () => {
+  beforeEach(() => {
+    // jsdom にないため、動きのないものとして扱う
+    document.getAnimations = () => [];
+    Element.prototype.getAnimations = () => [];
+  });
+
+  it("上下のボタンで 1 つずつ動かし、動かした順番で保存する", async () => {
+    const action = renderReorderForm();
+    fireEvent.click(button("「おやつ」を上へ"));
+    expect(amounts()).toEqual(["10", "30", "20"]);
+    expect(
+      screen.getByText("「おやつ」を2番目に動かしました"),
+    ).toBeInTheDocument();
+    fireEvent.click(button("「カリカリ」を下へ"));
+    expect(amounts()).toEqual(["30", "10", "20"]);
+
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    const formData = action.mock.calls[0][1];
+    expect(
+      [0, 1, 2].map((index) => [
+        formData.get(`items.${index}.foodProductId`),
+        formData.get(`items.${index}.givenAmountG`),
+      ]),
+    ).toEqual([
+      ["food-3", "30"],
+      ["food-1", "10"],
+      ["food-2", "20"],
+    ]);
+  });
+
+  it("dnd-kit の写しの入力欄が残っているうちに保存しても、画面の順番で送る", async () => {
+    const action = renderReorderForm();
+    const first = screen.getByRole("group", { name: "商品 1" });
+    first.insertAdjacentElement(
+      "beforebegin",
+      first.cloneNode(true) as Element,
+    );
+    fireEvent.click(button("「おやつ」を上へ"));
+
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    const formData = action.mock.calls[0][1];
+    expect(
+      [0, 1, 2].map((index) => formData.getAll(`items.${index}.givenAmountG`)),
+    ).toEqual([["10"], ["30"], ["20"]]);
+  });
+
+  it("続けて押せるよう、押したボタンにフォーカスを残す。端では反対向きのボタンに移す", () => {
+    renderReorderForm();
+    fireEvent.click(button("「おやつ」を上へ"));
+    expect(button("「おやつ」を上へ")).toHaveFocus();
+    fireEvent.click(button("「おやつ」を上へ"));
+    expect(button("「おやつ」を上へ")).toBeDisabled();
+    expect(button("「おやつ」を下へ")).toHaveFocus();
+  });
+
+  it("商品ごとのエラーは、並べ替えた後も同じ商品に出す", async () => {
+    renderReorderForm({
+      fieldErrors: { "items.2.givenAmountG": ["与える量が大きすぎます"] },
+    });
+    submit();
+    await screen.findByText("与える量が大きすぎます");
+    fireEvent.click(button("「おやつ」を上へ"));
+
+    expect(
+      within(screen.getByRole("group", { name: "商品 2" })).getByText(
+        "与える量が大きすぎます",
+      ),
+    ).toBeVisible();
+  });
+
+  it("商品が 1 つなら、並べ替える操作を出さない", () => {
+    renderForm();
+    expect(
+      screen.queryByRole("button", { name: "「カリカリ」を並べ替える" }),
+    ).toBeNull();
+
+    fireEvent.click(button("商品を追加する"));
+    expect(
+      screen.getAllByRole("button", { name: "「カリカリ」を並べ替える" }),
+    ).toHaveLength(2);
+  });
+});
 
 describe("FeedingPresetForm", () => {
   it("「商品を追加する」で足した商品だけを、広げながら出す", () => {

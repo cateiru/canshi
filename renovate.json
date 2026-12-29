@@ -16,6 +16,11 @@
       "groupName": "Biome"
     },
     {
+      "description": "dnd-kit のパッケージは、同じ版どうしで依存しているため、同じ PR で更新する",
+      "matchPackageNames": ["@dnd-kit/**"],
+      "groupName": "dnd-kit"
+    },
+    {
       "description": "OpenTofu の CI（.github/workflows/opentofu.yml）のアクションはコミットの SHA で固定している。自動マージせず、更新の中身を確かめてからマージする（infra/README.md の「バージョンを上げるとき」）",
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/opentofu.yml"],

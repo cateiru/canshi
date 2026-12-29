@@ -60,7 +60,7 @@ export default function FeedingPresetsHelpPage() {
         <ul className={styles.points}>
           <li>プリセット名（例: 朝ごはん、おやつ）</li>
           <li>
-            商品と与えた量。複数の商品を組み合わせて1つのプリセットにできます。
+            商品と与えた量。複数の商品を組み合わせて1つのプリセットにできます。商品の順番は、カードの左のつまみをつかむか、その上下の矢印を押して変えられます。
           </li>
           <li>
             記録方法（「{FEEDING_MODE_LABEL.strict}」または「

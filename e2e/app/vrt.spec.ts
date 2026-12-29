@@ -539,6 +539,19 @@ test("ごはんプリセット登録ページの見た目", async ({ page }, tes
   await takeSnapshot(page, testInfo);
 });
 
+// 商品が 2 つ以上のときだけ、カードの左に並べ替えの持ち手と上下のボタンが出る
+test("ごはんプリセット登録ページ（商品が 2 つ）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/feeding-presets/new");
+  await page.getByRole("button", { name: "商品を追加する" }).click();
+  await expect(page.getByRole("button", { name: /を並べ替える$/ })).toHaveCount(
+    2,
+  );
+  await moveMouseAway(page);
+  await takeSnapshot(page, testInfo);
+});
+
 // 記録方法を「あいまいモード」に切り替え、与える量が段階の選択肢になった状態を撮る。
 // 保存はしないため、フィクスチャのデータは変わらない
 test("ごはんプリセット登録ページ（あいまいモード）の見た目", async ({
