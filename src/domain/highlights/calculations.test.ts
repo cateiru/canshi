@@ -6,6 +6,7 @@ import {
 import {
   daysInPeriod,
   differenceRatio,
+  findDailyTimes,
   findSingleTop,
   findTimeClusters,
   isInPeriod,
@@ -176,5 +177,81 @@ describe("findTimeClusters", () => {
 
   it("記録がなければ空になる", () => {
     expect(clustersOf([], 0.5)).toEqual([]);
+  });
+});
+
+describe("findDailyTimes", () => {
+  /** 日ごとの時刻から、ふだんの時刻を「7:30」の形で求める */
+  const timesOf = (...days: string[][]) =>
+    findDailyTimes(
+      days.flatMap((times, index) =>
+        times.map((time) =>
+          at(`2026-12-${String(index + 1).padStart(2, "0")}T${time}`),
+        ),
+      ),
+    ).map(
+      (minutes) =>
+        `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`,
+    );
+  const repeat = (count: number, times: string[]) =>
+    Array.from({ length: count }, () => times);
+
+  it("朝と夜のように 2 つあれば、早い順に中央値を返す", () => {
+    expect(
+      timesOf(["19:00", "06:50"], ["07:00", "19:05"], ["08:40", "18:55"]),
+    ).toEqual(["7:00", "19:00"]);
+  });
+
+  it("記録のある日の半分より多くの日にある時間帯だけを数える", () => {
+    const morning = ["07:00", "07:10", "07:20"];
+    /** 4 日のうち `count` 日だけ、昼にも記録する */
+    const withNoon = (count: number) =>
+      timesOf(
+        ...repeat(count, [...morning, "12:00"]),
+        ...repeat(4 - count, morning),
+      );
+
+    expect(withNoon(2)).toEqual(["7:10"]);
+    expect(withNoon(3)).toEqual(["7:10", "12:00"]);
+  });
+
+  it("1 日 1 回の記録が広い時間に散らばっていても、2 つには分けない", () => {
+    expect(timesOf(["06:00"], ["06:30"], ["09:00"], ["09:30"])).toEqual([]);
+  });
+
+  it("1 日に集中した記録より、多くの日にある記録を選ぶ", () => {
+    expect(
+      timesOf(
+        ["07:00", "08:50", "09:00", "09:10", "09:20"],
+        ...repeat(9, ["07:00", "19:00"]),
+      ),
+    ).toEqual(["7:00", "19:00"]);
+  });
+
+  it("時間帯に入る記録が、8 割に満たなければ空にする", () => {
+    const days = (others: string[]) => [
+      ...repeat(4, ["07:00"]),
+      ["07:00", ...others],
+    ];
+
+    expect(timesOf(...days([]), ["12:00"])).toEqual(["7:00"]);
+    expect(timesOf(...days(["12:00"]), ["15:00"])).toEqual([]);
+  });
+
+  it("時間帯が 5 つ以上あれば空にする", () => {
+    const times = ["06:00", "10:00", "14:00", "18:00", "22:00"];
+
+    expect(timesOf(times, times)).toEqual([]);
+    expect(timesOf(times.slice(1), times.slice(1))).toHaveLength(4);
+  });
+
+  it("日付をまたぐ時間帯は、またいだ先の時刻も同じ日の 1 回と数える", () => {
+    expect(timesOf(["23:50"], [], ["00:10", "23:55"], [], ["00:20"])).toEqual([
+      "0:10",
+    ]);
+  });
+
+  it("記録がなければ空になる", () => {
+    expect(timesOf()).toEqual([]);
   });
 });

@@ -12,8 +12,9 @@ import {
  * 「きょう」は `getNaiveLocalDateParts(getNaiveUtcNow())` で求める
  */
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
 const MINUTES_PER_DAY = 24 * 60;
+const MS_PER_DAY = MINUTES_PER_DAY * MS_PER_MINUTE;
 
 /** 日付の範囲。両端の日を含む */
 export type Period = { from: LocalDate; to: LocalDate };
@@ -139,12 +140,10 @@ export function findTimeClusters(
   minShare: number,
 ): TimeCluster[] {
   const clusters: TimeCluster[] = [];
-  let rest = ats
-    .map((at) => at.getUTCHours() * 60 + at.getUTCMinutes())
-    .sort((a, b) => a - b);
+  let rest = ats;
   while (rest.length > 0) {
-    const densest = densestWindow(rest);
-    const share = densest.minutes.length / ats.length;
+    const densest = bestWindow(rest, ({ records }) => [records.length]);
+    const share = densest.records.length / ats.length;
     if (share < minShare) {
       break;
     }
@@ -153,31 +152,104 @@ export function findTimeClusters(
       toMinutes: (densest.from + densest.span) % MINUTES_PER_DAY,
       share,
     });
-    rest = rest.filter((minutes) => !densest.minutes.includes(minutes));
+    rest = rest.filter((at) => !densest.records.includes(at));
   }
   return clusters;
 }
 
-/** いちばん多くの記録が入る時間帯。数が同じなら、短いほう・早いほうを選ぶ */
-function densestWindow(minutes: readonly number[]) {
-  return minutes
-    .map((from) => {
-      // 日付をまたぐ時間帯（23 時から 1 時など）も数えられるよう、`from` から何分後かで比べる
-      const elapsedOf = (time: number) =>
-        (time - from + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-      const inWindow = minutes.filter(
-        (time) => elapsedOf(time) <= TIME_CLUSTER_MINUTES,
-      );
-      return {
-        from,
-        span: Math.max(...inWindow.map(elapsedOf)),
-        minutes: inWindow,
-      };
+/** ふだんの時刻として伝える数の上限 */
+const MAX_DAILY_TIMES = 4;
+/** ふだんの時刻の時間帯に入っていてほしい、記録の割合 */
+const MIN_DAILY_TIME_SHARE = 0.8;
+
+/**
+ * 毎日のように記録がある時刻（0 時からの分数）を、早い順に返す。「朝7時ごろと、夜7時ごろ」のように、1 日に
+ * 何回かすることの、ふだんの時刻に使う。
+ *
+ * 記録のある日の半分より多くの日に記録がある、2 時間以内の時間帯を選び、その中央値を返す。半分より多い日に
+ * 限るため、1 日に 1 回のことが広い時間に散らばっていても、2 つの時刻には分かれない。
+ * どの時間帯にも入らない記録が多いときと、時間帯が多すぎるときは、時刻が決まっているとは言えないため空にする
+ */
+export function findDailyTimes(ats: readonly Date[]): number[] {
+  const recordedDays = new Set(
+    ats.map((at) => Math.floor(at.getTime() / MS_PER_DAY)),
+  );
+  const times: number[] = [];
+  let rest = ats;
+  while (rest.length > 0) {
+    // 1 日に集中した記録に引っ張られないよう、記録の数より、記録のある日の数で選ぶ
+    const window = bestWindow(rest, ({ dayCount, records }) => [
+      dayCount,
+      records.length,
+    ]);
+    if (window.dayCount <= recordedDays.size / 2) {
+      break;
+    }
+    times.push(window.median);
+    rest = rest.filter((at) => !window.records.includes(at));
+  }
+  const clusteredCount = ats.length - rest.length;
+  return times.length <= MAX_DAILY_TIMES &&
+    clusteredCount >= ats.length * MIN_DAILY_TIME_SHARE
+    ? times.sort((a, b) => a - b)
+    : [];
+}
+
+/** `from` から 2 時間以内の時間帯。日付をまたぐもの（23 時から 1 時など）もある */
+type TimeWindow = {
+  /** 始まりの時刻。0 時からの分数 */
+  from: number;
+  /** 始まりから、いちばん遅い記録までの分数 */
+  span: number;
+  /** 記録の時刻の中央値。0 時からの分数 */
+  median: number;
+  records: readonly Date[];
+  /** 記録のある日の数。日付をまたぐ時間帯は、始まりの日の 1 日と数える */
+  dayCount: number;
+};
+
+/**
+ * 記録の時刻から始まる時間帯のうち、`scoresOf` の値がいちばん大きいもの。値は前から順に比べる。
+ * どれも同じなら、短いほう・早いほうを選ぶ
+ */
+function bestWindow(
+  ats: readonly Date[],
+  scoresOf: (window: TimeWindow) => number[],
+): TimeWindow {
+  const isBetter = (window: TimeWindow, best: TimeWindow) => {
+    const bestScores = [...scoresOf(best), -best.span];
+    const difference = [...scoresOf(window), -window.span]
+      .map((score, index) => score - bestScores[index])
+      .find((value) => value !== 0);
+    return difference !== undefined && difference > 0;
+  };
+  return [...new Set(ats.map(toMinutes).map((at) => at % MINUTES_PER_DAY))]
+    .sort((a, b) => a - b)
+    .map((from) => windowFrom(from, ats))
+    .reduce((best, window) => (isBetter(window, best) ? window : best));
+}
+
+function windowFrom(from: number, ats: readonly Date[]): TimeWindow {
+  const records = ats
+    .map((at) => {
+      const minutes = toMinutes(at) - from;
+      const day = Math.floor(minutes / MINUTES_PER_DAY);
+      return { at, day, elapsed: minutes - day * MINUTES_PER_DAY };
     })
-    .reduce((best, window) => {
-      const difference = window.minutes.length - best.minutes.length;
-      return difference > 0 || (difference === 0 && window.span < best.span)
-        ? window
-        : best;
-    });
+    .filter(({ elapsed }) => elapsed <= TIME_CLUSTER_MINUTES)
+    .sort((a, b) => a.elapsed - b.elapsed);
+  return {
+    from,
+    span: records[records.length - 1].elapsed,
+    median:
+      (from + records[Math.floor(records.length / 2)].elapsed) %
+      MINUTES_PER_DAY,
+    records: records.map(({ at }) => at),
+    dayCount: new Set(records.map(({ day }) => day)).size,
+  };
+}
+
+/** 1970 年からの分数。1 日の分数で割った余りが、時刻になる */
+function toMinutes(at: Date): number {
+  return Math.floor(at.getTime() / MS_PER_MINUTE);
 }
