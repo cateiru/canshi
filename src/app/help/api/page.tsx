@@ -1,4 +1,5 @@
-import { Heading } from "@/components/ui";
+import { TbExternalLink } from "react-icons/tb";
+import { ButtonLink } from "@/components/ui";
 import {
   API_GRAPHQL_PATH,
   API_MEDIA_UPLOAD_PATH,
@@ -8,10 +9,8 @@ import {
 import {
   API_MUTATION_EXAMPLE,
   API_MUTATION_EXAMPLE_VARIABLES,
-  API_OPERATION_GROUPS,
   API_QUERY_EXAMPLE,
-  type ApiOperation,
-} from "@/features/api/domain/operations";
+} from "@/features/api/domain/examples";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";
@@ -20,7 +19,6 @@ import { getHelpTopic } from "@/features/help/topics";
 import { pageMeta } from "@/features/shared/pageMeta";
 import { Surface } from "@/features/shared/Surface";
 import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
-import styles from "./page.module.css";
 
 const SLUG = "api";
 
@@ -49,11 +47,6 @@ function graphqlExample(body: object) {
   -H "Content-Type: application/json" \\
   -d '${JSON.stringify(body)}'`;
 }
-
-const KIND_LABEL: Record<ApiOperation["kind"], string> = {
-  query: "読む",
-  mutation: "書く",
-};
 
 export default function ApiHelpPage() {
   return (
@@ -93,7 +86,36 @@ export default function ApiHelpPage() {
               },
             },
             {
-              title: "トークンを付けて API を呼びます",
+              title: "ブラウザで試します",
+              body: (
+                <>
+                  <p>
+                    API
+                    を試す画面（GraphiQL）では、使える項目とその説明を調べたり、書いたクエリをその場で実行したりできます。項目を調べるだけなら、トークンは要りません。
+                  </p>
+                  <p>
+                    実行するときは、画面の下の Headers にある canshi_xxxx
+                    を、発行したトークンに書き換えます。トークンはブラウザに残らないため、画面を開き直したら、もう一度入れてください。
+                  </p>
+                  <p>
+                    追加・編集（mutation）を実行すると、実際の記録が変わります。試すだけなら、「書く」を許可していないトークンを使うと安心です。
+                  </p>
+                </>
+              ),
+              action: (
+                <ButtonLink
+                  variant="primary"
+                  href={API_GRAPHQL_PATH}
+                  target="_blank"
+                  rel="noopener"
+                  rightIcon={TbExternalLink}
+                >
+                  API を試す画面を開く
+                </ButtonLink>
+              ),
+            },
+            {
+              title: "プログラムから API を呼びます",
               body: (
                 <>
                   <p>
@@ -130,32 +152,6 @@ export default function ApiHelpPage() {
         />
       </Surface>
 
-      <Surface title="ブラウザで試す" gap="md">
-        <p>
-          <a
-            href={API_GRAPHQL_PATH}
-            target="_blank"
-            rel="noopener"
-            className={helpStyles.inlineLink}
-          >
-            API を試す画面
-          </a>
-          （GraphiQL）を開くと、使える項目を調べたり、書いたクエリをその場で実行したりできます。
-        </p>
-        <ul className={helpStyles.points}>
-          <li>
-            画面の下の Headers にある canshi_xxxx
-            を、発行したトークンに書き換えてから実行します。
-          </li>
-          <li>
-            書いたクエリはブラウザに残りますが、トークンは残りません。画面を開き直したら、もう一度入れてください。
-          </li>
-          <li>
-            追加・編集を実行すると、実際の記録が変わります。試すだけなら、「書く」を許可していないトークンを使うと安心です。
-          </li>
-        </ul>
-      </Surface>
-
       <Surface title="API の決まり" gap="md">
         <ul className={helpStyles.points}>
           <li>
@@ -186,40 +182,12 @@ export default function ApiHelpPage() {
             ではできません。CANSHI の画面で行ってください。
           </li>
           <li>
-            項目ごとのくわしい説明は、GraphQL のスキーマにあります。次の URL
+            使える項目とその説明は、API
+            を試す画面のほか、スキーマのファイルでも見られます。次の URL
             は、トークンなしで読めます。
           </li>
         </ul>
         <HelpCodeBlock code={`${SITE_ORIGIN}${API_SCHEMA_PATH}`} />
-      </Surface>
-
-      <Surface title="できること" gap="md">
-        <p>
-          「読む」は query、「書く」は mutation
-          の項目の名前です。「書く」は、トークンに「書く」を許可したときだけ使えます。
-        </p>
-        {API_OPERATION_GROUPS.map((group) => (
-          <section
-            key={group.label}
-            aria-label={group.label}
-            className={styles.group}
-          >
-            <Heading level={3} size="md">
-              {group.label}
-            </Heading>
-            <ul className={styles.routes}>
-              {group.operations.map(({ name, kind, summary }) => (
-                <li key={name} className={styles.route}>
-                  <code className={styles.endpoint}>
-                    <span className={styles.method}>{KIND_LABEL[kind]}</span>
-                    {name}
-                  </code>
-                  <span className={styles.summary}>{summary}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
       </Surface>
 
       <Surface title="トークンを管理する" gap="md">

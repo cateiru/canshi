@@ -11,26 +11,10 @@ import { describe, expect, it } from "vitest";
 import {
   API_MUTATION_EXAMPLE,
   API_MUTATION_EXAMPLE_VARIABLES,
-  API_OPERATION_GROUPS,
   API_QUERY_EXAMPLE,
-} from "./operations";
+} from "./examples";
 
 const schema = buildSchema(readFileSync("schema.external.graphql", "utf8"));
-const listed = API_OPERATION_GROUPS.flatMap(({ operations }) => operations);
-
-describe("API_OPERATION_GROUPS", () => {
-  it.each([
-    ["query", schema.getQueryType()],
-    ["mutation", schema.getMutationType()],
-  ])("公開している %s を、過不足なく載せる", (kind, type) => {
-    expect(
-      listed
-        .filter((operation) => operation.kind === kind)
-        .map(({ name }) => name)
-        .sort(),
-    ).toEqual(Object.keys(type?.getFields() ?? {}).sort());
-  });
-});
 
 describe("ヘルプに載せる例", () => {
   it.each([API_QUERY_EXAMPLE, API_MUTATION_EXAMPLE])(
