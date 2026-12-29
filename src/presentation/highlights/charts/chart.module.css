@@ -44,8 +44,9 @@
 
 /* 線の上の点。隣の点・線と重なっても数えられるよう、面の色で縁取る */
 .dot {
-  width: 14px;
-  height: 14px;
+  /* 縁取りを含む大きさ */
+  width: var(--dot-size, 14px);
+  height: var(--dot-size, 14px);
   border: 2px solid var(--highlight-surface);
   border-radius: 50%;
   background-color: var(--highlight-emphasis);
