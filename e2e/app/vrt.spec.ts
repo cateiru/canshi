@@ -1831,6 +1831,45 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
+// ハイライトのカードを、グラフの種類ごとに固定の値で並べた開発用ページ（src/app/dev/highlights）。
+// 図の色と、狭い画面・大きな文字での折り返しを確かめる
+for (const { label, width, ...appearance } of [
+  { label: "ライト", width: 1280, theme: "light" },
+  { label: "ダーク", width: 390, theme: "dark" },
+  { label: "コントラスト上げ", width: 390, theme: "light", contrast: "more" },
+  {
+    label: "幅320px・文字サイズ最大",
+    width: 320,
+    theme: "dark",
+    accent: "purple",
+    contrast: "more",
+    "font-size": "xlarge",
+  },
+]) {
+  test(`ハイライトのカード（${label}）の見た目`, async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.context().addCookies(
+      Object.entries(appearance).map(([name, value]) => ({
+        name: `canshi-${name}`,
+        value,
+        url: baseURL,
+      })),
+    );
+    await page.goto("/dev/highlights");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      appearance.theme,
+    );
+    await expect(
+      page.getByRole("heading", { name: "ハイライトのカード" }),
+    ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+}
+
 // エラーページ。404 は存在しない URL を開いて撮り、予期しないエラーのページは、同じ中身を描く開発用ページ
 // （src/app/dev/error-page）を撮る。応答が 404 になるかは、開発サーバーでは確かめられない（src/server/delivery.test.ts で確かめる）。
 // 数字と猫のイラストの色をライト・ダークテーマとも撮る
