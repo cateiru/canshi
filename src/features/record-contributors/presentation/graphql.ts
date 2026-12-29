@@ -93,6 +93,7 @@ export function defineRecordContributorGraphql(builder: GraphqlBuilder) {
           "kind が AI・API のときは、接続を許可した人・トークンを発行した人",
       }),
       iconMediaAssetId: t.id({
+        directives: { internal: {} },
         nullable: true,
         description: "アイコンの画像。kind が USER のときだけ入る",
         resolve: (contributor) =>

@@ -130,6 +130,7 @@ export function defineBrushingRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: brushingRecordFormSchema,
       toFormValues: toBrushingRecordFormValues,
       create: ({ id: catId }, ...args) => createBrushingRecord(catId, ...args),

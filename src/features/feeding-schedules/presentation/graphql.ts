@@ -151,6 +151,7 @@ export function defineFeedingScheduleGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createFeedingSchedule: t.field({
       type: SaveFeedingSchedulePayload,
+      directives: { api: {} },
       description:
         "家にごはんの時間を追加する。家のメンバーなら誰でも追加できる",
       args: {
@@ -182,6 +183,7 @@ export function defineFeedingScheduleGraphql(builder: GraphqlBuilder) {
     }),
     updateFeedingSchedule: t.field({
       type: SaveFeedingSchedulePayload,
+      directives: { api: {} },
       description:
         "ごはんの時間のお知らせの設定を変える。オフにした種類の、まだ対応していないお知らせは無視にする",
       args: {
@@ -207,6 +209,7 @@ export function defineFeedingScheduleGraphql(builder: GraphqlBuilder) {
       },
     }),
     deleteFeedingSchedule: t.id({
+      directives: { api: {} },
       description:
         "ごはんの時間を削除し、その ID を返す。この時間の、まだ対応していないお知らせは無視にする",
       args: { id: t.arg.id({ required: true }) },

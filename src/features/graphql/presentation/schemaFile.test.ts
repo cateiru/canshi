@@ -2,7 +2,7 @@
 import path from "node:path";
 import { lexicographicSortSchema, printSchema } from "graphql";
 import { describe, expect, it } from "vitest";
-import { API_RESTRICTION } from "@/features/api/presentation/restriction";
+import { createApiSchema } from "@/features/api/presentation/schema";
 import { createGraphqlSchema } from "./schema";
 
 /*
@@ -12,10 +12,7 @@ import { createGraphqlSchema } from "./schema";
  */
 describe.each([
   { file: "schema.graphql", schema: createGraphqlSchema() },
-  {
-    file: "schema.external.graphql",
-    schema: createGraphqlSchema(API_RESTRICTION),
-  },
+  { file: "schema.external.graphql", schema: createApiSchema() },
 ])("$file", ({ file, schema }) => {
   it("コードのスキーマと一致する（違うときは pnpm graphql:schema で書き出す）", async () => {
     // 定義の順番を変えただけで差分が出ないよう、名前の順に並べる
