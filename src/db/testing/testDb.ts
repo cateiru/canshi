@@ -42,7 +42,11 @@ async function createMigratedFile(): Promise<Uint8Array> {
  * D1 の batch の結果は、列の名前をキーにしたオブジェクトで返る。名前の同じ列があると、片方が消えて後ろの値が
  * 1 つずつずれる（エラーにはならない）ため、テストで気づけるように失敗させる
  */
-function assertUniqueColumnNames(sqlite: Database, statement: unknown): void {
+function assertUniqueColumnNames(sqlite: Database, statement: object): void {
+  // 途中で失敗させるテストは、クエリの代わりに Promise を並べる
+  if (!("toSQL" in statement)) {
+    return;
+  }
   const { sql } = (statement as { toSQL: () => { sql: string } }).toSQL();
   const prepared = sqlite.prepare(sql);
   const names = prepared.getColumnNames();
