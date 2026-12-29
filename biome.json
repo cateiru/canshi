@@ -53,7 +53,8 @@
     {
       "includes": [
         "src/app/**",
-        "src/features/navigation/**/*.tsx",
+        "src/presentation/navigation/**",
+        "src/presentation/shared/pageMeta.ts",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ],
@@ -85,10 +86,8 @@
         "src/components/**",
         "src/server/**",
         "src/presentation/**",
-        "src/features/shared/**/*.tsx",
-        "src/presentation/pwa/**/*.tsx",
-        "src/presentation/help/**/*.tsx",
-        "src/presentation/legal/**/*.tsx",
+        "!src/presentation/navigation/**",
+        "!src/presentation/shared/pageMeta.ts",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ],
@@ -102,8 +101,8 @@
                   "@/db/client": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
                   "@/db/batch": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
                   "drizzle-orm": "画面（page・コンポーネント）と MCP のツールから DB を直接扱わず、各機能の application（書き込み）・infrastructure の queries（読み取り）を経由してください（AGENTS.md の「レイヤー構成」参照）",
-                  "react-router": "画面からは react-router を直接使わず、src/features/navigation の router・Link を使ってください（ルーターの使い方を 1 か所にまとめるため）",
-                  "react-router/dom": "画面からは react-router を直接使わず、src/features/navigation の router・Link を使ってください（ルーターの使い方を 1 か所にまとめるため）"
+                  "react-router": "画面からは react-router を直接使わず、src/presentation/navigation の router・Link を使ってください（ルーターの使い方を 1 か所にまとめるため）",
+                  "react-router/dom": "画面からは react-router を直接使わず、src/presentation/navigation の router・Link を使ってください（ルーターの使い方を 1 か所にまとめるため）"
                 },
                 "patterns": [
                   {
@@ -210,6 +209,45 @@
                       "**/presentation/**"
                     ],
                     "message": "domain は DB・React・React Router や、application・infrastructure・presentation に依存しない純粋なコードにしてください（AGENTS.md の「レイヤー構成」参照）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/db/client": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）",
+                  "@/db/batch": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）",
+                  "drizzle-orm": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）",
+                  "react": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "drizzle-orm/**",
+                      "react-router",
+                      "react-router/**"
+                    ],
+                    "message": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）"
+                  },
+                  {
+                    "group": [
+                      "**/domain/**",
+                      "**/application/**",
+                      "**/infrastructure/**",
+                      "**/presentation/**"
+                    ],
+                    "message": "src/shared はどの層からも使うため、DB・React・React Router や、domain・application・infrastructure・presentation に依存しないコードにしてください（AGENTS.md の「レイヤー構成」参照）"
                   }
                 ]
               }
