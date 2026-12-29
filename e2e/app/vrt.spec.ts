@@ -55,7 +55,8 @@ import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 //   固定のダミーデータで描く "/dev/release-notes" を代わりに撮る
 //
 // 年齢・グラフの期間・フォームの日付の初期値のようにブラウザの日時で決まるものは、日時を固定しているため
-// そのまま撮れる（e2e/configs/playwright.vrt.config.ts の `vrtNow`）。ログイン日時のようにサーバーの日時で
+// そのまま撮れる（e2e/configs/playwright.vrt.config.ts の `vrtNow`）。ハイライトは、すべてのテストで固定の値に
+// 差し替えている（e2e/vrt-snapshot.ts）。ログイン日時のようにサーバーの日時で
 // 決まるものだけ、ignoreSelectors で除外するか showFixedText で固定の値にする
 
 const EMPTY_CAT = "vrt-cat-empty";
@@ -1906,8 +1907,44 @@ test.describe("猫の詳細ページ（データがある）", () => {
     await expect(
       page.getByRole("heading", { name: "VRTテスト猫", exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole("link", { name: "もっと見る" })).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
+});
+
+// ハイライトはサーバーの「きょう」から求めるため、固定の値（e2e/app/vrtHighlights.ts）を出して撮る。
+// 猫の詳細に出る先頭の数件は、CAT の詳細を撮るほかのケース（テーマ・文字サイズなど）にも写る
+test("ハイライトのページの見た目", async ({ page }, testInfo) => {
+  await page.goto(`/cats/${CAT}/highlights`);
+  await expect(
+    page.getByRole("region", { name: "節目と予定" }).getByRole("article"),
+  ).toHaveCount(1);
+  await takeSnapshot(page, testInfo);
+});
+
+test("ハイライトのページ（何もない）の見た目", async ({ page }, testInfo) => {
+  await page.goto(`/cats/${EMPTY_CAT}/highlights`);
+  await expect(
+    page.getByText("表示できるハイライトがありません。"),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
+});
+
+test("猫の詳細ページ（ハイライトを読み込めなかったとき）の見た目", async ({
+  page,
+}, testInfo) => {
+  await page.route("**/api/app/graphql", (route) =>
+    route.request().postData()?.includes("query CatHighlights")
+      ? route.abort()
+      : route.fallback(),
+  );
+  await page.goto(`/cats/${CAT}`);
+  await expect(
+    page
+      .getByRole("region", { name: "ハイライト" })
+      .getByRole("button", { name: "もう一度読み込む" }),
+  ).toBeVisible();
+  await takeSnapshot(page, testInfo);
 });
 
 // 猫のページのアイコンの猫は、猫の設定の毛色のベース色で塗る（柄・白い毛の割合は反映しない）。

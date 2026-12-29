@@ -7,6 +7,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { waitForViewTransition } from "./app/helpers";
+import { fixHighlights } from "./app/vrtHighlights";
 
 // reg-suit (VRT) 向けのスナップショットヘルパー。
 //
@@ -74,12 +75,16 @@ export const test = base.extend<VrtFixtures>({
         : ALWAYS_MASKED_SELECTORS;
     ignoreSelectorsByPage.set(page, [...alwaysMasked, ...ignoreSelectors]);
     // 年齢・経過日数・「きょう」などが撮る日によって変わらないよう、ブラウザの `new Date()` を固定する
-    // （プロジェクトの `metadata.vrtNow`）。タイマーは止めない。サーバーの時刻は変わらない
+    // （プロジェクトの `metadata.vrtNow`）。タイマーは止めない。サーバーの時刻は変わらないため、
+    // サーバーが「きょう」から求めるハイライトは、固定の値に差し替える
     const now = testInfo.project.metadata?.vrtNow;
     if (typeof now === "string") {
       await page.clock.setFixedTime(now);
+      await fixHighlights(page);
     }
     await use(page);
+    // 差し替えている途中でテストが終わっても、失敗にしない
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     ignoreSelectorsByPage.delete(page);
   },
 });
