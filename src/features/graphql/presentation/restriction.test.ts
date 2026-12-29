@@ -68,7 +68,6 @@ const RESTRICTION = {
     Box: { hiddenFields: ["size"] },
     Toy: {},
   },
-  hiddenInputFields: { ToyInput: ["price"] },
 } satisfies SchemaRestriction;
 
 const run = (query: string, restriction: SchemaRestriction = RESTRICTION) =>
@@ -77,7 +76,7 @@ const run = (query: string, restriction: SchemaRestriction = RESTRICTION) =>
   });
 
 describe("公開する型・項目の絞り込み", () => {
-  it("表に書いた型・項目・入力だけがスキーマに残る", () => {
+  it("表に書いた型・項目と、それに要る入力だけがスキーマに残る", () => {
     expect(printSchema(buildSchema(RESTRICTION))).toBe(`type Box {
   toys(limit: Int! = 10): [Toy!]!
 }
@@ -97,6 +96,7 @@ type Toy {
 
 input ToyInput {
   name: String!
+  price: Int
 }`);
   });
 
@@ -113,12 +113,11 @@ input ToyInput {
     });
   });
 
-  it("残さなかった項目・入力は、知らないものとして断る", async () => {
+  it("残さなかった項目は、知らないものとして断る", async () => {
     for (const query of [
       "{ hidden { note } }",
       "{ box { size } }",
       "mutation { breakToy }",
-      'mutation { addToy(input: { name: "鈴", price: 1 }) }',
     ]) {
       const result = await run(query);
       expect(errorCodeOf(result)).toBe("GRAPHQL_VALIDATION_FAILED");
@@ -128,7 +127,7 @@ input ToyInput {
 
   it("書き込みを 1 つも公開しなければ、Mutation のないスキーマになる", async () => {
     const { Mutation: _, ...types } = RESTRICTION.types;
-    const readOnly = { ...RESTRICTION, types };
+    const readOnly = { types };
 
     expect(buildSchema(readOnly).getMutationType()).toBeUndefined();
     expect(await run("{ box { toys(limit: 1) { id } } }", readOnly)).toEqual({
@@ -142,8 +141,7 @@ input ToyInput {
       Query: { fields: ["prize"] },
       Prize: {},
     };
-    const build = (types: SchemaRestriction["types"]) =>
-      buildSchema({ ...RESTRICTION, types });
+    const build = (types: SchemaRestriction["types"]) => buildSchema({ types });
 
     expect(() => build(withPrize)).toThrow("Prize.Hidden");
     expect(printSchema(build({ ...withPrize, Hidden: {} }))).toContain(
@@ -152,28 +150,21 @@ input ToyInput {
   });
 
   it.each([
-    ["型", { types: { ...RESTRICTION.types, Ball: {} } }, "Ball"],
+    ["型", { ...RESTRICTION.types, Ball: {} }, "Ball"],
     [
       "項目",
-      {
-        types: { ...RESTRICTION.types, Query: { fields: ["box", "ball"] } },
-      },
+      { ...RESTRICTION.types, Query: { fields: ["box", "ball"] } },
       "Query.ball",
     ],
     [
       "公開しない項目",
-      { types: { ...RESTRICTION.types, Box: { hiddenFields: ["sizes"] } } },
+      { ...RESTRICTION.types, Box: { hiddenFields: ["sizes"] } },
       "Box.sizes",
-    ],
-    [
-      "公開しない入力の項目",
-      { hiddenInputFields: { ToyInput: ["prices"] } },
-      "ToyInput.prices",
     ],
   ])(
     "定義にない%sを書いた表は、スキーマを作るときに断る",
-    (_label, part, name) => {
-      expect(() => buildSchema({ ...RESTRICTION, ...part })).toThrow(name);
+    (_label, types, name) => {
+      expect(() => buildSchema({ types })).toThrow(name);
     },
   );
 });
