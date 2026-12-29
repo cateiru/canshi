@@ -605,6 +605,7 @@ export const cacheOptions = {
       updateAiConnectionPermissions: refreshType("AiConnection"),
       revokeAiConnection: removeEntity("AiConnection"),
       createApiToken: refreshViewer("apiTokens"),
+      updateApiToken: () => {},
       updateApiTokenPermissions: () => {},
       deleteApiToken: removeEntity("ApiToken"),
 

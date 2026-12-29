@@ -97,8 +97,10 @@ type Announcement {
   title: String!
 }
 
-"""API（/api/v1）を使うためのトークン"""
+"""外部接続の API（/api/v2）を使うためのトークン"""
 type ApiToken {
+  """書き込みを許可しているか。読み取りはいつでもできる。null は、前の版の API（/api/v1）のトークンで、発行し直す必要がある"""
+  canWrite: Boolean
   createdAt: DateTime!
 
   """使えなくなる日時。期限なしなら null"""
@@ -111,7 +113,9 @@ type ApiToken {
   """最後に使った日時。まだ使っていなければ null"""
   lastUsedAt: DateTime
   name: String!
-  permissions: AccessPermissions!
+
+  """前の版の API（/api/v1）のトークンに許可した範囲"""
+  permissions: AccessPermissions! @deprecated(reason: "権限は「読む」「書く」の 2 つになった。canWrite を使う")
 }
 
 """API トークンを発行してから、使えなくなるまでの期間"""
@@ -766,11 +770,15 @@ type CleaningTargetPreset {
 }
 
 input CreateApiTokenInput {
+  """書き込みを許可するか。省略すると、読み取りだけができるトークンになる"""
+  canWrite: Boolean
   expiration: ApiTokenExpiration!
 
   """50 文字以内"""
   name: String!
-  permissions: AccessPermissionsInput!
+
+  """指定すると BAD_USER_INPUT になる"""
+  permissions: AccessPermissionsInput @deprecated(reason: "権限は「読む」「書く」の 2 つになった。canWrite を使う")
 }
 
 type CreateApiTokenPayload {
@@ -2480,8 +2488,11 @@ type Mutation {
   """AI のアプリに許可する範囲を変える。接続済みのアプリにもすぐに反映される"""
   updateAiConnectionPermissions(id: ID!, permissions: AccessPermissionsInput!): SaveAiConnectionPayload!
 
-  """API トークンに許可する範囲を変える。次のリクエストから反映される"""
-  updateApiTokenPermissions(id: ID!, permissions: AccessPermissionsInput!): SaveApiTokenPayload!
+  """API トークンの権限を変える。次のリクエストから反映される。前の版の API（/api/v1）のトークンは変えられない"""
+  updateApiToken(id: ID!, input: UpdateApiTokenInput!): SaveApiTokenPayload!
+
+  """使えない。いつも BAD_USER_INPUT になる"""
+  updateApiTokenPermissions(id: ID!, permissions: AccessPermissionsInput!): SaveApiTokenPayload! @deprecated(reason: "権限は「読む」「書く」の 2 つになった。canWrite を使う（updateApiToken）")
 
   """ブラッシングの記録を編集する"""
   updateBrushingRecord(catId: ID!, id: ID!, input: UpdateBrushingRecordInput!): SaveBrushingRecordPayload!
@@ -3296,6 +3307,11 @@ type TimelineMemorial {
 
 """タイムラインに出す記録・記念日の中身"""
 union TimelineRecord = BrushingRecord | CleaningRecord | Expense | FeedingRecord | HospitalVisit | MedicationDose | MemoRecord | PoopRecord | ShampooRecord | Symptom | TimelineAdoption | TimelineBirthday | TimelineMemorial | VomitRecord | WaterRecord | WeightRecord
+
+input UpdateApiTokenInput {
+  """書き込みを許可するか"""
+  canWrite: Boolean
+}
 
 """省略した項目は変えない。null を指定すると空にする（空にできる項目だけ）"""
 input UpdateBrushingRecordInput {

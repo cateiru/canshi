@@ -17,7 +17,7 @@ import {
   createApiToken,
   deleteApiToken,
   recordApiAccess,
-  updateApiTokenPermissions,
+  updateApiTokenCanWrite,
 } from "./mutations";
 
 let db: ReturnType<typeof getDb>;
@@ -62,14 +62,13 @@ beforeEach(async () => {
 function issue(name = "トークン", userId = "user-1") {
   return createApiToken(
     userId,
-    { name, expiration: "7d" },
-    DEFAULT_PERMISSIONS,
+    { name, expiration: "7d", canWrite: false },
     TEST_D1,
   );
 }
 
 describe("createApiToken", () => {
-  it("トークンのハッシュだけを保存し、トークンから範囲を求められる", async () => {
+  it("トークンのハッシュだけを保存し、トークンから権限を求められる", async () => {
     const { id, token, expiresAt } = await issue();
 
     const [row] = await db.select().from(apiTokens);
@@ -78,7 +77,7 @@ describe("createApiToken", () => {
       id,
       userId: "user-1",
       user: expect.objectContaining({ id: "user-1" }),
-      canWrite: null,
+      canWrite: false,
       // DB には秒の単位で保存する
       expiresAt: new Date(
         Math.floor((expiresAt as Date).getTime() / 1000) * 1000,
@@ -87,48 +86,37 @@ describe("createApiToken", () => {
     });
     expect(await findApiTokenAccess(`${token}x`, TEST_D1)).toBeNull();
   });
-
-  it("メモリーへ移している猫の書き込みの許可は保存しない", async () => {
-    const { id } = await createApiToken(
-      "user-1",
-      { name: "トークン", expiration: "none" },
-      {
-        ...DEFAULT_PERMISSIONS,
-        writableRecordTypes: { "cat-1": ["poop"], "cat-2": ["poop"] },
-      },
-      TEST_D1,
-    );
-    const token = await getApiTokenForUser("user-1", id, TEST_D1);
-    expect(token?.permissions.writableRecordTypes).toEqual({
-      "cat-1": ["poop"],
-    });
-  });
 });
 
-describe("updateApiTokenPermissions", () => {
-  const permissions = {
-    ...DEFAULT_PERMISSIONS,
-    writableRecordTypes: { "cat-1": ["memo" as const] },
-  };
+describe("updateApiTokenCanWrite", () => {
+  const canWrite = async (token: string) =>
+    (await findApiTokenAccess(token, TEST_D1))?.canWrite;
 
-  it("許可する範囲を変える", async () => {
+  it("書き込みを許可するかを変える", async () => {
     const { id, token } = await issue();
-    expect(
-      await updateApiTokenPermissions("user-1", id, permissions, TEST_D1),
-    ).toBe(true);
-    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual(
-      permissions,
-    );
+    for (const value of [true, false]) {
+      expect(await updateApiTokenCanWrite("user-1", id, value, TEST_D1)).toBe(
+        true,
+      );
+      expect(await canWrite(token)).toBe(value);
+    }
   });
 
   it("ほかのユーザーのトークンは変えない", async () => {
     const { id, token } = await issue();
-    expect(
-      await updateApiTokenPermissions("user-2", id, permissions, TEST_D1),
-    ).toBe(false);
-    expect((await findApiTokenAccess(token, TEST_D1))?.permissions).toEqual(
-      DEFAULT_PERMISSIONS,
+    expect(await updateApiTokenCanWrite("user-2", id, true, TEST_D1)).toBe(
+      false,
     );
+    expect(await canWrite(token)).toBe(false);
+  });
+
+  it("前の版の API のトークンは、新しい API で使えるものに変えない", async () => {
+    const { id, token } = await issue();
+    await db.update(apiTokens).set({ canWrite: null });
+    expect(await updateApiTokenCanWrite("user-1", id, true, TEST_D1)).toBe(
+      false,
+    );
+    expect(await canWrite(token)).toBeNull();
   });
 });
 
