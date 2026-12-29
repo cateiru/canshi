@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
 import {
+  feedingMonths,
   feedingRecords,
   feedingSchedules,
   newFoodProducts,
@@ -20,6 +21,7 @@ const SOURCES: {
 } = {
   notificationSettings,
   feedingRecords,
+  feedingMonths,
   feedingSchedules,
   newFoodProducts,
   shampooPerformedAts,
