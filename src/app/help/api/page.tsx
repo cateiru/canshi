@@ -130,6 +130,32 @@ export default function ApiHelpPage() {
         />
       </Surface>
 
+      <Surface title="ブラウザで試す" gap="md">
+        <p>
+          <a
+            href={API_GRAPHQL_PATH}
+            target="_blank"
+            rel="noopener"
+            className={helpStyles.inlineLink}
+          >
+            API を試す画面
+          </a>
+          （GraphiQL）を開くと、使える項目を調べたり、書いたクエリをその場で実行したりできます。
+        </p>
+        <ul className={helpStyles.points}>
+          <li>
+            画面の下の Headers にある canshi_xxxx
+            を、発行したトークンに書き換えてから実行します。
+          </li>
+          <li>
+            書いたクエリはブラウザに残りますが、トークンは残りません。画面を開き直したら、もう一度入れてください。
+          </li>
+          <li>
+            追加・編集を実行すると、実際の記録が変わります。試すだけなら、読み取りだけを許可したトークンを使うと安心です。
+          </li>
+        </ul>
+      </Surface>
+
       <Surface title="API の決まり" gap="md">
         <ul className={helpStyles.points}>
           <li>
