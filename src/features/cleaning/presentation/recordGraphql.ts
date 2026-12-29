@@ -25,7 +25,6 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { userActor } from "@/features/shared/recordActor";
 import {
   createCleaningRecord,
   createCleaningRecordNow,
@@ -211,7 +210,7 @@ export function defineCleaningRecordGraphql(builder: GraphqlBuilder) {
         const id = await createCleaningRecordNow(
           cat.id,
           cleaningTargetId,
-          userActor(ctx.user),
+          ctx.actor,
           ctx.env.DB,
         );
         if (!id) {

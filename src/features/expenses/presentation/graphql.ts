@@ -49,7 +49,6 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { userActor } from "@/features/shared/recordActor";
 import type { YearMonth } from "@/features/shared/yearMonth";
 import { findMemorialCatErrors } from "../application/memorialCats";
 import {
@@ -401,12 +400,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
         const data = parseExpenseInput(values);
         await requireSelectableCats(ctx, data.catIds);
         const id = requireSaved(
-          await createExpense(
-            household.id,
-            data,
-            userActor(ctx.user),
-            ctx.env.DB,
-          ),
+          await createExpense(household.id, data, ctx.actor, ctx.env.DB),
         );
         return toResult(ctx, id, mediaAssetIds);
       },
@@ -435,7 +429,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
             current.householdId,
             id,
             data,
-            userActor(ctx.user),
+            ctx.actor,
             ctx.env.DB,
           ),
         );
@@ -451,7 +445,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
         const deleted = await deleteExpense(
           householdId,
           id,
-          userActor(ctx.user),
+          ctx.actor,
           ctx.env.DB,
         );
         if (!deleted) {

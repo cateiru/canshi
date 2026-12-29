@@ -1,4 +1,4 @@
-import type { User } from "@/db/schema";
+import type { RecordActor, User } from "@/db/schema";
 import type { DevelopmentLoginEnv } from "@/features/auth/infrastructure/developmentLogin";
 import type { EmailEnv } from "@/features/email-notifications/infrastructure/emailSender";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
@@ -11,10 +11,12 @@ import type { Defer } from "@/features/shared/defer";
  * ログインの確認は GraphQL を実行する前に済ませる（`./handler.ts`）ため、`user` は必ずある
  */
 export interface GraphqlContext {
-  /** ログイン中のユーザー */
+  /** ログイン中のユーザー。外部接続の API では、トークンを発行したユーザー */
   user: User;
-  /** リクエストを送った端末のログイン */
-  session: GraphqlSession;
+  /** 記録を操作した人として残す、ユーザーとトークン */
+  actor: RecordActor;
+  /** リクエストを送った端末のログイン。外部接続の API では null */
+  session: GraphqlSession | null;
   env: GraphqlEnv;
   /** 応答を返した後に行う処理を登録する */
   defer: Defer;

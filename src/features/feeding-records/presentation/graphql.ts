@@ -38,7 +38,6 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { userActor } from "@/features/shared/recordActor";
 import {
   createFeedingRecord,
   deleteFeedingRecord,
@@ -409,7 +408,7 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
           await createFeedingRecord(
             cat,
             parseGraphqlInput(feedingRecordScreenFormSchema, input),
-            userActor(ctx.user),
+            ctx.actor,
             ctx.env.DB,
           ),
         );
@@ -441,13 +440,7 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
           ),
         );
         requireSaved(
-          await updateFeedingRecord(
-            cat,
-            id,
-            data,
-            userActor(ctx.user),
-            ctx.env.DB,
-          ),
+          await updateFeedingRecord(cat, id, data, ctx.actor, ctx.env.DB),
         );
         return { item: await requireFeedingRecord(ctx, cat, id) };
       },
