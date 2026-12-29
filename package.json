@@ -90,6 +90,7 @@
     "@graphql-codegen/typed-document-node": "8.0.0",
     "@graphql-codegen/typescript-operations": "7.0.5",
     "@graphql-typed-document-node/core": "3.3.0",
+    "@graphql-yoga/graphiql": "5.0.1",
     "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "^1.63.0",
     "@testing-library/jest-dom": "catalog:",

@@ -1,6 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 import { composedCss } from "./scripts/viteComposedCss.mts";
+import { graphiql } from "./scripts/viteGraphiql.mts";
 import { serverApp } from "./scripts/viteServerApp.mts";
 
 /**
@@ -9,7 +10,7 @@ import { serverApp } from "./scripts/viteServerApp.mts";
  * サーバー（`src/worker.ts`）は wrangler がビルドする
  */
 export default defineConfig({
-  plugins: [composedCss(), serverApp(), reactRouter()],
+  plugins: [composedCss(), graphiql(), serverApp(), reactRouter()],
   resolve: { tsconfigPaths: true },
   // 画面に埋め込んでよい環境変数の名前
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],

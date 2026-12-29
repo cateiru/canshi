@@ -241,6 +241,17 @@ catalogs:
       specifier: ^4.135.0
       version: 4.177.0
 
+overrides:
+  '@graphql-yoga/graphiql>@graphiql/plugin-explorer': '-'
+  '@graphql-yoga/graphiql>@graphiql/toolkit': '-'
+  '@graphql-yoga/graphiql>@graphql-tools/url-loader': '-'
+  '@graphql-yoga/graphiql>graphiql': '-'
+  '@graphql-yoga/graphiql>graphql': '-'
+  '@graphql-yoga/graphiql>json-bigint-patch': '-'
+  '@graphql-yoga/graphiql>react': '-'
+  '@graphql-yoga/graphiql>react-dom': '-'
+  '@graphql-yoga/graphiql>tslib': '-'
+
 importers:
 
   .:
@@ -378,6 +389,9 @@ importers:
       '@graphql-typed-document-node/core':
         specifier: 3.3.0
         version: 3.3.0(graphql@17.1.0)
+      '@graphql-yoga/graphiql':
+        specifier: 5.0.1
+        version: 5.0.1
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
@@ -2147,6 +2161,9 @@ packages:
     resolution: {integrity: sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ==}
     peerDependencies:
       graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+
+  '@graphql-yoga/graphiql@5.0.1':
+    resolution: {integrity: sha512-gme6081JJtKF8UoQnWUzlU+JfZ4Yt5+UMiRUNYLjilx4cc+NBcVM5ga9t43D/bE4ZDVBjT0kPcQBRRabXYQocA==}
 
   '@graphql-yoga/subscription@6.0.0':
     resolution: {integrity: sha512-7itRaKCigZXL5gbgtKg8+/xCB2NI5T/1p1yIcAx8fht2nEMmu/2RlQ8xtpsa25xKy/u5h4Y9nDSQo7kV/nCcBg==}
@@ -8617,6 +8634,8 @@ snapshots:
   '@graphql-typed-document-node/core@3.3.0(graphql@17.1.0)':
     dependencies:
       graphql: 17.1.0
+
+  '@graphql-yoga/graphiql@5.0.1': {}
 
   '@graphql-yoga/subscription@6.0.0':
     dependencies:
