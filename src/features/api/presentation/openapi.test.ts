@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { API_ROUTES, apiPathParams } from "../domain/routes";
 import { handleApiRequest } from "./app";
-import { API_CALLER, collectApiOperations } from "./operationRegistry";
+import { API_CALLER } from "./caller";
+import { collectApiOperations } from "./operationRegistry";
 
 vi.mock("@/db/client", () => ({
   getDb: () => {

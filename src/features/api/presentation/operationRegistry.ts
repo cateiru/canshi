@@ -1,23 +1,12 @@
 import type { ZodRawShape, z } from "zod";
 import { registerOperations } from "@/features/external-access/presentation/operations";
-import type {
-  OperationCaller,
-  OperationContext,
-} from "@/features/external-access/presentation/operations/context";
+import type { OperationContext } from "@/features/external-access/presentation/operations/context";
 import type {
   OperationConfig,
   OperationRegistry,
   OperationResult,
 } from "@/features/external-access/presentation/operations/registry";
 import { API_ROUTES } from "../domain/routes";
-
-/** メッセージに使う、API トークンの呼び方 */
-export const API_CALLER: OperationCaller = {
-  name: "このトークン",
-  settings: "設定の「外部接続」の「APIトークン」",
-  howToAllow:
-    "CANSHI の設定の「外部接続」の「APIトークン」で、トークンに許可してください",
-};
 
 /** API から呼ぶ操作 */
 export interface ApiOperation {

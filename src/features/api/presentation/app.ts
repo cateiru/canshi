@@ -29,8 +29,8 @@ import {
   type ApiTokenAccess,
   findApiTokenAccess,
 } from "../infrastructure/queries";
+import { API_CALLER } from "./caller";
 import {
-  API_CALLER,
   type ApiOperation,
   collectApiOperations,
   toEndpointText,

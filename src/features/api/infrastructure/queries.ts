@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { apiAccessLogs, apiTokens, users } from "@/db/schema";
+import { apiAccessLogs, apiTokens, type User, users } from "@/db/schema";
 import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
 import { toAccessPermissions } from "@/features/external-access/infrastructure/permissions";
 import { hashApiToken } from "../domain/apiToken";
@@ -75,6 +75,8 @@ export async function getApiTokenForUser(
 export interface ApiTokenAccess {
   id: string;
   userId: string;
+  /** トークンを発行したユーザー */
+  user: User;
   expiresAt: Date | null;
   permissions: AccessPermissions;
 }
@@ -88,7 +90,7 @@ export async function findApiTokenAccess(
   d1: D1Database,
 ): Promise<ApiTokenAccess | null> {
   const [row] = await getDb(d1)
-    .select({ token: apiTokens })
+    .select({ token: apiTokens, user: users })
     .from(apiTokens)
     .innerJoin(users, eq(apiTokens.userId, users.id))
     .where(
@@ -104,6 +106,7 @@ export async function findApiTokenAccess(
   return {
     id: row.token.id,
     userId: row.token.userId,
+    user: row.user,
     expiresAt: row.token.expiresAt,
     permissions: toAccessPermissions(row.token),
   };
