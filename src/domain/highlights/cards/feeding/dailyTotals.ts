@@ -34,34 +34,40 @@ export type FeedingAmounts = {
 /** 日付（`localDateKey`）→ その日の合計。記録のない日と、基準量のない記録がある日は含まない */
 export type FeedingDailyTotals = ReadonlyMap<string, FeedingAmounts>;
 
-export function toDailyTotals(
+/** 日付（`localDateKey`）→ その日の記録。基準量のない記録がある日は、日ごと除く */
+export function groupKnownDays(
   records: readonly HighlightFeedingRecord[],
-): FeedingDailyTotals {
+): Map<string, HighlightFeedingRecord[]> {
   const recordsByDay = Map.groupBy(records, ({ occurredAt }) =>
     localDateKey(getNaiveLocalDateParts(occurredAt)),
   );
   return new Map(
-    [...recordsByDay].flatMap(([day, ofDay]) => {
+    [...recordsByDay].filter(([, ofDay]) =>
+      hasFeedingEstimates(ofDay.flatMap(({ items }) => items)),
+    ),
+  );
+}
+
+export function toDailyTotals(
+  records: readonly HighlightFeedingRecord[],
+): FeedingDailyTotals {
+  return new Map(
+    [...groupKnownDays(records)].map(([day, ofDay]) => {
       const items = ofDay.flatMap((record) => record.items);
-      if (!hasFeedingEstimates(items)) {
-        return [];
-      }
       const { totalKcal, totalIntakeG, totalIntakeMl } =
         sumFeedingTotals(items);
       const leftoversG = items
         .filter(({ amountUnit }) => amountUnit === "g")
         .map(({ leftoverAmount }) => leftoverAmount ?? 0);
       return [
-        [
-          day,
-          {
-            kcal: totalKcal,
-            intakeG: totalIntakeG,
-            intakeMl: totalIntakeMl,
-            leftoverG: leftoversG.length > 0 ? sum(leftoversG) : null,
-            latestAt: latestOf(ofDay.map(({ occurredAt }) => occurredAt)),
-          },
-        ] as const,
+        day,
+        {
+          kcal: totalKcal,
+          intakeG: totalIntakeG,
+          intakeMl: totalIntakeMl,
+          leftoverG: leftoversG.length > 0 ? sum(leftoversG) : null,
+          latestAt: latestOf(ofDay.map(({ occurredAt }) => occurredAt)),
+        },
       ];
     }),
   );
@@ -162,6 +168,6 @@ function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-function latestOf(dates: readonly Date[]): Date {
+export function latestOf(dates: readonly Date[]): Date {
   return new Date(Math.max(...dates.map((date) => date.getTime())));
 }
