@@ -1,0 +1,20 @@
+.track {
+  position: relative;
+  height: 8px;
+  margin: 5px 0 var(--space-2);
+  border-radius: 4px;
+  background-color: var(--highlight-track);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background-color: var(--highlight-emphasis);
+}
+
+.current {
+  composes: dot from "./chart.module.css";
+  position: absolute;
+  top: 50%;
+}

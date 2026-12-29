@@ -1,0 +1,70 @@
+.chart {
+  display: grid;
+  grid-template-rows: 54px auto;
+  row-gap: 2px;
+  /* いちばん高い棒の上に、値の文字が入る高さ */
+  padding-top: calc(var(--text-xs) * var(--line-height-heading) + 2px);
+}
+
+/* 棒の上に重ねて、縦の位置を決めるための、棒と同じ大きさの面 */
+.layer {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.column {
+  grid-row: 1;
+  align-self: end;
+  justify-self: center;
+  width: min(50%, 26px);
+  /* 0 でも、記録のない null と見分けられるよう線を残す */
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background-color: var(--highlight-compare);
+}
+
+.column[data-emphasized="true"] {
+  background-color: var(--highlight-emphasis);
+}
+
+.label {
+  display: flex;
+  grid-row: 2;
+  justify-content: center;
+  font-size: var(--text-chart);
+  line-height: var(--line-height-heading);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.value {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding-bottom: 2px;
+}
+
+/* 平均の点線と重なっても読めるよう、面の色を敷く */
+.valueText {
+  padding: 0 2px;
+  background-color: var(--highlight-surface);
+}
+
+.average {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed var(--color-ink);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legendLine {
+  width: 18px;
+  border-top: 2px dashed var(--color-ink);
+}

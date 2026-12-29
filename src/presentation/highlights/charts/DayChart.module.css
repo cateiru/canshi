@@ -1,0 +1,29 @@
+/* 1 日の幅を、.days と .day の両方で同じ長さから計算するため */
+.chart {
+  container-type: inline-size;
+}
+
+.days {
+  /* 1 日が 5px より細いときは、すき間をなくしてひと続きの帯にする。細いすき間は、画面の画素に合わせてばらつき、
+     抜けた日があるように見えるため */
+  --day-gap: clamp(0px, (100cqw / var(--day-count) - 5px) * 1000, 2px);
+
+  display: flex;
+  align-items: flex-end;
+  gap: var(--day-gap);
+  height: 28px;
+  margin-bottom: var(--space-1);
+}
+
+.day {
+  flex: 1;
+  min-width: 0;
+  height: 10px;
+  border-radius: calc(var(--day-gap) * 1.5);
+  background-color: var(--highlight-track);
+}
+
+.day[data-marked="true"] {
+  height: 100%;
+  background-color: var(--highlight-emphasis);
+}

@@ -1,0 +1,68 @@
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.plot {
+  display: grid;
+  grid-template-rows: 32px auto;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-2);
+  /* いちばん高い点の上に、値の文字が入る高さ */
+  padding-top: calc(var(--text-xs) * var(--line-height-heading) + 6px);
+  padding-bottom: 6px;
+}
+
+/* 線の上に重ねて、縦の位置を決めるための、線と同じ大きさの面 */
+.layer {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+.band {
+  position: absolute;
+  right: 8%;
+  left: 8%;
+  border-radius: 4px;
+  background-color: var(--highlight-track);
+}
+
+.line {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--highlight-emphasis);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+}
+
+.end {
+  composes: dot from "./chart.module.css";
+  position: absolute;
+}
+
+.value {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding-bottom: 6px;
+}
+
+/* 線と重なっても読めるよう、面の色で縁取る */
+.valueText {
+  text-shadow:
+    0 0 2px var(--highlight-surface),
+    0 0 2px var(--highlight-surface),
+    0 0 2px var(--highlight-surface);
+}
+
+.label {
+  grid-area: 2 / 1;
+  font-size: var(--text-chart);
+  line-height: var(--line-height-heading);
+  color: var(--color-ink-muted);
+}
