@@ -443,12 +443,12 @@ importers:
       postcss:
         specifier: ^8.5.28
         version: 8.5.35
-      reg-keygen-git-hash-plugin:
-        specifier: ^0.14.5
-        version: 0.14.5
       reg-publish-s3-plugin:
         specifier: ^0.14.4
         version: 0.14.4
+      reg-simple-keygen-plugin:
+        specifier: ^0.14.2
+        version: 0.14.2
       reg-suit:
         specifier: ^0.14.5
         version: 0.14.5
@@ -6050,11 +6050,11 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  reg-keygen-git-hash-plugin@0.14.5:
-    resolution: {integrity: sha512-7XcF/JPoHmLlQ/Px80BCQdTyfbeDiNmI9/u5sSC6rqvuxbZ/d9IjCz83ELRc832mHtuG3uRQCGXR1/HrV7h31A==}
-
   reg-publish-s3-plugin@0.14.4:
     resolution: {integrity: sha512-2M//em2oVQ2LkawFfKTWCnowyk+5cMY3X/go1Dk5ZEZQjOyt1E1KOxFaITOyOVLCFwF7YfmYHlp/wWeZbfPh/w==}
+
+  reg-simple-keygen-plugin@0.14.2:
+    resolution: {integrity: sha512-49vn+OFw1Bw5GY0tBuOSG5TL9hSSIf4DT69ILaMETA6HxEYrIQ2bcQ5dQ9NFrEzZTBNDrFLXig+LWM/pwOYcrg==}
 
   reg-suit-core@0.14.5:
     resolution: {integrity: sha512-7wIA+bcggLfcPqkMyWfKKYYfQClIQ2gKgyD/LujinyKUZesOyZ3sYd3UPlWB0SBxViNgDtQ5C50EkyCKUW2e3g==}
@@ -6220,9 +6220,6 @@ packages:
   shebang-regex@3.0.0:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
-
-  shell-escape@0.2.0:
-    resolution: {integrity: sha512-uRRBT2MfEOyxuECseCZd28jC1AJ8hmqqneWQ4VWUTgCAFvb3wKU1jLqj6egC4Exrr88ogg3dp+zroH4wJuaXzw==}
 
   shell-quote@1.12.0:
     resolution: {integrity: sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==}
@@ -12246,17 +12243,14 @@ snapshots:
       xmlbuilder2: 4.1.0
       yargs-parser: 21.1.1
 
-  reg-keygen-git-hash-plugin@0.14.5:
-    dependencies:
-      reg-suit-util: 0.14.3
-      shell-escape: 0.2.0
-
   reg-publish-s3-plugin@0.14.4:
     dependencies:
       '@aws-sdk/client-s3': 3.1192.0
       mkdirp: 1.0.4
       reg-suit-util: 0.14.3
       uuid: 9.0.1
+
+  reg-simple-keygen-plugin@0.14.2: {}
 
   reg-suit-core@0.14.5:
     dependencies:
@@ -12518,8 +12512,6 @@ snapshots:
       shebang-regex: 3.0.0
 
   shebang-regex@3.0.0: {}
-
-  shell-escape@0.2.0: {}
 
   shell-quote@1.12.0: {}
 

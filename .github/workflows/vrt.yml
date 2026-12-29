@@ -13,10 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # どの VRT を実行するかを決める。main への push では、reg-suit (reg-keygen-git-hash-plugin) が
-  # PR のマージベースのコミットのスナップショットと比較するため、どのコミットにもベースラインがあるよう
-  # すべての VRT を毎回実行する（共通のパッケージの Storybook の公開は PR だけ）。PR では、それぞれの
-  # 見た目に関わるファイルを変えたときだけ実行する
+  # どの VRT を実行するかを決める。main への push では、すべての VRT を毎回実行する（共通のパッケージの
+  # Storybook の公開は PR だけ）。PR では分岐点のコミットのスナップショットと比べるため、main のどのコミットにも
+  # ベースラインを残しておく。PR では、それぞれの見た目に関わるファイルを変えたときだけ実行する。
+  # 飛ばしたコミットにはスナップショットがないため、比べる元はそれを避けて選ぶ（scripts/vrtBaseline.mts）
   changes:
     # GitHub API を呼ぶだけなので、軽量な 1 vCPU のランナーで十分
     runs-on: ubuntu-slim
@@ -123,22 +123,23 @@ jobs:
           # import するメインアプリの Drizzle スキーマと条件付き INSERT と端末名と AI のアプリ（見分け方・
           # 表示名・アイコン）・共通のパッケージ（デザイントークンなど）・ローカルの D1 を準備する
           # wrangler.toml・依存関係（Playwright・wrangler・Hono など）・Node.js の版・
-          # Vite がリポジトリのルートまでさかのぼって読む PostCSS の設定・このワークフロー
-          decide admin -E '^(packages/admin/|packages/shared/|e2e/admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|e2e/configs/playwright\.admin-vrt\.config\.ts$|e2e/configs/regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/domain/auth/deviceName\.ts$|src/domain/mcp/(clientApp|labels)\.ts$|src/presentation/mcp/clientIcons\.ts$|wrangler\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # Vite がリポジトリのルートまでさかのぼって読む PostCSS の設定・このワークフローと、比べる元を選ぶスクリプト
+          decide admin -E '^(packages/admin/|packages/shared/|e2e/admin/|e2e/vrt-snapshot\.ts$|e2e/fixtures/vrt-seed\.sql$|e2e/configs/playwright\.admin-vrt\.config\.ts$|e2e/configs/regconfig\.admin\.json$|drizzle/|src/db/schema/|src/db/conditionalInsert\.ts$|src/domain/auth/deviceName\.ts$|src/domain/mcp/(clientApp|labels)\.ts$|src/presentation/mcp/clientIcons\.ts$|wrangler\.toml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|scripts/(find-vrt-baseline|vrtBaseline)\.mts$|\.github/actions/)'
 
           # 共通のパッケージ（vrt-shared・shared-storybook）。packages/shared・共通のパッケージの VRT の
           # 設定・依存関係（Storybook・Playwright の更新など）・Node.js の版・PostCSS の設定（管理画面と同じく、
-          # Storybook の Vite が読む）・このワークフロー
-          decide shared -E '^(packages/shared/|e2e/shared/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.shared-vrt\.config\.ts$|e2e/configs/regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # Storybook の Vite が読む）・このワークフローと、比べる元を選ぶスクリプト
+          decide shared -E '^(packages/shared/|e2e/shared/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.shared-vrt\.config\.ts$|e2e/configs/regconfig\.shared\.json$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|scripts/(find-vrt-baseline|vrtBaseline)\.mts$|\.github/actions/)'
 
           # LP（vrt-lp）。LP のコード・VRT の設定・共通のパッケージ（デザイントークン・UI 部品・記録のアイコン）・
           # LP が取り込むメインアプリのアイコンとヘルプのスクリーンショット・依存関係（Astro・Playwright など）・
-          # Node.js の版・PostCSS の設定（管理画面と同じく、Astro の Vite が読む）・このワークフロー
-          decide lp -E '^(packages/lp/|packages/shared/|e2e/lp/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.lp-vrt\.config\.ts$|e2e/configs/regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # Node.js の版・PostCSS の設定（管理画面と同じく、Astro の Vite が読む）・このワークフローと、比べる元を
+          # 選ぶスクリプト
+          decide lp -E '^(packages/lp/|packages/shared/|e2e/lp/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.lp-vrt\.config\.ts$|e2e/configs/regconfig\.lp\.json$|public/icons/|public/images/help/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|postcss\.config\.mjs$|\.github/workflows/vrt\.yml$|scripts/(find-vrt-baseline|vrtBaseline)\.mts$|\.github/actions/)'
 
           # お知らせのメール（vrt-email）。メールのテンプレート・VRT の設定・メールに載せるロゴの画像・
-          # 依存関係（React Email・Playwright など）・Node.js の版・このワークフロー
-          decide email -E '^(packages/email/|e2e/email/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.email-vrt\.config\.ts$|e2e/configs/regconfig\.email\.json$|public/icons/icon-192\.png$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/vrt\.yml$|\.github/actions/)'
+          # 依存関係（React Email・Playwright など）・Node.js の版・このワークフローと、比べる元を選ぶスクリプト
+          decide email -E '^(packages/email/|e2e/email/|e2e/vrt-snapshot\.ts$|e2e/configs/playwright\.email-vrt\.config\.ts$|e2e/configs/regconfig\.email\.json$|public/icons/icon-192\.png$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.node-version$|\.github/workflows/vrt\.yml$|scripts/(find-vrt-baseline|vrtBaseline)\.mts$|\.github/actions/)'
 
   # メインアプリの VRT
   vrt:
@@ -162,18 +163,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
-          # git のブランチ履歴を使うため必要
+          # 比べる元のコミットを、git の履歴から選ぶため必要（scripts/vrtBaseline.mts）
           fetch-depth: 0
 
-      # actions/checkout は pull_request イベントだと detached HEAD で checkout するため、
-      # reg-keygen-git-hash-plugin がブランチ名を取得できずエラーになる。
-      # 回避策として現在のコミットにブランチ名を付け直す
-      # (https://github.com/reg-viz/reg-suit#workaround-for-detached-head)
-      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+      # actions/checkout は pull_request イベントだと、ベースのブランチ（第 1 親）に PR の先頭のコミット（第 2 親）を
+      # 取り込んだマージコミットを checkout する。スナップショットは PR のコミットごとに置くため、PR の先頭の
+      # コミットに切り替えて撮る。ベースは、比べる元を探す起点にする（scripts/vrtBaseline.mts）。
+      # ブランチの名前で読むと、再実行したときに、進んだ後やマージした後の中身になってしまう
+      - name: Check out the head commit of the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+          echo "VRT_BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          git checkout --detach HEAD^2
 
       - uses: pnpm/action-setup@v6
 
@@ -211,6 +212,11 @@ jobs:
           aws-region: us-east-1
           role-skip-session-tagging: true
 
+      # 比べる元のコミットを決め、VRT_EXPECTED_KEY・VRT_ACTUAL_KEY に入れる（e2e/configs/regconfig*.json が使う）。
+      # 下の PR の VRT が先に終わっているほど近いコミットと比べられるため、撮り終わってから決める
+      - name: Find the baseline commit
+        run: pnpm vrt:baseline
+
       - name: Run reg-suit
         run: pnpm vrt:reg
 
@@ -218,14 +224,11 @@ jobs:
       # 比較結果 (.reg/out.json) から自前でメッセージを組み立てる
       - name: Build VRT summary comment
         id: vrt-summary
-        env:
-          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
-          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く
         run: |
           set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${VRT_ACTUAL_KEY}/index.html"
+          EXPECTED=$(jq '.expectedItems | length' .reg/out.json)
           FAILED=$(jq '.failedItems | length' .reg/out.json)
           NEW=$(jq '.newItems | length' .reg/out.json)
           DELETED=$(jq '.deletedItems | length' .reg/out.json)
@@ -241,7 +244,13 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${VRT_ACTUAL_KEY:0:7} 時点）"
+            echo ""
+            if [ "$EXPECTED" -gt 0 ]; then
+              echo "比べた元: ${VRT_EXPECTED_KEY}"
+            else
+              echo "⚠️ 比べる元のスナップショットがなく、何も比べていません。"
+            fi
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
@@ -250,6 +259,7 @@ jobs:
             fi
           } > vrt-comment.md
 
+          echo "expected=${EXPECTED}" >> "$GITHUB_OUTPUT"
           echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
           {
             echo "message<<VRT_COMMENT_EOF"
@@ -274,6 +284,13 @@ jobs:
       - name: Post VRT result to the job summary
         if: ${{ github.event_name == 'push' }}
         run: cat vrt-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      # 比べる元がないと、撮った画像がすべて「新規」になり、差分は 0 件になる。確かめないまま成功にしない
+      - name: Fail if there was no baseline to compare with
+        if: ${{ steps.vrt-summary.outputs.expected == '0' }}
+        run: |
+          echo "::error::There was no baseline snapshot, so nothing was compared. See the output of the \"Find the baseline commit\" step."
+          exit 1
 
       - name: Fail if reg-suit detected visual differences
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
@@ -303,15 +320,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
-          # git のブランチ履歴を使うため必要
+          # 比べる元のコミットを、git の履歴から選ぶため必要（scripts/vrtBaseline.mts）
           fetch-depth: 0
 
-      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
-      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+      # vrt ジョブと同じく、PR の先頭のコミットに切り替えて撮る
+      - name: Check out the head commit of the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+          echo "VRT_BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          git checkout --detach HEAD^2
 
       - uses: pnpm/action-setup@v6
 
@@ -346,20 +363,21 @@ jobs:
           aws-region: us-east-1
           role-skip-session-tagging: true
 
+      # vrt ジョブと同じく、比べる元のコミットを決める
+      - name: Find the baseline commit
+        run: pnpm vrt:baseline
+
       - name: Run reg-suit
         run: pnpm vrt:admin:reg
 
       # 比較結果は e2e/configs/regconfig.admin.json の workingDir（.reg-admin）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
-        env:
-          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
-          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く
         run: |
           set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${VRT_ACTUAL_KEY}/index.html"
+          EXPECTED=$(jq '.expectedItems | length' .reg-admin/out.json)
           FAILED=$(jq '.failedItems | length' .reg-admin/out.json)
           NEW=$(jq '.newItems | length' .reg-admin/out.json)
           DELETED=$(jq '.deletedItems | length' .reg-admin/out.json)
@@ -375,7 +393,13 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${VRT_ACTUAL_KEY:0:7} 時点）"
+            echo ""
+            if [ "$EXPECTED" -gt 0 ]; then
+              echo "比べた元: ${VRT_EXPECTED_KEY}"
+            else
+              echo "⚠️ 比べる元のスナップショットがなく、何も比べていません。"
+            fi
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
@@ -384,6 +408,7 @@ jobs:
             fi
           } > vrt-admin-comment.md
 
+          echo "expected=${EXPECTED}" >> "$GITHUB_OUTPUT"
           echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
           {
             echo "message<<VRT_COMMENT_EOF"
@@ -406,6 +431,12 @@ jobs:
       - name: Post VRT result to the job summary
         if: ${{ github.event_name == 'push' }}
         run: cat vrt-admin-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if there was no baseline to compare with
+        if: ${{ steps.vrt-summary.outputs.expected == '0' }}
+        run: |
+          echo "::error::There was no baseline snapshot, so nothing was compared. See the output of the \"Find the baseline commit\" step."
+          exit 1
 
       - name: Fail if reg-suit detected visual differences
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
@@ -432,15 +463,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
-          # git のブランチ履歴を使うため必要
+          # 比べる元のコミットを、git の履歴から選ぶため必要（scripts/vrtBaseline.mts）
           fetch-depth: 0
 
-      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
-      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+      # vrt ジョブと同じく、PR の先頭のコミットに切り替えて撮る
+      - name: Check out the head commit of the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+          echo "VRT_BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          git checkout --detach HEAD^2
 
       - uses: pnpm/action-setup@v6
 
@@ -469,20 +500,21 @@ jobs:
           aws-region: us-east-1
           role-skip-session-tagging: true
 
+      # vrt ジョブと同じく、比べる元のコミットを決める
+      - name: Find the baseline commit
+        run: pnpm vrt:baseline
+
       - name: Run reg-suit
         run: pnpm vrt:shared:reg
 
       # 比較結果は e2e/configs/regconfig.shared.json の workingDir（.reg-shared）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
-        env:
-          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
-          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く
         run: |
           set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${VRT_ACTUAL_KEY}/index.html"
+          EXPECTED=$(jq '.expectedItems | length' .reg-shared/out.json)
           FAILED=$(jq '.failedItems | length' .reg-shared/out.json)
           NEW=$(jq '.newItems | length' .reg-shared/out.json)
           DELETED=$(jq '.deletedItems | length' .reg-shared/out.json)
@@ -498,7 +530,13 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${VRT_ACTUAL_KEY:0:7} 時点）"
+            echo ""
+            if [ "$EXPECTED" -gt 0 ]; then
+              echo "比べた元: ${VRT_EXPECTED_KEY}"
+            else
+              echo "⚠️ 比べる元のスナップショットがなく、何も比べていません。"
+            fi
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったストーリー"
@@ -507,6 +545,7 @@ jobs:
             fi
           } > vrt-shared-comment.md
 
+          echo "expected=${EXPECTED}" >> "$GITHUB_OUTPUT"
           echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
           {
             echo "message<<VRT_COMMENT_EOF"
@@ -529,6 +568,12 @@ jobs:
       - name: Post VRT result to the job summary
         if: ${{ github.event_name == 'push' }}
         run: cat vrt-shared-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if there was no baseline to compare with
+        if: ${{ steps.vrt-summary.outputs.expected == '0' }}
+        run: |
+          echo "::error::There was no baseline snapshot, so nothing was compared. See the output of the \"Find the baseline commit\" step."
+          exit 1
 
       - name: Fail if reg-suit detected visual differences
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
@@ -633,15 +678,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
-          # git のブランチ履歴を使うため必要
+          # 比べる元のコミットを、git の履歴から選ぶため必要（scripts/vrtBaseline.mts）
           fetch-depth: 0
 
-      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
-      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+      # vrt ジョブと同じく、PR の先頭のコミットに切り替えて撮る
+      - name: Check out the head commit of the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+          echo "VRT_BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          git checkout --detach HEAD^2
 
       - uses: pnpm/action-setup@v6
 
@@ -670,20 +715,21 @@ jobs:
           aws-region: us-east-1
           role-skip-session-tagging: true
 
+      # vrt ジョブと同じく、比べる元のコミットを決める
+      - name: Find the baseline commit
+        run: pnpm vrt:baseline
+
       - name: Run reg-suit
         run: pnpm vrt:lp:reg
 
       # 比較結果は e2e/configs/regconfig.lp.json の workingDir（.reg-lp）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
-        env:
-          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
-          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く
         run: |
           set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${VRT_ACTUAL_KEY}/index.html"
+          EXPECTED=$(jq '.expectedItems | length' .reg-lp/out.json)
           FAILED=$(jq '.failedItems | length' .reg-lp/out.json)
           NEW=$(jq '.newItems | length' .reg-lp/out.json)
           DELETED=$(jq '.deletedItems | length' .reg-lp/out.json)
@@ -699,7 +745,13 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${VRT_ACTUAL_KEY:0:7} 時点）"
+            echo ""
+            if [ "$EXPECTED" -gt 0 ]; then
+              echo "比べた元: ${VRT_EXPECTED_KEY}"
+            else
+              echo "⚠️ 比べる元のスナップショットがなく、何も比べていません。"
+            fi
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったページ"
@@ -708,6 +760,7 @@ jobs:
             fi
           } > vrt-lp-comment.md
 
+          echo "expected=${EXPECTED}" >> "$GITHUB_OUTPUT"
           echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
           {
             echo "message<<VRT_COMMENT_EOF"
@@ -730,6 +783,12 @@ jobs:
       - name: Post VRT result to the job summary
         if: ${{ github.event_name == 'push' }}
         run: cat vrt-lp-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if there was no baseline to compare with
+        if: ${{ steps.vrt-summary.outputs.expected == '0' }}
+        run: |
+          echo "::error::There was no baseline snapshot, so nothing was compared. See the output of the \"Find the baseline commit\" step."
+          exit 1
 
       - name: Fail if reg-suit detected visual differences
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
@@ -757,15 +816,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # reg-suit (reg-keygen-git-hash-plugin) がベースラインとの比較に
-          # git のブランチ履歴を使うため必要
+          # 比べる元のコミットを、git の履歴から選ぶため必要（scripts/vrtBaseline.mts）
           fetch-depth: 0
 
-      # vrt ジョブと同じ、reg-suit の detached HEAD の回避策
-      - name: Attach HEAD to a branch (reg-suit workaround for detached HEAD)
+      # vrt ジョブと同じく、PR の先頭のコミットに切り替えて撮る
+      - name: Check out the head commit of the pull request
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+          echo "VRT_BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          git checkout --detach HEAD^2
 
       - uses: pnpm/action-setup@v6
 
@@ -793,20 +852,21 @@ jobs:
           aws-region: us-east-1
           role-skip-session-tagging: true
 
+      # vrt ジョブと同じく、比べる元のコミットを決める
+      - name: Find the baseline commit
+        run: pnpm vrt:baseline
+
       - name: Run reg-suit
         run: pnpm vrt:email:reg
 
       # 比較結果は e2e/configs/regconfig.email.json の workingDir（.reg-email）に出力される
       - name: Build VRT summary comment
         id: vrt-summary
-        env:
-          # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く。
-          # pull_request イベントの checkout はマージコミットになるため、PR のブランチの先頭のコミットを使う
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        # PR では、あとのコミットで VRT を飛ばすと前の結果のコメントが残るため、どのコミットの結果かを書く
         run: |
           set -euo pipefail
-          KEY="$(git rev-parse HEAD)"
-          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${KEY}/index.html"
+          REPORT_URL="https://${REPORT_DOMAIN}/${S3_PATH_PREFIX}/${VRT_ACTUAL_KEY}/index.html"
+          EXPECTED=$(jq '.expectedItems | length' .reg-email/out.json)
           FAILED=$(jq '.failedItems | length' .reg-email/out.json)
           NEW=$(jq '.newItems | length' .reg-email/out.json)
           DELETED=$(jq '.deletedItems | length' .reg-email/out.json)
@@ -822,7 +882,13 @@ jobs:
             echo "| 削除 | ${DELETED} |"
             echo "| 変化なし | ${PASSED} |"
             echo ""
-            echo "[reg-suit レポートを見る](${REPORT_URL})（${HEAD_SHA:0:7} 時点）"
+            echo "[reg-suit レポートを見る](${REPORT_URL})（${VRT_ACTUAL_KEY:0:7} 時点）"
+            echo ""
+            if [ "$EXPECTED" -gt 0 ]; then
+              echo "比べた元: ${VRT_EXPECTED_KEY}"
+            else
+              echo "⚠️ 比べる元のスナップショットがなく、何も比べていません。"
+            fi
             if [ "$FAILED" -gt 0 ]; then
               echo ""
               echo "### 差分があったメール"
@@ -831,6 +897,7 @@ jobs:
             fi
           } > vrt-email-comment.md
 
+          echo "expected=${EXPECTED}" >> "$GITHUB_OUTPUT"
           echo "failed=${FAILED}" >> "$GITHUB_OUTPUT"
           {
             echo "message<<VRT_COMMENT_EOF"
@@ -853,6 +920,12 @@ jobs:
       - name: Post VRT result to the job summary
         if: ${{ github.event_name == 'push' }}
         run: cat vrt-email-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if there was no baseline to compare with
+        if: ${{ steps.vrt-summary.outputs.expected == '0' }}
+        run: |
+          echo "::error::There was no baseline snapshot, so nothing was compared. See the output of the \"Find the baseline commit\" step."
+          exit 1
 
       - name: Fail if reg-suit detected visual differences
         if: ${{ steps.vrt-summary.outputs.failed != '0' }}
