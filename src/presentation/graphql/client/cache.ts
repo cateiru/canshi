@@ -117,30 +117,35 @@ function refreshCatList(
   };
 }
 
-/** 記録の書き込みで変わる、猫のタイムラインとそのカレンダー */
-const refreshTimeline = updateAll(
-  refreshCatList("timeline"),
-  refreshCatList("timelineCalendar"),
+/** どの記録の書き込みでも変わる、猫のタイムラインとそのカレンダー・ハイライト */
+const CAT_SUMMARY_FIELDS = ["timeline", "timelineCalendar", "highlights"];
+
+const refreshCatSummaries = updateAll(
+  ...CAT_SUMMARY_FIELDS.map((fieldName) => refreshCatList(fieldName)),
 );
 
-/** 記録の追加・編集の後に、猫の記録の一覧（`fieldName`）と、タイムラインを読み直させる */
+/** 記録の追加・編集の後に、猫の記録の一覧（`fieldName`）と、タイムライン・ハイライトを読み直させる */
 function refreshRecords(fieldName: string) {
-  return updateAll(refreshCatList(fieldName), refreshTimeline);
+  return updateAll(refreshCatList(fieldName), refreshCatSummaries);
 }
 
-/** 猫のプロフィールの編集。生年月日・お迎え日・メモリーへ移した日を変えると、タイムラインの記念日も変わる */
-const refreshCatTimeline: UpdateResolver<unknown, { id: string }> = (
+/**
+ * 猫のプロフィールの編集。生年月日・お迎え日・メモリーへ移した日を変えると、タイムラインの記念日と
+ * ハイライトも変わる
+ */
+const refreshEditedCat: UpdateResolver<unknown, { id: string }> = (
   _result,
   { id },
   cache,
 ) => {
-  refreshCatField(cache, id, "timeline");
-  refreshCatField(cache, id, "timelineCalendar");
+  for (const fieldName of CAT_SUMMARY_FIELDS) {
+    refreshCatField(cache, id, fieldName);
+  }
 };
 
 /**
  * 削除した記録を、猫の一覧（`fieldName`）のどのページからも外す。表示中の一覧からもすぐに消える。
- * 件数や次のページの有無は、`useGraphqlDelete` が読み直して合わせる。タイムラインは読み直させる
+ * 件数や次のページの有無は、`useGraphqlDelete` が読み直して合わせる。タイムライン・ハイライトは読み直させる
  */
 function removeFromCatList(
   fieldName: string,
@@ -166,7 +171,7 @@ function removeFromCatList(
     }
     // 一覧から外した後に消す。1 件だけを読んでいた画面も読み直す
     removeRecord(result, args, cache, info);
-    refreshTimeline(result, args, cache, info);
+    refreshCatSummaries(result, args, cache, info);
   };
 }
 
@@ -217,43 +222,47 @@ const refreshSymptoms = updateAll<{ catId: string }>(
 
 /** 猫をメモリーへ移す・戻すと、記念日と通知が変わる */
 const refreshMemorialCat = updateAll<{ id: string }>(
-  refreshCatTimeline,
+  refreshEditedCat,
   refreshNotifications,
 );
 
 /**
- * 支出の一覧・合計・紐付けの候補を読み直させる。支出は家に属し、関連するどの猫の一覧にも出る。書き込みの引数からは
- * 変わる家・猫がわからないため、読んだことのある家・猫をすべて対象にする
+ * 読んだことのある家・猫と `Query` の、`fieldNames` の項目をすべて読み直させる。書き込みの引数から、
+ * どの家・猫が変わるかわからないときに使う
  */
-const refreshExpenses: UpdateResolver = (_result, _args, cache) => {
-  // `cat { household { expenses } }` のように入れ子で読んだ家・猫もたどる（回している間に足したものも対象になる）
-  const parents = new Set(["Query"]);
-  for (const parent of parents) {
-    for (const { fieldName, fieldKey } of cache.inspectFields(parent)) {
-      if (["cat", "cats", "household", "households"].includes(fieldName)) {
-        const read = cache.resolve(parent, fieldKey) as
-          | string
-          | string[]
-          | null;
-        for (const key of [read ?? []].flat()) {
-          parents.add(key);
+function refreshEverywhere(fieldNames: readonly string[]): UpdateResolver {
+  return (_result, _args, cache) => {
+    // `cat { household { expenses } }` のように入れ子で読んだ家・猫もたどる（回している間に足したものも対象になる）
+    const parents = new Set(["Query"]);
+    for (const parent of parents) {
+      for (const { fieldName, fieldKey } of cache.inspectFields(parent)) {
+        if (["cat", "cats", "household", "households"].includes(fieldName)) {
+          const read = cache.resolve(parent, fieldKey) as
+            | string
+            | string[]
+            | null;
+          for (const key of [read ?? []].flat()) {
+            parents.add(key);
+          }
+        } else if (fieldNames.includes(fieldName)) {
+          cache.invalidate(parent, fieldKey);
         }
-      } else if (EXPENSE_FIELDS.includes(fieldName)) {
-        cache.invalidate(parent, fieldKey);
       }
     }
-  }
-};
+  };
+}
 
-/** 支出を書き込むと変わる、家・猫・`Query` の項目 */
-const EXPENSE_FIELDS = [
+/** 支出の一覧・合計・紐付けの候補など。支出は家に属し、関連するどの猫の一覧にも出る */
+const refreshExpenses = refreshEverywhere([
   "expenses",
   "expenseMonths",
-  "timeline",
-  "timelineCalendar",
+  ...CAT_SUMMARY_FIELDS,
   "linkableHospitalVisits",
   "linkableExpenses",
-];
+]);
+
+/** ごはんの時間は家ごとの設定で、家のどの猫のハイライトにも使う */
+const refreshHouseholdHighlights = refreshEverywhere(["highlights"]);
 
 /** 支出の追加・編集。通院の記録から読む病院代も変わる */
 const refreshExpensesAndVisits = updateAll(
@@ -281,19 +290,20 @@ const refreshMemoLabels = updateAll<{ catId: string }>(
 /** 掃除の記録は掃除対象に属し、前回の実施日・次回の予定日も変わる。掃除の通知も完了になる */
 const refreshCleaningRecords = updateAll<{ catId: string }>(
   refreshType("CleaningTarget"),
-  refreshTimeline,
+  refreshCatSummaries,
   refreshNotifications,
 );
 
 /** 投薬実績は服薬予定に属す */
 const refreshMedicationDoses = updateAll<{ catId: string }>(
   refreshType("Medication"),
-  refreshTimeline,
+  refreshCatSummaries,
 );
 
 /** 服薬予定の編集。服薬予定・服薬歴のどちらの一覧に入るかと、終わったかどうか（`isEnded` など）も変わる */
 const refreshMedications = updateAll<{ catId: string }>(
   refreshCatList("medications"),
+  refreshCatList("highlights"),
   refreshType("Medication"),
 );
 
@@ -334,6 +344,28 @@ export const cacheOptions = {
     FeedingChartPoint: embedded,
     FeedingPresetItem: embedded,
     FeedingTotals: embedded,
+    Highlight: embedded,
+    HighlightBcsChart: embedded,
+    HighlightChartDay: embedded,
+    HighlightChartValue: embedded,
+    HighlightColumn: embedded,
+    HighlightColumnChart: embedded,
+    HighlightComparisonChart: embedded,
+    HighlightComparisonGroup: embedded,
+    HighlightCountChart: embedded,
+    HighlightDayChart: embedded,
+    HighlightLine: embedded,
+    HighlightLineBand: embedded,
+    HighlightLineChart: embedded,
+    HighlightLinePoint: embedded,
+    HighlightListChart: embedded,
+    HighlightListItem: embedded,
+    HighlightMemoChart: embedded,
+    HighlightProgressChart: embedded,
+    HighlightRankingChart: embedded,
+    HighlightShareChart: embedded,
+    HighlightTimeChart: embedded,
+    HighlightWeekdayChart: embedded,
     HospitalVisitCalendarDay: embedded,
     HouseholdAccessPermissions: embedded,
     HouseholdInvitationPreview: embedded,
@@ -392,7 +424,7 @@ export const cacheOptions = {
     // 書き込みを足したら、応答だけでは直らない一覧をここに書く。なければ `() => {}` にする
     Mutation: {
       createCat: updateAll(refreshQuery("cats"), refreshHouseholdList("cats")),
-      updateCat: refreshCatTimeline,
+      updateCat: refreshEditedCat,
       markCatNeutered: () => {},
       memorializeCat: refreshMemorialCat,
       restoreCatFromMemorial: refreshMemorialCat,
@@ -437,14 +469,18 @@ export const cacheOptions = {
       createCleaningTarget: updateAll(
         refreshCatList("cleaningTargets"),
         refreshCatList("notificationSettings"),
+        refreshCatList("highlights"),
       ),
       // 頻度を変えると、次回の予定日も変わる
-      updateCleaningTarget: refreshType("CleaningTarget"),
+      updateCleaningTarget: updateAll<{ catId: string }>(
+        refreshType("CleaningTarget"),
+        refreshCatList("highlights"),
+      ),
       // 掃除対象の記録・通知も一緒に消える
       deleteCleaningTarget: updateAll<{ catId: string; id: string }>(
         removeEntity("CleaningTarget"),
         refreshType("CleaningRecord"),
-        refreshTimeline,
+        refreshCatSummaries,
         refreshNotifications,
       ),
 
@@ -473,12 +509,19 @@ export const cacheOptions = {
       updateFeedingPreset: () => {},
       deleteFeedingPreset: removeEntity("FeedingPreset"),
 
-      createFeedingSchedule: refreshHouseholdList("feedingSchedules"),
+      createFeedingSchedule: updateAll(
+        refreshHouseholdList("feedingSchedules"),
+        refreshHouseholdHighlights,
+      ),
       // 通知しないようにする・削除すると、その時間の未対応の通知も閉じる
-      updateFeedingSchedule: refreshNotifications,
+      updateFeedingSchedule: updateAll(
+        refreshNotifications,
+        refreshHouseholdHighlights,
+      ),
       deleteFeedingSchedule: updateAll(
         removeEntity("FeedingSchedule"),
         refreshNotifications,
+        refreshHouseholdHighlights,
       ),
 
       createHospitalVisit: updateAll(
@@ -511,11 +554,14 @@ export const cacheOptions = {
         refreshMemoLabels,
       ),
 
-      createMedication: refreshCatList("medications"),
+      createMedication: updateAll(
+        refreshCatList("medications"),
+        refreshCatList("highlights"),
+      ),
       updateMedication: refreshMedications,
       deleteMedication: updateAll<{ catId: string; id: string }>(
         removeEntity("Medication"),
-        refreshTimeline,
+        refreshCatSummaries,
       ),
       archiveMedication: refreshMedications,
       restoreMedication: refreshMedications,
@@ -580,7 +626,8 @@ export const cacheOptions = {
       resolveSymptomNotification: refreshAll,
       // 既読かどうかは応答でわかる
       markNotificationsRead: refreshViewer("unreadNotificationCount"),
-      updateCatNotificationSettings: () => {},
+      // 「シャンプーの時期」などの期間を、ハイライトにも使う
+      updateCatNotificationSettings: refreshCatList("highlights"),
       setEmailNotificationEnabled: refreshViewer("emailNotificationSettings"),
       requestTestEmail: () => {},
       subscribeToPush: () => {},

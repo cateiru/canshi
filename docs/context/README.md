@@ -43,6 +43,7 @@
 - [ui.md](ui.md)：フォーム・動き・グラフ・アイコン・共通の部品（`packages/shared/`・`src/components/`・CSS）
 - [cats-and-households.md](cats-and-households.md)：猫・家・招待・メモリー（`cats/`・`households/`）
 - [records.md](records.md)：記録・タイムライン・写真・CSV 出力（`*-records/`・`timeline/`・`media/`・`record-exports/` など）
+- [highlights.md](highlights.md)：ハイライト（記録からわかったことのカード）を足す・条件や並び順を変えるとき（`highlights/`）
 - [image-processing.md](image-processing.md)：画像処理のコンテナ（`packages/image/`）
 - [food.md](food.md)：ごはんの記録・商品・プリセット・共通のごはん商品（`feeding-*/`・`food-products/`・`catalog-food-products/`）
 - [notifications.md](notifications.md)：通知・リマインダー・プッシュ・メール・運営からのお知らせ
