@@ -1,0 +1,46 @@
+import type { Cat } from "@/db/schema";
+import type { HighlightSet } from "@/domain/highlights/definition";
+import type { Highlight } from "@/domain/highlights/highlight";
+import type { HighlightSources } from "@/domain/highlights/sources";
+import { parseDateOnly } from "@/domain/notifications/rules/localDate";
+import { resolveNotificationSettings } from "@/infrastructure/notifications/queries";
+
+/** 記録が 1 つもなく、通知の設定が既定値の猫 */
+const EMPTY_SOURCES: HighlightSources = {
+  notificationSettings: resolveNotificationSettings([], []),
+  shampooPerformedAts: [],
+};
+
+type EvaluateOptions = {
+  /** きょう（`YYYY-MM-DD`） */
+  today: string;
+  cat?: Partial<Cat>;
+  /** 条件に関わる記録だけを渡す。ほかは、記録がないものとして扱う */
+  sources?: Partial<HighlightSources>;
+  /** 条件に関わる設定だけを渡す。ほかは既定値にする */
+  settings?: Partial<HighlightSources["notificationSettings"]>;
+};
+
+/** テスト用に、記録と「きょう」を決めてカードの組を求める。求められなかったカードがあれば失敗させる */
+export function evaluateHighlightSet(
+  { evaluate }: HighlightSet,
+  { today, cat, sources, settings }: EvaluateOptions,
+): Highlight[] {
+  return evaluate(
+    {
+      ...EMPTY_SOURCES,
+      ...sources,
+      notificationSettings: {
+        ...EMPTY_SOURCES.notificationSettings,
+        ...settings,
+      },
+    },
+    {
+      cat: { memorialDate: null, ...cat } as Cat,
+      today: parseDateOnly(today),
+    },
+    (error) => {
+      throw error;
+    },
+  );
+}
