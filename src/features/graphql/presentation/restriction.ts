@@ -5,60 +5,19 @@ import SchemaBuilder, {
   type PothosOutputFieldType,
   type SchemaTypes,
 } from "@pothos/core";
-import {
-  defaultTypeResolver,
-  type GraphQLFieldResolver,
-  type GraphQLObjectType,
-  type GraphQLResolveInfo,
-  GraphQLSchema,
-  type GraphQLUnionType,
-  isUnionType,
-} from "graphql";
-import type { GraphqlContext } from "./context";
-import { notFoundError } from "./errors";
+import { type GraphQLObjectType, GraphQLSchema, isUnionType } from "graphql";
 
 /*
  * 同じ定義から、一部の項目だけを公開するスキーマを作るしくみ（Pothos のプラグイン）。外部接続の API が使う。
  *
- * - 表（`SchemaRestriction`）に書いた型・項目だけを残す。書いていないものはスキーマに入らないため、
- *   画面のために足した型や、`fields` を並べた型に足した項目が、気づかないうちに公開されることはない
- * - 残した項目は、リゾルバーの前後に、表に書いた確認を挟む。リゾルバーは画面と同じものを使う
+ * 表（`SchemaRestriction`）に書いた型・項目だけを残し、リゾルバーは画面と同じものを使う。書いていないものは
+ * スキーマに入らないため、画面のために足した型や、`fields` を並べた型に足した項目が、気づかないうちに公開されることはない
  */
-
-type MaybePromise<Value> = Value | Promise<Value>;
-
-export type FieldRequest<Parent = unknown, Args = unknown> = {
-  parent: Parent;
-  args: Args;
-  ctx: GraphqlContext;
-};
-
-/** 公開する項目の決まり */
-export type FieldRestriction = {
-  /**
-   * リゾルバーを呼ぶ前の確認。使わせないときは `AppGraphqlError` を投げる。
-   * 引数を狭めるときは、狭めた引数を返す
-   */
-  check?: (
-    request: FieldRequest<never, never>,
-  ) => MaybePromise<object | undefined>;
-  /** リゾルバーの結果を、応答にする前に変える */
-  transform?: (result: never, request: FieldRequest<never, never>) => unknown;
-  /** 画面では null にならない項目を、null にできるようにする */
-  nullable?: true;
-};
 
 /** 公開する型の決まり */
 export type TypeRestriction = {
-  /**
-   * この値を返してよいか。返してはいけない値は、一覧からは除き、1 件なら null にする。
-   * union を通して返すときも確かめる
-   */
-  isVisible?: (value: never, ctx: GraphqlContext) => MaybePromise<boolean>;
-  /** 見つからないときの文言に使う名前。画面のリゾルバーと同じものにする */
-  label?: string;
   /** 公開する項目。省略すると、`hiddenFields` を除いたすべての項目を公開する */
-  fields?: Readonly<Record<string, FieldRestriction>>;
+  fields?: readonly string[];
   /** `fields` を省略した型で、公開しない項目 */
   hiddenFields?: readonly string[];
 };
@@ -84,15 +43,6 @@ declare global {
   }
 }
 
-const OPEN: FieldRestriction = {};
-
-/** 値を返してよいか。union では、実際の型を求めるのに `info` を使う */
-type VisibilityCheck = (
-  value: unknown,
-  ctx: GraphqlContext,
-  info: GraphQLResolveInfo,
-) => MaybePromise<boolean>;
-
 export class RestrictionPlugin<
   Types extends SchemaTypes,
 > extends BasePlugin<Types> {
@@ -111,63 +61,21 @@ export class RestrictionPlugin<
     config: PothosOutputFieldConfig<Types>,
   ): PothosOutputFieldConfig<Types> | null {
     this.unseen.delete(`${config.parentType}.${config.name}`);
-    const field = this.fieldRestriction(config);
-    if (!field || !this.isPublicType(config.type)) {
-      return null;
-    }
-    return field.nullable
-      ? { ...config, type: { ...config.type, nullable: true } }
-      : config;
+    return this.isPublicField(config) && this.isPublicType(config.type)
+      ? config
+      : null;
   }
 
   override onInputFieldConfig(
     config: PothosInputFieldConfig<Types>,
   ): PothosInputFieldConfig<Types> | null {
     this.unseen.delete(`${config.parentType}.${config.name}`);
-    const hidden = this.restriction.hiddenInputFields[config.parentType];
-    return config.kind === "InputObject" && hidden?.includes(config.name)
-      ? null
-      : config;
-  }
-
-  override wrapResolve(
-    resolver: GraphQLFieldResolver<unknown, Types["Context"], object>,
-    config: PothosOutputFieldConfig<Types>,
-  ): GraphQLFieldResolver<unknown, Types["Context"], object> {
-    const { check, transform } = this.fieldRestriction(config) ?? OPEN;
-    const isVisible = this.visibilityCheck(config.type);
-    if (!check && !transform && !isVisible) {
-      return resolver;
-    }
-    const isRoot = config.kind === "Query" || config.kind === "Mutation";
-    return async (parent, args, context, info) => {
-      // builder の Context は、いつも GraphqlContext（`./builder.ts`）
-      const ctx = context as unknown as GraphqlContext;
-      const request = { parent, args, ctx } as FieldRequest<never, never>;
-      const allowedArgs = (await check?.(request)) ?? args;
-      const resolved = await resolver(parent, allowedArgs, context, info);
-      const result = transform
-        ? await transform(resolved as never, request)
-        : resolved;
-      if (result == null || !isVisible) {
-        return result;
-      }
-      if (config.type.kind === "List") {
-        return filterVisible(result as unknown[], (value) =>
-          isVisible(value, ctx, info),
-        );
-      }
-      if (await isVisible(result, ctx, info)) {
-        return result;
-      }
-      // 直接読むものは、存在しないときと同じエラーにする
-      if (config.type.nullable && !isRoot) {
-        return null;
-      }
-      throw notFoundError(
-        this.typeRestriction(config.type)?.label ?? "指定したもの",
+    const isHidden =
+      config.kind === "InputObject" &&
+      this.restriction.hiddenInputFields[config.parentType]?.includes(
+        config.name,
       );
-    };
+    return isHidden ? null : config;
   }
 
   override afterBuild(schema: GraphQLSchema): GraphQLSchema {
@@ -208,15 +116,17 @@ export class RestrictionPlugin<
     });
   }
 
-  private fieldRestriction({
+  private isPublicField({
     parentType,
     name,
-  }: PothosOutputFieldConfig<Types>): FieldRestriction | undefined {
+  }: PothosOutputFieldConfig<Types>): boolean {
     const type = this.restriction.types[parentType];
-    if (!type || type.hiddenFields?.includes(name)) {
-      return undefined;
+    if (!type) {
+      return false;
     }
-    return type.fields ? type.fields[name] : OPEN;
+    return type.fields
+      ? type.fields.includes(name)
+      : !type.hiddenFields?.includes(name);
   }
 
   /** 文字列・数・enum のように、中に項目を持たない型は、いつでも公開してよい */
@@ -227,40 +137,8 @@ export class RestrictionPlugin<
     return (
       type.kind === "Scalar" ||
       type.kind === "Enum" ||
-      this.typeRestriction(type) !== undefined
+      this.buildCache.getTypeConfig(type.ref).name in this.restriction.types
     );
-  }
-
-  /** 型の `isVisible`。union では、値の実際の型の `isVisible` も確かめる。どちらにもなければ undefined */
-  private visibilityCheck(
-    type: PothosOutputFieldType<Types>,
-  ): VisibilityCheck | undefined {
-    if (type.kind === "List") {
-      return this.visibilityCheck(type.type);
-    }
-    const own = this.typeRestriction(type)?.isVisible;
-    if (type.kind !== "Union") {
-      return own && ((value, ctx) => own(value as never, ctx));
-    }
-    const { name } = this.buildCache.getTypeConfig(type.ref);
-    return async (value, ctx, info) => {
-      if (own && !(await own(value as never, ctx))) {
-        return false;
-      }
-      const union = info.schema.getType(name) as GraphQLUnionType;
-      const resolveType = union.resolveType ?? defaultTypeResolver;
-      const member = await resolveType(value, ctx, info, union);
-      const isVisible = member && this.restriction.types[member]?.isVisible;
-      return isVisible ? isVisible(value as never, ctx) : true;
-    };
-  }
-
-  private typeRestriction(
-    type: PothosOutputFieldType<Types>,
-  ): TypeRestriction | undefined {
-    return type.kind === "List"
-      ? this.typeRestriction(type.type)
-      : this.restriction.types[this.buildCache.getTypeConfig(type.ref).name];
   }
 }
 
@@ -270,10 +148,9 @@ function listNamedFields({
   hiddenInputFields,
 }: SchemaRestriction): string[] {
   return [
-    ...Object.entries(types).flatMap(([type, { fields, hiddenFields }]) =>
-      [...Object.keys(fields ?? {}), ...(hiddenFields ?? [])].map(
-        (field) => `${type}.${field}`,
-      ),
+    ...Object.entries(types).flatMap(
+      ([type, { fields = [], hiddenFields = [] }]) =>
+        [...fields, ...hiddenFields].map((field) => `${type}.${field}`),
     ),
     ...Object.entries(hiddenInputFields).flatMap(([type, fields]) =>
       fields.map((field) => `${type}.${field}`),
@@ -284,14 +161,6 @@ function listNamedFields({
 /** 項目が 1 つも残らなかったルートの型は、スキーマに入れない（読み取りだけを公開するときの Mutation） */
 function withFields(type: GraphQLObjectType | null | undefined) {
   return type && Object.keys(type.getFields()).length > 0 ? type : undefined;
-}
-
-async function filterVisible(
-  values: readonly unknown[],
-  isVisible: (value: unknown) => MaybePromise<boolean>,
-): Promise<unknown[]> {
-  const visible = await Promise.all(values.map(isVisible));
-  return values.filter((_, index) => visible[index]);
 }
 
 // 開発サーバーでは、このファイルを変えるたびに登録し直す
