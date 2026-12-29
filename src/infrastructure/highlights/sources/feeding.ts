@@ -52,6 +52,9 @@ export function feedingRecords(context: HighlightSourceContext) {
   return highlightSource(
     feedingItemsQuery(db, catIds, recentDays(FEEDING_RECORD_DAYS, context), {
       ...FEEDING_ESTIMATE_COLUMNS,
+      foodProductName: foodProducts.name,
+      textureType: foodProducts.textureType,
+      nutritionType: foodProducts.nutritionType,
       leftoverAmountG: feedingRecordItems.leftoverAmountG,
       baseAmount: feedingRecordItems.baseAmount,
       givenAmountLevel: feedingRecordItems.givenAmountLevel,
@@ -67,6 +70,9 @@ export function feedingRecords(context: HighlightSourceContext) {
             amountUnit: item.amountUnit,
             estimatedIntakeG: item.estimatedIntakeG,
             estimatedKcal: item.estimatedKcal,
+            foodProductName: item.foodProductName,
+            textureType: item.textureType,
+            nutritionType: item.nutritionType,
             leftoverAmount: leftoverAmountOf(item),
           },
         })),

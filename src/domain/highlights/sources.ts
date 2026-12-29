@@ -1,9 +1,9 @@
-import type { FeedingSchedule } from "@/db/schema";
+import type { FeedingSchedule, FoodProduct } from "@/db/schema";
 import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
 import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
 
-/** ごはんの記録を読む日数。きょうと、きのうまでの 4 週間 */
-export const FEEDING_RECORD_DAYS = 1 + 4 * 7;
+/** ごはんの記録を読む日数。きょうと、きのうまでの 30 日 */
+export const FEEDING_RECORD_DAYS = 1 + 30;
 
 /** ごはんの月ごとのカロリーを読む月の数。きのうの月を含む */
 export const FEEDING_MONTHS = 12;
@@ -15,10 +15,12 @@ export type HighlightFeedingRecord = {
 };
 
 /** 1 回のごはんの、商品ごとの明細 */
-export type HighlightFeedingItem = FeedingEstimateRecord["items"][number] & {
-  /** 残した量（商品の単位）。あいまいモードでは推定した量で、推定できなければ null */
-  leftoverAmount: number | null;
-};
+export type HighlightFeedingItem = FeedingEstimateRecord["items"][number] &
+  Pick<FoodProduct, "textureType" | "nutritionType"> & {
+    foodProductName: string;
+    /** 残した量（商品の単位）。あいまいモードでは推定した量で、推定できなければ null */
+    leftoverAmount: number | null;
+  };
 
 /** ごはんの 1 か月。1 日の合計がわからない日（基準量のない記録がある日）と、記録のない日は数えない */
 export type FeedingMonth = {

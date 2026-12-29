@@ -17,6 +17,9 @@ export const feedingItem = (
   estimatedIntakeG: 60,
   estimatedKcal: 220,
   leftoverAmount: 0,
+  foodProductName: "ドライフード チキン味",
+  textureType: "dry",
+  nutritionType: "complete",
   ...values,
 });
 
