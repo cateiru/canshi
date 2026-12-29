@@ -317,7 +317,7 @@ export async function insertAccountRows(
     id: id("access"),
     apiTokenId: id("token"),
     method: "GET",
-    path: "/api/v1/cats",
+    path: "/api/v2/graphql#cats",
     status: 200,
   });
   await db

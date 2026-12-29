@@ -1,7 +1,5 @@
-// @vitest-environment node
-import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAccessLogs, apiTokens, type User, users } from "@/db/schema";
+import { apiAccessLogs, apiTokens, type User } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   errorCodeOf,
@@ -64,7 +62,7 @@ const list = async () =>
 
 const ACCESS = {
   method: "GET",
-  path: "/api/v1/cats",
+  path: "/api/v2/graphql#cats",
   status: 200,
   ipAddress: null,
   userAgent: null,
@@ -93,7 +91,7 @@ describe("API トークンを発行する", () => {
       canWrite: true,
     });
     expect(await findApiTokenAccess(token, TEST_D1)).toMatchObject({
-      userId: "user-1",
+      user: { id: "user-1" },
       canWrite: true,
     });
     expect(JSON.stringify(await list())).not.toContain(token);

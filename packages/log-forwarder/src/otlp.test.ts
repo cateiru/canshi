@@ -198,7 +198,7 @@ describe("toOtlpLogsRequest", () => {
       "/cats/REDACTED/notification-settings",
       "/cats/REDACTED/notification-settings",
     ],
-    ["/api/v1/cats", "/api/v1/cats"],
+    ["/api/v2/graphql", "/api/v2/graphql"],
     ["/", "/"],
   ])("パスの ID・トークンのような部分を伏せる（%s）", (path, expected) => {
     const [record] = recordsOf([

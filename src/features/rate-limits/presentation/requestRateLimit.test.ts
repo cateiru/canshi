@@ -134,7 +134,7 @@ describe("limitRequestByIp", () => {
       AUTH_RATE_LIMITER: createFakeRateLimiter(0),
     };
 
-    for (const path of ["/", "/login", "/mcp", "/api/v1/cats", "/oauth"]) {
+    for (const path of ["/", "/login", "/mcp", "/api/v2/graphql", "/oauth"]) {
       expect(await limitRequestByIp(request(path, "POST"), env)).toBe(null);
     }
     expect(env.AUTH_RATE_LIMITER.calls).toEqual([]);

@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { apiAccessLogs, apiTokens, cats, users } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { DEFAULT_PERMISSIONS } from "@/features/external-access/domain/permissionRules";
 import {
   findApiTokenAccess,
   getApiTokenForUser,
@@ -27,7 +26,7 @@ vi.mock("@/db/client", () => ({
 
 const ACCESS = {
   method: "GET",
-  path: "/api/v1/cats",
+  path: "/api/v2/graphql#cats",
   status: 200,
   ipAddress: "192.0.2.1",
   userAgent: "curl/8.0",
@@ -75,14 +74,12 @@ describe("createApiToken", () => {
     expect(JSON.stringify(row)).not.toContain(token);
     expect(await findApiTokenAccess(token, TEST_D1)).toEqual({
       id,
-      userId: "user-1",
       user: expect.objectContaining({ id: "user-1" }),
       canWrite: false,
       // DB には秒の単位で保存する
       expiresAt: new Date(
         Math.floor((expiresAt as Date).getTime() / 1000) * 1000,
       ),
-      permissions: DEFAULT_PERMISSIONS,
     });
     expect(await findApiTokenAccess(`${token}x`, TEST_D1)).toBeNull();
   });
@@ -161,7 +158,7 @@ describe("アクセス履歴", () => {
       id,
       {
         ...ACCESS,
-        path: `/api/v1/${"a".repeat(600)}`,
+        path: `/api/v2/graphql#${"a".repeat(600)}`,
         userAgent: "b".repeat(600),
       },
       new Date(),

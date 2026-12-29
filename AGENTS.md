@@ -190,14 +190,17 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 ## 外部接続（AI との接続・API）
 
-MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作（`src/features/external-access/presentation/operations/**`）を
-呼ぶ。操作は通信の方式に依存させず、呼んだものの呼び方（「この接続」「このトークン」）は `ctx.caller` を使う。
+入口も、許可のしかたも別のもの。
 
-- API は Hono（`@hono/zod-openapi`）で、エンドポイントの一覧（`src/features/api/domain/routes.ts`）と操作の zod スキーマから、
-  ルーティング・引数の検証・仕様（`/api/v1/openapi.json`）を作る（`src/features/api/presentation/app.ts`）
-- 操作を足したら、`src/features/api/domain/routes.ts` にエンドポイントも足す（すべての操作に 1 つずつあることをテストで
-  確かめている）。操作の説明・エラーのメッセージの操作の名前（`list_cats` など）は、API ではエンドポイントに置き換わる
-- 公開した API のパス・引数・応答の項目を、互換性のない形で変えない。変えるときは新しい版（`/api/v2`）を作る
+- AI との接続は、家・ねこ・記録の種類・操作ごとに選んだ範囲（`src/features/external-access/domain/permissionRules.ts`）で動く。
+  MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼び、操作ごとに範囲を確かめる。
+  呼んだものの呼び方（「この接続」）は、メッセージに直接書かず `caller` を使う
+- API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する
+  （下の「外部接続に公開する項目」）。トークンは発行したユーザーとして動き、書き込みは「書く」を許可したものだけができる。
+  公開する Query・Mutation を足したら、ヘルプに載せる一覧
+  （`src/features/api/domain/operations.ts`）にも足す（忘れると `operations.test.ts` が落ちる）
+- できることを足すときは、MCP の操作と GraphQL の両方に要るかを確かめる
+- 公開した API の型・項目・引数を、互換性のない形で変えない（CI の `graphql-schema` が確かめる）
 
 ## GraphQL（Web の画面・スマホアプリ）
 

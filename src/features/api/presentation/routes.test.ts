@@ -36,7 +36,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** user-1 のトークンを発行する。`canWrite` が null のものは、`/api/v1` だけで使えるトークン */
+/** user-1 のトークンを発行する。`canWrite` が null のものは、前の版の API（`/api/v1`）のトークン */
 async function issue(
   canWrite: boolean | null = true,
   expiresAt: Date | null = null,
@@ -333,6 +333,21 @@ describe("/api/v2/graphql", () => {
     expect(await file.text()).toBe(
       readFileSync("schema.external.graphql", "utf8"),
     );
+  });
+});
+
+describe("/api/v1", () => {
+  it("終了したことと、新しい API を伝える", async () => {
+    for (const method of ["GET", "POST"]) {
+      const response = await call("/api/v1/cats", { method });
+      expect(response.status).toBe(410);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "gone",
+          message: expect.stringContaining("/api/v2/graphql"),
+        },
+      });
+    }
   });
 });
 

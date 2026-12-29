@@ -505,10 +505,10 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 - 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。開発サーバー（`pnpm dev`）は
   `src/worker.ts` を通らないため数えない
-- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・`/api/v2`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
+- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v2`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
   通知の登録・テスト通知・テストメール、記録の出力、お問い合わせの送信）は、ユーザーごとに数える。アップロードは大きさで重みを付ける（5 MiB ごとに 1）
-- 超えたときは 429 と `Retry-After: 60` を返す。API（`/api/v1`・`/api/v2`）では、アクセス履歴にも残さない。
-  GraphQL はエラーの `extensions.code` を `RATE_LIMITED` に、`/api/v1` はエラーの種類を `rate_limited` にする
+- 超えたときは 429 と `Retry-After: 60` を返す。API（`/api/v2`）では、アクセス履歴にも残さない。
+  GraphQL はエラーの `extensions.code` を `RATE_LIMITED` にする
 - 数は Cloudflare のロケーションごとのおおよその値で、厳密な上限ではない。バインディングがない・数を確かめられない
   ときは制限しない
 - 上限を変えるときは `wrangler.toml` の `limit` を変える。`period` は 10 か 60（秒）だけで、`Retry-After` の秒数
@@ -759,7 +759,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
     写したもの（`/graphiql/*`、`scripts/viteGraphiql.mts`）を静的なファイルとして配信する
 - `/api/v2/schema.graphql`・`/api/v2/schema.json`：公開しているスキーマ。トークンなしで読める
 - `/api/v2/media/uploads`：記録に付ける写真・動画の下書きのアップロード（multipart/form-data の `file`。動画は `thumbnail` も）
-- `/api/v1`：前の版（REST、`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）
+- `/api/v1`：前の版（REST）。#1126 で終了し、410 と新しい API の案内だけを返す
 - ログインの Cookie ではなくトークンで認証する。トークンは発行したユーザーとして動き、書き込みは許可したトークンだけができる
 - 本番ドメインは Access で保護していないため、Access のログイン画面を挟まずに到達できる。プレビュー URL は Access で
   保護しているため、プレビューの API を外部から呼ぶことはできない
