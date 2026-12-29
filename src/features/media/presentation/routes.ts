@@ -77,11 +77,12 @@ type StoredMediaAsset = Awaited<ReturnType<typeof storeMediaAsset>>;
 async function respondStored(
   c: MediaContext,
   store: () => Promise<StoredMediaAsset>,
+  toView: (asset: StoredMediaAsset) => object = toMediaAssetView,
 ): Promise<Response> {
   try {
     const asset = await store();
     deferWith(c.executionCtx)(() => createThumbnails([asset], c.env));
-    return c.json({ asset: toMediaAssetView(asset) }, 201);
+    return c.json({ asset: toView(asset) }, 201);
   } catch (error) {
     if (error instanceof MediaUploadError) {
       return Response.json({ error: error.message }, { status: error.status });
@@ -134,20 +135,33 @@ async function uploadToRecord(c: MediaContext): Promise<Response> {
 /**
  * フォームでファイルを選んだ時点で呼ぶ、記録に紐付けない下書きのアップロード。返した ID をフォームの送信時に渡すと、
  * 記録の保存と同時に紐付く（`syncRecordMedia`）。紐付かないまま放置された下書きは、次回以降のアップロード時に削除する
+ *
+ * 外部接続の API からも、トークンのユーザーの下書きとして呼ぶ（`toView` で、応答に載せるものを変える）
  */
-async function uploadPending(c: MediaContext): Promise<Response> {
+export async function uploadPending(
+  c: MediaContext,
+  toView?: (asset: StoredMediaAsset) => object,
+): Promise<Response> {
   const uploaded = await readUploadedFile(c);
   if (uploaded instanceof Response) {
     return uploaded;
   }
   const { file, thumbnail } = uploaded;
-  return respondStored(c, async () => {
-    // 放置された下書きも保存容量に数えるため、容量の判定より先に片付ける
-    await deleteStalePendingMediaAssets(new Date(), c.env).catch((error) => {
-      logError("古い下書きの削除に失敗しました", error);
-    });
-    return storePendingMediaAsset({ file, thumbnail }, c.get("user").id, c.env);
-  });
+  return respondStored(
+    c,
+    async () => {
+      // 放置された下書きも保存容量に数えるため、容量の判定より先に片付ける
+      await deleteStalePendingMediaAssets(new Date(), c.env).catch((error) => {
+        logError("古い下書きの削除に失敗しました", error);
+      });
+      return storePendingMediaAsset(
+        { file, thumbnail },
+        c.get("user").id,
+        c.env,
+      );
+    },
+    toView,
+  );
 }
 
 /** 参照できるメディアを返す。別の家の猫のメディアは、存在を明かさないよう、見つからないものと区別しない */
@@ -160,7 +174,7 @@ async function findAccessibleAsset(c: MediaContext, assetId: string) {
 
 export function defineMediaRoutes(app: ServerApp) {
   app.post("/api/media", requireSession, uploadToRecord);
-  app.post("/api/media/uploads", requireSession, uploadPending);
+  app.post("/api/media/uploads", requireSession, (c) => uploadPending(c));
 
   // 元データの配信
   app.get("/media/:assetId", requireSession, async (c) => {
