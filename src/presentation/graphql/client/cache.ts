@@ -414,6 +414,43 @@ export const cacheOptions = {
     TimelineMemorial: embedded,
     WeightChartPoint: embedded,
   },
+  // union に入る型。渡さないと、`... on 型` に当てはまるかを、同じ名前の項目を持つかで推測するため、
+  // `items` を持つ 2 種類のグラフのように似た型を取り違え、読んだ画面のデータがすべて null になる
+  possibleTypes: {
+    HighlightChart: [
+      "HighlightBcsChart",
+      "HighlightColumnChart",
+      "HighlightComparisonChart",
+      "HighlightCountChart",
+      "HighlightDayChart",
+      "HighlightLineChart",
+      "HighlightListChart",
+      "HighlightMemoChart",
+      "HighlightProgressChart",
+      "HighlightRankingChart",
+      "HighlightShareChart",
+      "HighlightTimeChart",
+      "HighlightWeekdayChart",
+    ],
+    TimelineRecord: [
+      "BrushingRecord",
+      "CleaningRecord",
+      "Expense",
+      "FeedingRecord",
+      "HospitalVisit",
+      "MedicationDose",
+      "MemoRecord",
+      "PoopRecord",
+      "ShampooRecord",
+      "Symptom",
+      "TimelineAdoption",
+      "TimelineBirthday",
+      "TimelineMemorial",
+      "VomitRecord",
+      "WaterRecord",
+      "WeightRecord",
+    ],
+  },
   resolvers: {
     Query: {
       // 一覧などで読んだことのある猫は、詳細を初めて開いたときも、読み直すのを待たずに出す
