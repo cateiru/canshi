@@ -1876,7 +1876,10 @@ async function expectChartDrawn(page: Page) {
   ).toBeVisible();
 }
 
-/** 直近365日のカレンダーグラフのマス目が描かれるまで待つ（`expectChartDrawn` と同じ理由） */
+/**
+ * 直近365日のカレンダーグラフのマス目が描かれるまで待つ。データは開いた後に読み始めるため、開いた直後には、枠が
+ * 見えていて `aria-busy` もまだない瞬間がある。枠を待つだけでは、そこで空のグラフを撮ることがある
+ */
 async function expectCalendarChartDrawn(page: Page) {
   await expect(
     page.locator('[class*="calendarCanvas"] svg rect').first(),
