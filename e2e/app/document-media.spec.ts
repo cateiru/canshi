@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { deleteCat, pressUntilVisible } from "./helpers";
 
 // 通院記録（診療明細）・服薬予定（処方箋）に写真を添付し、書類向けの等倍表示モードで閲覧できることを検証する

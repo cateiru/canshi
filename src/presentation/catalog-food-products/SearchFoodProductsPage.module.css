@@ -30,7 +30,7 @@
 }
 
 .card {
-  composes: surface from "../../features/shared/Surface.module.css";
+  composes: surface from "../shared/Surface.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;

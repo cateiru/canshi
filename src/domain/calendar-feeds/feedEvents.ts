@@ -9,7 +9,7 @@ import {
   getNaiveUtcNow,
   naiveUtcToInstant,
   splitDateTimeUtc,
-} from "@/features/shared/datetime";
+} from "@/shared/datetime";
 import { type CalendarEvent, formatUtcDateTime } from "./icalendar";
 
 /*

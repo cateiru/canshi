@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 // 未入力（空文字・null）かどうかは refine 側の必須チェックに任せるため、
 // ここでは「数値として不正」と「0以下」を別メッセージで区別する

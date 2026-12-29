@@ -2,13 +2,13 @@ import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbArchive } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { HouseholdSections } from "@/presentation/households/HouseholdSections";
 import { findFilterHousehold } from "@/presentation/households/householdFilter";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { FoodProductCard } from "./FoodProductCard";
 import styles from "./FoodProductsPage.module.css";
 import {

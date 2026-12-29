@@ -10,7 +10,7 @@ import { ApiTokenForm } from "./ApiTokenForm";
 import type { ApiTokenFormState } from "./issueApiToken";
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
-vi.mock("@/features/navigation/useNavigateAfterSubmit", () => ({
+vi.mock("@/presentation/navigation/useNavigateAfterSubmit", () => ({
   useNavigateAfterSubmit: () => navigate,
 }));
 

@@ -2,7 +2,6 @@ import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
 import type { RemovedHousehold } from "@/domain/households/householdRepository";
 import { HOUSEHOLD_HAS_CATS_MESSAGE } from "@/domain/households/labels";
-import { logError } from "@/features/shared/logError";
 import { createHouseholdRepository } from "@/infrastructure/households/householdRepository";
 import { countHouseholdCats } from "@/infrastructure/households/queries";
 import {
@@ -10,6 +9,7 @@ import {
   type MediaEnv,
 } from "@/infrastructure/media/storage";
 import { deleteRecordExportObjects } from "@/infrastructure/record-exports/storage";
+import { logError } from "@/shared/logError";
 
 /*
  * 家の作成・名前の変更・削除・メンバーの管理（ユースケース）。オーナーであることはリポジトリの

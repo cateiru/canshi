@@ -1,5 +1,5 @@
 import type { MemoLabelView } from "@/domain/entity/memoLabel";
-import { Link } from "@/features/navigation/Link";
+import { Link } from "@/presentation/navigation/Link";
 import styles from "./MemoLabelChip.module.css";
 
 type MemoLabelChipProps = {

@@ -1,12 +1,12 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppHeader } from "@/features/navigation/AppHeader";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { GraphqlProvider } from "@/presentation/graphql/client/GraphqlProvider";
+import { AppHeader } from "@/presentation/navigation/AppHeader";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { ViewerProvider } from "./ViewerProvider";
 
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   usePathname,
   notFound: vi.fn(),
 }));

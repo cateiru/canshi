@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import {
   HELP_SCREENSHOT_SCALE,
   HELP_SCREENSHOT_VIEWPORT,
-} from "../../src/features/help/screenshots";
+} from "../../src/presentation/help/screenshots";
 
 // ヘルプ（`/help/*`）に載せるスクリーンショットを撮る。`pnpm help:screenshots` で実行し、
 // `public/images/help/` の画像を書き換える（e2e/app/help-screenshots.capture.ts）。

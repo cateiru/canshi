@@ -13,11 +13,11 @@ import {
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { generateApiToken, hashApiToken } from "@/domain/api/apiToken";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { solidPng } from "@/features/media/testing/createPng";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import { createTestServer } from "@/server/testing/testServer";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { solidPng } from "@/testing/media/createPng";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import { defineApiRoutes } from "./routes";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

@@ -10,7 +10,7 @@ import {
   getNaiveLocalNow,
   localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 import type { CleaningTargetSchedule } from "./cleaningTarget";
 
 /** 掃除の実施記録（エンティティ）。掃除対象（`CleaningTarget`）に属する */

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 
 /*
  * メモリー（思い出）。旅立った猫を、記録や通知の対象から外して思い出として残す。

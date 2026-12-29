@@ -82,8 +82,6 @@ import { symptomFormSchema } from "@/domain/symptoms/schema";
 import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
 import { waterRecordFormSchema } from "@/domain/water-records/schema";
 import { weightRecordFormSchema } from "@/domain/weight-records/schema";
-import { logError } from "@/features/shared/logError";
-import { paginate } from "@/features/shared/pagination";
 import { getBrushingRecordForCat } from "@/infrastructure/brushing-records/queries";
 import { getCleaningRecordForCat } from "@/infrastructure/cleaning/recordQueries";
 import { listCleaningTargets } from "@/infrastructure/cleaning/targetQueries";
@@ -128,6 +126,8 @@ import { toSymptomFormValues } from "@/presentation/symptoms/formValues";
 import { toVomitRecordFormValues } from "@/presentation/vomit-records/formValues";
 import { toWaterRecordFormValues } from "@/presentation/water-records/formValues";
 import { toWeightRecordFormValues } from "@/presentation/weight-records/formValues";
+import { logError } from "@/shared/logError";
+import { paginate } from "@/shared/pagination";
 import {
   APPROXIMATE_ESTIMATE_DESCRIPTION,
   approximateRateFields,

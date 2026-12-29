@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { Breadcrumb } from "@/components/ui";
-import { notFound, useRouter } from "@/features/navigation/router";
-import { PageTitle } from "@/features/shared/PageTitle";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound, useRouter } from "@/presentation/navigation/router";
+import { PageTitle } from "@/presentation/shared/PageTitle";
 import { FoodProductForm } from "./FoodProductForm";
 import styles from "./FoodProductsPage.module.css";
 import {

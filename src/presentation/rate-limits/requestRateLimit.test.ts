@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import { limitRequestByIp } from "./requestRateLimit";
 
 function request(path: string, method = "GET", ip = "192.0.2.1") {

@@ -114,8 +114,8 @@ self.addEventListener("fetch", (event) => {
   // それ以外（API・記録データを含むページ等）はキャッシュせず素通しする
 });
 
-// `29` の Web Push。通知本文は `src/features/notifications/messages.ts` が
-// 生成した { title, body, url } を JSON でそのまま送っている（`src/features/push/sendPush.ts`）
+// `29` の Web Push。通知本文は `src/domain/notifications/messages.ts` が
+// 生成した { title, body, url } を JSON でそのまま送っている（`src/infrastructure/push/sendPush.ts`）
 self.addEventListener("push", (event) => {
   if (!event.data) {
     return;

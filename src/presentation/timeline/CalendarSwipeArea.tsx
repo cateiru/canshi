@@ -9,7 +9,7 @@ import {
   useTransition,
   ViewTransition,
 } from "react";
-import { useRouter } from "@/features/navigation/router";
+import { useRouter } from "@/presentation/navigation/router";
 import styles from "./CalendarSwipeArea.module.css";
 import { CALENDAR_TRANSITION_TYPE } from "./calendarTransition";
 

@@ -13,8 +13,8 @@ import {
   DEFAULT_API_TOKEN_EXPIRATION,
 } from "@/domain/api/apiToken";
 import { API_TOKEN_EXPIRATION_LABEL } from "@/domain/api/labels";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
-import { Surface } from "@/features/shared/Surface";
+import { useNavigateAfterSubmit } from "@/presentation/navigation/useNavigateAfterSubmit";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./ApiTokenForm.module.css";
 import { ApiTokenPermissionField } from "./ApiTokenPermissionField";
 import { IssuedApiTokenModal } from "./IssuedApiTokenModal";

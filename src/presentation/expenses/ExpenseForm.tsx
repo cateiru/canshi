@@ -12,12 +12,12 @@ import {
 import type { ExpenseCategory } from "@/db/schema";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
 import { EXPENSE_CATEGORY_LABEL } from "@/domain/expenses/labels";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaAttachmentField } from "@/presentation/media/MediaAttachmentField";
 import { useMediaAttachments } from "@/presentation/media/useMediaAttachments";
 import { useMediaFormAction } from "@/presentation/media/useMediaFormAction";
+import { getLocalNowParts } from "@/shared/datetime";
 import styles from "./ExpenseForm.module.css";
 import type { ExpenseFormValuesFragment } from "./expenses.generated";
 import {

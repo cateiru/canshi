@@ -10,7 +10,7 @@ import {
 import {
   HELP_SCREENSHOT_NAMES,
   type HelpScreenshotName,
-} from "../../src/features/help/screenshots";
+} from "../../src/presentation/help/screenshots";
 import {
   executeSql,
   fillAndKeep,
@@ -24,7 +24,7 @@ import { openMcpConsentPage } from "./mcpConsent";
 //
 // 毎回新しいユーザーでログインし、家の作成・ねこの登録・ごはんの設定・記録を実際に操作しながら、
 // 各画面を `public/images/help/<name>.webp` に書き出す。撮る画像の名前は
-// `src/features/help/screenshots.ts` の HELP_SCREENSHOT_NAMES と揃える。
+// `src/presentation/help/screenshots.ts` の HELP_SCREENSHOT_NAMES と揃える。
 //
 // ローカルの D1 に書き込むため、事前に `pnpm db:migrate:local` を実行しておくこと。
 // 日付は撮影した日の日付になる（VRT と違い、撮るたびに同じ画像になることは求めない）。

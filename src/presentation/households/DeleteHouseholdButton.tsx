@@ -1,7 +1,7 @@
 import { useState, useTransition } from "react";
 import { addToast, Button, FormField, Modal } from "@/components/ui";
-import type { SubmitRedirect } from "@/features/navigation/types";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
+import { useNavigateAfterSubmit } from "@/presentation/navigation/useNavigateAfterSubmit";
 import styles from "./DeleteHouseholdButton.module.css";
 
 type DeleteHouseholdButtonProps = {

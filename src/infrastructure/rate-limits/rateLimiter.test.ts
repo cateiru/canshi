@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import { isRateLimited } from "./rateLimiter";
 
 afterEach(() => {

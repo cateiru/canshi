@@ -7,7 +7,6 @@ import type { HospitalVisit, Medication } from "@/db/schema";
 import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/domain/hospital-visits/media";
 import { isNeuterVisitReason } from "@/domain/hospital-visits/neuterVisit";
 import { hospitalVisitFormSchema } from "@/domain/hospital-visits/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countHospitalVisits,
   getHospitalVisitForCat,
@@ -45,6 +44,7 @@ import {
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
 import { loadSymptom, symptomRef } from "@/presentation/symptoms/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import {
   type HospitalVisitCalendarDatum,
   toHospitalVisitCalendarData,

@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import packageJson from "../../../package.json";
 import { Breadcrumb, ButtonLink, Footer } from ".";
 

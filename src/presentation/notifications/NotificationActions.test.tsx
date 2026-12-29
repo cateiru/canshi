@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NotificationKind } from "@/db/schema";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { NotificationActions } from "./NotificationActions";
 import {
   MarkCleaningNotificationDoneDocument,

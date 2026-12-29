@@ -4,7 +4,7 @@ import {
   thumbnailObjectKeyOf,
   videoFrameObjectKeyOf,
 } from "@/domain/media/objectKey";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 
 /** 同じ URL の中身が変わらないもの */
 const IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";

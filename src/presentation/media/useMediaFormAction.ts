@@ -3,7 +3,7 @@ import {
   MEDIA_ASSET_IDS_FIELD,
   MEDIA_FIELD_MARKER,
 } from "@/domain/media/formFields";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
+import { useNavigateAfterSubmit } from "@/presentation/navigation/useNavigateAfterSubmit";
 import type { MediaAttachmentsController } from "./useMediaAttachments";
 
 /**

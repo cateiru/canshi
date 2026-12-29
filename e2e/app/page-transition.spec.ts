@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pageTransitionName } from "../../src/features/navigation/pageCrossfade";
+import { pageTransitionName } from "../../src/presentation/navigation/pageCrossfade";
 import {
   deleteCat,
   openCatRegistration,

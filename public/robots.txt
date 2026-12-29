@@ -1,6 +1,6 @@
 # ヘルプ・利用規約・プライバシーポリシーだけを、検索エンジンと AI のクローラーに読ませる。ログイン画面（/login）は
-# LP（about.canshi.app）から案内するため、読ませない。ページを足したら、sitemap.xml（src/features/help/sitemap.ts）と
-# canonical（src/features/shared/pageMeta.ts の `canonical`）も合わせる。
+# LP（about.canshi.app）から案内するため、読ませない。ページを足したら、sitemap.xml（src/presentation/help/sitemap.ts）と
+# canonical（src/presentation/shared/pageMeta.ts の `canonical`）も合わせる。
 # 先に一致した行を使うクローラーもあるため、Allow を Disallow より先に書く
 User-Agent: *
 Allow: /help

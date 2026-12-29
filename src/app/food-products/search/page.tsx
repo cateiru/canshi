@@ -1,7 +1,7 @@
 import { parseCatalogSearchParams } from "@/domain/catalog-food-products/search";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { SearchFoodProductsPage } from "@/presentation/catalog-food-products/SearchFoodProductsPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "共通のごはん商品から探す" });
 

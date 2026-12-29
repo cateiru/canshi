@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
 import { API_TOKEN_EXPIRATIONS } from "./apiToken";
 
 export const API_TOKEN_NAME_MAX_LENGTH = 50;

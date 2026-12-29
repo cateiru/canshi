@@ -5,7 +5,7 @@
  * それ以外の入力はすでに「naive ローカル日付」になっている：
  * - `cats.birthDate` は時刻を持たない `YYYY-MM-DD` 文字列
  * - `shampooRecords.performedAt` などの発生日時は、フォームに入力したローカル時計の数字を
- *   そのまま UTC として保存した「naive UTC」（`src/features/shared/datetime.ts` の
+ *   そのまま UTC として保存した「naive UTC」（`src/shared/datetime.ts` の
  *   `combineDateTimeUtc` を参照）。この値をさらに `Intl` でタイムゾーン変換すると
  *   二重変換になり日付がずれるため、UTC フィールドをそのまま読む
  *

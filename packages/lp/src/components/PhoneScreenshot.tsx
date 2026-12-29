@@ -24,7 +24,7 @@ type PhoneScreenshotProps = {
 
 /**
  * スマートフォンのスクリーンショットを見せる。画像は、ヘルプと同じもの（リポジトリルートの
- * public/images/help/。撮り直し方は src/features/help/README.md）と、LP のためのもの
+ * public/images/help/。撮り直し方は src/presentation/help/README.md）と、LP のためのもの
  * （src/assets/screenshots/）がある
  */
 export function PhoneScreenshot({

@@ -9,7 +9,6 @@ import type { MemoRecord } from "@/db/schema";
 import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { MEMO_RECORD_MEDIA_TYPE } from "@/domain/memo-records/media";
 import { memoRecordFormSchema } from "@/domain/memo-records/schema";
-import { JST_OFFSET_MS, splitDateTimeUtc } from "@/features/shared/datetime";
 import { listMemoLabelsByRecordIds } from "@/infrastructure/memo-records/labelQueries";
 import {
   countMemoRecords,
@@ -44,6 +43,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { JST_OFFSET_MS, splitDateTimeUtc } from "@/shared/datetime";
 import { toMemoRecordFormValues } from "./formValues";
 import { memoLabelRef } from "./labelGraphql";
 

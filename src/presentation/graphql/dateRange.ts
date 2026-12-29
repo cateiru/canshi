@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DateRange } from "@/db/dateRange";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 import type { GraphqlBuilder } from "./builder";
 import { type GraphqlFieldErrors, invalidInputError } from "./errors";
 

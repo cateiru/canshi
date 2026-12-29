@@ -227,7 +227,7 @@
 
 ### Next.js をやめる（#1037）
 
-- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。先にここへまとめてから
+- 画面と共通の部品が使うルーターの機能は、`src/presentation/navigation` の `router`・`Link` から import する。先にここへまとめてから
   切り替えたため、画面の部品はほとんど変えずに済んだ
 - `page.tsx` の置き場所と名前は変えず、`src/app/routes.ts` で URL との対応を作る。React Router の決まり（`cats.$catId.tsx` など）に
   合わせて動かすと、すべての画面の履歴が追いにくくなるため
@@ -259,7 +259,7 @@
   動かず、次からはブラウザに残ったものを使う
 - 以前の URL（`/home` など）からの移動は、`_redirects` ではなく画面の `clientLoader` で行う。開発サーバーでも同じに動かすため
 - デプロイすると前の版の JavaScript は消える。前の版を開いたままの画面が読めなかったときは、ページごと読み直す
-  （`src/features/navigation/staleAssets.ts`）
+  （`src/presentation/navigation/staleAssets.ts`）
 - HTML に書く絶対 URL（canonical・共有画像・ヘルプの URL の例）は、アクセス先のホストではなく、本番の公開 URL（`SITE_ORIGIN`）から
   作る。静的な HTML はホストを知らないため。ヘルプの URL の例だけは、ブラウザで動き出してから今のホストに替える
 - `robots.txt`・`sitemap.xml`・`manifest.webmanifest` は `public/` の静的なファイルにした。sitemap.xml は、ヘルプの記事を足したら

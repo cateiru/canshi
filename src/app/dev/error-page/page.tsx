@@ -1,5 +1,5 @@
-import { ServerErrorView } from "@/features/shared/ErrorView/ServerErrorView";
-import { pageMeta } from "@/features/shared/pageMeta";
+import { ServerErrorView } from "@/presentation/shared/ErrorView/ServerErrorView";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "エラーページ",

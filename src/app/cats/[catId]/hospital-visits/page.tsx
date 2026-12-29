@@ -1,8 +1,8 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 import { HospitalVisitsPage } from "@/presentation/hospital-visits/HospitalVisitsPage";
 import { NEUTER_CONFIRM_PARAM } from "@/presentation/hospital-visits/neuterConfirm";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "通院記録" });
 

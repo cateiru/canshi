@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GIVEN_AMOUNT_LEVELS, LEFTOVER_LEVELS } from "@/db/schema";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
 import {
   approximateRatesShape,
   baseAmountSchema,

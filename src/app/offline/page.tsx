@@ -1,4 +1,4 @@
-import { pageMeta } from "@/features/shared/pageMeta";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 import type { PageHandle } from "../root";
 import styles from "./page.module.css";
 

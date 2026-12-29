@@ -13,7 +13,7 @@ import { type MediaFormState, useMediaFormAction } from "./useMediaFormAction";
 
 const replace = vi.fn();
 const back = vi.fn();
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => ({ replace, back, push: vi.fn(), refresh: vi.fn() }),
 }));
 

@@ -13,7 +13,6 @@ import {
 } from "@/domain/medications/history";
 import { MEDICATION_MEDIA_TYPE } from "@/domain/medications/media";
 import { medicationFormSchema } from "@/domain/medications/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   getMedicationForCat,
   listMedicationsByCatIds,
@@ -42,6 +41,7 @@ import {
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
 import { loadSymptom, symptomRef } from "@/presentation/symptoms/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toMedicationFormValues } from "./formValues";
 
 /** 服薬予定。猫を参照できることを確かめたものだけを返す */

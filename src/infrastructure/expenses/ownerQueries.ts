@@ -15,7 +15,7 @@ import {
   expenseRecordCats,
   expenseRecords,
 } from "@/db/schema";
-import type { YearMonth } from "@/features/shared/yearMonth";
+import type { YearMonth } from "@/shared/yearMonth";
 
 /*
  * 支出の一覧・集計を、家ごと・猫ごとにまとめて読む（家・猫を参照できるかは呼び出し元で確かめる）

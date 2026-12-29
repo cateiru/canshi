@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { notFound } from "@/features/navigation/router";
+import { notFound } from "@/presentation/navigation/router";
 import PageBoundary, { ErrorBoundary } from "./PageBoundary";
 
 function renderPage(Page: () => never) {

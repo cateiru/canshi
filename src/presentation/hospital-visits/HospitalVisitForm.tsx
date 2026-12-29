@@ -9,12 +9,12 @@ import {
   Textarea,
 } from "@/components/ui";
 import { isNeuterVisitReason } from "@/domain/hospital-visits/neuterVisit";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { useGraphqlFetch } from "@/presentation/graphql/client/useGraphqlFetch";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaAttachmentField } from "@/presentation/media/MediaAttachmentField";
 import { useMediaAttachments } from "@/presentation/media/useMediaAttachments";
 import { useMediaFormAction } from "@/presentation/media/useMediaFormAction";
+import { getLocalNowParts } from "@/shared/datetime";
 import { ExpenseLinkConfirmModal } from "./ExpenseLinkConfirmModal";
 import styles from "./HospitalVisitForm.module.css";
 import {

@@ -4,7 +4,7 @@ import {
   LOGIN_OPTIONS_PATH,
   type LoginOptions,
 } from "@/domain/auth/loginOptions";
-import { notFound } from "@/features/navigation/router";
+import { notFound } from "@/presentation/navigation/router";
 
 /** 手元の開発サーバーでは、読むのを待たずに出す */
 const isDevelopment = process.env.NODE_ENV !== "production";

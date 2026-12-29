@@ -25,11 +25,8 @@ import {
   weightRecords,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { createApiSchema } from "./schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

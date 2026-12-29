@@ -8,7 +8,6 @@ import {
   MISSING_CLIENT_ERROR_MESSAGE,
   MISSING_USER_ERROR_MESSAGE,
 } from "@/domain/mcp/props";
-import { logError } from "@/features/shared/logError";
 import { getUserById } from "@/infrastructure/auth/users";
 import { getMcpPermissions } from "@/infrastructure/mcp/permissions";
 import { registerOperations } from "@/presentation/external-access/operations";
@@ -23,6 +22,7 @@ import type {
   OperationRegistry,
   OperationResult,
 } from "@/presentation/external-access/operations/registry";
+import { logError } from "@/shared/logError";
 
 /**
  * `OAuthProvider` の `apiHandler` に渡す、MCP サーバー（`route`、`/mcp`）の HTTP ハンドラを作る。

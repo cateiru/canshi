@@ -1,8 +1,8 @@
 import { HelpIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { HELP_CATEGORIES, helpHref } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { HELP_CATEGORIES, helpHref } from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import { TourStartCard } from "@/presentation/tour/TourStartCard";
 import styles from "./page.module.css";
 

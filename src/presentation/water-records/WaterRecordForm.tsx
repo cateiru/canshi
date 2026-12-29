@@ -10,9 +10,9 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
+import { getLocalNowParts } from "@/shared/datetime";
 import type { WaterRecordFormState } from "./saveWaterRecord";
 import styles from "./WaterRecordForm.module.css";
 import type { WaterRecordFormValuesFragment } from "./waterRecords.generated";

@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SubmitRedirect } from "@/features/navigation/types";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), back: vi.fn() }));
-vi.mock("@/features/navigation/router", () => ({ useRouter: () => router }));
+vi.mock("@/presentation/navigation/router", () => ({
+  useRouter: () => router,
+}));
 
 const STICK = { size: { amountG: 14, unit: "本" }, label: "14g/本" };
 const BAG = { size: { amountG: 1500, unit: null }, label: "1.5kg" };

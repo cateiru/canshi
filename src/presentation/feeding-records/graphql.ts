@@ -19,7 +19,6 @@ import {
   feedingRecordFormSchema,
   feedingRecordScreenFormSchema,
 } from "@/domain/feeding-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countFeedingRecords,
   type FeedingEstimateRecord,
@@ -63,6 +62,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { type FeedingChartPoint, toFeedingChartPoints } from "./chart";
 import { toFeedingRecordFormValues } from "./formValues";
 

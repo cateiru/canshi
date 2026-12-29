@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 /** 桁あふれで集計が壊れないようにするための上限（1億円未満） */
 export const MAX_AMOUNT_YEN = 99_999_999;

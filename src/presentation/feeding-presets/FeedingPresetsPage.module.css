@@ -1,13 +1,13 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../shared/PageLayout.module.css";
 }
 
 .header {
-  composes: header from "../../features/shared/PageLayout.module.css";
+  composes: header from "../shared/PageLayout.module.css";
 }
 
 .list {
-  composes: list from "../../features/shared/PageLayout.module.css";
+  composes: list from "../shared/PageLayout.module.css";
 }
 
 .emptyActions {
@@ -15,16 +15,16 @@
 }
 
 .cardActions {
-  composes: actions from "../../features/shared/PageLayout.module.css";
+  composes: actions from "../shared/PageLayout.module.css";
   margin-top: var(--space-4);
 }
 
 .emptyState {
-  composes: emptyState from "../../features/shared/PageLayout.module.css";
+  composes: emptyState from "../shared/PageLayout.module.css";
 }
 
 .preset {
-  composes: surface from "../../features/shared/Surface.module.css";
+  composes: surface from "../shared/Surface.module.css";
 }
 
 .presetHeader {

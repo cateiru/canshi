@@ -40,12 +40,12 @@ import {
   type PermissionRecordType,
 } from "@/domain/external-access/permissionRules";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import type { OperationContext } from "./context";
 import { MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
 import type { OperationRegistry, OperationResult } from "./registry";
 
-// `src/features/symptoms/actions.test.ts` と同様に、`getDb` をテスト用の sql.js に差し替え、
+// `src/application/symptoms/mutations.test.ts` と同様に、`getDb` をテスト用の sql.js に差し替え、
 // D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う。商品画像の保存（R2）は
 // このテストの対象外のため差し替える（共通のごはん商品の画像の加工は差し替えずに行う）
 let db: ReturnType<typeof getDb>;

@@ -1,9 +1,9 @@
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HouseholdRelationDiagram } from "@/features/help/HouseholdRelationDiagram";
-import { getHelpTopic } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HouseholdRelationDiagram } from "@/presentation/help/HouseholdRelationDiagram";
+import { getHelpTopic } from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "households-and-cats";
 

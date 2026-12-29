@@ -10,13 +10,10 @@ import {
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import * as storage from "@/infrastructure/media/storage";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

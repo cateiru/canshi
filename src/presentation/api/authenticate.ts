@@ -4,8 +4,6 @@ import {
   RATE_LIMITED_MESSAGE,
   type RateLimitScope,
 } from "@/domain/rate-limits/rateLimitPolicy";
-import type { Defer } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
 import {
   type ApiTokenAccess,
   findApiTokenAccess,
@@ -15,6 +13,8 @@ import {
   type RateLimitEnv,
 } from "@/infrastructure/rate-limits/rateLimiter";
 import { rateLimitedHeaders } from "@/presentation/rate-limits/responses";
+import type { Defer } from "@/shared/defer";
+import { logError } from "@/shared/logError";
 
 const RATE_LIMIT_SCOPE: RateLimitScope = "api";
 
@@ -32,7 +32,7 @@ export type ApiRejection = {
 
 /**
  * `Authorization: Bearer` の API トークンを確かめる。Cookie は見ない。
- * トークンのユーザーごとに数え、短い時間に集中したら断る（`src/features/rate-limits`）
+ * トークンのユーザーごとに数え、短い時間に集中したら断る（`src/presentation/rate-limits`）
  */
 export async function authenticateApiToken(
   headers: Headers,

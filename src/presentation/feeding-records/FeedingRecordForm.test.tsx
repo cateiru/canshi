@@ -1,13 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import type { FeedingPresetView } from "@/presentation/feeding-presets/feedingPresetView";
 import type { FoodProductOption } from "@/presentation/food-products/foodProductView";
 import type { GraphqlFormState } from "@/presentation/graphql/client/useGraphqlMutation";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { FeedingRecordForm } from "./FeedingRecordForm";
 
 // useSubmitActionState が使うルーターのフックをテスト用に差し替える
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 

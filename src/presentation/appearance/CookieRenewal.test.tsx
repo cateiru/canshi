@@ -1,14 +1,14 @@
 import { render } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { usePathname } from "@/features/navigation/router";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { usePathname } from "@/presentation/navigation/router";
 import { CookieRenewal } from "./CookieRenewal";
 import { renewCookies } from "./renewCookies";
 
 vi.mock("@/presentation/auth/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
-vi.mock("@/features/navigation/router", () => ({ usePathname: vi.fn() }));
+vi.mock("@/presentation/navigation/router", () => ({ usePathname: vi.fn() }));
 vi.mock("./renewCookies", () => ({ renewCookies: vi.fn() }));
 
 const viewer = { id: "user-1" } as ReturnType<typeof useViewer>["viewer"];

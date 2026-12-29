@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { feedingRecordItems, feedingRecords, foodProducts } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { listFeedingRecordItemsByRecordIds } from "./queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

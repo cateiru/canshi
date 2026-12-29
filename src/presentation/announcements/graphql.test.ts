@@ -2,11 +2,8 @@
 import { expect, it, vi } from "vitest";
 import { announcements } from "@/db/schema";
 import { createTestDb } from "@/db/testing/testDb";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

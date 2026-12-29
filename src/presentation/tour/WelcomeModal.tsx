@@ -12,7 +12,7 @@ import {
   TOUR_WELCOME,
   TOUR_WELCOME_INVITED,
 } from "@/domain/tour/tour";
-import { usePathname, useRouter } from "@/features/navigation/router";
+import { usePathname, useRouter } from "@/presentation/navigation/router";
 import { writeTourState } from "./tourState";
 import styles from "./WelcomeModal.module.css";
 

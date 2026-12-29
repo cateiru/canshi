@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SITE_ORIGIN } from "../../src/features/shared/siteOrigin";
+import { SITE_ORIGIN } from "../../src/shared/siteOrigin";
 
 // CRUD 操作を持たない静的なページの表示内容を確認する
 test("更新情報ページに見出しとリリースノートが表示される", async ({ page }) => {

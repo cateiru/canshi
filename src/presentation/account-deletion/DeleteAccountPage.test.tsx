@@ -1,10 +1,10 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { GraphqlProvider } from "@/presentation/graphql/client/GraphqlProvider";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { DeleteAccountPage } from "./DeleteAccountPage";
 
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   notFound: vi.fn(),
   useRouter: () => ({ refresh: vi.fn() }),
 }));

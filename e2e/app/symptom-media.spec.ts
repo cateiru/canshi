@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { deleteCat } from "./helpers";
 
 // 症状記録に動画と写真を添付し、動画はブラウザ側で生成したサムネイルが一覧に表示され、モーダルで再生できることを検証する

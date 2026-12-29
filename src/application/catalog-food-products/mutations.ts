@@ -11,7 +11,6 @@ import {
 } from "@/domain/media/limits";
 import type { MediaSaveError } from "@/domain/media/saveError";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { logError } from "@/features/shared/logError";
 import {
   type CatalogFoodProductEnv,
   createCatalogFoodProductRepository,
@@ -31,6 +30,7 @@ import {
   readMediaObject,
   storeMediaAsset,
 } from "@/infrastructure/media/storage";
+import { logError } from "@/shared/logError";
 
 /*
  * 共通のごはん商品の保存（ユースケース）。登録・更新・画像の差し替えは AI との接続（MCP）から使い、

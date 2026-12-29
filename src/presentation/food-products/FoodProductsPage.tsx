@@ -7,8 +7,6 @@ import {
   FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
   FOOD_PRODUCT_IN_USE_MESSAGE,
 } from "@/domain/food-products/labels";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
 import { useGraphqlDelete } from "@/presentation/graphql/client/useGraphqlDelete";
@@ -18,6 +16,8 @@ import {
   findFilterHousehold,
   householdSettingsBreadcrumbItems,
 } from "@/presentation/households/householdFilter";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { ArchiveFoodProductButton } from "./ArchiveFoodProductButton";
 import { DeleteFoodProductButton } from "./DeleteFoodProductButton";
 import { FoodProductCard } from "./FoodProductCard";

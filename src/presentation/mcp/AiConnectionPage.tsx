@@ -1,14 +1,14 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbEye } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { PermissionsForm } from "@/presentation/external-access/PermissionsForm";
 import { toPermissionTree } from "@/presentation/external-access/permissionTree";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./AiConnectionPage.module.css";
 import {
   AiConnectionPageDocument,

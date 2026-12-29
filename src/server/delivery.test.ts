@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import type { RouteConfigEntry } from "@react-router/dev/routes";
 import { describe, expect, it, vi } from "vitest";
-import { sitemapPaths } from "@/features/help/sitemap";
-import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
-import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
+import { sitemapPaths } from "@/presentation/help/sitemap";
+import { PRIVACY_AMENDMENTS } from "@/presentation/legal/privacyAmendments";
+import { TERMS_AMENDMENTS } from "@/presentation/legal/termsAmendments";
 import routerConfig from "../../react-router.config";
 import { createServer } from "./app";
 import { pages } from "./pages";

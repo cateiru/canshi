@@ -1,4 +1,4 @@
-import { pageMeta } from "@/features/shared/pageMeta";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 import { EditWeightRecordPage } from "@/presentation/weight-records/EditWeightRecordPage";
 
 export const meta = pageMeta({ title: "体重記録を編集する" });

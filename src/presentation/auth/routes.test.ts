@@ -7,7 +7,6 @@ import {
   MINIMUM_APP_VERSIONS,
 } from "@/domain/auth/appVersion";
 import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
@@ -19,6 +18,7 @@ import {
   TEST_ORIGIN as ORIGIN,
   setCookieOf,
 } from "@/server/testing/testServer";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { defineAuthRoutes } from "./routes";
 
 const USER_AGENT =

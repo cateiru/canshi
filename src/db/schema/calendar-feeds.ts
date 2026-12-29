@@ -5,7 +5,7 @@ import { users } from "./users";
 /**
  * カレンダーの購読 URL（#452）。Google カレンダーなどのカレンダーアプリに URL を登録すると、
  * ユーザーが参照できるねこの掃除・通院などの予定を iCalendar で読める
- * （`src/features/calendar-feeds`）。ユーザーごとに 1 つ持つ。
+ * （`src/application/calendar-feeds`）。ユーザーごとに 1 つ持つ。
  *
  * カレンダーアプリはログインできないため、URL に含めたトークンで認証する。トークンそのものは保存せず、
  * そのハッシュ（SHA-256）を持つ（`sessions`・`api_tokens` と同じ）ため、URL を表示できるのは

@@ -11,11 +11,8 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 // テストの DB はすぐに応答するため、猫を確かめる間に D1 との往復の時間がかかることを再現する

@@ -11,8 +11,8 @@ import {
   TermsIcon,
 } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { pageMeta } from "@/features/shared/pageMeta";
+import { PRIVACY_PATH, TERMS_PATH } from "@/presentation/legal/constants";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 import styles from "./page.module.css";
 
 export const meta = pageMeta({

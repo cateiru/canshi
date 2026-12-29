@@ -9,7 +9,7 @@ import {
   TbWash,
 } from "react-icons/tb";
 import { Button, Checkbox, FormField } from "@/components/ui";
-import { Surface } from "@/features/shared/Surface";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./NotificationSettingsForm.module.css";
 import type { CatNotificationSettingsFieldsFragment } from "./notificationSettings.generated";
 import {

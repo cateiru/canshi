@@ -14,8 +14,6 @@ import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,
 } from "@/domain/rate-limits/rateLimitPolicy";
-import { deferWith } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
 import { isDevPagesEnabled } from "@/infrastructure/auth/developmentLogin";
 import { getMediaAssetById } from "@/infrastructure/media/queries";
 import { resolveMediaRecordOwner } from "@/infrastructure/media/recordOwner";
@@ -29,6 +27,8 @@ import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import { requireSession } from "@/presentation/auth/requireSession";
 import { rateLimitedHeaders } from "@/presentation/rate-limits/responses";
 import type { ServerApp, ServerEnv } from "@/server/types";
+import { deferWith } from "@/shared/defer";
+import { logError } from "@/shared/logError";
 
 const RECORD_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 

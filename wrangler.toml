@@ -137,7 +137,7 @@ enabled = true
 invocation_logs = true
 
 # エラーのログを、Tail Worker（`packages/log-forwarder`）で Mackerel に送る（#828）。送るのは `event` を付けた
-# 構造化イベント（`src/features/shared/logError.ts`）と、失敗した実行の要約だけ。
+# 構造化イベント（`src/shared/logError.ts`）と、失敗した実行の要約だけ。
 # `canshi-log-forwarder` がないと、このデプロイが失敗する。下の `[previews]` には引き継がれないため、
 # プレビューのログは送らない（Workers Logs には残る）
 [[tail_consumers]]

@@ -1,6 +1,6 @@
 import type { PoopRecord } from "@/db/schema";
 import type { PoopRecordFormInput } from "@/domain/poop-records/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** うんちの記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { PoopRecord };

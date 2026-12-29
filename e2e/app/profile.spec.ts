@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { fillAndKeep } from "./helpers";
 
 // アカウント設定のプロフィール（名前・アイコン）の編集を検証する。ログインユーザーは全テストで共有しているため、

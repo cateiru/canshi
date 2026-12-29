@@ -16,7 +16,7 @@ import {
   THEMES,
   type Theme,
 } from "@/domain/appearance/preferences";
-import { Surface } from "@/features/shared/Surface";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./AppearanceSettings.module.css";
 import { saveAppearance } from "./saveAppearance";
 import { useAppearance } from "./useAppearance";

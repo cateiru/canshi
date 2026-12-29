@@ -4,16 +4,16 @@ import {
   GIVEN_AMOUNT_LEVEL_LABEL,
   LEFTOVER_LEVEL_LABEL,
 } from "@/domain/feeding-records/labels";
-import { HelpArticle } from "@/features/help/HelpArticle";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
 import {
   type HelpComparisonRow,
   HelpComparisonTable,
-} from "@/features/help/HelpComparisonTable";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpScreenshot } from "@/features/help/HelpScreenshot";
-import { getHelpTopic } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+} from "@/presentation/help/HelpComparisonTable";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpScreenshot } from "@/presentation/help/HelpScreenshot";
+import { getHelpTopic } from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "feeding-modes";
 

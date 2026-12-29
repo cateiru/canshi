@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildMinimalExifTiff, buildPngChunk } from "@/domain/media/exif";
-import { solidPng } from "@/features/media/testing/createPng";
 import type { ImageProcessorEnv } from "@/infrastructure/media/imageProcessor";
+import { solidPng } from "@/testing/media/createPng";
 import { toCatalogImage } from "./image";
 
 /*

@@ -1,5 +1,5 @@
 import type { CleaningRecord } from "@/db/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
+import { splitDateTimeUtc } from "@/shared/datetime";
 
 export type CleaningRecordCalendarDatum = {
   day: string;

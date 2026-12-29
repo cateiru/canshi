@@ -23,7 +23,7 @@ import {
   updateFeedingScheduleNotify,
 } from "./mutations";
 
-// `src/features/households/management.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
+// `src/application/households/management.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,

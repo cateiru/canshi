@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import type { MediaAssetView } from "@/domain/media/view";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { solidPng } from "@/features/media/testing/createPng";
 import { createSession } from "@/infrastructure/auth/sessions";
 import { createTestServer, setCookieOf } from "@/server/testing/testServer";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { solidPng } from "@/testing/media/createPng";
 import { defineMediaRoutes } from "./routes";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

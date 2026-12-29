@@ -14,11 +14,8 @@ import {
   CLOSED_INQUIRY_MESSAGE,
 } from "@/domain/inquiries/labels";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

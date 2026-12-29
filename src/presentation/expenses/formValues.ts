@@ -1,10 +1,10 @@
 import type { ExpenseRecord } from "@/db/schema";
 import type { ExpenseLinks } from "@/domain/entity/expenseRecord";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   type FormValues,
   toOptionalValue,
 } from "@/presentation/external-access/operations/formValues";
+import { splitDateTimeUtc } from "@/shared/datetime";
 
 /**
  * 保存済みの記録を、フォームの値にする。AI との接続・API・GraphQL の編集で、指定された項目だけを

@@ -5,9 +5,9 @@ import {
   ExternalConnectionIcon,
 } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { CALENDAR_FEED_SETTINGS_PATH } from "@/presentation/calendar-feeds/paths";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import styles from "./page.module.css";
 
 export const meta = pageMeta({

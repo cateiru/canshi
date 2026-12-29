@@ -10,7 +10,7 @@ import { TEST_D1 } from "@/db/testing/testDb";
 import { resolveConnection, withMcpClientId } from "./clientId";
 import { D1KvStore } from "./d1KvStore";
 
-// `src/features/auth/sessions.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
+// `src/infrastructure/auth/sessions.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,

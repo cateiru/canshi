@@ -1,10 +1,10 @@
 import { AiConnectionIcon } from "@canshi/shared/ui/RecordIcons";
 import { TbEye, TbPlugConnected } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, Heading } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./AiConnectionsPage.module.css";
 import {
   type AiConnectionFieldsFragment,

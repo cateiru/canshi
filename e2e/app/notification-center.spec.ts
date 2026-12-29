@@ -74,7 +74,7 @@ test("掃除の通知を「掃除して完了にする」と対応済み一覧�
 test("通知を延期すると未対応一覧から消える", async ({ page }) => {
   // 延期の期日到来（最短でも1日延期）までは待てないため、この E2E では
   // 「延期後に未対応一覧から消える」ことのみ確認する。到来後に再び未対応・未読として
-  // 扱われることは、時刻を制御できる `src/features/notifications/queries.test.ts` の
+  // 扱われることは、時刻を制御できる `src/infrastructure/notifications/queries.test.ts` の
   // 結合テストで確認している（PR #41 レビュー対応）
   const catName = `テスト猫-${Date.now()}`;
   await openCatRegistration(page);

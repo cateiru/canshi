@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import NotFound from "./not-found";
 
 describe("NotFound", () => {

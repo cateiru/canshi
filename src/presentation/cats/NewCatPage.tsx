@@ -1,10 +1,10 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { Breadcrumb, ButtonLink } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { CatForm } from "./CatForm";
 import { CatIcon } from "./CatIcon";
 import styles from "./CatsPage.module.css";

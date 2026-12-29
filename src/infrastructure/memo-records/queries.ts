@@ -8,7 +8,7 @@ import {
   selectRecordPages,
 } from "@/db/recordPages";
 import { type MemoRecord, memoRecordLabels, memoRecords } from "@/db/schema";
-import { JST_OFFSET_MS } from "@/features/shared/datetime";
+import { JST_OFFSET_MS } from "@/shared/datetime";
 
 /**
  * メモを並べる日時（秒）。日付を残したメモは残した日付、日付を残さないメモは作成日時を使う。

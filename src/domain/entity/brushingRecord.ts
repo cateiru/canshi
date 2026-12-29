@@ -1,6 +1,6 @@
 import type { BrushingRecord } from "@/db/schema";
 import type { BrushingRecordFormInput } from "@/domain/brushing-records/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** ブラッシングの記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { BrushingRecord };

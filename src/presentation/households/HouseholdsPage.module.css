@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../shared/PageLayout.module.css";
 }
 
 .header {
@@ -14,7 +14,7 @@
 
 /* 猫一覧などと同じく、見出しの横に作成ボタンを置く */
 .titleRow {
-  composes: header from "../../features/shared/PageLayout.module.css";
+  composes: header from "../shared/PageLayout.module.css";
 }
 
 .list {
@@ -25,5 +25,5 @@
 }
 
 .emptyState {
-  composes: emptyState from "../../features/shared/PageLayout.module.css";
+  composes: emptyState from "../shared/PageLayout.module.css";
 }

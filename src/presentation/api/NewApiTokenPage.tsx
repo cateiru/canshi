@@ -1,7 +1,7 @@
 import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import { ApiTokenForm } from "./ApiTokenForm";
 import { CreateApiTokenDocument } from "./apiTokens.generated";
 import { issueApiToken } from "./issueApiToken";

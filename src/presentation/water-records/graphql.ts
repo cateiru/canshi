@@ -5,7 +5,6 @@ import {
 } from "@/application/water-records/mutations";
 import { type Cat, type WaterRecord, waterRecords } from "@/db/schema";
 import { waterRecordFormSchema } from "@/domain/water-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countWaterRecords,
   getWaterRecordForCat,
@@ -28,6 +27,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toWaterRecordFormValues } from "./formValues";
 
 /*

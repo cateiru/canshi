@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
 import {
   isRecordExportType,
   normalizeRecordExportTypes,

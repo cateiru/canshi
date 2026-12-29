@@ -1,9 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import {
-  csvText,
-  readZip,
-} from "../../src/features/record-exports/testing/readZip";
+import { csvText, readZip } from "../../src/testing/record-exports/readZip";
 
 // 家の設定の「記録の出力」で、記録を選んで出力し、完了した zip をダウンロード・削除できることを検証する。
 // 出力は、CI では Workflow で、Workflow を使えない開発サーバーではリクエストの後に、同じ処理で行われる

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 
 /**
  * AI との接続（MCP）の書き込みツールの引数を、画面のフォームと同じ zod スキーマで

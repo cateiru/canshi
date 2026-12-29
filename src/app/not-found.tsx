@@ -1,5 +1,5 @@
 import { ButtonLink, ErrorView } from "@/components/ui";
-import { pageMeta } from "@/features/shared/pageMeta";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "ページが見つかりません",

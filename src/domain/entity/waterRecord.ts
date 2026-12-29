@@ -4,7 +4,7 @@ import {
   estimatedIntakeMl,
   waterAmount,
 } from "@/domain/water-records/waterAmount";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** 飲水の記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { WaterRecord };

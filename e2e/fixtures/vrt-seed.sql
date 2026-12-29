@@ -348,13 +348,13 @@ VALUES ('vrt-expense-hospital-1', 'vrt-cat-busy'), ('vrt-expense-hospital-2', 'v
 
 -- AIとの接続（設定の「AIとの接続」の一覧用）。`@cloudflare/workers-oauth-provider` が
 -- `oauth_kv_entries` に保存するのと同じキー・形式で、VRT ユーザーが同意した接続を 1 件と、
--- 接続したクライアントの登録を入れる（src/features/mcp/connections.ts 参照）。
+-- 接続したクライアントの登録を入れる（src/infrastructure/mcp/connections.ts 参照）。
 -- createdAt は unix 秒の固定値（2024-06-01 00:00:00 UTC）
 INSERT INTO oauth_kv_entries (key, value)
 VALUES ('client:vrt-client', '{"clientId":"vrt-client","clientName":"ChatGPT","redirectUris":["https://chatgpt.com/connector/oauth/callback"]}'),
   ('grant:vrt-user:vrtGrant', '{"id":"vrtGrant","clientId":"vrt-client","userId":"vrt-user","scope":[],"metadata":{},"encryptedProps":"","createdAt":1717200000,"redirectUri":"https://chatgpt.com/connector/oauth/callback"}');
 
--- 上の接続を最後に使った日時（src/features/mcp/usages.ts 参照）。unix 秒の固定値
+-- 上の接続を最後に使った日時（src/infrastructure/mcp/usages.ts 参照）。unix 秒の固定値
 -- （2024-06-02 01:00:00 UTC）
 INSERT INTO mcp_connection_usages (user_id, grant_id, last_used_at)
 VALUES ('vrt-user', 'vrtGrant', 1717290000);

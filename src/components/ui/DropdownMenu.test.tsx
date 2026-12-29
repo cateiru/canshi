@@ -4,7 +4,7 @@ import { DropdownMenu } from "./DropdownMenu";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => router,
 }));
 

@@ -13,9 +13,6 @@ import {
   API_GRAPHQL_PATH,
   MAX_MUTATIONS_PER_REQUEST,
 } from "@/domain/api/endpoint";
-import type { Defer } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
-import { originFromHeaders } from "@/features/shared/requestOrigin";
 import type {
   GraphqlContext,
   GraphqlEnv,
@@ -26,6 +23,9 @@ import {
 } from "@/presentation/graphql/errors";
 import { isJsonRequest } from "@/presentation/graphql/requestGuard";
 import { createGraphqlServer } from "@/presentation/graphql/server";
+import type { Defer } from "@/shared/defer";
+import { logError } from "@/shared/logError";
+import { originFromHeaders } from "@/shared/requestOrigin";
 import {
   type ApiCaller,
   authenticateApiToken,

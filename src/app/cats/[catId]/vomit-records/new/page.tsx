@@ -1,4 +1,4 @@
-import { pageMeta } from "@/features/shared/pageMeta";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 import { NewVomitRecordPage } from "@/presentation/vomit-records/NewVomitRecordPage";
 
 export const meta = pageMeta({ title: "嘔吐を記録する" });

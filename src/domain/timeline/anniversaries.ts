@@ -1,5 +1,5 @@
 import { getBirthdayMilestone } from "@/domain/cats/birthday";
-import { formatYm, shiftYm } from "@/features/shared/yearMonth";
+import { formatYm, shiftYm } from "@/shared/yearMonth";
 
 /** 誕生日のエントリ。生まれた日そのもの（生後0ヶ月）も含む */
 export type TimelineBirthdayRecord = {

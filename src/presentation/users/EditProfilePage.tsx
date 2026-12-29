@@ -1,9 +1,9 @@
 import { AccountSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import styles from "./EditProfilePage.module.css";
 import {
   EditProfilePageDocument,

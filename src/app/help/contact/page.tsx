@@ -3,14 +3,14 @@ import { ButtonLink } from "@/components/ui";
 import { MAX_AWAITING_INQUIRIES } from "@/domain/entity/inquiry";
 import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpSteps } from "@/features/help/HelpSteps";
-import { getHelpTopic, helpHref } from "@/features/help/topics";
-import { CONTACT_EMAIL, TERMS_PATH } from "@/features/legal/constants";
-import { Link } from "@/features/navigation/Link";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpSteps } from "@/presentation/help/HelpSteps";
+import { getHelpTopic, helpHref } from "@/presentation/help/topics";
+import { CONTACT_EMAIL, TERMS_PATH } from "@/presentation/legal/constants";
+import { Link } from "@/presentation/navigation/Link";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "contact";
 

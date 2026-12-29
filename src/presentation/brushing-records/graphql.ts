@@ -8,7 +8,6 @@ import {
   BRUSHING_DURATION_MAX_MINUTES,
   brushingRecordFormSchema,
 } from "@/domain/brushing-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countBrushingRecords,
   getBrushingRecordForCat,
@@ -27,6 +26,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toBrushingRecordFormValues } from "./formValues";
 
 /** ブラッシングの記録。猫を参照できることを確かめた記録だけを返す */

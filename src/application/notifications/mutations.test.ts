@@ -20,7 +20,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
+import { getNaiveUtcNow } from "@/shared/datetime";
 
 // sql.js は D1 と同じ SQLite 方言のテスト用スタブだが `db.batch`（D1 専用）を持たないため、
 // 順番に実行するだけの簡易実装をこのテストで補う。D1 の batch は 1 トランザクションとして

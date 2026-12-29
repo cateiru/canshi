@@ -562,7 +562,7 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 
 ## Web Push（VAPID 鍵）
 
-`29` の Web Push 送信（`src/features/push/`）に使う VAPID 鍵ペアは、デプロイ環境ごとに1回生成する。
+`29` の Web Push 送信（`src/infrastructure/push/`）に使う VAPID 鍵ペアは、デプロイ環境ごとに1回生成する。
 
 ```sh
 pnpm vapid:generate
@@ -587,7 +587,7 @@ wrangler secret put VAPID_SUBJECT
 ## お知らせのメール
 
 お知らせは、メールでも受け取るユーザー（`email_subscriptions` に行があるユーザー）に、Cloudflare Email Service
-（Email Sending）で送る（`src/features/email-notifications/`、#717）。Push と同じ定期実行（「エントリポイントと定期実行」節）の
+（Email Sending）で送る（`src/application/email-notifications/`、#717）。Push と同じ定期実行（「エントリポイントと定期実行」節）の
 中で送り、1 回の実行につきユーザーごとに 1 通にまとめる。
 
 - 差出人は `noreply@canshi.app`。送信ドメインは `infra/email.tf` で作ってあり、ログインのコードのメール（Auth0）と共通
@@ -670,7 +670,7 @@ wrangler secret put VAPID_SUBJECT
 - `Cache-Control` は `public/_headers` に書く。名前に中身のハッシュが入る `/assets/*` は 1 年、イラストとアイコンは 1 日。HTML は
   書かず、毎回 ETag で確かめる既定のままにする
 - デプロイすると、前の版の `/assets/*` は消える。前の版を開いたままの画面が、まだ読んでいない JavaScript を読めなかったときは、
-  ページごと読み直す（`src/features/navigation/staleAssets.ts`）
+  ページごと読み直す（`src/presentation/navigation/staleAssets.ts`）
 - 開発サーバー（`pnpm dev`）は、上の設定を使わない。配信を確かめるときは `pnpm cf:preview` を使う
 
 ## エントリポイントと定期実行
@@ -683,7 +683,7 @@ wrangler secret put VAPID_SUBJECT
 
 `docs/plans/32_mcp_oidc_overview.md` の方針に基づき、ChatGPT などの外部 AI エージェントが
 CANSHI のデータを参照できる MCP サーバーを、メインアプリの Worker の `/mcp` で公開している
-（`src/features/mcp/`）。コネクタに登録する URL は `https://canshi.app/mcp`。
+（`src/presentation/mcp/`）。コネクタに登録する URL は `https://canshi.app/mcp`。
 認可サーバーの実装は `@cloudflare/workers-oauth-provider` で、ログインはメインアプリの
 ログイン（セッション）をそのまま使う。
 
@@ -1142,11 +1142,11 @@ Worker の構造化イベント（`event` を付けて console に出したも�
 
 | ログ | 内容 | 出す場所 |
 | --- | --- | --- |
-| `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
+| `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/shared/logError.ts`） |
 | 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
 
 例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの
-SQL のパラメーターなど、利用者のデータが混ざりうるため。プライバシーポリシー（`src/features/legal/privacy.tsx`）でも、
+SQL のパラメーターなど、利用者のデータが混ざりうるため。プライバシーポリシー（`src/presentation/legal/privacy.tsx`）でも、
 Mackerel に保存する個人情報は管理画面の操作の記録だけとしている。送る項目を増やすときは、ポリシーと食い違わないかを確かめる。
 
 調べ方：

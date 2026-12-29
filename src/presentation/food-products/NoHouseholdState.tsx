@@ -1,6 +1,6 @@
 import { FoodProductIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
-import { Surface } from "@/features/shared/Surface";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./FoodProductsPage.module.css";
 
 /** 所属している家がなく、ごはん商品を登録できないときの案内 */

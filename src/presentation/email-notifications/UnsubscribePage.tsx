@@ -7,8 +7,8 @@ import {
   type UnsubscribeStatus,
   unsubscribeStatusPath,
 } from "@/domain/email-notifications/unsubscribe";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./UnsubscribePage.module.css";
 
 type Status = "loading" | "error" | "invalid" | "subscribed" | "stopped";

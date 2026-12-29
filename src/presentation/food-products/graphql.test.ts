@@ -13,12 +13,9 @@ import {
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { foodProductFormSchema } from "@/domain/food-products/schema";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

@@ -1,11 +1,11 @@
 import { useState, useTransition } from "react";
 import { Button, Modal } from "@/components/ui";
-import { markReplaceNavigation } from "@/features/navigation/history";
-import { useRouter } from "@/features/navigation/router";
 import {
   toGraphqlFormErrors,
   useGraphqlMutation,
 } from "@/presentation/graphql/client/useGraphqlMutation";
+import { markReplaceNavigation } from "@/presentation/navigation/history";
+import { useRouter } from "@/presentation/navigation/router";
 import styles from "./HospitalVisitForm.module.css";
 import { MarkCatNeuteredDocument } from "./hospitalVisits.generated";
 import { hospitalVisitsHref } from "./neuterConfirm";

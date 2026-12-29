@@ -1,10 +1,10 @@
 import type { RecordActor, User } from "@/db/schema";
-import type { Defer } from "@/features/shared/defer";
 import type { DevelopmentLoginEnv } from "@/infrastructure/auth/developmentLogin";
 import type { EmailEnv } from "@/infrastructure/email-notifications/emailSender";
 import type { MediaEnv } from "@/infrastructure/media/storage";
 import type { RateLimitEnv } from "@/infrastructure/rate-limits/rateLimiter";
 import type { RecordExportWorkflowEnv } from "@/infrastructure/record-exports/workflow";
+import type { Defer } from "@/shared/defer";
 
 /**
  * GraphQL のリゾルバーに渡す値。リクエストごとに作る。

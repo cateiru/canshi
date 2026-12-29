@@ -36,11 +36,11 @@ export default {
     ...sitemapPaths,
     ...amendmentPaths(
       "/terms/changes",
-      "src/features/legal/termsAmendments.tsx",
+      "src/presentation/legal/termsAmendments.tsx",
     ),
     ...amendmentPaths(
       "/privacy/changes",
-      "src/features/legal/privacyAmendments.tsx",
+      "src/presentation/legal/privacyAmendments.tsx",
     ),
     "/offline",
   ],

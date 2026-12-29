@@ -1,12 +1,12 @@
 import { CalendarFeedIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, Heading, Table } from "@/components/ui";
-import { helpHref } from "@/features/help/topics";
-import { Link } from "@/features/navigation/Link";
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { helpHref } from "@/presentation/help/topics";
+import { Link } from "@/presentation/navigation/Link";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
+import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import { CalendarFeedActions } from "./CalendarFeedActions";
 import styles from "./CalendarFeedSettingsPage.module.css";
 import {

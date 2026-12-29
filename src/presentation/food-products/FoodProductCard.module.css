@@ -1,5 +1,5 @@
 .card {
-  composes: surface from "../../features/shared/Surface.module.css";
+  composes: surface from "../shared/Surface.module.css";
 }
 
 .header {
@@ -29,7 +29,7 @@
 }
 
 .actions {
-  composes: actions from "../../features/shared/PageLayout.module.css";
+  composes: actions from "../shared/PageLayout.module.css";
   margin-left: auto;
 }
 

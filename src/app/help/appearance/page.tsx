@@ -1,10 +1,10 @@
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpShortcuts } from "@/features/help/HelpShortcuts";
-import { HelpSteps } from "@/features/help/HelpSteps";
-import { getHelpTopic } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpShortcuts } from "@/presentation/help/HelpShortcuts";
+import { HelpSteps } from "@/presentation/help/HelpSteps";
+import { getHelpTopic } from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "appearance";
 

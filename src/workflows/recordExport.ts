@@ -7,7 +7,7 @@ import {
   failRecordExport,
   runRecordExport,
 } from "@/application/record-exports/mutations";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 
 export type RecordExportWorkflowParams = { recordExportId: string };
 

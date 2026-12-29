@@ -3,12 +3,15 @@ import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
 import {
   PRIVACY_CHANGES_PATH,
   PRIVACY_ENACTED_ON,
-} from "@/features/legal/constants";
-import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
-import { PRIVACY_PREAMBLE, PRIVACY_SECTIONS } from "@/features/legal/privacy";
-import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
+} from "@/presentation/legal/constants";
+import { LegalDocumentView } from "@/presentation/legal/LegalDocumentView";
+import {
+  PRIVACY_PREAMBLE,
+  PRIVACY_SECTIONS,
+} from "@/presentation/legal/privacy";
+import { PRIVACY_AMENDMENTS } from "@/presentation/legal/privacyAmendments";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "プライバシーポリシー",

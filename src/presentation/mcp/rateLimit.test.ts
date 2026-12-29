@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import { withMcpRateLimit } from "./rateLimit";
 
 function setup(limit: number) {

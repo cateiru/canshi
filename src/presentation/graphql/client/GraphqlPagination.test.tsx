@@ -1,13 +1,15 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
+import { RECORD_PAGE_SIZE } from "@/shared/pagination";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { parseCursorPage } from "./cursorPage";
 import { GraphqlPagination } from "./GraphqlPagination";
 
 const replace = vi.fn();
 const router = { replace };
-vi.mock("@/features/navigation/router", () => ({ useRouter: () => router }));
+vi.mock("@/presentation/navigation/router", () => ({
+  useRouter: () => router,
+}));
 
 const MIDDLE = {
   hasNextPage: true,

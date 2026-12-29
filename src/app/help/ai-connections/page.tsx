@@ -1,11 +1,11 @@
-import { HelpArticle } from "@/features/help/HelpArticle";
-import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpSteps } from "@/features/help/HelpSteps";
-import { getHelpTopic } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
-import { SITE_ORIGIN } from "@/features/shared/siteOrigin";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import { HelpCodeBlock } from "@/presentation/help/HelpCodeBlock";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpSteps } from "@/presentation/help/HelpSteps";
+import { getHelpTopic } from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
+import { SITE_ORIGIN } from "@/shared/siteOrigin";
 
 const SLUG = "ai-connections";
 

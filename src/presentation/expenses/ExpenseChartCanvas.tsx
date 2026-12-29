@@ -7,7 +7,7 @@ import {
   EXPENSE_CATEGORY_LABEL,
   formatYen,
 } from "@/domain/expenses/labels";
-import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
+import { usePrefersReducedMotion } from "@/presentation/shared/usePrefersReducedMotion";
 import { type ExpenseChartMonth, formatChartYearMonth } from "./chart";
 
 type ExpenseChartCanvasProps = {

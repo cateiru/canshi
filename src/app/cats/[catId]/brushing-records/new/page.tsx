@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { NewBrushingRecordPage } from "@/presentation/brushing-records/NewBrushingRecordPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "ブラッシングを記録する" });
 

@@ -3,8 +3,6 @@ import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbClock, TbDeviceMobile, TbMail, TbPaw } from "react-icons/tb";
 import { Alert, Breadcrumb, ButtonLink, NavCard } from "@/components/ui";
 import { isMemorialCat } from "@/domain/cats/memorial";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { CatAvatar } from "@/presentation/cats/CatAvatar";
 import { CatIcon } from "@/presentation/cats/CatIcon";
 import { EmailNotificationToggle } from "@/presentation/email-notifications/EmailNotificationToggle";
@@ -13,6 +11,8 @@ import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQuery
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { PushSubscriptionToggle } from "@/presentation/push/PushSubscriptionToggle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./NotificationSettingsPage.module.css";
 import { NotificationSettingsPageDocument } from "./notificationSettings.generated";
 

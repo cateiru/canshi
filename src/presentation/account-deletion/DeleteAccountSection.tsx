@@ -1,8 +1,8 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbTrash } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
-import { Surface } from "@/features/shared/Surface";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./DeleteAccountPage.module.css";
 import { AccountDeletionAvailabilityDocument } from "./deleteAccount.generated";
 

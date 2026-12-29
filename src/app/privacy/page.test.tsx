@@ -1,10 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CONTACT_EMAIL } from "@/features/legal/constants";
-import { PRIVACY_SECTIONS } from "@/features/legal/privacy";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import { renderMeta } from "@/features/shared/testing/renderMeta";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { CONTACT_EMAIL } from "@/presentation/legal/constants";
+import { PRIVACY_SECTIONS } from "@/presentation/legal/privacy";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
+import { renderMeta } from "@/testing/shared/renderMeta";
 import PrivacyPage, { meta } from "./page";
 
 vi.mock("@/presentation/auth/ViewerProvider", () => ({

@@ -11,13 +11,10 @@ import {
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
-import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { userActor } from "@/features/shared/recordActor";
+import { userActor } from "@/shared/recordActor";
+import { testCatRecordGraphql } from "@/testing/graphql/catRecord";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 export const vomitRecordFormSchema = z.object({
   occurredDate: z.string().date("記録日の形式が正しくありません"),

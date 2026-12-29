@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { solidPng } from "@/features/media/testing/createPng";
+import { solidPng } from "@/testing/media/createPng";
 import { orientedDimensions, parseImageDimensions } from "./imageDimensions";
 
 function bytesOf(...parts: (number[] | Uint8Array | string)[]) {

@@ -1,12 +1,12 @@
 import { ResponsiveLine } from "@nivo/line";
 import { useEffect, useState } from "react";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   createKeyedLineLayers,
   type KeyedLineDatum,
   type KeyedLineSeries,
-} from "@/features/shared/KeyedLineLayers";
-import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
+} from "@/presentation/shared/KeyedLineLayers";
+import { usePrefersReducedMotion } from "@/presentation/shared/usePrefersReducedMotion";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import type { WeightChartPoint } from "./chart";
 
 type WeightChartCanvasProps = {

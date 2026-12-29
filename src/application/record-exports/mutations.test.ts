@@ -25,9 +25,9 @@ import {
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import { RECORD_EXPORT_STALE_AFTER_MS } from "@/domain/record-exports/recordExport";
-import { csvText, readZip } from "@/features/record-exports/testing/readZip";
 import { listRecordExportsByHouseholds } from "@/infrastructure/record-exports/queries";
 import type { RecordExportEnv } from "@/infrastructure/record-exports/storage";
+import { csvText, readZip } from "@/testing/record-exports/readZip";
 import {
   deleteRecordExport,
   failRecordExport,

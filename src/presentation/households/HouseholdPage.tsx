@@ -20,11 +20,6 @@ import {
   HOUSEHOLD_HAS_CATS_MESSAGE,
   HOUSEHOLD_ROLE_LABEL,
 } from "@/domain/households/labels";
-import { notFound } from "@/features/navigation/router";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
 import { useGraphqlDeleteAndLeave } from "@/presentation/graphql/client/useGraphqlDelete";
@@ -32,8 +27,13 @@ import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMuta
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
 import { memoLabelsPath } from "@/presentation/memo-records/paths";
+import { notFound } from "@/presentation/navigation/router";
 import { recordExportsPath } from "@/presentation/record-exports/paths";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { UserAvatar } from "@/presentation/users/UserAvatar";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 import { DeleteHouseholdButton } from "./DeleteHouseholdButton";
 import { HouseholdInvitationIssueButton } from "./HouseholdInvitationIssueButton";
 import { HouseholdMemberActionButton } from "./HouseholdMemberActionButton";

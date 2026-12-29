@@ -10,7 +10,7 @@ import {
   hospitalVisits,
   householdMembers,
 } from "@/db/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /**
  * 支出記録 ID ごとの紐付く猫 ID を取得する。一覧で N+1 クエリにならないよう、

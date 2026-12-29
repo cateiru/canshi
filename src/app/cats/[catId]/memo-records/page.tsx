@@ -1,7 +1,7 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 import { MemoRecordsPage } from "@/presentation/memo-records/MemoRecordsPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "メモ" });
 

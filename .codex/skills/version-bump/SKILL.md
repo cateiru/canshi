@@ -8,7 +8,7 @@ metadata:
 # バージョンアップ
 
 このリポジトリでは `package.json` の `version` と
-`src/features/release-notes/release-notes.json` の各エントリの `version` は
+`src/presentation/release-notes/release-notes.json` の各エントリの `version` は
 常に一致させる（詳細な追記手順は [`AGENTS.md`](../../../AGENTS.md) の
 「リリースノートの記載」を参照）。このスキルはその一致した値を
 **どれだけ上げるか**を判断するためのもの。
@@ -28,12 +28,12 @@ metadata:
 ## 上げ方（どこを書き換えるか）
 
 1. `package.json` の `"version"` を、上記の判断基準で決めた値に更新する。
-2. `src/features/release-notes/release-notes.json` の配列末尾に、
-   `src/features/release-notes/schema.ts` の `releaseNoteSchema` に従ったエントリを追加する。
+2. `src/presentation/release-notes/release-notes.json` の配列末尾に、
+   `src/presentation/release-notes/schema.ts` の `releaseNoteSchema` に従ったエントリを追加する。
    - `version` は 1. と必ず同じ値にする。
    - 手順・各フィールドの詳細は [`AGENTS.md`](../../../AGENTS.md) の
      「リリースノートの記載」を参照する。
-3. `pnpm test` を実行し、`src/features/release-notes/data.test.ts` が通ることを確認する。
+3. `pnpm test` を実行し、`src/presentation/release-notes/data.test.ts` が通ることを確認する。
 
 ## 適用単位
 

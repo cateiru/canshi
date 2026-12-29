@@ -16,11 +16,11 @@ import {
 import { toBirthdayCelebrationCat } from "@/domain/cats/birthday";
 import { SEX_LABEL } from "@/domain/cats/labels";
 import { getAgeReferenceDate, isMemorialCat } from "@/domain/cats/memorial";
-import { Link } from "@/features/navigation/Link";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { Link } from "@/presentation/navigation/Link";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { BirthdayCelebration } from "./BirthdayCelebration";
 import { CatAvatar } from "./CatAvatar";
 import { CatIcon } from "./CatIcon";

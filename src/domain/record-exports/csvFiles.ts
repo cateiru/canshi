@@ -35,7 +35,7 @@ import {
   INPUT_METHOD_LABEL,
   isBodyConditionScore,
 } from "@/domain/weight-records/labels";
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
+import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import type { CsvCell, CsvFile } from "./csv";
 import type { RecordExportType } from "./recordExport";
 

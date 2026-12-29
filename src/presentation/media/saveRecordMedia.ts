@@ -1,8 +1,8 @@
 import { syncRecordMedia } from "@/application/media/attach";
 import type { MediaRecordType } from "@/domain/media/recordTypes";
 import type { MediaSaveError } from "@/domain/media/saveError";
-import { logError } from "@/features/shared/logError";
 import type { MediaEnv } from "@/infrastructure/media/storage";
+import { logError } from "@/shared/logError";
 
 /**
  * 記録を保存した後に、添付を `assetIds` の並びに揃える（`syncRecordMedia`）。

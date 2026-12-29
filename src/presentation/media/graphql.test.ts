@@ -9,16 +9,13 @@ import {
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
-import {
   createGraphqlBuilder,
   graphqlObjectRef,
 } from "@/presentation/graphql/builder";
 import { defineSavePayload } from "@/presentation/graphql/savePayload";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 import {
   defineMediaGraphql,
   MEDIA_ASSET_IDS_INPUT,

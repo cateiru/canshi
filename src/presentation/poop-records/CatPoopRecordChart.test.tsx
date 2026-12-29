@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { GraphqlProvider } from "@/presentation/graphql/client/GraphqlProvider";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 import { CatPoopRecordChart } from "./CatPoopRecordChart";
 import type { PoopChartPoint } from "./chart";
 
-vi.mock("@/features/navigation/router", () => ({ notFound: vi.fn() }));
+vi.mock("@/presentation/navigation/router", () => ({ notFound: vi.fn() }));
 vi.mock("./PoopRecordChartCanvas", () => ({
   default: ({ points }: { points: PoopChartPoint[] }) => (
     <div data-testid="chart-canvas">

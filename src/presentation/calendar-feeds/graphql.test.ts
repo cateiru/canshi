@@ -10,12 +10,9 @@ import {
   hashCalendarFeedToken,
   readCalendarFeedToken,
 } from "@/domain/calendar-feeds/calendarFeed";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { findCalendarFeedByTokenHash } from "@/infrastructure/calendar-feeds/queries";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

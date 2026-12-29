@@ -1,5 +1,5 @@
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 import {
   type ImageOperation,
   type ImageProcessorEnv,

@@ -1,7 +1,7 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
 import { ShampooRecordsPage } from "@/presentation/shampoo-records/ShampooRecordsPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "シャンプー記録" });
 

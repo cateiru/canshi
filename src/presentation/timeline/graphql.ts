@@ -20,7 +20,6 @@ import {
   type TimelineRecordType,
   type TimelineSourceType,
 } from "@/domain/timeline/timelineEntry";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countTimelineRecords,
   listTimelineRecordDates,
@@ -58,6 +57,7 @@ import { symptomRef } from "@/presentation/symptoms/graphql";
 import { vomitRecordRef } from "@/presentation/vomit-records/graphql";
 import { waterRecordRef } from "@/presentation/water-records/graphql";
 import { weightRecordRef } from "@/presentation/weight-records/graphql";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 
 /*
  * 猫のタイムライン。記録の種別ごとに 1 ページずつ読んで、新しい順の 1 ページにまとめる。

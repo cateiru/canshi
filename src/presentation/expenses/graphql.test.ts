@@ -15,16 +15,13 @@ import {
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { expenseFormSchema } from "@/domain/expenses/schema";
 import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
-import { userActor } from "@/features/shared/recordActor";
-import {
   getExpenseRecordForUser,
   listCatIdsByExpenseRecords,
 } from "@/infrastructure/expenses/queries";
+import { userActor } from "@/shared/recordActor";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

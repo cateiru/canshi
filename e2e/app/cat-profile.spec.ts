@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { openCatRegistration, openDeleteCatDialog } from "./helpers";
 
 function png(color: [number, number, number, number]) {

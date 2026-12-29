@@ -5,8 +5,8 @@ import {
   DEVELOPMENT_LOGIN_EMAIL,
   DEVELOPMENT_LOGIN_PATH,
 } from "@/domain/auth/loginOptions";
-import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { Link } from "@/features/navigation/Link";
+import { PRIVACY_PATH, TERMS_PATH } from "@/presentation/legal/constants";
+import { Link } from "@/presentation/navigation/Link";
 import styles from "./LoginView.module.css";
 
 type LoginViewProps = {

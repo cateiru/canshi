@@ -26,7 +26,6 @@ import {
   isCatalogOperationAllowed,
 } from "@/domain/external-access/permissionRules";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { logError } from "@/features/shared/logError";
 import { getUserById } from "@/infrastructure/auth/users";
 import {
   CATALOG_IMAGE_MAX_EDGE,
@@ -40,6 +39,7 @@ import {
 } from "@/infrastructure/catalog-food-products/queries";
 import type { ImageProcessorEnv } from "@/infrastructure/media/imageProcessor";
 import { listMediaAssetsByRecords } from "@/infrastructure/media/queries";
+import { logError } from "@/shared/logError";
 import {
   type OperationAccess,
   type OperationContext,

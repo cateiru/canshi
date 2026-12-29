@@ -10,7 +10,6 @@ import {
 } from "@/domain/cleaning/calculations";
 import { CLEANING_TARGET_PRESETS } from "@/domain/cleaning/presets";
 import { cleaningTargetFormSchema } from "@/domain/cleaning/targetSchema";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { listLastCleanedAt } from "@/infrastructure/cleaning/recordQueries";
 import {
   getCleaningTargetForCat,
@@ -29,6 +28,7 @@ import {
 import type { GraphqlContext } from "@/presentation/graphql/context";
 import { graphqlEnumValues } from "@/presentation/graphql/enumValues";
 import { graphqlLoader } from "@/presentation/graphql/loader";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 import { toCleaningTargetFormValues } from "./formValues";
 
 /** 掃除対象。猫を参照できることを確かめたものだけを返す */

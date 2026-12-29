@@ -1,5 +1,5 @@
 import type { HospitalVisit } from "@/db/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
+import { splitDateTimeUtc } from "@/shared/datetime";
 
 export type HospitalVisitCalendarDatum = {
   day: string;

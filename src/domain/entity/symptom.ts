@@ -1,6 +1,6 @@
 import type { Symptom } from "@/db/schema";
 import type { SymptomFormInput } from "@/domain/symptoms/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** 症状の記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { Symptom };

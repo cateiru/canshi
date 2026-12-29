@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { readSubmittedCatChoices } from "@/domain/cats/submittedChoices";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { CatForm } from "./CatForm";
 import type { CatView } from "./catView";
 import type { CatFormState } from "./saveCat";
@@ -10,7 +10,7 @@ const discardPendingMedia = vi.hoisted(() => vi.fn());
 vi.mock("@/presentation/media/useDiscardPendingMedia", () => ({
   useDiscardPendingMedia: () => discardPendingMedia,
 }));
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => ({ replace: vi.fn(), back: vi.fn(), push: vi.fn() }),
 }));
 

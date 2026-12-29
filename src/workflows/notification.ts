@@ -13,7 +13,6 @@ import {
 import { generateNotifications } from "@/application/notifications/generate";
 import { getDb } from "@/db/client";
 import { buildPushAccessIndex, selectPushTargets } from "@/domain/push/targets";
-import { logError } from "@/features/shared/logError";
 import { getEmailConfig } from "@/infrastructure/email-notifications/emailSender";
 import {
   listCatAccessesOfSubscribers,
@@ -30,6 +29,7 @@ import {
   sendTestPush,
 } from "@/infrastructure/push/sendTestPush";
 import { getVapidKeys } from "@/infrastructure/push/vapid";
+import { logError } from "@/shared/logError";
 
 function deliveryKey(notificationId: string, subscriptionId: string): string {
   return `${notificationId}:${subscriptionId}`;

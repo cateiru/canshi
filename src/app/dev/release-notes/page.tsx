@@ -1,6 +1,6 @@
-import { sortReleaseNotes } from "@/features/release-notes/data";
-import { ReleaseNotesView } from "@/features/release-notes/ReleaseNotesView";
-import { releaseNotesSchema } from "@/features/release-notes/schema";
+import { sortReleaseNotes } from "@/presentation/release-notes/data";
+import { ReleaseNotesView } from "@/presentation/release-notes/ReleaseNotesView";
+import { releaseNotesSchema } from "@/presentation/release-notes/schema";
 import fixture from "./release-notes.fixture.json";
 
 /**

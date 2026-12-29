@@ -16,16 +16,6 @@ import {
   FEEDING_INTAKE_LABEL,
   FEEDING_MODE_LABEL,
 } from "@/domain/feeding-records/labels";
-import { notFound } from "@/features/navigation/router";
-import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
-import {
-  combineDateTimeUtc,
-  formatDateHeadingUtc,
-  getNaiveUtcNow,
-  getRelativeDayLabelUtc,
-} from "@/features/shared/datetime";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { FoodProductImage } from "@/presentation/food-products/FoodProductImage";
 import type { CursorPage } from "@/presentation/graphql/client/cursorPage";
 import { GraphqlPagination } from "@/presentation/graphql/client/GraphqlPagination";
@@ -33,8 +23,18 @@ import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQuery
 import { useGraphqlDelete } from "@/presentation/graphql/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { notFound } from "@/presentation/navigation/router";
 import { toRecordContributions } from "@/presentation/record-contributors/graphqlContributions";
 import { RecordContributors } from "@/presentation/record-contributors/RecordContributors";
+import { DeleteRecordButton } from "@/presentation/shared/DeleteRecordButton";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import {
+  combineDateTimeUtc,
+  formatDateHeadingUtc,
+  getNaiveUtcNow,
+  getRelativeDayLabelUtc,
+} from "@/shared/datetime";
 import { CatFeedingChart } from "./CatFeedingChart";
 import styles from "./FeedingRecordsPage.module.css";
 import { formatFeedingItemAmountsOf } from "./feedingItemAmounts";

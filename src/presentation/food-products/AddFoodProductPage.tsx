@@ -1,9 +1,9 @@
 import { TbPencil, TbSearch } from "react-icons/tb";
 import { Breadcrumb, NavCard } from "@/components/ui";
-import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { findFilterHousehold } from "@/presentation/households/householdFilter";
+import { ReplaceNavigation } from "@/presentation/navigation/ReplaceNavigation";
 import styles from "./FoodProductsPage.module.css";
 import { FoodProductHouseholdsDocument } from "./foodProducts.generated";
 import { NoHouseholdState } from "./NoHouseholdState";

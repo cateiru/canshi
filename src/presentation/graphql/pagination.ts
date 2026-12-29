@@ -4,7 +4,7 @@ import type {
   RecordPage,
   RecordPageRequest,
 } from "@/db/recordPages";
-import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
+import { RECORD_PAGE_SIZE } from "@/shared/pagination";
 import { type GraphqlBuilder, graphqlObjectRef } from "./builder";
 import { type GraphqlFieldErrors, invalidInputError } from "./errors";
 

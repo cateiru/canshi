@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
 import { useGraphqlQueryOnOpen } from "@/presentation/graphql/client/useGraphqlQueryOnOpen";
+import { getNaiveUtcNow } from "@/shared/datetime";
 import { getLastYearRange } from "./chart";
 import { HospitalVisitChart } from "./HospitalVisitChart";
 import { HospitalVisitCalendarDocument } from "./hospitalVisits.generated";

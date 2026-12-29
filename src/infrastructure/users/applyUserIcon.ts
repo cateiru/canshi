@@ -5,11 +5,11 @@ import type { ProfileImageChange } from "@/domain/cats/profileImageForm";
 import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
 import type { MediaSaveError } from "@/domain/media/saveError";
 import { USER_ICON_MEDIA_TYPE } from "@/domain/users/media";
-import { logError } from "@/features/shared/logError";
 import {
   deleteMediaAssetRows,
   type MediaEnv,
 } from "@/infrastructure/media/storage";
+import { logError } from "@/shared/logError";
 
 /**
  * ユーザーに紐付くアイコン画像のうち、その時点でユーザーが参照していない画像（差し替え・削除前の古い画像）を

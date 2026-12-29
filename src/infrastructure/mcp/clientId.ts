@@ -1,5 +1,5 @@
 import type { McpProps } from "@/domain/mcp/props";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 import { getGrantClientId } from "./connections";
 import { recordMcpConnectionUsage } from "./usages";
 

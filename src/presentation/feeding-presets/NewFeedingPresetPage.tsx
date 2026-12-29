@@ -1,5 +1,4 @@
 import { Breadcrumb, ButtonLink } from "@/components/ui";
-import { Surface } from "@/features/shared/Surface";
 import { toFoodProductOption } from "@/presentation/food-products/foodProductView";
 import { withHouseholdId } from "@/presentation/food-products/paths";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
@@ -7,6 +6,7 @@ import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMuta
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { readFormHouseholdId } from "@/presentation/households/formHousehold";
 import { findFilterHousehold } from "@/presentation/households/householdFilter";
+import { Surface } from "@/presentation/shared/Surface";
 import { FeedingPresetForm } from "./FeedingPresetForm";
 import styles from "./FeedingPresetsPage.module.css";
 import {

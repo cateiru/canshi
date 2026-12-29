@@ -28,13 +28,13 @@ import {
   LEFTOVER_LEVEL_LABEL,
 } from "@/domain/feeding-records/labels";
 import { formatPackageAmount } from "@/domain/food-products/labels";
-import { Link } from "@/features/navigation/Link";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import type { FeedingPresetView } from "@/presentation/feeding-presets/feedingPresetView";
 import { FoodProductImage } from "@/presentation/food-products/FoodProductImage";
 import type { FoodProductOption } from "@/presentation/food-products/foodProductView";
 import type { GraphqlFormState } from "@/presentation/graphql/client/useGraphqlMutation";
+import { Link } from "@/presentation/navigation/Link";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
+import { getLocalNowParts } from "@/shared/datetime";
 import { ApproximateEstimate } from "./ApproximateEstimate";
 import { ApproximateSettings } from "./ApproximateSettings";
 import { hasApproximateSettingsError, toRateValues } from "./approximateValues";

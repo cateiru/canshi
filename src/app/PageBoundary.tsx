@@ -1,7 +1,7 @@
 import { Outlet, useRouteError } from "react-router";
-import { NotFoundError } from "@/features/navigation/NotFoundError";
-import { ServerErrorView } from "@/features/shared/ErrorView/ServerErrorView";
-import { PageTitle } from "@/features/shared/PageTitle";
+import { NotFoundError } from "@/presentation/navigation/NotFoundError";
+import { ServerErrorView } from "@/presentation/shared/ErrorView/ServerErrorView";
+import { PageTitle } from "@/presentation/shared/PageTitle";
 import NotFoundPage from "./not-found";
 
 /** すべてのページの親（`./routes.ts`）。ページの表示中のエラーを受け持ち、ヘッダー・フッターは残す */

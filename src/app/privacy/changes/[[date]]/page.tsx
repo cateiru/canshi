@@ -3,11 +3,17 @@ import {
   sanitizeCallbackUrl,
   withCallbackUrl,
 } from "@/domain/auth/callbackUrl";
-import { PRIVACY_CHANGES_PATH, PRIVACY_PATH } from "@/features/legal/constants";
-import { LegalChangesView } from "@/features/legal/LegalChangesView";
-import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";
-import { notFound, useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
+import {
+  PRIVACY_CHANGES_PATH,
+  PRIVACY_PATH,
+} from "@/presentation/legal/constants";
+import { LegalChangesView } from "@/presentation/legal/LegalChangesView";
+import { PRIVACY_AMENDMENTS } from "@/presentation/legal/privacyAmendments";
+import {
+  notFound,
+  useSearchParamsRecord,
+} from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "プライバシーポリシーの差分",

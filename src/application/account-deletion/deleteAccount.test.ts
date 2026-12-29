@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { DELETED_USER_NAME } from "@/domain/account-deletion/accountDeletion";
+import { getAccountDeletionPlan } from "@/infrastructure/account-deletion/queries";
 import {
   dumpTables,
   insertAccountRows,
   insertFullHousehold,
-} from "@/features/account-deletion/testing/fixtures";
-import { getAccountDeletionPlan } from "@/infrastructure/account-deletion/queries";
+} from "@/testing/account-deletion/fixtures";
 import { type AccountDeletionEnv, deleteAccount } from "./deleteAccount";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

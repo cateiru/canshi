@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { combineDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { useGraphqlQueryOnOpen } from "@/presentation/graphql/client/useGraphqlQueryOnOpen";
+import { combineDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import { toWeightChartPoints } from "./chart";
 import { WeightChart } from "./WeightChart";
 import { WeightChartDocument } from "./weightRecords.generated";
