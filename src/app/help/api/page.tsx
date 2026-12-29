@@ -104,6 +104,7 @@ export default function ApiHelpPage() {
               ),
               action: (
                 <ButtonLink
+                  variant="primary"
                   href={API_GRAPHQL_PATH}
                   target="_blank"
                   rel="noopener"
