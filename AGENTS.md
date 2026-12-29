@@ -261,14 +261,16 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 ### 外部接続に公開する項目
 
-外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/api/presentation/restriction.ts` の表に書いた型・項目だけを
-公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。トークンは発行したユーザーとして動く。
+外部接続の API には、同じ定義・同じリゾルバーのうち、定義に付けたディレクティブで公開すると決めたものだけを公開する
+（しくみは `src/features/graphql/presentation/externalSchema.ts`）。トークンは発行したユーザーとして動く。
 
-- 表にないものは公開されない。ただし、`fields` を並べていない型（記録の型など）に足した項目と、公開している入力に足した項目は、
-  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンから使えてよいものかを確かめ、公開しないものは
-  `hiddenFields` に書く
+- Query・Mutation は、`directives: { api: {} }` を付けた項目だけを公開する。`defineCatRecordSave` で足す追加・編集は、
+  `api: true` を渡したときだけ公開する。1 件の読み取り（`defineCatRecordItem`）は公開し、削除は公開しない
+- ほかの型は、公開した Query・Mutation からたどれれば、足した項目もそのまま公開される。`schema.external.graphql` に
+  差分が出たら、トークンから使えてよいものかを確かめ、公開しない項目には `directives: { internal: {} }` を付ける。
+  `Viewer` は型に `internal` を付けてあり、`api` を付けた項目だけを公開する
 - 家・猫を参照できるかは、画面と同じリゾルバーが確かめる（`requireCat` など）。別の人の家・猫に使えないことを、公開した
-  すべての Query・Mutation について `restriction.test.ts` で確かめている
+  すべての Query・Mutation について `src/features/api/presentation/schema.test.ts` で確かめている
 - リゾルバーの中で、記録を操作した人には `ctx.actor` を渡す。`userActor(ctx.user)` にすると、トークンの操作が
   画面からの操作として残る
 

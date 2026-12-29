@@ -126,10 +126,11 @@ export function defineHouseholdGraphql(builder: GraphqlBuilder) {
   builder.objectType(householdMemberRef(builder), {
     description: "家のメンバー",
     fields: (t) => ({
-      userId: t.exposeID("userId"),
+      userId: t.exposeID("userId", { directives: { internal: {} } }),
       name: t.exposeString("name"),
       iconMediaAssetId: t.exposeID("iconMediaAssetId", {
         nullable: true,
+        directives: { internal: {} },
         description: "アイコンの画像",
       }),
       role: t.expose("role", { type: HouseholdRoleEnum }),
@@ -174,6 +175,7 @@ export function defineHouseholdGraphql(builder: GraphqlBuilder) {
       }),
       invitations: t.field({
         type: [householdInvitationRef(builder)],
+        directives: { internal: {} },
         nullable: true,
         description:
           "まだ使われていない、期限内の招待。新しい順。オーナーだけが読め、ほかのメンバーでは null",
@@ -197,6 +199,7 @@ export function defineHouseholdGraphql(builder: GraphqlBuilder) {
   builder.queryField("households", (t) =>
     t.field({
       type: [householdRef(builder)],
+      directives: { api: {} },
       description: "ログイン中のユーザーが所属する家。参加した順",
       resolve: (_root, _args, { user, env }) =>
         listHouseholdsForUser(user.id, env.DB),
@@ -206,6 +209,7 @@ export function defineHouseholdGraphql(builder: GraphqlBuilder) {
   builder.queryField("household", (t) =>
     t.field({
       type: householdRef(builder),
+      directives: { api: {} },
       nullable: true,
       description:
         "家 1 つ。存在しない・所属していないときは、どちらも NOT_FOUND",
@@ -255,6 +259,7 @@ function defineHouseholdMutations(builder: GraphqlBuilder) {
   builder.mutationField("updateHousehold", (t) =>
     t.field({
       type: SaveHouseholdPayload,
+      directives: { api: {} },
       description: "家の名前を変える。オーナーだけが変えられる",
       args: {
         id: t.arg.id({ required: true }),

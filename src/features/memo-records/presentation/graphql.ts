@@ -228,6 +228,7 @@ export function defineMemoRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: recordInputSchema,
       toFormValues: async (record, { recordedDate }, d1) => ({
         ...toMemoRecordFormValues(record),
