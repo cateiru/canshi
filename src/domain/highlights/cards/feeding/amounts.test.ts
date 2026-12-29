@@ -136,8 +136,10 @@ describe("飲んだ量", () => {
     expect(textsOf(...days.slice(1), dryOnly)).toEqual([]);
   });
 
-  it("すべて残していたら出さない", () => {
-    expect(textsOf(...Array.from({ length: 7 }, () => milk(0)))).toEqual([]);
+  it("すべて残した日は、飲んだ日に数えない", () => {
+    expect(textsOf(...[56, 56, 56, 56, 56, 0, 0].map(milk))).toEqual([TEXT]);
+    expect(textsOf(...[70, 70, 70, 70, 0, 0, 0].map(milk))).toEqual([]);
+    expect(textsOf(...[0, 0, 0, 0, 0, 0, 0].map(milk))).toEqual([]);
   });
 });
 
