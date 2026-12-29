@@ -1,3 +1,8 @@
+import {
+  createWeightRecord,
+  deleteWeightRecord,
+  updateWeightRecord,
+} from "@/application/weight-records/mutations";
 import { type WeightRecord, weightRecords } from "@/db/schema";
 import { weightRecordFormSchema } from "@/domain/weight-records/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
@@ -23,17 +28,12 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createWeightRecord,
-  deleteWeightRecord,
-  updateWeightRecord,
-} from "../application/mutations";
-import {
   countWeightRecords,
   getWeightRecordForCat,
   listWeightChartRecords,
   listWeightRecordPages,
   type WeightChartRecord,
-} from "../infrastructure/queries";
+} from "@/infrastructure/weight-records/queries";
 import { toWeightRecordFormValues } from "./formValues";
 
 /** 体重の記録。猫を参照できることを確かめた記録だけを返す */

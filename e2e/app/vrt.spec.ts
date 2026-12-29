@@ -7,15 +7,15 @@ import {
   TOUR_COOKIE_NAME,
 } from "../../src/domain/tour/tourCookie";
 import {
-  DEVELOPMENT_UNSUBSCRIBE_SECRET,
-  signUnsubscribeToken,
-} from "../../src/features/email-notifications/infrastructure/unsubscribeToken";
-import {
   getHelpTopic,
   HELP_CATEGORIES,
   helpHref,
 } from "../../src/features/help/topics";
 import { createPng } from "../../src/features/media/testing/createPng";
+import {
+  DEVELOPMENT_UNSUBSCRIBE_SECRET,
+  signUnsubscribeToken,
+} from "../../src/infrastructure/email-notifications/unsubscribeToken";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
   executeSql,

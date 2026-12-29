@@ -1,3 +1,8 @@
+import {
+  createHospitalVisit,
+  deleteHospitalVisit,
+  updateHospitalVisit,
+} from "@/application/hospital-visits/mutations";
 import type { HospitalVisit, Medication } from "@/db/schema";
 import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/domain/hospital-visits/media";
 import { isNeuterVisitReason } from "@/domain/hospital-visits/neuterVisit";
@@ -24,7 +29,6 @@ import {
   MEDIA_ASSET_IDS_INPUT,
   recordMediaField,
 } from "@/features/media/presentation/graphql";
-import { listMedicationsByHospitalVisitIds } from "@/features/medications/infrastructure/queries";
 import { medicationRef } from "@/features/medications/presentation/graphql";
 import {
   loadRecordContributions,
@@ -36,18 +40,14 @@ import {
   symptomRef,
 } from "@/features/symptoms/presentation/graphql";
 import {
-  createHospitalVisit,
-  deleteHospitalVisit,
-  updateHospitalVisit,
-} from "../application/mutations";
-import {
   countHospitalVisits,
   getHospitalVisitForCat,
   getHospitalVisitWithExpenseAmountForCat,
   listHospitalVisitPages,
   listHospitalVisitsByIds,
   listHospitalVisitTimes,
-} from "../infrastructure/queries";
+} from "@/infrastructure/hospital-visits/queries";
+import { listMedicationsByHospitalVisitIds } from "@/infrastructure/medications/queries";
 import {
   type HospitalVisitCalendarDatum,
   toHospitalVisitCalendarData,

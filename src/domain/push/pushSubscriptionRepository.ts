@@ -5,7 +5,7 @@ export type RequestTestPushResult =
   { outcome: "requested" } | { outcome: "not-subscribed" };
 
 /**
- * Push 購読の保存先。実装は `src/features/push/infrastructure/pushSubscriptionRepository.ts`
+ * Push 購読の保存先。実装は `src/infrastructure/push/pushSubscriptionRepository.ts`
  */
 export interface PushSubscriptionRepository {
   /**

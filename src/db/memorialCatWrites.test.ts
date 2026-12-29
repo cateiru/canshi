@@ -25,20 +25,20 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { createBrushingRecordRepository } from "@/features/brushing-records/infrastructure/brushingRecordRepository";
-import { createCleaningRecordRepository } from "@/features/cleaning/infrastructure/cleaningRecordRepository";
-import { createCleaningTargetRepository } from "@/features/cleaning/infrastructure/cleaningTargetRepository";
-import { createFeedingRecordRepository } from "@/features/feeding-records/infrastructure/feedingRecordRepository";
-import { createHospitalVisitRepository } from "@/features/hospital-visits/infrastructure/hospitalVisitRepository";
-import { createMedicationDoseRepository } from "@/features/medications/infrastructure/medicationDoseRepository";
-import { createMedicationRepository } from "@/features/medications/infrastructure/medicationRepository";
-import { createMemoRecordRepository } from "@/features/memo-records/infrastructure/memoRecordRepository";
-import { createPoopRecordRepository } from "@/features/poop-records/infrastructure/poopRecordRepository";
-import { createShampooRecordRepository } from "@/features/shampoo-records/infrastructure/shampooRecordRepository";
-import { createSymptomRepository } from "@/features/symptoms/infrastructure/symptomRepository";
-import { createVomitRecordRepository } from "@/features/vomit-records/infrastructure/vomitRecordRepository";
-import { createWaterRecordRepository } from "@/features/water-records/infrastructure/waterRecordRepository";
-import { createWeightRecordRepository } from "@/features/weight-records/infrastructure/weightRecordRepository";
+import { createBrushingRecordRepository } from "@/infrastructure/brushing-records/brushingRecordRepository";
+import { createCleaningRecordRepository } from "@/infrastructure/cleaning/cleaningRecordRepository";
+import { createCleaningTargetRepository } from "@/infrastructure/cleaning/cleaningTargetRepository";
+import { createFeedingRecordRepository } from "@/infrastructure/feeding-records/feedingRecordRepository";
+import { createHospitalVisitRepository } from "@/infrastructure/hospital-visits/hospitalVisitRepository";
+import { createMedicationDoseRepository } from "@/infrastructure/medications/medicationDoseRepository";
+import { createMedicationRepository } from "@/infrastructure/medications/medicationRepository";
+import { createMemoRecordRepository } from "@/infrastructure/memo-records/memoRecordRepository";
+import { createPoopRecordRepository } from "@/infrastructure/poop-records/poopRecordRepository";
+import { createShampooRecordRepository } from "@/infrastructure/shampoo-records/shampooRecordRepository";
+import { createSymptomRepository } from "@/infrastructure/symptoms/symptomRepository";
+import { createVomitRecordRepository } from "@/infrastructure/vomit-records/vomitRecordRepository";
+import { createWaterRecordRepository } from "@/infrastructure/water-records/waterRecordRepository";
+import { createWeightRecordRepository } from "@/infrastructure/weight-records/weightRecordRepository";
 
 /*
  * 画面・MCP で書き込める猫か確かめた後、書き込みの前に猫がメモリーへ移された場合（#576）に、

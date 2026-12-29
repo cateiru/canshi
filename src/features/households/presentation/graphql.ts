@@ -1,3 +1,17 @@
+import {
+  acceptHouseholdInvitation,
+  createHouseholdInvitation,
+  getHouseholdInvitationPreview,
+  revokeHouseholdInvitation,
+} from "@/application/households/invitations";
+import {
+  createHousehold,
+  deleteHousehold,
+  leaveHousehold,
+  removeHouseholdMember,
+  renameHousehold,
+} from "@/application/households/management";
+import { transferHouseholdOwnership } from "@/application/households/ownership";
 import type { Cat } from "@/db/schema";
 import { householdMembers } from "@/db/schema";
 import {
@@ -21,21 +35,6 @@ import {
 } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
-import {
-  acceptHouseholdInvitation,
-  createHouseholdInvitation,
-  getHouseholdInvitationPreview,
-  revokeHouseholdInvitation,
-} from "../application/invitations";
-import {
-  createHousehold,
-  deleteHousehold,
-  leaveHousehold,
-  removeHouseholdMember,
-  renameHousehold,
-} from "../application/management";
-import { transferHouseholdOwnership } from "../application/ownership";
 import {
   type HouseholdMemberListItem,
   listCatsForUser,
@@ -43,7 +42,8 @@ import {
   listHouseholdsForUser,
   listPendingInvitationsByHouseholds,
   type PendingHouseholdInvitation,
-} from "../infrastructure/queries";
+} from "@/infrastructure/households/queries";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import { requireHousehold, type ViewerHousehold } from "./graphqlAccess";
 
 /** 家。ログイン中のユーザーが所属することを確かめた家だけを返す */

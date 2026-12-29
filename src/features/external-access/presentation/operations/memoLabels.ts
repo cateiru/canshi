@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  createMemoLabel,
+  deleteMemoLabel,
+  updateMemoLabel,
+} from "@/application/memo-records/labelMutations";
 import type { MemoLabel } from "@/db/schema";
 import {
   type HouseholdOperation,
@@ -13,14 +18,9 @@ import {
   memoLabelInUseMessage,
 } from "@/domain/memo-records/labels";
 import {
-  createMemoLabel,
-  deleteMemoLabel,
-  updateMemoLabel,
-} from "@/features/memo-records/application/labelMutations";
-import {
   getMemoLabelForUser,
   listMemoLabelsWithCount,
-} from "@/features/memo-records/infrastructure/labelQueries";
+} from "@/infrastructure/memo-records/labelQueries";
 import {
   checkHouseholdOperation,
   householdNotFoundError,

@@ -1,3 +1,9 @@
+import {
+  createFeedingSchedule,
+  deleteFeedingSchedule,
+  type FeedingScheduleMutationResult,
+  updateFeedingScheduleNotify,
+} from "@/application/feeding-schedules/mutations";
 import type { FeedingSchedule } from "@/db/schema";
 import {
   feedingScheduleFormSchema,
@@ -23,16 +29,10 @@ import {
 } from "@/features/households/presentation/graphql";
 import { requireHousehold } from "@/features/households/presentation/graphqlAccess";
 import {
-  createFeedingSchedule,
-  deleteFeedingSchedule,
-  type FeedingScheduleMutationResult,
-  updateFeedingScheduleNotify,
-} from "../application/mutations";
-import {
   getFeedingScheduleByTime,
   getFeedingScheduleForUser,
   listFeedingSchedulesByHouseholdIds,
-} from "../infrastructure/queries";
+} from "@/infrastructure/feeding-schedules/queries";
 
 /** 家のごはんの時間。ログイン中のユーザーが所属する家のものだけを返す */
 const feedingScheduleRef = graphqlObjectRef<FeedingSchedule>("FeedingSchedule");

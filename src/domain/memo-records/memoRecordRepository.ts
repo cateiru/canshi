@@ -3,7 +3,7 @@ import type { MemoRecordContent } from "@/domain/entity/memoRecord";
 
 /**
  * メモの記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。
- * 実装は `src/features/memo-records/infrastructure/memoRecordRepository.ts`
+ * 実装は `src/infrastructure/memo-records/memoRecordRepository.ts`
  */
 export interface MemoRecordRepository {
   /** 記録をラベルごと（まだないラベルは作って）追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */

@@ -1,3 +1,7 @@
+import {
+  type DeleteAccountResult,
+  deleteAccount,
+} from "@/application/account-deletion/deleteAccount";
 import type { User } from "@/db/schema";
 import {
   ACCOUNT_DELETION_ACTIONS,
@@ -18,11 +22,7 @@ import {
   loadHousehold,
 } from "@/features/households/presentation/graphql";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import {
-  type DeleteAccountResult,
-  deleteAccount,
-} from "../application/deleteAccount";
-import { getAccountDeletionPlan } from "../infrastructure/queries";
+import { getAccountDeletionPlan } from "@/infrastructure/account-deletion/queries";
 
 const planRef = graphqlObjectRef<AccountDeletionPlan>("AccountDeletionPlan");
 

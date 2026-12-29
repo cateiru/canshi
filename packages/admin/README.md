@@ -242,7 +242,7 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 
 `/ai-connections` は、ユーザーがメインアプリの同意画面で AI のアプリ（MCP クライアント）に許可した、有効な
 接続（OAuth の grant）の件数をプロバイダーごとに表示する（`src/db/mcpConnections.ts`）。メインアプリの
-設定の「AIとの接続」（`src/features/mcp/infrastructure/connections.ts`）と同じく、MCP の認可サーバー
+設定の「AIとの接続」（`src/infrastructure/mcp/connections.ts`）と同じく、MCP の認可サーバー
 （`@cloudflare/workers-oauth-provider`）が `oauth_kv_entries` に保存した `grant:{userId}:{grantId}`・
 `client:{clientId}` を直接読む。期限の切れた grant・行は数えない。
 

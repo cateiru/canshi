@@ -7,13 +7,13 @@ import {
   MINIMUM_APP_VERSIONS,
 } from "@/domain/auth/appVersion";
 import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
+import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
   OIDC_STATE_COOKIE_NAME,
-} from "@/features/auth/infrastructure/oidc";
-import { createSession } from "@/features/auth/infrastructure/sessions";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+} from "@/infrastructure/auth/oidc";
+import { createSession } from "@/infrastructure/auth/sessions";
 import {
   createTestServer,
   TEST_ORIGIN as ORIGIN,
@@ -38,13 +38,13 @@ const env = {
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 const loginWithEmail = vi.fn();
-vi.mock("@/features/auth/application/login", () => ({
+vi.mock("@/application/auth/login", () => ({
   loginWithEmail: (...args: unknown[]) => loginWithEmail(...args),
 }));
 
 const issueAppLoginCode = vi.fn();
 const exchangeAppLoginCode = vi.fn();
-vi.mock("@/features/auth/application/appLogin", () => ({
+vi.mock("@/application/auth/appLogin", () => ({
   issueAppLoginCode: (...args: unknown[]) => issueAppLoginCode(...args),
   exchangeAppLoginCode: (...args: unknown[]) => exchangeAppLoginCode(...args),
 }));

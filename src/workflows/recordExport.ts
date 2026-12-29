@@ -6,7 +6,7 @@ import {
 import {
   failRecordExport,
   runRecordExport,
-} from "@/features/record-exports/application/mutations";
+} from "@/application/record-exports/mutations";
 import { logError } from "@/features/shared/logError";
 
 export type RecordExportWorkflowParams = { recordExportId: string };

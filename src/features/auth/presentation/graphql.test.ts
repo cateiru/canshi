@@ -7,7 +7,7 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createSession, getSessionUser } from "../infrastructure/sessions";
+import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

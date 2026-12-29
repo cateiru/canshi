@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  createCatalogFoodProduct,
+  replaceCatalogFoodProductImage,
+  updateCatalogFoodProduct,
+} from "@/application/catalog-food-products/mutations";
+import {
   type CatalogFoodProduct,
   FOOD_AMOUNT_UNITS,
   FOOD_PRODUCT_LIFE_STAGES,
@@ -21,25 +26,20 @@ import {
   isCatalogOperationAllowed,
 } from "@/domain/external-access/permissionRules";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { getUserById } from "@/features/auth/infrastructure/users";
-import {
-  createCatalogFoodProduct,
-  replaceCatalogFoodProductImage,
-  updateCatalogFoodProduct,
-} from "@/features/catalog-food-products/application/mutations";
+import { logError } from "@/features/shared/logError";
+import { getUserById } from "@/infrastructure/auth/users";
 import {
   CATALOG_IMAGE_MAX_EDGE,
   CATALOG_IMAGE_MAX_PIXELS,
   type CatalogImage,
   toCatalogImage,
-} from "@/features/catalog-food-products/infrastructure/image";
+} from "@/infrastructure/catalog-food-products/image";
 import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
-} from "@/features/catalog-food-products/infrastructure/queries";
-import type { ImageProcessorEnv } from "@/features/media/infrastructure/imageProcessor";
-import { listMediaAssetsByRecords } from "@/features/media/infrastructure/queries";
-import { logError } from "@/features/shared/logError";
+} from "@/infrastructure/catalog-food-products/queries";
+import type { ImageProcessorEnv } from "@/infrastructure/media/imageProcessor";
+import { listMediaAssetsByRecords } from "@/infrastructure/media/queries";
 import {
   type OperationAccess,
   type OperationContext,

@@ -9,19 +9,16 @@ import {
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
-  createSession,
-  getSessionUser,
-} from "@/features/auth/infrastructure/sessions";
-import {
   errorCodeOf,
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 const auth0 = vi.hoisted(() => ({ deleteAuth0Users: vi.fn() }));
-vi.mock("@/features/auth/infrastructure/auth0Users", () => auth0);
+vi.mock("@/infrastructure/auth/auth0Users", () => auth0);
 
 const AUTH0 = {
   AUTH0_DOMAIN: "canshi-test.jp.auth0.com",

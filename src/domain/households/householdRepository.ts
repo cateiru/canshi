@@ -11,7 +11,7 @@ export type RemovedHousehold = {
 /**
  * 家とメンバーの保存先。オーナーにだけ許す操作は、オーナーであることを同じ文の中で確かめる
  * （読んでから書く方式だと、判定と更新の間にオーナーを移譲された場合に元オーナーの操作が通ってしまうため）。
- * 実装は `src/features/households/infrastructure/householdRepository.ts`
+ * 実装は `src/infrastructure/households/householdRepository.ts`
  */
 export interface HouseholdRepository {
   /** 家を作り、作ったユーザーをオーナーにする。家とメンバーは同じ batch で追加する */

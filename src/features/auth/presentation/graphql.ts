@@ -14,7 +14,7 @@ import {
   deleteUserSession,
   deleteUserSessions,
   listUserSessions,
-} from "../infrastructure/sessions";
+} from "@/infrastructure/auth/sessions";
 import { logoutDestination } from "./logoutRedirect";
 
 type LoginSession = Awaited<ReturnType<typeof listUserSessions>>[number];

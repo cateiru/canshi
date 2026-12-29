@@ -16,7 +16,7 @@ export type CatNotificationCandidate = Exclude<
 /**
  * 通知の生成（`generateNotifications`）が判定に使う記録を読み、まだ生成していない通知を
  * 書く先。書き込みはどれも `dedupe_key` が登録済みなら何もしないため、同じ候補を何度書いても
- * 重複しない。実装は `src/features/notifications/infrastructure/notificationGenerationRepository.ts`
+ * 重複しない。実装は `src/infrastructure/notifications/notificationGenerationRepository.ts`
  */
 export interface NotificationGenerationRepository {
   /** 全猫の未解消の症状を、確認通知の対応状況とあわせて猫 id ごとに読む */

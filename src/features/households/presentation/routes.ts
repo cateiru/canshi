@@ -1,8 +1,8 @@
+import { getHouseholdInvitationPreview } from "@/application/households/invitations";
 import { requireSession } from "@/features/auth/presentation/requireSession";
-import { getMediaAssetById } from "@/features/media/infrastructure/queries";
-import { serveThumbnail } from "@/features/media/infrastructure/serve";
+import { getMediaAssetById } from "@/infrastructure/media/queries";
+import { serveThumbnail } from "@/infrastructure/media/serve";
 import type { ServerApp } from "@/server/types";
-import { getHouseholdInvitationPreview } from "../application/invitations";
 
 export function defineHouseholdRoutes(app: ServerApp) {
   // 招待のページに表示する、招待した人のアイコン画像（サムネイル）の配信。ユーザーのアイコンは同じ家のメンバーにしか

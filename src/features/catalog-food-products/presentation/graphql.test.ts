@@ -15,8 +15,8 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import * as storage from "@/features/media/infrastructure/storage";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
+import * as storage from "@/infrastructure/media/storage";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

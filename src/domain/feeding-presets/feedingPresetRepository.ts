@@ -4,7 +4,7 @@ import type { FeedingPresetContent } from "@/domain/entity/feedingPreset";
  * ごはんプリセットの保存先。書き込みは、ユーザーがプリセットの家のメンバーであることを
  * 同じ文の中で確かめる（確認から書き込みまでの間に家から外された場合に、書き込みが通らないようにするため）。
  * 追加・書き換えでは、明細の商品が保管庫に移されていないことも同じように確かめる。
- * 実装は `src/features/feeding-presets/infrastructure/feedingPresetRepository.ts`
+ * 実装は `src/infrastructure/feeding-presets/feedingPresetRepository.ts`
  */
 export interface FeedingPresetRepository {
   /** ユーザーが所属する家のプリセットであれば、その家の ID を返す */

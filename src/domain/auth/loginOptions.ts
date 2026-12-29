@@ -1,7 +1,7 @@
 /** ログイン画面と開発用ページが、開いたときに読む値（`LoginOptions`）のパス */
 export const LOGIN_OPTIONS_PATH = "/api/login/options";
 
-/** 開発用のログイン（`src/features/auth/infrastructure/developmentLogin.ts`）のフォームの送信先。本番では 404 になる */
+/** 開発用のログイン（`src/infrastructure/auth/developmentLogin.ts`）のフォームの送信先。本番では 404 になる */
 export const DEVELOPMENT_LOGIN_PATH = "/login/development";
 
 /** 開発用のログインのメールアドレスの初期値。e2e・VRT（`e2e/app/auth.setup.ts`）もこれでログインする */

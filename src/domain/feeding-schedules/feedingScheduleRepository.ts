@@ -6,7 +6,7 @@ import type {
 
 /**
  * ごはんの時間の保存先。書き込みは、ユーザーが家のメンバーであることを同じ文の中で確かめる。
- * 実装は `src/features/feeding-schedules/infrastructure/feedingScheduleRepository.ts`
+ * 実装は `src/infrastructure/feeding-schedules/feedingScheduleRepository.ts`
  */
 export interface FeedingScheduleRepository {
   /** 家に同じ時刻のごはんの時間があるか */

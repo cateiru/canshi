@@ -2,7 +2,7 @@ import type { ApiTokenContent } from "./apiToken";
 
 /**
  * API トークンの保存先。トークンはハッシュだけを保存する。
- * 実装は `src/features/api/infrastructure/apiTokenRepository.ts`
+ * 実装は `src/infrastructure/api/apiTokenRepository.ts`
  */
 export interface ApiTokenRepository {
   /** トークンを追加し、ID を返す */

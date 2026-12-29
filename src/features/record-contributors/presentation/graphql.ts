@@ -16,7 +16,7 @@ import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import {
   listRecordContributors,
   recordContributorKey,
-} from "../infrastructure/queries";
+} from "@/infrastructure/record-contributors/queries";
 
 /** 記録を作成・編集した人と、その履歴。どの記録の型にも `contributions` として足す */
 export const recordContributionsRef = graphqlObjectRef<RecordContributions>(

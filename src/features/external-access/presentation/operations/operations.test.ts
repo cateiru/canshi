@@ -55,14 +55,14 @@ vi.mock("@/db/client", () => ({
 const { createThumbnails } = vi.hoisted(() => ({
   createThumbnails: vi.fn(async () => {}),
 }));
-vi.mock("@/features/media/application/thumbnails", () => ({
+vi.mock("@/application/media/thumbnails", () => ({
   createThumbnails,
 }));
 const { storeMediaAsset, deleteMediaAssetRows } = vi.hoisted(() => ({
   storeMediaAsset: vi.fn(async () => ({ id: "asset-1" })),
   deleteMediaAssetRows: vi.fn(async () => {}),
 }));
-vi.mock("@/features/media/infrastructure/storage", () => ({
+vi.mock("@/infrastructure/media/storage", () => ({
   storeMediaAsset,
   deleteMediaAssetRows,
 }));
@@ -70,19 +70,17 @@ const { replaceCatalogFoodProductImage } = vi.hoisted(() => ({
   replaceCatalogFoodProductImage: vi.fn(async () => true),
 }));
 vi.mock(
-  "@/features/catalog-food-products/application/mutations",
+  "@/application/catalog-food-products/mutations",
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import("@/features/catalog-food-products/application/mutations")
+      typeof import("@/application/catalog-food-products/mutations")
     >()),
     replaceCatalogFoodProductImage,
   }),
 );
 
 const { registerOperations } = await import("./index");
-const { getMcpPermissions } = await import(
-  "@/features/mcp/infrastructure/permissions"
-);
+const { getMcpPermissions } = await import("@/infrastructure/mcp/permissions");
 
 // biome-ignore lint/suspicious/noExplicitAny: 引数は操作ごとに異なる
 const handlers = new Map<string, (args: any) => Promise<OperationResult>>();

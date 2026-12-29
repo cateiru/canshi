@@ -1,3 +1,8 @@
+import {
+  createShampooRecord,
+  deleteShampooRecord,
+  updateShampooRecord,
+} from "@/application/shampoo-records/mutations";
 import type { ShampooRecord } from "@/db/schema";
 import { shampooRecordFormSchema } from "@/domain/shampoo-records/schema";
 import {
@@ -14,15 +19,10 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createShampooRecord,
-  deleteShampooRecord,
-  updateShampooRecord,
-} from "../application/mutations";
-import {
   countShampooRecords,
   getShampooRecordForCat,
   listShampooRecordPages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/shampoo-records/queries";
 import { toShampooRecordFormValues } from "./formValues";
 
 /** シャンプーの記録。猫を参照できることを確かめた記録だけを返す */

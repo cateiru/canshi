@@ -9,12 +9,12 @@ import { getTimelineRecordChangeLogType } from "@/domain/timeline/timelineEntry"
 import {
   getCatForUser,
   listCatsForUser,
-} from "@/features/households/infrastructure/queries";
+} from "@/infrastructure/households/queries";
 import {
   listRecordContributors,
   recordContributorKey,
-} from "@/features/record-contributors/infrastructure/queries";
-import { listTimelineForMonth } from "@/features/timeline/infrastructure/queries";
+} from "@/infrastructure/record-contributors/queries";
+import { listTimelineForMonth } from "@/infrastructure/timeline/queries";
 import {
   catNotFoundError,
   listAllowedHouseholds,

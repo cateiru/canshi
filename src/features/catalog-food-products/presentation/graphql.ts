@@ -1,3 +1,4 @@
+import { addCatalogFoodProductToHousehold } from "@/application/catalog-food-products/mutations";
 import type {
   CatalogFoodProduct,
   CatalogPackageSize,
@@ -9,7 +10,6 @@ import {
   CATALOG_SEARCH_LIMIT,
   parseCatalogSearchParams,
 } from "@/domain/catalog-food-products/search";
-import { listFoodProductsAddedFromCatalog } from "@/features/food-products/infrastructure/queries";
 import {
   foodProductEnums,
   foodProductRef,
@@ -27,11 +27,11 @@ import {
 } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { recordImageField } from "@/features/media/presentation/graphql";
-import { addCatalogFoodProductToHousehold } from "../application/mutations";
 import {
   getCatalogFoodProduct,
   searchCatalogFoodProducts,
-} from "../infrastructure/queries";
+} from "@/infrastructure/catalog-food-products/queries";
+import { listFoodProductsAddedFromCatalog } from "@/infrastructure/food-products/queries";
 import { ADD_CATALOG_FOOD_PRODUCT_ERROR } from "./labels";
 
 /** 共通のごはん商品。ログインしていれば誰でも読める */

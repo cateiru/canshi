@@ -1,4 +1,11 @@
 import type { z } from "zod";
+import { findMemorialCatErrors } from "@/application/expenses/memorialCats";
+import {
+  createExpense,
+  deleteExpense,
+  type SaveExpenseResult,
+  updateExpense,
+} from "@/application/expenses/mutations";
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
@@ -36,7 +43,6 @@ import {
   defineSavePayload,
   type SaveResult,
 } from "@/features/graphql/presentation/savePayload";
-import { listHospitalVisitsOnDate } from "@/features/hospital-visits/infrastructure/queries";
 import {
   hospitalVisitRef,
   loadHospitalVisit,
@@ -57,27 +63,21 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import type { YearMonth } from "@/features/shared/yearMonth";
-import { findMemorialCatErrors } from "../application/memorialCats";
-import {
-  createExpense,
-  deleteExpense,
-  type SaveExpenseResult,
-  updateExpense,
-} from "../application/mutations";
 import {
   countExpenses,
   type ExpenseOwner,
   listExpensePages,
   listMonthlyExpenseTotals,
   type MonthlyExpenseTotal,
-} from "../infrastructure/ownerQueries";
+} from "@/infrastructure/expenses/ownerQueries";
 import {
   getExpenseRecordForUser,
   listCatIdsByExpenseRecords,
   listExpenseRecordsByHospitalVisitIds,
   listHospitalExpenseRecordsOnDate,
   listHospitalVisitIdsByExpenseRecords,
-} from "../infrastructure/queries";
+} from "@/infrastructure/expenses/queries";
+import { listHospitalVisitsOnDate } from "@/infrastructure/hospital-visits/queries";
 import { toExpenseFormValues } from "./formValues";
 
 /** 支出の記録。ログイン中のユーザーが所属する家のものだけを返す */

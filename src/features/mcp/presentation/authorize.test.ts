@@ -33,12 +33,12 @@ vi.mock("@cloudflare/workers-oauth-provider", () => ({
   CimdFetchError: class CimdFetchError extends Error {},
 }));
 
-vi.mock("@/features/auth/infrastructure/sessions", () => ({
+vi.mock("@/infrastructure/auth/sessions", () => ({
   getSessionUser: vi.fn(),
 }));
 
 const PERMISSION_TREE = { households: [], catalogOperations: null };
-vi.mock("../infrastructure/permissions", () => ({
+vi.mock("@/infrastructure/mcp/permissions", () => ({
   saveMcpPermissionsFromForm: vi.fn(async () => true),
   getMcpPermissionTree: vi.fn(async () => PERMISSION_TREE),
 }));
@@ -46,11 +46,9 @@ vi.mock("../infrastructure/permissions", () => ({
 const { AuthorizationError, CimdFetchError } = await import(
   "@cloudflare/workers-oauth-provider"
 );
-const { getSessionUser } = await import(
-  "@/features/auth/infrastructure/sessions"
-);
+const { getSessionUser } = await import("@/infrastructure/auth/sessions");
 const { getMcpPermissionTree, saveMcpPermissionsFromForm } = await import(
-  "../infrastructure/permissions"
+  "@/infrastructure/mcp/permissions"
 );
 const { withMcpAuthorize } = await import("./authorize");
 

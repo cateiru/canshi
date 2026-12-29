@@ -20,7 +20,7 @@ import { type CalendarEvent, formatUtcDateTime } from "./icalendar";
  * 通院の理由などの詳しい記録は載せない。予定にはアプリのページの URL を添える
  */
 
-/** フィードに載せる予定の元になるデータ（`src/features/calendar-feeds/infrastructure/queries.ts` の `listCalendarFeedSources`） */
+/** フィードに載せる予定の元になるデータ（`src/infrastructure/calendar-feeds/queries.ts` の `listCalendarFeedSources`） */
 export type CalendarFeedSources = {
   cats: Pick<Cat, "id" | "name" | "birthDate" | "birthDatePrecision">[];
   /** 有効な掃除対象と、最後に実施した日時（naive UTC。未実施なら null） */

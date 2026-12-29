@@ -1,3 +1,12 @@
+import { generateNotifications } from "@/application/notifications/generate";
+import {
+  dismissNotification,
+  markCleaningNotificationDone,
+  markNotificationDone,
+  markNotificationsRead,
+  resolveSymptomNotification,
+  snoozeNotification,
+} from "@/application/notifications/mutations";
 import { NOTIFICATION_KINDS, type Notification } from "@/db/schema";
 import { MAX_SNOOZE_DAYS, snoozeUntil } from "@/domain/notifications/snooze";
 import { isNotificationPending } from "@/domain/notifications/status";
@@ -22,15 +31,6 @@ import {
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import { generateNotifications } from "../application/generate";
-import {
-  dismissNotification,
-  markCleaningNotificationDone,
-  markNotificationDone,
-  markNotificationsRead,
-  resolveSymptomNotification,
-  snoozeNotification,
-} from "../application/mutations";
 import {
   countNotifications,
   countUnreadNotifications,
@@ -38,7 +38,7 @@ import {
   listNotificationsForUser,
   type NotificationState,
   notificationSortedAt,
-} from "../infrastructure/queries";
+} from "@/infrastructure/notifications/queries";
 import {
   CLEANING_TARGET_INACTIVE_MESSAGE,
   NOTIFIED_SYMPTOM_NOT_FOUND_MESSAGE,

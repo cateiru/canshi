@@ -8,7 +8,7 @@ export type CatalogFoodProductImageFile = {
 };
 
 /**
- * 共通のごはん商品の保存先。実装は `src/features/catalog-food-products/infrastructure/catalogFoodProductRepository.ts`
+ * 共通のごはん商品の保存先。実装は `src/infrastructure/catalog-food-products/catalogFoodProductRepository.ts`
  */
 export interface CatalogFoodProductRepository {
   /** 共通のごはん商品を登録し、ID を返す */

@@ -3,7 +3,7 @@ import type { ShampooRecordContent } from "@/domain/entity/shampooRecord";
 
 /**
  * シャンプーの記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。
- * 実装は `src/features/shampoo-records/infrastructure/shampooRecordRepository.ts`
+ * 実装は `src/infrastructure/shampoo-records/shampooRecordRepository.ts`
  */
 export interface ShampooRecordRepository {
   /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */

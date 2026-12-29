@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFeedingPreset } from "@/application/feeding-presets/mutations";
 import {
   feedingPresetItems,
   feedingPresets,
@@ -14,7 +15,6 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFeedingPreset } from "../application/mutations";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

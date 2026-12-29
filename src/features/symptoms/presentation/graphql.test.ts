@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createSymptom } from "@/application/symptoms/mutations";
 import {
   hospitalVisits,
   notifications,
@@ -13,7 +14,6 @@ import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
-import { createSymptom } from "../application/mutations";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

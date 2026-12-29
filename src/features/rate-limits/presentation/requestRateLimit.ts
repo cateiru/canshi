@@ -3,17 +3,17 @@ import {
   RATE_LIMITED_MESSAGE,
   type RateLimitScope,
 } from "@/domain/rate-limits/rateLimitPolicy";
-import { OIDC_CALLBACK_PATH } from "@/features/auth/infrastructure/oidc";
 import {
   OAUTH_AUTHORIZE_PATH,
   OAUTH_CONSENT_PATH,
   OAUTH_REGISTER_PATH,
   OAUTH_TOKEN_PATH,
 } from "@/features/mcp/presentation/paths";
+import { OIDC_CALLBACK_PATH } from "@/infrastructure/auth/oidc";
 import {
   isRateLimited,
   type RateLimitEnv,
-} from "../infrastructure/rateLimiter";
+} from "@/infrastructure/rate-limits/rateLimiter";
 import { rateLimitedHeaders } from "./responses";
 
 /** `/login` のログインボタンの送信先（`src/features/auth/presentation/routes.ts`） */

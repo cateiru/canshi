@@ -1,8 +1,8 @@
-import { setEmailNotificationEnabled } from "../application/mutations";
+import { setEmailNotificationEnabled } from "@/application/email-notifications/mutations";
 import {
   getUnsubscribeSecret,
   verifyUnsubscribeToken,
-} from "../infrastructure/unsubscribeToken";
+} from "@/infrastructure/email-notifications/unsubscribeToken";
 
 /*
  * メールの配信停止の URL（`/unsubscribe/<トークン>`、#916）。メールから開くため、ログインのセッションではなく

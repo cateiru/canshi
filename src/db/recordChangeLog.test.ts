@@ -5,6 +5,10 @@ import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  markCleaningNotificationDone,
+  resolveSymptomNotification,
+} from "@/application/notifications/mutations";
 import type { getDb } from "@/db/client";
 import {
   cats,
@@ -23,26 +27,22 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { createBrushingRecordRepository } from "@/features/brushing-records/infrastructure/brushingRecordRepository";
-import { createCatRepository } from "@/features/cats/infrastructure/catRepository";
-import { createCleaningRecordRepository } from "@/features/cleaning/infrastructure/cleaningRecordRepository";
-import { createCleaningTargetRepository } from "@/features/cleaning/infrastructure/cleaningTargetRepository";
-import { createExpenseRecordRepository } from "@/features/expenses/infrastructure/expenseRecordRepository";
-import { createFeedingRecordRepository } from "@/features/feeding-records/infrastructure/feedingRecordRepository";
-import { createHospitalVisitRepository } from "@/features/hospital-visits/infrastructure/hospitalVisitRepository";
-import { createMedicationDoseRepository } from "@/features/medications/infrastructure/medicationDoseRepository";
-import { createMedicationRepository } from "@/features/medications/infrastructure/medicationRepository";
-import { createMemoRecordRepository } from "@/features/memo-records/infrastructure/memoRecordRepository";
-import {
-  markCleaningNotificationDone,
-  resolveSymptomNotification,
-} from "@/features/notifications/application/mutations";
-import { createPoopRecordRepository } from "@/features/poop-records/infrastructure/poopRecordRepository";
-import { createShampooRecordRepository } from "@/features/shampoo-records/infrastructure/shampooRecordRepository";
-import { createSymptomRepository } from "@/features/symptoms/infrastructure/symptomRepository";
-import { createVomitRecordRepository } from "@/features/vomit-records/infrastructure/vomitRecordRepository";
-import { createWaterRecordRepository } from "@/features/water-records/infrastructure/waterRecordRepository";
-import { createWeightRecordRepository } from "@/features/weight-records/infrastructure/weightRecordRepository";
+import { createBrushingRecordRepository } from "@/infrastructure/brushing-records/brushingRecordRepository";
+import { createCatRepository } from "@/infrastructure/cats/catRepository";
+import { createCleaningRecordRepository } from "@/infrastructure/cleaning/cleaningRecordRepository";
+import { createCleaningTargetRepository } from "@/infrastructure/cleaning/cleaningTargetRepository";
+import { createExpenseRecordRepository } from "@/infrastructure/expenses/expenseRecordRepository";
+import { createFeedingRecordRepository } from "@/infrastructure/feeding-records/feedingRecordRepository";
+import { createHospitalVisitRepository } from "@/infrastructure/hospital-visits/hospitalVisitRepository";
+import { createMedicationDoseRepository } from "@/infrastructure/medications/medicationDoseRepository";
+import { createMedicationRepository } from "@/infrastructure/medications/medicationRepository";
+import { createMemoRecordRepository } from "@/infrastructure/memo-records/memoRecordRepository";
+import { createPoopRecordRepository } from "@/infrastructure/poop-records/poopRecordRepository";
+import { createShampooRecordRepository } from "@/infrastructure/shampoo-records/shampooRecordRepository";
+import { createSymptomRepository } from "@/infrastructure/symptoms/symptomRepository";
+import { createVomitRecordRepository } from "@/infrastructure/vomit-records/vomitRecordRepository";
+import { createWaterRecordRepository } from "@/infrastructure/water-records/waterRecordRepository";
+import { createWeightRecordRepository } from "@/infrastructure/weight-records/weightRecordRepository";
 
 // `getDb` をテスト用の sql.js に差し替える。`user_id` の外部キーも確かめるため、制約を有効にする
 let db: ReturnType<typeof getDb>;

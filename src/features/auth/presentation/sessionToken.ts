@@ -1,6 +1,6 @@
 import { parse } from "hono/utils/cookie";
 import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
-import { getSessionUser } from "../infrastructure/sessions";
+import { getSessionUser } from "@/infrastructure/auth/sessions";
 
 /**
  * リクエストのセッショントークン。スマホアプリは `Authorization: Bearer <トークン>` で、ブラウザは Cookie で送る。

@@ -1,3 +1,8 @@
+import {
+  createCleaningTarget,
+  deleteCleaningTarget,
+  updateCleaningTarget,
+} from "@/application/cleaning/targetMutations";
 import { type CleaningTarget, cleaningTargets } from "@/db/schema";
 import {
   calculateNextDueAt,
@@ -18,17 +23,12 @@ import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
-import {
-  createCleaningTarget,
-  deleteCleaningTarget,
-  updateCleaningTarget,
-} from "../application/targetMutations";
-import { listLastCleanedAt } from "../infrastructure/recordQueries";
+import { listLastCleanedAt } from "@/infrastructure/cleaning/recordQueries";
 import {
   getCleaningTargetForCat,
   listCleaningTargetsByCatIds,
   listCleaningTargetsByIds,
-} from "../infrastructure/targetQueries";
+} from "@/infrastructure/cleaning/targetQueries";
 import { toCleaningTargetFormValues } from "./formValues";
 
 /** 掃除対象。猫を参照できることを確かめたものだけを返す */

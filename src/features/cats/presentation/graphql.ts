@@ -1,4 +1,12 @@
 import {
+  createCatForUser,
+  deleteCatForUser,
+  markCatNeuteredForUser,
+  memorializeCatForUser,
+  restoreCatFromMemorialForUser,
+  updateCatForUser,
+} from "@/application/cats/mutations";
+import {
   CAT_COAT_COLORS,
   CAT_NEUTER_STATUSES,
   type Cat,
@@ -26,20 +34,12 @@ import {
 } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { listCatsForUser } from "@/features/households/infrastructure/queries";
 import {
   loadMediaAsset,
   mediaAssetRef,
 } from "@/features/media/presentation/graphql";
-import {
-  createCatForUser,
-  deleteCatForUser,
-  markCatNeuteredForUser,
-  memorializeCatForUser,
-  restoreCatFromMemorialForUser,
-  updateCatForUser,
-} from "../application/mutations";
-import { applyProfileImageChange } from "../infrastructure/applyProfileImage";
+import { applyProfileImageChange } from "@/infrastructure/cats/applyProfileImage";
+import { listCatsForUser } from "@/infrastructure/households/queries";
 import {
   parseCatForm,
   toBirthDateFormValues,

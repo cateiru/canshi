@@ -23,11 +23,11 @@ import {
   listUserMcpConnections,
   type McpConnection,
   revokeUserMcpConnection,
-} from "../infrastructure/connections";
+} from "@/infrastructure/mcp/connections";
 import {
   listMcpPermissions,
   saveMcpPermissions,
-} from "../infrastructure/permissions";
+} from "@/infrastructure/mcp/permissions";
 import { formatRedirectUri } from "./consent";
 
 /** ログイン中のユーザーが許可した AI のアプリとの接続。OAuth のクライアントの ID は、応答に出さない */

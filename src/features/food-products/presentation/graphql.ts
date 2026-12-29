@@ -1,4 +1,11 @@
 import {
+  archiveFoodProduct,
+  createFoodProduct,
+  deleteFoodProduct,
+  restoreFoodProduct,
+  updateFoodProduct,
+} from "@/application/food-products/mutations";
+import {
   FOOD_AMOUNT_UNITS,
   FOOD_PRODUCT_LIFE_STAGES,
   type FoodProduct,
@@ -41,19 +48,12 @@ import {
   saveInputImage,
 } from "@/features/media/presentation/graphql";
 import {
-  archiveFoodProduct,
-  createFoodProduct,
-  deleteFoodProduct,
-  restoreFoodProduct,
-  updateFoodProduct,
-} from "../application/mutations";
-import {
   getFoodProductForUser,
   listArchivedFoodProductsForUser,
   listFoodProductsByIdsForUser,
   listFoodProductsForUser,
   listFoodProductUsedIn,
-} from "../infrastructure/queries";
+} from "@/infrastructure/food-products/queries";
 import { toFoodProductFormValues } from "./formValues";
 
 /** 家のごはん商品。ログイン中のユーザーが所属する家のものだけを返す */

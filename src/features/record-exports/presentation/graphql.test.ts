@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RECORD_EXPORT_RUNNING_ERROR } from "@/application/record-exports/mutations";
 import {
   householdMembers,
   households,
@@ -14,7 +15,6 @@ import {
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
-import { RECORD_EXPORT_RUNNING_ERROR } from "../application/mutations";
 import { RECORD_EXPORT_START_ERROR } from "./messages";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

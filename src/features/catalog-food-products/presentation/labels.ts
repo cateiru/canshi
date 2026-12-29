@@ -1,4 +1,4 @@
-import type { AddCatalogFoodProductFailure } from "../application/mutations";
+import type { AddCatalogFoodProductFailure } from "@/application/catalog-food-products/mutations";
 
 /** 共通のごはん商品を家に追加できなかったときの文言 */
 export const ADD_CATALOG_FOOD_PRODUCT_ERROR: Record<

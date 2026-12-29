@@ -4,7 +4,7 @@ import type { FoodProductContent } from "@/domain/entity/foodProduct";
 /**
  * ごはん商品の保存先。どの操作も、ユーザーが家のメンバーであることを同じ文の中で確かめる
  * （確認から書き込みまでの間に家から外された場合に、書き込みが通らないようにするため）。
- * 実装は `src/features/food-products/infrastructure/foodProductRepository.ts`
+ * 実装は `src/infrastructure/food-products/foodProductRepository.ts`
  */
 export interface FoodProductRepository {
   /** 家の商品を追加し、その ID を返す。ユーザーが家のメンバーでなければ追加せずに null */

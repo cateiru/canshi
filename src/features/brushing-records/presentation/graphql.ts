@@ -1,3 +1,8 @@
+import {
+  createBrushingRecord,
+  deleteBrushingRecord,
+  updateBrushingRecord,
+} from "@/application/brushing-records/mutations";
 import { BRUSHING_SHED_AMOUNTS, type BrushingRecord } from "@/db/schema";
 import {
   BRUSHING_DURATION_MAX_MINUTES,
@@ -18,15 +23,10 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createBrushingRecord,
-  deleteBrushingRecord,
-  updateBrushingRecord,
-} from "../application/mutations";
-import {
   countBrushingRecords,
   getBrushingRecordForCat,
   listBrushingRecordPages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/brushing-records/queries";
 import { toBrushingRecordFormValues } from "./formValues";
 
 /** ブラッシングの記録。猫を参照できることを確かめた記録だけを返す */

@@ -3,7 +3,7 @@ import type { CatValues, NewCatValues } from "@/domain/entity/cat";
 /**
  * 猫の保存先。書き込みは、ユーザーが家のメンバーであることを同じ文の中で確かめる
  * （確認から書き込みまでの間に家から外された場合に、書き込みが通らないようにするため）。
- * 実装は `src/features/cats/infrastructure/catRepository.ts`
+ * 実装は `src/infrastructure/cats/catRepository.ts`
  */
 export interface CatRepository {
   /** 猫を登録し、その ID を返す。ユーザーが登録先の家のメンバーでなければ null */

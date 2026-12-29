@@ -2,8 +2,8 @@ import {
   type UnsubscribeStatus,
   unsubscribePagePath,
 } from "@/domain/email-notifications/unsubscribe";
+import { isSubscribedToEmail } from "@/infrastructure/email-notifications/queries";
 import type { ServerApp } from "@/server/types";
-import { isSubscribedToEmail } from "../infrastructure/queries";
 import { readUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 
 export function defineEmailNotificationRoutes(app: ServerApp) {

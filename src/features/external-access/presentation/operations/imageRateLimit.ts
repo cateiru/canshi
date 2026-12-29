@@ -3,7 +3,7 @@ import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,
 } from "@/domain/rate-limits/rateLimitPolicy";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import type { OperationContext } from "./context";
 
 /**

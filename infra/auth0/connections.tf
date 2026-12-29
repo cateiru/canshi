@@ -11,7 +11,7 @@ locals {
 }
 
 # メールに届くコード（パスワードレス）。ログイン画面の「ログイン・新規登録」が connection=email で直接開く
-# （src/features/auth/infrastructure/oidc.ts の AUTH0_CONNECTION）
+# （src/infrastructure/auth/oidc.ts の AUTH0_CONNECTION）
 resource "auth0_connection" "email" {
   name     = "email"
   strategy = "email"

@@ -8,7 +8,7 @@ export type NewRecordExportRequest = {
 };
 
 /**
- * 記録の出力の保存先。実装は `src/features/record-exports/infrastructure/recordExportRepository.ts`。
+ * 記録の出力の保存先。実装は `src/infrastructure/record-exports/recordExportRepository.ts`。
  * 家のメンバーであること・処理中の出力がないことは、書き込みの文の中で確かめる
  */
 export interface RecordExportRepository {

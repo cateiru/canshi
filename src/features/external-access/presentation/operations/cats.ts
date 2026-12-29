@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  createCatForUser,
+  updateCatForUser,
+} from "@/application/cats/mutations";
+import { saveCatNotificationSettings } from "@/application/notifications/settingsUpsert";
 import { CAT_COAT_COLORS, CAT_NEUTER_STATUSES, type Cat } from "@/db/schema";
 import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
 import {
@@ -14,17 +19,12 @@ import {
 import { toCatNotificationSettingsInput } from "@/domain/notifications/notificationSettings";
 import { catNotificationSettingsFormSchema } from "@/domain/notifications/settingsSchema";
 import {
-  createCatForUser,
-  updateCatForUser,
-} from "@/features/cats/application/mutations";
-import {
   toBirthDateFormValues,
   toCatFormValues,
 } from "@/features/cats/presentation/formValues";
-import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
-import { getCatForUser } from "@/features/households/infrastructure/queries";
-import { saveCatNotificationSettings } from "@/features/notifications/application/settingsUpsert";
-import { getResolvedSettingsForCat } from "@/features/notifications/infrastructure/queries";
+import { listCleaningTargets } from "@/infrastructure/cleaning/targetQueries";
+import { getCatForUser } from "@/infrastructure/households/queries";
+import { getResolvedSettingsForCat } from "@/infrastructure/notifications/queries";
 import {
   type OperationContext,
   resolveCatOperation,

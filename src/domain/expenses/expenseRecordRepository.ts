@@ -8,7 +8,7 @@ import type {
 
 /**
  * 支出記録の保存先。どの操作も家（`householdId`）で絞り、別の家の支出記録には触れない。
- * 実装は `src/features/expenses/infrastructure/expenseRecordRepository.ts`
+ * 実装は `src/infrastructure/expenses/expenseRecordRepository.ts`
  */
 export interface ExpenseRecordRepository {
   /** 家の支出記録のカテゴリと支出日を読む。見つからなければ null */

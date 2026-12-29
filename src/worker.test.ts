@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
-import { createSession } from "@/features/auth/infrastructure/sessions";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { createSession } from "@/infrastructure/auth/sessions";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

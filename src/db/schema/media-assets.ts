@@ -17,7 +17,7 @@ export const mediaAssets = sqliteTable(
     // ごはん商品画像など猫に紐付かないメディアを許容するため nullable
     catId: text("cat_id").references(() => cats.id),
     // アップロードしたユーザー。記録に紐付く前の下書き（`record_type = 'pending'`）は、
-    // このユーザーだけが参照・削除・添付できる（`src/features/media/application/access.ts`）。
+    // このユーザーだけが参照・削除・添付できる（`src/application/media/access.ts`）。
     // ユーザーの導入（`0036`）より前のメディアは NULL
     uploadedByUserId: text("uploaded_by_user_id").references(() => users.id),
     recordType: text("record_type").notNull(),
@@ -30,7 +30,7 @@ export const mediaAssets = sqliteTable(
     // 動画のサムネイルを作り終えるまでは、元になる 1 場面のサイズ
     thumbnailSizeBytes: integer("thumbnail_size_bytes"),
     // サムネイルを作ろうとした回数。NULL は作り終えたか、作らないもの（この列より前のものを含む）。
-    // `MAX_THUMBNAIL_ATTEMPTS` に届いたら諦める（`src/features/media/application/thumbnails.ts`）
+    // `MAX_THUMBNAIL_ATTEMPTS` に届いたら諦める（`src/application/media/thumbnails.ts`）
     thumbnailAttempts: integer("thumbnail_attempts"),
     // 画像本体、または動画サムネイルの寸法。一覧のレイアウト計算（アスペクト比）に使う
     width: integer("width"),

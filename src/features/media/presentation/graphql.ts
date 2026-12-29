@@ -1,3 +1,4 @@
+import { deleteMediaAssetForUser } from "@/application/media/remove";
 import type { MediaAsset } from "@/db/schema";
 import type { MediaRecordType } from "@/domain/media/recordTypes";
 import type { MediaSaveError } from "@/domain/media/saveError";
@@ -10,12 +11,11 @@ import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { notFoundError } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
-import { deleteMediaAssetForUser } from "../application/remove";
 import {
   listMediaAssetsByIds,
   listMediaAssetsByRecords,
-} from "../infrastructure/queries";
-import { deletePendingMediaAsset } from "../infrastructure/storage";
+} from "@/infrastructure/media/queries";
+import { deletePendingMediaAsset } from "@/infrastructure/media/storage";
 import { saveRecordMedia } from "./saveRecordMedia";
 
 /** アップロードした写真・動画 */

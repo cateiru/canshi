@@ -12,14 +12,14 @@ const mocks = vi.hoisted(() => ({
   isRateLimited: vi.fn(),
 }));
 
-vi.mock("../infrastructure/queries", () => ({
+vi.mock("@/infrastructure/calendar-feeds/queries", () => ({
   findCalendarFeedByTokenHash: mocks.findCalendarFeedByTokenHash,
   listCalendarFeedSources: mocks.listCalendarFeedSources,
 }));
-vi.mock("../application/mutations", () => ({
+vi.mock("@/application/calendar-feeds/mutations", () => ({
   recordCalendarFeedAccess: mocks.recordCalendarFeedAccess,
 }));
-vi.mock("@/features/rate-limits/infrastructure/rateLimiter", () => ({
+vi.mock("@/infrastructure/rate-limits/rateLimiter", () => ({
   isRateLimited: mocks.isRateLimited,
 }));
 

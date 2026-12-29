@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  createFoodProduct,
+  updateFoodProduct,
+} from "@/application/food-products/mutations";
+import { createThumbnails } from "@/application/media/thumbnails";
+import {
   FOOD_AMOUNT_UNITS,
   FOOD_PRODUCT_LIFE_STAGES,
   type FoodProduct,
@@ -10,24 +15,19 @@ import { FOOD_PRODUCT_ARCHIVED_MESSAGE } from "@/domain/food-products/labels";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
 import { foodProductFormSchema } from "@/domain/food-products/schema";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import {
-  createFoodProduct,
-  updateFoodProduct,
-} from "@/features/food-products/application/mutations";
+import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
 import {
   getFoodProductForUser,
   listFoodProductsByHouseholdIds,
-} from "@/features/food-products/infrastructure/queries";
-import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
-import { createThumbnails } from "@/features/media/application/thumbnails";
+} from "@/infrastructure/food-products/queries";
 import {
   listMediaAssetsByRecord,
   listRecordIdsWithMedia,
-} from "@/features/media/infrastructure/queries";
+} from "@/infrastructure/media/queries";
 import {
   deleteMediaAssetRows,
   storeMediaAsset,
-} from "@/features/media/infrastructure/storage";
+} from "@/infrastructure/media/storage";
 import {
   checkHouseholdOperation,
   householdNotFoundError,

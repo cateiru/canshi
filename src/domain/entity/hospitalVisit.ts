@@ -20,7 +20,7 @@ export type HospitalVisitContent = Pick<
 
 /**
  * 通院記録と同時に保存する病院代。`saveHospitalVisitWithExpense`
- * （`src/features/expenses/infrastructure/hospitalVisitExpense.ts`）を参照
+ * （`src/infrastructure/expenses/hospitalVisitExpense.ts`）を参照
  */
 export type HospitalVisitExpenseChange = {
   /** 通院した猫の家。病院代の支出記録を新しく作るときは、この家の支出にする */
