@@ -1,12 +1,11 @@
 import type { Cat } from "@/db/schema";
-import { evaluateHighlights, type HighlightSources } from "@/domain/highlights";
+import { evaluateHighlights } from "@/domain/highlights";
 import {
   HIGHLIGHT_GROUPS,
-  HIGHLIGHT_KINDS,
   HIGHLIGHT_RECORD_TYPES,
   type Highlight,
-  type HighlightKind,
 } from "@/domain/highlights/highlight";
+import type { HighlightSources } from "@/domain/highlights/sources";
 import { listHighlightSources } from "@/infrastructure/highlights/queries";
 import { catRef } from "@/presentation/cats/graphql";
 import {
@@ -20,6 +19,7 @@ import {
 import { invalidInputError } from "@/presentation/graphql/errors";
 import { graphqlLoader } from "@/presentation/graphql/loader";
 import { getNaiveUtcNow } from "@/shared/datetime";
+import { logError } from "@/shared/logError";
 import { defineHighlightChartUnion } from "./chartGraphql";
 
 const highlightRef = graphqlObjectRef<Highlight>("Highlight");
@@ -28,18 +28,10 @@ const sourcesLoader = graphqlLoader<HighlightSources>((catIds, _args, ctx) =>
   listHighlightSources(catIds, getNaiveUtcNow(), ctx.env.DB),
 );
 
-/** 1 匹の猫に出るカードの数の目安（クエリの上限を数えるのに使う） */
-const TYPICAL_HIGHLIGHTS = 20;
+/** 1 匹の猫に一度に出るカードの数の、多めの目安（クエリの上限を数えるのに使う） */
+const MANY_HIGHLIGHTS = 50;
 
 export function defineHighlightGraphql(builder: GraphqlBuilder) {
-  const HighlightKindEnum = builder.enumType("HighlightKind", {
-    description:
-      "ハイライトの種類。後から増えるため、知らない種類も、文とグラフをそのまま出せるようにしておくこと",
-    values: graphqlNameEnumValues(
-      Object.keys(HIGHLIGHT_KINDS) as HighlightKind[],
-      (kind) => HIGHLIGHT_KINDS[kind],
-    ),
-  });
   const HighlightGroupEnum = builder.enumType("HighlightGroup", {
     description:
       "ハイライトのまとまり。ATTENTION=気にしておきたいこと、DIFFERENCE=いつもとの違い、HABIT=習慣と傾向、MILESTONE=節目と予定",
@@ -54,9 +46,10 @@ export function defineHighlightGraphql(builder: GraphqlBuilder) {
   builder.objectType(highlightRef(builder), {
     description: "ハイライト。記録からわかったことを、1 つずつ文とグラフで表す",
     fields: (t) => ({
-      kind: t.expose("kind", {
-        type: HighlightKindEnum,
-        description: "種類。1 匹のねこの中では重ならない",
+      // 種類は 200 を超える前提で、足すたびにスキーマが変わらないよう、enum にしない
+      kind: t.exposeString("kind", {
+        description:
+          "種類を表す、変わらない名前（shampooElapsed など）。1 匹のねこの中では重ならないため、一覧のキーに使える。後から増えるので、知らない種類も、文とグラフをそのまま出すこと",
       }),
       group: t.expose("group", { type: HighlightGroupEnum }),
       recordTypes: t.field({
@@ -91,7 +84,7 @@ export function defineHighlightGraphql(builder: GraphqlBuilder) {
       },
       complexity: ({ first }) => ({
         field: 1,
-        multiplier: Math.max(first ?? TYPICAL_HIGHLIGHTS, 1),
+        multiplier: Math.max(first ?? MANY_HIGHLIGHTS, 1),
       }),
       resolve: (cat, { first }, ctx) => {
         if (first != null && first < 1) {
@@ -115,5 +108,10 @@ async function listHighlights(
   if (!sources) {
     throw new Error("ハイライトのもとになる記録を読めませんでした");
   }
-  return evaluateHighlights(cat, sources, getNaiveUtcNow()).slice(0, first);
+  return evaluateHighlights(cat, sources, getNaiveUtcNow(), (error, kinds) =>
+    logError("ハイライトの一部を求められませんでした", error, {
+      catId: cat.id,
+      kinds,
+    }),
+  ).slice(0, first);
 }

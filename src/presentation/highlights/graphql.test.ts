@@ -7,6 +7,7 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
+import { SHAMPOO_HIGHLIGHTS } from "@/domain/highlights/cards/shampoo";
 import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { ALL_CHART_FIELDS } from "@/testing/highlights/chartFields";
@@ -87,7 +88,7 @@ describe("Cat.highlights", () => {
     expect(data.cat.highlights).toMatchObject([
       {
         ...shampoo,
-        kind: "SHAMPOO_ELAPSED",
+        kind: "shampooElapsed",
         group: "MILESTONE",
         text: ELAPSED_TEXT,
         chart: {
@@ -97,14 +98,14 @@ describe("Cat.highlights", () => {
       },
       {
         ...shampoo,
-        kind: "SHAMPOO_YEAR_COUNT",
+        kind: "shampooYearCount",
         group: "HABIT",
         text: YEAR_COUNT_TEXT,
         chart: { __typename: "HighlightColumnChart", average: null },
       },
       {
         ...shampoo,
-        kind: "SHAMPOO_USUAL_INTERVAL",
+        kind: "shampooUsualInterval",
         group: "HABIT",
         text: USUAL_INTERVAL_TEXT,
         chart: {
@@ -170,6 +171,28 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([]);
     expect(await readTexts("memorial")).toEqual([]);
+  });
+
+  it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
+    await insertShampoos("cat-1", DATES);
+    const error = new Error("不具合");
+    const consoleError = vi.spyOn(console, "error").mockReturnValue();
+    const { evaluate } = SHAMPOO_HIGHLIGHTS;
+    const evaluateMock = vi
+      .spyOn(SHAMPOO_HIGHLIGHTS, "evaluate")
+      .mockImplementation((sources, context, onError) => {
+        onError(error, ["broken"]);
+        return evaluate(sources, context, onError);
+      });
+
+    expect(await readTexts()).toEqual([YEAR_COUNT_TEXT, USUAL_INTERVAL_TEXT]);
+    expect(consoleError).toHaveBeenCalledWith(
+      "ハイライトの一部を求められませんでした",
+      { catId: "cat-1", kinds: ["broken"] },
+      error,
+    );
+    evaluateMock.mockRestore();
+    consoleError.mockRestore();
   });
 
   it("別の家のねこのハイライトは読めない", async () => {

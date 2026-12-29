@@ -1594,8 +1594,10 @@ type Highlight {
   chart: HighlightChart
   group: HighlightGroup!
 
-  """種類。1 匹のねこの中では重ならない"""
-  kind: HighlightKind!
+  """
+  種類を表す、変わらない名前（shampooElapsed など）。1 匹のねこの中では重ならないため、一覧のキーに使える。後から増えるので、知らない種類も、文とグラフをそのまま出すこと
+  """
+  kind: String!
 
   """もとになる記録の種類。1 つか 2 つで、2 つの記録をまたぐときは、主なものが先"""
   recordTypes: [HighlightRecordType!]!
@@ -1712,21 +1714,6 @@ enum HighlightGroup {
   DIFFERENCE
   HABIT
   MILESTONE
-}
-
-"""ハイライトの種類。後から増えるため、知らない種類も、文とグラフをそのまま出せるようにしておくこと"""
-enum HighlightKind {
-  """前回のシャンプーから、通知の設定の「シャンプーの時期」の期間がたった"""
-  SHAMPOO_ELAPSED
-
-  """前回のシャンプーから、ふだんの間隔より長くたっている"""
-  SHAMPOO_INTERVAL_EXCEEDED
-
-  """ふだん何日ごとにシャンプーしているか"""
-  SHAMPOO_USUAL_INTERVAL
-
-  """ことしシャンプーした回数"""
-  SHAMPOO_YEAR_COUNT
 }
 
 """折れ線の 1 段"""
