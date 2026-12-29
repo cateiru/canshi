@@ -58,7 +58,7 @@ describe("robots.txt", () => {
     "/invitations/token",
     "/oauth/authorize",
     "/offline",
-    "/api/v1/openapi.json",
+    "/api/v2/schema.graphql",
     "/calendar/abc.ics",
     "/media/asset-1",
     "/images/bcs/bcs-1-fill.png",
