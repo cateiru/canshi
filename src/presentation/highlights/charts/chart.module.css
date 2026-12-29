@@ -28,6 +28,11 @@
 /* グラフの下に添える補足 */
 .note {
   composes: label;
+  margin-top: var(--space-2);
+}
+
+/* 補足が続くときは、ひとまとまりに見えるよう詰める */
+.note + .note {
   margin-top: var(--space-1);
 }
 
