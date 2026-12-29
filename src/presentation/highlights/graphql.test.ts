@@ -375,24 +375,53 @@ describe("Cat.highlights", () => {
         {},
         foodProductId,
       );
+    const readNewProducts = async () =>
+      (await readTexts()).filter((text) => text.includes("を始めて"));
     // きょうまでの 14 日間は、12 月 9 日から
     await insertProduct("前から", ["2026-10-01", "2026-12-21"]);
     await insertProduct("15日前から", ["2026-12-08", "2026-12-21"]);
-    expect(await readTexts()).toEqual([]);
+    expect(await readNewProducts()).toEqual([]);
 
     await insertProduct("14日前から", ["2026-12-09", "2026-12-20"]);
-    expect(await readTexts()).toEqual(["「14日前から」を始めて14日です。"]);
+    expect(await readNewProducts()).toEqual([
+      "「14日前から」を始めて14日です。",
+    ]);
 
     // 前の記録を削除したもの・別のねこだけが食べていたものは、はじめてと数える
     await insertProduct("削除", ["2026-11-01"], { deletedAt: new Date() });
     await insertProduct("削除", ["2026-12-10"]);
-    expect(await readTexts()).toEqual(["「削除」を始めて13日です。"]);
+    expect(await readNewProducts()).toEqual(["「削除」を始めて13日です。"]);
     await insertProduct("別のねこ", ["2026-11-01"], { catId: "memorial" });
     await insertProduct("別のねこ", ["2026-12-11"]);
-    expect(await readTexts()).toEqual(["「別のねこ」を始めて12日です。"]);
+    expect(await readNewProducts()).toEqual(["「別のねこ」を始めて12日です。"]);
     // 先の日付の記録は数えない
     await insertProduct("先の日付", ["2026-12-23"]);
-    expect(await readTexts()).toEqual(["「別のねこ」を始めて12日です。"]);
+    expect(await readNewProducts()).toEqual(["「別のねこ」を始めて12日です。"]);
+  });
+
+  it("ごはん商品の名前と種類を、きのうまでの 30 日の記録から読む。保管庫に移した商品も数える", async () => {
+    const insertProduct = (id: string, date: string, kcal: number) =>
+      insertFeedings("cat-1", [[date, kcal]], {}, {}, id);
+    // はじめての商品として伝えないよう、前からあげていたことにする
+    await insertProduct("ドライ", "2026-10-01", 80);
+    await insertProduct("ドライ", "2026-12-21", 80);
+    await insertProduct("前のスープ", "2026-11-21", 9000);
+    expect(await readTexts()).toEqual([]);
+
+    await insertProduct("スープ", "2026-11-22", 20);
+    await db
+      .update(foodProducts)
+      .set({
+        textureType: "soup",
+        nutritionType: "general",
+        archivedAt: new Date(),
+      })
+      .where(eq(foodProducts.id, "スープ"));
+    expect(await readTexts()).toEqual([
+      "カロリーの8割が、ドライフードです。",
+      "カロリーの8割が、総合栄養食です。",
+      "カロリーがいちばん多いのは「ドライ」です。",
+    ]);
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {

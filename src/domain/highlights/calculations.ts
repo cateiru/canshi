@@ -84,6 +84,27 @@ export function differenceRatio(value: number, base: number): number | null {
 }
 
 /**
+ * 合計に占める割合を、合わせて 100 になる整数の % にする。1 つずつ四捨五入すると 99% や 101% になることがあるため、
+ * 切り捨ててから、端数の大きいものに残りを足す。合計が 0 なら、割合にできないため、どれも 0 にする
+ */
+export function toPercents(values: readonly number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total === 0) {
+    return values.map(() => 0);
+  }
+  const exact = values.map((value) => (value / total) * 100);
+  const percents = exact.map(Math.floor);
+  const rest = 100 - percents.reduce((sum, percent) => sum + percent, 0);
+  const byFraction = exact
+    .map((percent, index) => ({ index, fraction: percent - percents[index] }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const { index } of byFraction.slice(0, rest)) {
+    percents[index] += 1;
+  }
+  return percents;
+}
+
+/**
  * 値がいちばん大きいもの。同じ値のものがほかにもあれば、「いちばん」とは言えないため null。
  * 文と食い違わないよう、`toValue` では表示するのと同じ丸めた値を返す
  */

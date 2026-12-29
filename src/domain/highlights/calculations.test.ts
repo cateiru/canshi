@@ -12,6 +12,7 @@ import {
   recentMonths,
   recentPeriod,
   toDays,
+  toPercents,
   usualInterval,
 } from "./calculations";
 
@@ -110,6 +111,21 @@ it("differenceRatio は、比べるもとが 0 なら割合を求めない", () 
   expect(differenceRatio(150, 200)).toBe(-0.25);
   expect(differenceRatio(3, 2)).toBe(0.5);
   expect(differenceRatio(3, 0)).toBe(null);
+});
+
+describe("toPercents", () => {
+  it("四捨五入では 100% にならないときも、合わせて 100% にする", () => {
+    expect(toPercents([198, 16, 6])).toEqual([90, 7, 3]);
+    // 四捨五入だと、99%（33 が 3 つ）と 101%（13 と 88）になる
+    expect(toPercents([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(toPercents([1, 7])).toEqual([13, 87]);
+  });
+
+  it("1 つだけなら 100%、合計が 0 なら 0% にする", () => {
+    expect(toPercents([5])).toEqual([100]);
+    expect(toPercents([0, 0])).toEqual([0, 0]);
+    expect(toPercents([])).toEqual([]);
+  });
 });
 
 it("findSingleTop は、いちばん大きいものが 2 つ以上あれば選ばない", () => {

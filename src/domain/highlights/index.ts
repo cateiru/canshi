@@ -3,6 +3,7 @@ import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
 import { FEEDING_AMOUNT_HIGHLIGHTS } from "./cards/feeding/amounts";
 import { FEEDING_CALORIE_HIGHLIGHTS } from "./cards/feeding/calories";
 import { FEEDING_FOOD_PRODUCT_HIGHLIGHTS } from "./cards/feeding/foodProducts";
+import { FEEDING_FOOD_TREND_HIGHLIGHTS } from "./cards/feeding/foodTrends";
 import { FEEDING_MONTH_HIGHLIGHTS } from "./cards/feeding/months";
 import { FEEDING_SCHEDULE_HIGHLIGHTS } from "./cards/feeding/schedules";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
@@ -15,6 +16,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   FEEDING_SCHEDULE_HIGHLIGHTS,
   FEEDING_FOOD_PRODUCT_HIGHLIGHTS,
   FEEDING_CALORIE_HIGHLIGHTS,
+  FEEDING_FOOD_TREND_HIGHLIGHTS,
   FEEDING_AMOUNT_HIGHLIGHTS,
   FEEDING_MONTH_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
