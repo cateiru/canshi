@@ -18,7 +18,8 @@
 | `src/domain/highlights/calculations.ts`・`labels.ts` | どの記録でも使う計算と、数・日付の表し方 |
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
 | `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
-| `src/presentation/highlights/HighlightCard.tsx`・`charts/` | カードと、グラフの種類ごとの部品 |
+| `src/presentation/highlights/HighlightCard.tsx`・`HighlightChart.tsx` | GraphQL で読んだカードを、共通の部品につなぐ |
+| `packages/shared/src/ui/HighlightCard/` | カードと、グラフの種類ごとの部品。見本は Storybook |
 
 - 文とグラフの値は、保存せずに読むたびに求める。Web とスマホアプリで同じ文と条件になるよう、画面では作らない
 - グラフは見た目ではなく値で返す。`value` は描く大きさ、`valueText` は表示する文字（単位付き）。色・間引き方・余白は画面が決める
@@ -46,8 +47,8 @@
    `cache.test.ts` の一覧に足す。記録の書き込みは `refreshRecords`・`removeFromCatList` を使っていれば、足さなくてよい
 
 カードを足すだけでは、`schema.graphql` は変わらない。グラフの種類を足すときは、`charts.ts`・`chartGraphql.ts` と、`cache.ts` の
-`keys`、`highlights.graphql` の `HighlightChartFields`、`charts/HighlightChart.tsx` と開発用ページの見本
-（`src/app/dev/highlights/samples.ts`）を合わせて変える。画面は 13 種類を 1 つのクエリで並べて読むため、違う型の
+`keys`、`highlights.graphql` の `HighlightChartFields`、`HighlightChart.tsx`（忘れると型のエラーになる）と、共通のパッケージの部品・
+ストーリー（`packages/shared/src/ui/HighlightCard/charts/`、一覧の `allChartStories.ts`）を合わせて変える。画面は 13 種類を 1 つのクエリで並べて読むため、違う型の
 同じ名前の項目は、null になるかも含めて同じ型にする（`note` など）。
 
 ## 読み取り
@@ -64,9 +65,11 @@
 
 ## 画面の部品
 
-- 部品は `highlights.graphql` の `HighlightCardFields` で読んだ値をそのまま受け取る。GraphQL のテストも同じフラグメントを使い、
-  項目の読み忘れに気づけるようにする
-- 見た目は `/dev/highlights` に固定の値で並べ、VRT で撮る。本物のカードは記録と「きょう」で変わるため
+- カードとグラフの見た目は共通のパッケージ（`packages/shared/src/ui/HighlightCard/`）に置き、Storybook の「ハイライト」で確かめる。
+  見本は固定の値でストーリーに書き、共通のパッケージの VRT で撮る。本物のカードは記録と「きょう」で変わるため（#1146）
+- アプリ（`src/presentation/highlights/`）には、記録の種類から名前・アイコン・移る先を決める `HighlightCard` と、GraphQL の型から
+  グラフを選ぶ `HighlightChart` だけを置く。`highlights.graphql` の `HighlightCardFields` で読んだ値をそのまま渡す。GraphQL の
+  テストも同じフラグメントを使い、項目の読み忘れに気づけるようにする
 - 色はカード（`HighlightCard.module.css`）の `--highlight-*` で決め、グラフの CSS に色を直接書かない
 - 図は `@nivo` を使わずに CSS（折れ線の線だけ SVG）で描き、大きさも測らない。一覧に何十枚も並ぶため
 - 図形と、値の付かない目盛りは `aria-hidden` にする。値・内訳・補足は読ませる
@@ -76,7 +79,8 @@
   線の下の両端と途中の文字は `AxisLabels` で描き、入りきらないほうを CSS の計算で隠す。文字の幅は字数から見積もる
 - 長い文字：商品・薬・掃除対象などの名前（`chart.module.css` の `.name`）は 2 行、メモの本文は 3 行で省略する。値は折り返しも
   省略もしない
-- カードの文は、長くなっても省略せずに折り返す。文節で折り返す指定（`word-break: auto-phrase`）は Chromium だけで効く
+- カードの文は、長くなっても省略せずに折り返す。文節で折り返す指定（`word-break: auto-phrase`）は、Chromium で
+  `lang="ja"` のときだけ効く
 
 ## 決めたこと
 
