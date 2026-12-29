@@ -110,6 +110,7 @@ export function defineMemoLabelGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createMemoLabel: t.field({
       type: SaveMemoLabelPayload,
+      directives: { api: {} },
       description: "家にメモのラベルを追加する",
       args: {
         input: t.arg({ type: CreateMemoLabelInput, required: true }),
@@ -130,6 +131,7 @@ export function defineMemoLabelGraphql(builder: GraphqlBuilder) {
     }),
     updateMemoLabel: t.field({
       type: SaveMemoLabelPayload,
+      directives: { api: {} },
       description: "メモのラベルを編集する。付いているメモの表示も変わる",
       args: {
         id: t.arg.id({ required: true }),
@@ -143,6 +145,7 @@ export function defineMemoLabelGraphql(builder: GraphqlBuilder) {
       },
     }),
     deleteMemoLabel: t.id({
+      directives: { api: {} },
       description:
         "メモのラベルを削除し、その ID を返す。メモに付いているラベルは削除できず、CONFLICT になる",
       args: { id: t.arg.id({ required: true }) },

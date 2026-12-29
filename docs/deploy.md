@@ -754,7 +754,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v2` で公開している
 （`src/features/api/presentation/routes.ts`）。`/mcp` と違って `pnpm dev` でも使える。
 
-- `/api/v2/graphql`：画面と同じ GraphQL の定義から、表に書いた項目だけを公開したもの。`POST` の JSON だけを受け付ける
+- `/api/v2/graphql`：画面と同じ GraphQL の定義のうち、公開すると決めたものだけを使える。`POST` の JSON だけを受け付ける
 - `/api/v2/schema.graphql`：公開しているスキーマ。トークンなしで読める
 - `/api/v2/media/uploads`：記録に付ける写真・動画の下書きのアップロード（multipart/form-data の `file`。動画は `thumbnail` も）
 - `/api/v1`：前の版（REST、`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）

@@ -180,6 +180,7 @@ export function defineWeightRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: weightRecordFormSchema,
       toFormValues: (record, input) => ({
         ...toWeightRecordFormValues(record),

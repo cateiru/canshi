@@ -159,6 +159,7 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createWaterRecord: t.field({
       type: waterRecordRef(builder),
+      directives: { api: {} },
       description: "飲水の記録を追加する",
       args: {
         catId: t.arg.id({ required: true }),
@@ -177,6 +178,7 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
     }),
     updateWaterRecord: t.field({
       type: waterRecordRef(builder),
+      directives: { api: {} },
       description: "飲水の記録を編集する",
       args: {
         catId: t.arg.id({ required: true }),

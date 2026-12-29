@@ -286,6 +286,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
   builder.queryFields((t) => ({
     expense: t.field({
       type: expenseRef(builder),
+      directives: { api: {} },
       nullable: true,
       description:
         "支出の記録 1 件。存在しない・所属していない家の記録は、どちらも NOT_FOUND",
@@ -294,6 +295,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
     }),
     linkableHospitalVisits: t.field({
       type: [hospitalVisitRef(builder)],
+      directives: { api: {} },
       description:
         "支出の記録に紐付ける候補の、家のねこの通院の記録。受診日時の順。ほかの支出と紐付いているもの（HospitalVisit.expense が別の支出）は紐付けられない",
       args: {
@@ -324,6 +326,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
     }),
     linkableExpenses: t.field({
       type: [expenseRef(builder)],
+      directives: { api: {} },
       description:
         "通院の記録に紐付ける候補の、家の支出の記録（カテゴリが HOSPITAL のもの）。記録した順。createHospitalVisit の linkExpenseRecordId に渡せる",
       args: {
@@ -392,6 +395,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createExpense: t.field({
       type: SaveExpensePayload,
+      directives: { api: {} },
       description: "家の支出の記録を追加する",
       args: { input: t.arg({ type: CreateExpenseInput, required: true }) },
       resolve: async (_root, { input }, ctx) => {
@@ -407,6 +411,7 @@ export function defineExpenseGraphql(builder: GraphqlBuilder) {
     }),
     updateExpense: t.field({
       type: SaveExpensePayload,
+      directives: { api: {} },
       description: "支出の記録を編集する",
       args: {
         id: t.arg.id({ required: true }),

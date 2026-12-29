@@ -151,6 +151,7 @@ export function defineCatalogFoodProductGraphql(builder: GraphqlBuilder) {
   builder.queryField("searchCatalogFoodProducts", (t) =>
     t.field({
       type: searchResultRef(builder),
+      directives: { api: {} },
       description: `共通のごはん商品を検索する。${CATALOG_SEARCH_LIMIT} 件まで返す`,
       args: { filter: t.arg({ type: CatalogFoodProductFilter }) },
       resolve: (_root, { filter }, { env }) =>
@@ -171,6 +172,7 @@ export function defineCatalogFoodProductGraphql(builder: GraphqlBuilder) {
   builder.queryField("catalogFoodProduct", (t) =>
     t.field({
       type: catalogFoodProductRef(builder),
+      directives: { api: {} },
       nullable: true,
       description: "共通のごはん商品 1 件。存在しないときは NOT_FOUND",
       args: { id: t.arg.id({ required: true }) },

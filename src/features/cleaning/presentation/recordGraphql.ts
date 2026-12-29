@@ -170,6 +170,7 @@ export function defineCleaningRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: recordInputSchema,
       toFormValues: (record) => ({
         ...toCleaningRecordFormValues(record),

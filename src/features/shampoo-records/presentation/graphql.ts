@@ -96,6 +96,7 @@ export function defineShampooRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: shampooRecordFormSchema,
       toFormValues: toShampooRecordFormValues,
       create: ({ id: catId }, ...args) => createShampooRecord(catId, ...args),

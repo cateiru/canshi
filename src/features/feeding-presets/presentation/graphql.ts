@@ -166,6 +166,7 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
   builder.queryField("feedingPreset", (t) =>
     t.field({
       type: feedingPresetRef(builder),
+      directives: { api: {} },
       nullable: true,
       description:
         "ごはんのプリセット 1 件。存在しない・所属していない家のプリセットは、どちらも NOT_FOUND",
@@ -245,6 +246,7 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createFeedingPreset: t.field({
       type: SaveFeedingPresetPayload,
+      directives: { api: {} },
       description: "家にごはんのプリセットを登録する",
       args: {
         input: t.arg({ type: CreateFeedingPresetInput, required: true }),
@@ -266,6 +268,7 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
     }),
     updateFeedingPreset: t.field({
       type: SaveFeedingPresetPayload,
+      directives: { api: {} },
       description: "ごはんのプリセットを編集する",
       args: {
         id: t.arg.id({ required: true }),
@@ -293,6 +296,7 @@ export function defineFeedingPresetGraphql(builder: GraphqlBuilder) {
       },
     }),
     deleteFeedingPreset: t.id({
+      directives: { api: {} },
       description:
         "ごはんのプリセットを削除し、その ID を返す。プリセットから記録したごはんの記録は残る",
       args: { id: t.arg.id({ required: true }) },
