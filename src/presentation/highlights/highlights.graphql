@@ -1,0 +1,115 @@
+# ハイライトのカード（`HighlightCard`）に渡す項目。`highlights { ...HighlightCardFields }` と書く
+fragment HighlightCardFields on Highlight {
+  kind
+  group
+  recordTypes
+  text
+  chart {
+    ...HighlightChartFields
+  }
+}
+
+# グラフの、すべての種類のすべての項目。種類を足したら、ここにも足す
+fragment HighlightChartFields on HighlightChart {
+  __typename
+  ... on HighlightComparisonChart {
+    groups {
+      title
+      bars {
+        label
+        value
+        valueText
+        isEmphasized
+      }
+    }
+    note
+  }
+  ... on HighlightColumnChart {
+    columns {
+      label
+      value
+      valueText
+      isEmphasized
+    }
+    average
+    note
+  }
+  ... on HighlightDayChart {
+    days {
+      date
+      isMarked
+    }
+    startLabel
+    endLabel
+    markedLabel
+  }
+  ... on HighlightShareChart {
+    segments {
+      label
+      value
+      valueText
+      isEmphasized
+    }
+  }
+  ... on HighlightWeekdayChart {
+    days {
+      date
+      isMarked
+    }
+    mark
+  }
+  ... on HighlightCountChart {
+    filledCount
+    outlinedCount
+    note
+  }
+  ... on HighlightProgressChart {
+    startLabel
+    currentLabel
+    endLabel
+    progress
+  }
+  ... on HighlightTimeChart {
+    times
+  }
+  ... on HighlightListChart {
+    items {
+      label
+      valueText
+      isEmphasized
+    }
+  }
+  ... on HighlightRankingChart {
+    items {
+      label
+      value
+      valueText
+      isEmphasized
+    }
+  }
+  ... on HighlightLineChart {
+    lines {
+      title
+      points {
+        date
+        value
+        valueText
+      }
+      startLabel
+      endLabel
+      band {
+        min
+        max
+      }
+    }
+  }
+  ... on HighlightBcsChart {
+    score
+    previousScore
+    note
+  }
+  ... on HighlightMemoChart {
+    body
+    caption
+  }
+}

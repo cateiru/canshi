@@ -10,7 +10,7 @@ import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import { SHAMPOO_HIGHLIGHTS } from "@/domain/highlights/cards/shampoo";
 import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
-import { ALL_CHART_FIELDS } from "@/testing/highlights/chartFields";
+import { HighlightCardFieldsFragmentDoc } from "./highlights.generated";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
@@ -78,9 +78,8 @@ describe("Cat.highlights", () => {
 
     const { data, errors } = await executeGraphql(
       user,
-      `{ cat(id: "cat-1") { highlights {
-        kind group recordTypes text chart { __typename ${ALL_CHART_FIELDS} }
-      } } }`,
+      `{ cat(id: "cat-1") { highlights { ...HighlightCardFields } } }
+      ${HighlightCardFieldsFragmentDoc}`,
     );
 
     expect(errors).toBe(undefined);
