@@ -75,6 +75,9 @@ const ROUTES = createServer(assets)
     path: path.replaceAll(/:\w+/g, "unknown").replace("*", "unknown"),
   }));
 
+/** 誰が読んでも同じため、キャッシュに残してよいもの */
+const PUBLIC_PATHS = ["/api/app/compatibility", "/api/v2/schema.graphql"];
+
 describe("Worker", () => {
   it.each(ROUTES)(
     "$method $path は、画面に渡さず、残し方を付けて返す",
@@ -83,7 +86,7 @@ describe("Worker", () => {
         const response = await request(path, { method, headers });
 
         expect(response.headers.get("Cache-Control")).toMatch(
-          path === "/api/app/compatibility" ? /^public/ : /no-store/,
+          PUBLIC_PATHS.includes(path) ? /^public/ : /no-store/,
         );
       }
       expect(assets.fetch).not.toHaveBeenCalled();

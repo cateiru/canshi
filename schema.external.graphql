@@ -656,7 +656,7 @@ input CreateExpenseInput {
   householdId: ID!
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -724,7 +724,7 @@ input CreateFoodProductInput {
   """商品を管理する家。登録した後は変えられない"""
   householdId: ID!
 
-  """商品の画像。先にアップロードした下書きの ID（POST /api/media/uploads の応答の ID）"""
+  """商品の画像。先にアップロードした下書きの ID（POST /api/v2/media/uploads の応答の ID）"""
   imageId: ID
 
   """100g（amountUnit が ML なら 100ml）あたりのカロリー。0 より大きい値"""
@@ -765,7 +765,7 @@ input CreateHospitalVisitInput {
   linkExpenseRecordId: ID
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -817,7 +817,7 @@ input CreateMemoRecordInput {
   labels: [MemoRecordLabelInput!]
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -843,7 +843,7 @@ input CreatePoopRecordInput {
   hasForeignObject: Boolean! = false
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -874,7 +874,7 @@ input CreateSymptomInput {
   hospitalVisitId: ID
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -904,7 +904,7 @@ input CreateVomitRecordInput {
   hasForeignObject: Boolean! = false
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2318,7 +2318,7 @@ input UpdateCatInput {
   neuterStatus: CatNeuterStatus
 
   """
-  プロフィール画像。正方形に切り抜いてアップロードした下書きの ID（POST /api/media/uploads の応答の ID）。null を指定すると画像を外す
+  プロフィール画像。正方形に切り抜いてアップロードした下書きの ID（POST /api/v2/media/uploads の応答の ID）。null を指定すると画像を外す
   """
   profileImageId: ID
   sex: CatSex
@@ -2379,7 +2379,7 @@ input UpdateExpenseInput {
   hospitalVisitIds: [ID!]
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2440,7 +2440,7 @@ input UpdateFoodProductInput {
   amountUnit: FoodAmountUnit
 
   """
-  商品の画像。先にアップロードした下書きの ID（POST /api/media/uploads の応答の ID）。null を指定すると画像を外す
+  商品の画像。先にアップロードした下書きの ID（POST /api/v2/media/uploads の応答の ID）。null を指定すると画像を外す
   """
   imageId: ID
 
@@ -2480,7 +2480,7 @@ input UpdateHospitalVisitInput {
   expenseAmountYen: Int
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2535,7 +2535,7 @@ input UpdateMemoRecordInput {
   labels: [MemoRecordLabelInput!]
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2562,7 +2562,7 @@ input UpdatePoopRecordInput {
   hasForeignObject: Boolean
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2595,7 +2595,7 @@ input UpdateSymptomInput {
   hospitalVisitId: ID
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 
@@ -2626,7 +2626,7 @@ input UpdateVomitRecordInput {
   hasForeignObject: Boolean
 
   """
-  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
+  添付する写真・動画の ID を、表示する順に並べたもの。先にアップロードした下書き（POST /api/v2/media/uploads の応答の ID）と、もう付いているものを指定する。省略すると変えず、含めなかったもの（null なら全部）は削除する
   """
   mediaAssetIds: [ID!]
 

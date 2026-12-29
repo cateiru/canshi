@@ -505,10 +505,10 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 - 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。開発サーバー（`pnpm dev`）は
   `src/worker.ts` を通らないため数えない
-- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
+- ログインしてから使う経路（写真・動画のアップロード、`/mcp`・`/api/v1`・`/api/v2`・GraphQL の `/api/app/graphql`、API トークン・招待 URL の発行、
   通知の登録・テスト通知・テストメール、記録の出力、お問い合わせの送信）は、ユーザーごとに数える。アップロードは大きさで重みを付ける（5 MiB ごとに 1）
-- 超えたときは 429 と `Retry-After: 60` を返す。API はエラーの種類を `rate_limited` にし、アクセス履歴には残さない。
-  GraphQL はエラーの `extensions.code` を `RATE_LIMITED` にする
+- 超えたときは 429 と `Retry-After: 60` を返す。API（`/api/v1`・`/api/v2`）では、アクセス履歴にも残さない。
+  GraphQL はエラーの `extensions.code` を `RATE_LIMITED` に、`/api/v1` はエラーの種類を `rate_limited` にする
 - 数は Cloudflare のロケーションごとのおおよその値で、厳密な上限ではない。バインディングがない・数を確かめられない
   ときは制限しない
 - 上限を変えるときは `wrangler.toml` の `limit` を変える。`period` は 10 か 60（秒）だけで、`Retry-After` の秒数
@@ -751,15 +751,19 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 
 ## API
 
-設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v1` で公開している
-（`src/features/api/`）。`src/server/app.ts` から Hono（`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）に
-渡して処理し、`/mcp` と違って `pnpm dev` でも使える。
+設定の「外部接続」の「APIトークン」で発行したトークンで使う API を、メインアプリの `/api/v2` で公開している
+（`src/features/api/presentation/routes.ts`）。`/mcp` と違って `pnpm dev` でも使える。
 
-- ログインの Cookie ではなくトークンで認証する。API の仕様（OpenAPI、`/api/v1/openapi.json`）はトークンなしで読める
+- `/api/v2/graphql`：画面と同じ GraphQL の定義のうち、公開すると決めたものだけを使える。`POST` の JSON だけを受け付ける
+- `/api/v2/schema.graphql`：公開しているスキーマ。トークンなしで読める
+- `/api/v2/media/uploads`：記録に付ける写真・動画の下書きのアップロード（multipart/form-data の `file`。動画は `thumbnail` も）
+- `/api/v1`：前の版（REST、`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）
+- ログインの Cookie ではなくトークンで認証する。トークンは発行したユーザーとして動き、書き込みは許可したトークンだけができる
 - 本番ドメインは Access で保護していないため、Access のログイン画面を挟まずに到達できる。プレビュー URL は Access で
   保護しているため、プレビューの API を外部から呼ぶことはできない
 - Bot Fight Mode をオンにすると、curl などからのリクエストがブロックされうる（「MCP サーバー」節の「トラブルシューティング」）
-- アクセスの履歴（`api_access_logs`）は、トークンを削除するまで残る。調べるときは D1 を直接読む
+- アクセスの履歴（`api_access_logs`）は、トークンを削除するまで残る。GraphQL はどの操作でも URL が同じため、`path` に
+  実行した項目の名前を添える（`/api/v2/graphql#cats,createPoopRecord`）。調べるときは D1 を直接読む
 
   ```sh
   pnpm wrangler d1 execute DB --remote --command \

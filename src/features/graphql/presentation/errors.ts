@@ -150,9 +150,10 @@ const DEFAULT_MESSAGES = {
 export function graphqlErrorResponse(
   code: keyof typeof DEFAULT_MESSAGES,
   headers: Record<string, string> = {},
+  message: string = DEFAULT_MESSAGES[code],
 ): Response {
   return Response.json(
-    { errors: [{ message: DEFAULT_MESSAGES[code], extensions: { code } }] },
+    { errors: [{ message, extensions: { code } }] },
     {
       status: GRAPHQL_ERROR_STATUS[code],
       headers: { ...headers, "Cache-Control": "private, no-store" },

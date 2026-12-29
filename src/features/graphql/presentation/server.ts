@@ -4,7 +4,7 @@ import type { GraphqlContext } from "./context";
 import { maskGraphqlError } from "./errors";
 import { MAX_REQUEST_BODY_BYTES, PARSE_OPTIONS } from "./limits";
 
-/** GraphQL のパス。`/api/v1` は公開 API、`/api/v2` は公開 API の次の版のために空けてある */
+/** 画面・スマホアプリ用の GraphQL のパス。外部接続の API は `src/features/api/domain/endpoint.ts` にある */
 export const GRAPHQL_PATH = "/api/app/graphql";
 
 /** 開発用の画面（GraphiQL）を出すか。開発環境（開発サーバー・`wrangler dev`）だけで出す */
@@ -18,11 +18,19 @@ const limitParserPlugin: Plugin = {
   },
 };
 
-/** GraphQL を実行するサーバー（Yoga）を作る。ログインなどの確認は `./handler.ts` で先に済ませる */
-export function createGraphqlServer(schema: GraphQLSchema) {
+/**
+ * GraphQL を実行するサーバー（Yoga）を作る。ログイン・トークンの確認は、呼び出し元（`./handler.ts` など）で先に済ませる
+ */
+export function createGraphqlServer(
+  schema: GraphQLSchema,
+  {
+    path = GRAPHQL_PATH,
+    plugins = [],
+  }: { path?: string; plugins?: readonly Plugin<GraphqlContext>[] } = {},
+) {
   return createYoga<GraphqlContext>({
     schema,
-    graphqlEndpoint: GRAPHQL_PATH,
+    graphqlEndpoint: path,
     // 既定では、どの Origin にも Cookie 付きの読み取りを許可する応答を返す。別のサイトからは使わせない
     cors: false,
     graphiql: isGraphiqlEnabled,
@@ -36,6 +44,6 @@ export function createGraphqlServer(schema: GraphQLSchema) {
     requestId: false,
     // Yoga は環境によって独自の Response を作るため、Hono がそのまま返せる標準のものを使わせる
     fetchAPI: { Response },
-    plugins: [limitParserPlugin],
+    plugins: [limitParserPlugin, ...plugins],
   });
 }

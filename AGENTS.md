@@ -202,7 +202,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 ## GraphQL（Web の画面・スマホアプリ）
 
 `/api/app/graphql` は、Web の画面とスマホアプリの両方が使う API（Yoga・Pothos）。ログイン中のユーザーとして動き、
-外部接続の API（`/api/v1`）とは別のもの。手本はうんちの記録（`src/features/poop-records/presentation/graphql.ts`）。
+外部接続の API（`/api/v2`）とは入口もログインの方法も別のもの。手本はうんちの記録（`src/features/poop-records/presentation/graphql.ts`）。
 
 機能を足す手順：
 

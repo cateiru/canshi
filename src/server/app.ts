@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { handleApiRequest } from "@/features/api/presentation/app";
+import { defineApiRoutes } from "@/features/api/presentation/routes";
 import { defineAppearanceRoutes } from "@/features/appearance/presentation/routes";
 import { defineAuthRoutes } from "@/features/auth/presentation/routes";
 import { defineCalendarFeedRoutes } from "@/features/calendar-feeds/presentation/routes";
@@ -60,7 +61,8 @@ export function createServer(pages: PageHandler): ServerApp {
   app.all("/api/app/graphql", (c) =>
     handleGraphqlRequest(c.req.raw, c.env, deferWith(c.executionCtx)),
   );
-  // 外部のプログラムから使う API。エンドポイントは `src/features/api/domain/routes.ts` にまとめる
+  defineApiRoutes(app);
+  // 前の版の API。エンドポイントは `src/features/api/domain/routes.ts` にまとめる
   app.all("/api/v1/*", (c) =>
     handleApiRequest(c.req.raw, {
       env: c.env,

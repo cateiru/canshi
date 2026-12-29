@@ -1,5 +1,7 @@
+import { MapperKind, mapSchema } from "@graphql-tools/utils";
 import { toExternalSchema } from "@/features/graphql/presentation/externalSchema";
 import { createGraphqlSchema } from "@/features/graphql/presentation/schema";
+import { API_MEDIA_UPLOAD_PATH } from "../domain/endpoint";
 
 /**
  * 外部接続の API に公開するスキーマを作る。画面のスキーマのうち、定義に印を付けて公開すると決めたものだけを残す
@@ -14,5 +16,14 @@ import { createGraphqlSchema } from "@/features/graphql/presentation/schema";
  * - アカウント・ログイン・通知・お問い合わせ・ほかの接続やトークン
  */
 export function createApiSchema() {
-  return toExternalSchema(createGraphqlSchema());
+  return mapSchema(toExternalSchema(createGraphqlSchema()), {
+    // 下書きのアップロード先が、画面と違う
+    [MapperKind.INPUT_OBJECT_FIELD]: (field) => ({
+      ...field,
+      description: field.description?.replace(
+        "/api/media/uploads",
+        API_MEDIA_UPLOAD_PATH,
+      ),
+    }),
+  });
 }
