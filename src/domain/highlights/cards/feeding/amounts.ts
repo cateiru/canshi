@@ -55,10 +55,11 @@ const drink: HighlightCard<AmountInput> = {
   group: "habit",
   recordTypes: ["feeding"],
   evaluate({ totals, week, average }) {
+    // すべて残した日は、記録があっても飲んでいない
     const isUsual = isOnMostDays(
       totals,
       week,
-      ({ intakeMl }) => intakeMl !== null,
+      ({ intakeMl }) => intakeMl !== null && intakeMl > 0,
     );
     if (!isUsual || !average.intakeMl) {
       return null;
