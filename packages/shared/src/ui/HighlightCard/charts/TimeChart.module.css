@@ -9,7 +9,7 @@
 
 /*
  * 記録は近い時刻に集まるため、点は何重にも重なる。縁が隣の点を消さないよう、すべての縁を、すべての点の下に敷く。
- * 点に translate などで重なり順を作ると、縁が点ごとに閉じて隣の点の上に出るため、chart.module.css の .dot は使わない
+ * 点に translate や opacity を付けると、縁が点の下へ抜けられず、点を隠してしまう。そのため chart.module.css の .dot は使わない
  */
 .time {
   position: absolute;
