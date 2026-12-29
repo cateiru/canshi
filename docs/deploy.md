@@ -758,7 +758,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 - `/api/v2/schema.graphql`：公開しているスキーマ。トークンなしで読める
 - `/api/v2/media/uploads`：記録に付ける写真・動画の下書きのアップロード（multipart/form-data の `file`。動画は `thumbnail` も）
 - `/api/v1`：前の版（REST、`@hono/zod-openapi`、`src/features/api/presentation/app.ts`）
-- ログインの Cookie ではなくトークンで認証する
+- ログインの Cookie ではなくトークンで認証する。トークンは発行したユーザーとして動き、書き込みは許可したトークンだけができる
 - 本番ドメインは Access で保護していないため、Access のログイン画面を挟まずに到達できる。プレビュー URL は Access で
   保護しているため、プレビューの API を外部から呼ぶことはできない
 - Bot Fight Mode をオンにすると、curl などからのリクエストがブロックされうる（「MCP サーバー」節の「トラブルシューティング」）
