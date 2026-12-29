@@ -130,6 +130,7 @@ export function defineCatGraphql(builder: GraphqlBuilder) {
   builder.queryField("cats", (t) =>
     t.field({
       type: [catRef(builder)],
+      directives: { api: {} },
       description:
         "ログイン中のユーザーが参照できる（所属する家の）ねこ。新しく登録した順",
       resolve: (_root, _args, { user, env }) =>
@@ -140,6 +141,7 @@ export function defineCatGraphql(builder: GraphqlBuilder) {
   builder.queryField("cat", (t) =>
     t.field({
       type: catRef(builder),
+      directives: { api: {} },
       nullable: true,
       description:
         "ねこ 1 匹。存在しない・参照できないときは、どちらも NOT_FOUND",
@@ -202,6 +204,7 @@ export function defineCatGraphql(builder: GraphqlBuilder) {
   builder.mutationField("createCat", (t) =>
     t.field({
       type: SaveCatPayload,
+      directives: { api: {} },
       description: "ねこを登録する。所属する家にだけ登録できる",
       args: { input: t.arg({ type: CreateCatInput, required: true }) },
       resolve: async (_root, { input: { householdId, ...input } }, ctx) => {
@@ -223,6 +226,7 @@ export function defineCatGraphql(builder: GraphqlBuilder) {
   builder.mutationField("updateCat", (t) =>
     t.field({
       type: SaveCatPayload,
+      directives: { api: {} },
       description: "ねこのプロフィールを編集する。飼う家は変えられない",
       args: {
         id: t.arg.id({ required: true }),

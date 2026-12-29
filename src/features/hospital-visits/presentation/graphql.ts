@@ -304,6 +304,7 @@ export function defineHospitalVisitGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: hospitalVisitFormSchema,
       toFormValues: async (visit, _input, d1) => {
         const current = await getHospitalVisitWithExpenseAmountForCat(

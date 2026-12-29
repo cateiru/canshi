@@ -181,6 +181,7 @@ export function definePoopRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: poopRecordFormSchema,
       toFormValues: toPoopRecordFormValues,
       create: ({ id: catId }, ...args) => createPoopRecord(catId, ...args),

@@ -21,9 +21,11 @@ export const viewerRef = graphqlObjectRef<User>("Viewer");
 export function defineUserGraphql(builder: GraphqlBuilder) {
   builder.objectType(viewerRef(builder), {
     description: "ログイン中のユーザー",
+    // 機能ごとに本人だけの項目を足していくため、外部接続の API には、選んだ項目だけを公開する
+    directives: { internal: {} },
     fields: (t) => ({
-      id: t.exposeID("id"),
-      name: t.exposeString("name"),
+      id: t.exposeID("id", { directives: { api: {} } }),
+      name: t.exposeString("name", { directives: { api: {} } }),
       iconImage: t.field({
         type: mediaAssetRef(builder),
         nullable: true,
@@ -37,6 +39,7 @@ export function defineUserGraphql(builder: GraphqlBuilder) {
   builder.queryField("viewer", (t) =>
     t.field({
       type: viewerRef(builder),
+      directives: { api: {} },
       description: "ログイン中のユーザー",
       resolve: (_root, _args, { user }) => user,
     }),

@@ -127,6 +127,7 @@ export function defineRecordExportGraphql(builder: GraphqlBuilder) {
   builder.objectField(householdRef(builder), "recordExports", (t) =>
     t.field({
       type: [recordExportRef(builder)],
+      directives: { internal: {} },
       description: `記録の出力。新しい順に ${RECORD_EXPORT_LIST_LIMIT} 件まで`,
       complexity: { field: 1, multiplier: TYPICAL_RECORD_EXPORTS },
       resolve: async ({ id }, _args, ctx) =>

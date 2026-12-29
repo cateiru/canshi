@@ -234,6 +234,7 @@ export function defineFoodProductGraphql(builder: GraphqlBuilder) {
   builder.queryField("foodProduct", (t) =>
     t.field({
       type: foodProductRef(builder),
+      directives: { api: {} },
       nullable: true,
       description:
         "ごはん商品 1 件（保管庫の商品も返す）。存在しない・所属していない家の商品は、どちらも NOT_FOUND",
@@ -306,6 +307,7 @@ function defineFoodProductMutations(builder: GraphqlBuilder) {
   builder.mutationField("createFoodProduct", (t) =>
     t.field({
       type: SaveFoodProductPayload,
+      directives: { api: {} },
       description: "家にごはん商品を登録する",
       args: { input: t.arg({ type: CreateFoodProductInput, required: true }) },
       resolve: async (_root, { input }, ctx) => {
@@ -335,6 +337,7 @@ function defineFoodProductMutations(builder: GraphqlBuilder) {
   builder.mutationField("updateFoodProduct", (t) =>
     t.field({
       type: SaveFoodProductPayload,
+      directives: { api: {} },
       description:
         "ごはん商品を編集する。保管庫の商品は編集できない（CONFLICT）",
       args: {
