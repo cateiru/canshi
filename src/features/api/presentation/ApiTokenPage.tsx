@@ -67,7 +67,7 @@ export function ApiTokenPage({ tokenId }: { tokenId: string }) {
 
       {token.canWrite === null ? (
         <>
-          <Alert color="warning">{LEGACY_API_TOKEN_MESSAGE}</Alert>
+          <Alert color="warning">{LEGACY_API_TOKEN_MESSAGE}。</Alert>
           <ButtonLink
             href={`${API_TOKENS_PATH}/new`}
             variant="primary"

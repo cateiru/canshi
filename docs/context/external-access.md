@@ -63,6 +63,9 @@ MCP サーバーの構成は [`docs/deploy.md`](../deploy.md) の「MCP サー�
   アップロードだけで行う
 - **決定** 権限を 2 つにする前に発行したトークンは、`/api/v2` では使えず、発行し直してもらう（#1126）。引き継ぐと、許可していなかった
   家・猫の記録まで読めるようになるため。`api_tokens.can_write` が NULL の行がこれに当たる
+  - 同じ理由で、細かい範囲を送ってくる前の画面（読み込んだまま残っているもの）からの発行・変更は、範囲を捨てて保存せずに断る。
+    そのため `CreateApiTokenInput.permissions` と `updateApiTokenPermissions` は、指定するといつもエラーになる
+  - 残っている作業：`/api/v1` を終了した後、`api_tokens` の範囲の列（`readable_household_ids` など）を消す
 - 写真・動画は、画面の `/api/media/uploads` ではなく `/api/v2/media/uploads` に送る。応答に URL を入れないのは、`/media` が
   ログインを必要とし、トークンでは開けないため
 - レート制限はリクエストの数で数えるため、1 回で行える書き込みの数を別に抑える（`MAX_MUTATIONS_PER_REQUEST`）
