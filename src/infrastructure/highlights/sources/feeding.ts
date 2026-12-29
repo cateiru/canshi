@@ -14,8 +14,9 @@ import {
   NEW_FOOD_PRODUCT_DAYS,
 } from "@/domain/highlights/sources";
 import {
-  feedingEstimatesQuery,
-  groupFeedingEstimates,
+  FEEDING_ESTIMATE_COLUMNS,
+  feedingItemsQuery,
+  groupFeedingItems,
 } from "@/infrastructure/feeding-records/queries";
 import { type HighlightSourceContext, highlightSource } from "../source";
 
@@ -31,9 +32,14 @@ const recentDays = (days: number, { until }: HighlightSourceContext) => ({
 export function feedingRecords(context: HighlightSourceContext) {
   const { db, catIds } = context;
   return highlightSource(
-    feedingEstimatesQuery(db, catIds, recentDays(FEEDING_RECORD_DAYS, context)),
+    feedingItemsQuery(
+      db,
+      catIds,
+      recentDays(FEEDING_RECORD_DAYS, context),
+      FEEDING_ESTIMATE_COLUMNS,
+    ),
     (rows) => {
-      const recordsByCat = groupFeedingEstimates(rows);
+      const recordsByCat = groupFeedingItems(rows);
       return (catId) => recordsByCat.get(catId) ?? [];
     },
   );
