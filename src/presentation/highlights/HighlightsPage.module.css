@@ -1,0 +1,9 @@
+.main {
+  composes: page from "../shared/PageLayout.module.css";
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

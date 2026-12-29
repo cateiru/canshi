@@ -1,8 +1,17 @@
 import type { LocalDate } from "@/domain/notifications/rules/localDate";
+import type { HighlightGroup } from "./highlight";
 
 /*
- * ハイライトの文とグラフで使う、数と日付の表し方
+ * ハイライトのまとまりの名前と、文とグラフで使う数と日付の表し方
  */
+
+/** すべてを見るページの見出し */
+export const HIGHLIGHT_GROUP_LABEL: Record<HighlightGroup, string> = {
+  attention: "気にしておきたいこと",
+  difference: "いつもとの違い",
+  habit: "習慣と傾向",
+  milestone: "節目と予定",
+};
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("ja-JP");
 
