@@ -1,14 +1,34 @@
 .line {
   position: relative;
+  /* 下の .time::before の重なり順を、線の中に閉じる */
+  isolation: isolate;
   height: 2px;
   margin: 8px 0 var(--space-3);
   background-color: var(--highlight-track);
 }
 
+/*
+ * 記録は近い時刻に集まるため、点は何重にも重なる。縁が隣の点を消さないよう、すべての縁を、すべての点の下に敷く。
+ * 点に translate や opacity を付けると、縁が点の下へ抜けられず、点を隠してしまう。そのため chart.module.css の .dot は使わない
+ */
 .time {
-  composes: dot from "./chart.module.css";
   position: absolute;
-  top: 50%;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background-color: var(--highlight-emphasis);
+}
+
+/* 縁。線と見分けやすいよう、面の色にする */
+.time::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 50%;
+  background-color: var(--highlight-surface);
 }
 
 .ticks {

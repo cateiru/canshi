@@ -31,15 +31,14 @@ const listItem = (label: string, valueText: string, isEmphasized = false) => ({
 });
 
 /**
- * 猫ごとの、撮影に使うハイライト。サーバーが返す順（見せたい順）に並べる。すべてを見るページに 4 つのまとまりと、
- * 移る先のないカード・グラフのないカード・2 つの記録をまたぐカードが並ぶようにする。ほかの猫では空にする
+ * 猫ごとの、撮影に使うハイライト。サーバーが返す順（見せたい順）に並べる。移る先のないカード・グラフのないカード・
+ * 2 つの記録をまたぐカードも、すべてを見るページに並ぶようにする。ほかの猫では空にする
  */
 const HIGHLIGHTS: Record<string, Highlight[]> = {
   "vrt-cat-populated": [
     {
       __typename: "Highlight",
       kind: "vrtCleaningOverdue",
-      group: "ATTENTION",
       recordTypes: ["CLEANING"],
       text: "「給水器」の掃除が、予定日を3日過ぎています。",
       chart: {
@@ -54,7 +53,6 @@ const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       __typename: "Highlight",
       kind: "vrtShampooIntervalExceeded",
-      group: "DIFFERENCE",
       recordTypes: ["SHAMPOO"],
       text: "前回から82日。いつもの間隔より12日長めです。",
       chart: {
@@ -72,7 +70,6 @@ const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       __typename: "Highlight",
       kind: "vrtMedicationSymptom",
-      group: "DIFFERENCE",
       recordTypes: ["MEDICATION_DOSE", "SYMPTOM"],
       text: "「目薬」を始めて5日目に、「涙目」が「改善」になりました。",
       chart: null,
@@ -80,7 +77,6 @@ const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       __typename: "Highlight",
       kind: "vrtBirthdaySoon",
-      group: "MILESTONE",
       recordTypes: ["BIRTHDAY"],
       text: "誕生日まで、あと14日です。",
       chart: {
@@ -94,7 +90,6 @@ const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       __typename: "Highlight",
       kind: "vrtShampooYearCount",
-      group: "HABIT",
       recordTypes: ["SHAMPOO"],
       text: "ことしは3回シャンプーしました。",
       chart: {

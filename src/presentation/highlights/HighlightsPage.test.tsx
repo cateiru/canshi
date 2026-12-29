@@ -1,11 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { HighlightsPage } from "./HighlightsPage";
-import type {
-  HighlightCardFieldsFragment,
-  HighlightGroup,
-} from "./highlights.generated";
+import type { HighlightCardFieldsFragment } from "./highlights.generated";
 
 const cat = vi.hoisted(() => ({
   id: "cat-1",
@@ -16,12 +13,8 @@ vi.mock("@/presentation/graphql/client/useGraphqlQuery", () => ({
   useGraphqlQuery: () => ({ status: "success", data: { cat } }),
 }));
 
-const highlight = (
-  text: string,
-  group: HighlightGroup,
-): HighlightCardFieldsFragment => ({
+const highlight = (text: string): HighlightCardFieldsFragment => ({
   kind: text,
-  group,
   recordTypes: ["SHAMPOO"],
   text,
   chart: null,
@@ -35,44 +28,23 @@ function renderPage(highlights: HighlightCardFieldsFragment[]) {
   return render(<RouterProvider router={router} />);
 }
 
-/** 見出しと、その中のカードの文 */
-const shownGroups = () =>
-  screen.getAllByRole("region").map((region) => ({
-    heading: within(region).getByRole("heading").textContent,
-    texts: within(region)
-      .getAllByRole("article")
-      .map((article) => within(article).getByRole("link").textContent),
-  }));
-
 describe("HighlightsPage", () => {
-  it("まとまりごとに見出しを付け、中は読んだ順のまま並べる", () => {
-    renderPage([
-      highlight("気になる", "ATTENTION"),
-      highlight("違い", "DIFFERENCE"),
-      highlight("予定1", "MILESTONE"),
-      highlight("予定2", "MILESTONE"),
-      highlight("習慣", "HABIT"),
-      highlight("変化なし", "DIFFERENCE"),
-    ]);
+  it("まとまりで分けずに、読んだ順のまま 1 つの一覧に並べる", () => {
+    renderPage(["気になる", "違い", "予定", "習慣", "変化なし"].map(highlight));
 
-    expect(shownGroups()).toEqual([
-      { heading: "気にしておきたいこと", texts: ["気になる"] },
-      { heading: "いつもとの違い", texts: ["違い", "変化なし"] },
-      { heading: "習慣と傾向", texts: ["習慣"] },
-      { heading: "節目と予定", texts: ["予定1", "予定2"] },
-    ]);
-  });
-
-  it("カードのないまとまりは、見出しごと出さない", () => {
-    renderPage([highlight("習慣", "HABIT")]);
-
-    expect(shownGroups()).toEqual([{ heading: "習慣と傾向", texts: ["習慣"] }]);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(screen.getAllByRole("list")).toHaveLength(2); // パンくずと、カードの一覧
+    expect(
+      screen
+        .getAllByRole("article")
+        .map((article) => article.querySelector("a")?.textContent),
+    ).toEqual(["気になる", "違い", "予定", "習慣", "変化なし"]);
   });
 
   it("1 件もなければ、ないことを伝える", () => {
     renderPage([]);
 
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
     expect(
       screen.getByText("表示できるハイライトがありません。"),
     ).toBeInTheDocument();

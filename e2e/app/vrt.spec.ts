@@ -1916,9 +1916,7 @@ test.describe("猫の詳細ページ（データがある）", () => {
 // 猫の詳細に出る先頭の数件は、CAT の詳細を撮るほかのケース（テーマ・文字サイズなど）にも写る
 test("ハイライトのページの見た目", async ({ page }, testInfo) => {
   await page.goto(`/cats/${CAT}/highlights`);
-  await expect(
-    page.getByRole("region", { name: "節目と予定" }).getByRole("article"),
-  ).toHaveCount(1);
+  await expect(page.getByRole("article")).toHaveCount(5);
   await takeSnapshot(page, testInfo);
 });
 

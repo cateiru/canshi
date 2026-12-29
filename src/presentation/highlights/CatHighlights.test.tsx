@@ -23,7 +23,6 @@ function success(count: number): GraphqlQueryResult<CatHighlightsQuery> {
     { length: count },
     (_, index): HighlightCardFieldsFragment => ({
       kind: `kind-${index + 1}`,
-      group: "HABIT",
       recordTypes: ["SHAMPOO"],
       text: `ハイライト${index + 1}`,
       chart: null,

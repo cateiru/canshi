@@ -6,7 +6,6 @@ import type { HighlightCardFieldsFragment } from "./highlights.generated";
 
 const shampoo: HighlightCardFieldsFragment = {
   kind: "shampooIntervalExceeded",
-  group: "DIFFERENCE",
   recordTypes: ["SHAMPOO"],
   text: "前回から82日。いつもの間隔より12日長めです。",
   chart: null,

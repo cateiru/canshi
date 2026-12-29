@@ -118,7 +118,7 @@ describe("Cat.highlights", () => {
 
     const { data, errors } = await executeGraphql(
       user,
-      `{ cat(id: "cat-1") { highlights { ...HighlightCardFields } } }
+      `{ cat(id: "cat-1") { highlights { group ...HighlightCardFields } } }
       ${HighlightCardFieldsFragmentDoc}`,
     );
 

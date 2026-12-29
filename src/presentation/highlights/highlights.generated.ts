@@ -3,13 +3,6 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-/** ハイライトのまとまり。ATTENTION=気にしておきたいこと、DIFFERENCE=いつもとの違い、HABIT=習慣と傾向、MILESTONE=節目と予定 */
-export type HighlightGroup =
-  | 'ATTENTION'
-  | 'DIFFERENCE'
-  | 'HABIT'
-  | 'MILESTONE';
-
 /** ハイライトのもとになる記録の種類。タイムラインの種別（TimelineEntryType）のほかに、RECORD_STREAK=記録の続き、RECORD_COUNT=記録の数、FAMILY=家族の記録がある */
 export type HighlightRecordType =
   | 'ADOPTION'
@@ -44,7 +37,7 @@ export type CatHighlightsQueryVariables = Exact<{
 }>;
 
 
-export type CatHighlightsQuery = { cat: { id: string, highlights: Array<{ kind: string, group: HighlightGroup, recordTypes: Array<HighlightRecordType>, text: string, chart:
+export type CatHighlightsQuery = { cat: { id: string, highlights: Array<{ kind: string, recordTypes: Array<HighlightRecordType>, text: string, chart:
         | { __typename: 'HighlightBcsChart', score: number, previousScore: number | null, note: string | null }
         | { __typename: 'HighlightColumnChart', average: number | null, note: string | null, columns: Array<{ label: string, value: number | null, valueText: string | null, isEmphasized: boolean }> }
         | { __typename: 'HighlightComparisonChart', note: string | null, groups: Array<{ title: string | null, bars: Array<{ label: string, value: number, valueText: string, isEmphasized: boolean }> }> }
@@ -65,7 +58,7 @@ export type HighlightsPageQueryVariables = Exact<{
 }>;
 
 
-export type HighlightsPageQuery = { cat: { id: string, name: string, highlights: Array<{ kind: string, group: HighlightGroup, recordTypes: Array<HighlightRecordType>, text: string, chart:
+export type HighlightsPageQuery = { cat: { id: string, name: string, highlights: Array<{ kind: string, recordTypes: Array<HighlightRecordType>, text: string, chart:
         | { __typename: 'HighlightBcsChart', score: number, previousScore: number | null, note: string | null }
         | { __typename: 'HighlightColumnChart', average: number | null, note: string | null, columns: Array<{ label: string, value: number | null, valueText: string | null, isEmphasized: boolean }> }
         | { __typename: 'HighlightComparisonChart', note: string | null, groups: Array<{ title: string | null, bars: Array<{ label: string, value: number, valueText: string, isEmphasized: boolean }> }> }
@@ -81,7 +74,7 @@ export type HighlightsPageQuery = { cat: { id: string, name: string, highlights:
         | { __typename: 'HighlightWeekdayChart', mark: HighlightWeekdayMark, days: Array<{ date: string, isMarked: boolean }> }
        | null }> | null } | null };
 
-export type HighlightCardFieldsFragment = { kind: string, group: HighlightGroup, recordTypes: Array<HighlightRecordType>, text: string, chart:
+export type HighlightCardFieldsFragment = { kind: string, recordTypes: Array<HighlightRecordType>, text: string, chart:
     | { __typename: 'HighlightBcsChart', score: number, previousScore: number | null, note: string | null }
     | { __typename: 'HighlightColumnChart', average: number | null, note: string | null, columns: Array<{ label: string, value: number | null, valueText: string | null, isEmphasized: boolean }> }
     | { __typename: 'HighlightComparisonChart', note: string | null, groups: Array<{ title: string | null, bars: Array<{ label: string, value: number, valueText: string, isEmphasized: boolean }> }> }
@@ -265,7 +258,6 @@ export const HighlightChartFieldsFragmentDoc = new TypedDocumentString(`
 export const HighlightCardFieldsFragmentDoc = new TypedDocumentString(`
     fragment HighlightCardFields on Highlight {
   kind
-  group
   recordTypes
   text
   chart {
@@ -386,7 +378,6 @@ export const CatHighlightsDocument = new TypedDocumentString(`
 }
     fragment HighlightCardFields on Highlight {
   kind
-  group
   recordTypes
   text
   chart {
@@ -508,7 +499,6 @@ export const HighlightsPageDocument = new TypedDocumentString(`
 }
     fragment HighlightCardFields on Highlight {
   kind
-  group
   recordTypes
   text
   chart {
