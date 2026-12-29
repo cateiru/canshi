@@ -5,7 +5,12 @@ import SchemaBuilder, {
   type PothosOutputFieldType,
   type SchemaTypes,
 } from "@pothos/core";
-import { type GraphQLFieldResolver, GraphQLSchema } from "graphql";
+import {
+  type GraphQLFieldResolver,
+  type GraphQLObjectType,
+  GraphQLSchema,
+  isUnionType,
+} from "graphql";
 import type { GraphqlContext } from "./context";
 import { notFoundError } from "./errors";
 
@@ -53,7 +58,10 @@ export type TypeRestriction = {
 };
 
 export type SchemaRestriction = {
-  /** 公開する型（オブジェクト・union）。ここにない型を返す項目は公開しない */
+  /**
+   * 公開する型（オブジェクト・union）。ここにない型を返す項目は公開しない。
+   * union を公開するときは、含まれる型もすべて書く
+   */
   types: Readonly<Record<string, TypeRestriction>>;
   /** 公開しない、入力の項目 */
   hiddenInputFields: Readonly<Record<string, readonly string[]>>;
@@ -134,7 +142,7 @@ export class RestrictionPlugin<
       const allowedArgs = (await check?.(request)) ?? args;
       const resolved = await resolver(parent, allowedArgs, context, info);
       const result = transform
-        ? transform(resolved as never, request)
+        ? await transform(resolved as never, request)
         : resolved;
       if (result == null || !type?.isVisible) {
         return result;
@@ -162,12 +170,32 @@ export class RestrictionPlugin<
         `公開する型・項目の表に、定義にないものがあります: ${[...unknownTypes, ...this.unseen].join(", ")}`,
       );
     }
+    const hiddenMembers = this.listHiddenUnionMembers(schema);
+    if (hiddenMembers.length > 0) {
+      throw new Error(
+        `公開する union に含まれる型が、表にありません: ${hiddenMembers.join(", ")}`,
+      );
+    }
     // Query・Mutation からたどれなくなった型を落とす
     return new GraphQLSchema({
-      query: schema.getQueryType(),
-      mutation: schema.getMutationType(),
+      query: withFields(schema.getQueryType()),
+      mutation: withFields(schema.getMutationType()),
       directives: schema.getDirectives(),
       extensions: schema.extensions,
+    });
+  }
+
+  /** 公開する union に含まれるのに、表にない型。残すと、項目のない型になってスキーマ全体が使えなくなる */
+  private listHiddenUnionMembers(schema: GraphQLSchema): string[] {
+    const { types } = this.restriction;
+    return Object.keys(types).flatMap((name) => {
+      const type = schema.getType(name);
+      return isUnionType(type)
+        ? type
+            .getTypes()
+            .filter((member) => !types[member.name])
+            .map((member) => `${name}.${member.name}`)
+        : [];
     });
   }
 
@@ -218,6 +246,11 @@ function listNamedFields({
       fields.map((field) => `${type}.${field}`),
     ),
   ];
+}
+
+/** 項目が 1 つも残らなかったルートの型は、スキーマに入れない（読み取りだけを公開するときの Mutation） */
+function withFields(type: GraphQLObjectType | null | undefined) {
+  return type && Object.keys(type.getFields()).length > 0 ? type : undefined;
 }
 
 async function filterVisible(

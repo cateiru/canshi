@@ -46,6 +46,23 @@ export async function listMemoLabelsByHouseholdIds(
   return Map.groupBy(rows.flat(), ({ householdId }) => householdId);
 }
 
+/** ラベルの ID → ラベルを管理する家の ID */
+export async function getHouseholdIdsByMemoLabelIds(
+  labelIds: readonly string[],
+  d1: D1Database,
+): Promise<Map<string, string>> {
+  const db = getDb(d1);
+  const rows = await Promise.all(
+    chunkForBoundParameters([...new Set(labelIds)]).map((ids) =>
+      db
+        .select({ id: memoLabels.id, householdId: memoLabels.householdId })
+        .from(memoLabels)
+        .where(inArray(memoLabels.id, ids)),
+    ),
+  );
+  return new Map(rows.flat().map(({ id, householdId }) => [id, householdId]));
+}
+
 /** ラベルの ID → 付いているメモ（削除したものを除く）の数。付いていないラベルは含まない */
 export async function countMemoRecordsByLabelIds(
   labelIds: readonly string[],

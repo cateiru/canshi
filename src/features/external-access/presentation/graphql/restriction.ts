@@ -6,6 +6,7 @@ import type {
 } from "@/db/schema";
 import { API_MEDIA_UPLOAD_PATH } from "@/features/api/domain/endpoint";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
+import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import type {
   FieldRequest,
   FieldRestriction,
@@ -14,6 +15,7 @@ import type {
 } from "@/features/graphql/presentation/restriction";
 import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/features/hospital-visits/domain/media";
 import { MEMO_RECORD_MEDIA_TYPE } from "@/features/memo-records/domain/media";
+import { getHouseholdIdsByMemoLabelIds } from "@/features/memo-records/infrastructure/labelQueries";
 import { POOP_RECORD_MEDIA_TYPE } from "@/features/poop-records/domain/media";
 import { SYMPTOM_MEDIA_TYPE } from "@/features/symptoms/domain/media";
 import type { TimelineRecordType } from "@/features/timeline/domain/timelineEntry";
@@ -316,8 +318,24 @@ const CAT_FIELDS = {
   },
 } satisfies Record<string, FieldRestriction>;
 
-const isLabelGranted = (id: string, ctx: GraphqlContext) =>
-  accessOf(ctx).grantedIds.has(id);
+const labelHouseholdLoader = graphqlLoader<string>((labelIds, _args, { env }) =>
+  getHouseholdIdsByMemoLabelIds(labelIds, env.DB),
+);
+
+/** ラベルは家の ID を持たずに返るため、家を読んでから、読み取りを許可しているかを確かめる */
+async function canReadLabel(
+  { id }: { id: string },
+  ctx: GraphqlContext,
+): Promise<boolean> {
+  return (
+    accessOf(ctx).grantedIds.has(id) ||
+    canOperateHousehold(
+      ctx,
+      (await labelHouseholdLoader(ctx, null).load(id)) ?? null,
+      "memoLabel:read",
+    )
+  );
+}
 
 export const EXTERNAL_RESTRICTION: SchemaRestriction = {
   types: {
@@ -345,15 +363,7 @@ export const EXTERNAL_RESTRICTION: SchemaRestriction = {
         foodProducts: readsHousehold("foodProduct:read"),
         feedingPresets: readsHousehold("feedingPreset:read"),
         feedingSchedules: readsHousehold("feedingSchedule:read"),
-        memoLabels: {
-          ...readsHousehold("memoLabel:read"),
-          transform: (labels: { id: string }[], { ctx }: FieldRequest) => {
-            for (const { id } of labels) {
-              accessOf(ctx).grantedIds.add(id);
-            }
-            return labels;
-          },
-        },
+        memoLabels: readsHousehold("memoLabel:read"),
       },
     },
     // 画像は、CANSHI にログインしていないと読めない
@@ -417,10 +427,10 @@ export const EXTERNAL_RESTRICTION: SchemaRestriction = {
         name: OPEN,
         memoCount: {
           nullable: true,
-          transform: (
+          transform: async (
             count: number,
             { parent, ctx }: FieldRequest<{ id: string }>,
-          ) => (isLabelGranted(parent.id, ctx) ? count : null),
+          ) => ((await canReadLabel(parent, ctx)) ? count : null),
         },
       },
     },
@@ -475,8 +485,8 @@ export const EXTERNAL_RESTRICTION: SchemaRestriction = {
       fields: {
         memoLabel: {
           nullable: true,
-          transform: (label: { id: string }, { ctx }: FieldRequest) =>
-            isLabelGranted(label.id, ctx) ? label : null,
+          transform: async (label: { id: string }, { ctx }: FieldRequest) =>
+            (await canReadLabel(label, ctx)) ? label : null,
         },
       },
     },

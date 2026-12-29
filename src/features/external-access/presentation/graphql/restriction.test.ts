@@ -753,6 +753,32 @@ describe("家ごとの操作", () => {
     },
   );
 
+  it("ラベルの件数は、どこから読んでも、ラベルの読み取りを許可していれば返す", async () => {
+    await db
+      .insert(memoRecords)
+      .values({ id: "mine", catId: "cat-1", content: "メモ" });
+    await db
+      .insert(memoRecordLabels)
+      .values({ memoRecordId: "mine", memoLabelId: "label" });
+    const read = async (operations: HouseholdOperation[]) =>
+      (
+        await run(
+          allow({ read: ["memo"], operations }),
+          `{
+            cat(id: "cat-1") { usedMemoLabels { memoCount } }
+            memoRecord(catId: "cat-1", id: "mine") { labels { memoCount } }
+          }`,
+        )
+      ).data;
+
+    const labels = (memoCount: number | null) => ({
+      cat: { usedMemoLabels: [{ memoCount }] },
+      memoRecord: { labels: [{ memoCount }] },
+    });
+    expect(await read(["memoLabel:read"])).toEqual(labels(2));
+    expect(await read([])).toEqual(labels(null));
+  });
+
   it("追加したものは、読み取りを許可していなくても返す", async () => {
     const { data, errors } = await run(
       allow({
