@@ -1,13 +1,20 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import {
+  catIdsTable,
   countRecords,
   type RecordPageColumns,
   type RecordPageRequest,
   selectRecordPages,
 } from "@/db/recordPages";
-import { type Symptom, symptoms } from "@/db/schema";
+import {
+  recordChangeLogs,
+  type Symptom,
+  type SymptomStatus,
+  symptoms,
+} from "@/db/schema";
+import type { SymptomStatusChange } from "@/domain/symptoms/statusChange";
 
 /** 猫の症状の記録を ID で 1 件読む。別の猫の記録・見つからなければ null */
 export async function getSymptomForCat(
@@ -72,4 +79,66 @@ export async function listSymptomsByIds(
     ),
   );
   return new Map(rows.flat().map((symptom) => [symptom.id, symptom]));
+}
+
+/**
+ * 複数の猫の、削除していない症状の状態の変化を、古い順に読む文。ほかの読み取りと一緒に、1 回の `db.batch` で
+ * 読むときに使う（猫を参照できるかは呼び出し元で確かめる）
+ */
+export function symptomStatusChangesQuery(
+  db: ReturnType<typeof getDb>,
+  catIds: readonly string[],
+) {
+  return (
+    db
+      .select({
+        catId: symptoms.catId,
+        symptomId: recordChangeLogs.recordId,
+        // 状態の変わらない保存の履歴（NULL）は、下の条件で除いている
+        status: sql<SymptomStatus>`${recordChangeLogs.symptomStatus}`,
+        action: recordChangeLogs.action,
+        changedAt: recordChangeLogs.createdAt,
+      })
+      .from(symptoms)
+      .innerJoin(
+        recordChangeLogs,
+        and(
+          eq(recordChangeLogs.recordType, "symptom"),
+          eq(recordChangeLogs.recordId, symptoms.id),
+          isNotNull(recordChangeLogs.symptomStatus),
+        ),
+      )
+      .where(
+        and(
+          inArray(
+            symptoms.catId,
+            sql`(SELECT cat_ids.value FROM ${catIdsTable(catIds)})`,
+          ),
+          isNull(symptoms.deletedAt),
+        ),
+      )
+      // 同じ秒の変化は保存した順にする（`id` は UUID のため順番を表さない）
+      .orderBy(asc(recordChangeLogs.createdAt), sql`${recordChangeLogs}.rowid`)
+  );
+}
+
+/**
+ * 症状の ID → 状態の変化（古い順）。猫を参照できるかは呼び出し元で確かめる。
+ * 状態を残し始める前（`0088` より前）からあり、その後に状態が変わっていない症状は、キーを含めない
+ */
+export async function listSymptomStatusChanges(
+  catIds: readonly string[],
+  d1: D1Database,
+): Promise<Map<string, SymptomStatusChange[]>> {
+  const changes = new Map<string, SymptomStatusChange[]>();
+  for (const row of await symptomStatusChangesQuery(getDb(d1), catIds)) {
+    const ofSymptom = changes.get(row.symptomId) ?? [];
+    ofSymptom.push({
+      status: row.status,
+      isInitial: row.action === "create",
+      changedAt: row.changedAt,
+    });
+    changes.set(row.symptomId, ofSymptom);
+  }
+  return changes;
 }
