@@ -1,6 +1,5 @@
 import SchemaBuilder, {
   BasePlugin,
-  type PothosInputFieldConfig,
   type PothosOutputFieldConfig,
   type PothosOutputFieldType,
   type SchemaTypes,
@@ -28,8 +27,6 @@ export type SchemaRestriction = {
    * union を公開するときは、含まれる型もすべて書く
    */
   types: Readonly<Record<string, TypeRestriction>>;
-  /** 公開しない、入力の項目 */
-  hiddenInputFields: Readonly<Record<string, readonly string[]>>;
 };
 
 declare global {
@@ -64,18 +61,6 @@ export class RestrictionPlugin<
     return this.isPublicField(config) && this.isPublicType(config.type)
       ? config
       : null;
-  }
-
-  override onInputFieldConfig(
-    config: PothosInputFieldConfig<Types>,
-  ): PothosInputFieldConfig<Types> | null {
-    this.unseen.delete(`${config.parentType}.${config.name}`);
-    const isHidden =
-      config.kind === "InputObject" &&
-      this.restriction.hiddenInputFields[config.parentType]?.includes(
-        config.name,
-      );
-    return isHidden ? null : config;
   }
 
   override afterBuild(schema: GraphQLSchema): GraphQLSchema {
@@ -143,19 +128,11 @@ export class RestrictionPlugin<
 }
 
 /** 表の中で、名前を挙げている項目（`型.項目`） */
-function listNamedFields({
-  types,
-  hiddenInputFields,
-}: SchemaRestriction): string[] {
-  return [
-    ...Object.entries(types).flatMap(
-      ([type, { fields = [], hiddenFields = [] }]) =>
-        [...fields, ...hiddenFields].map((field) => `${type}.${field}`),
-    ),
-    ...Object.entries(hiddenInputFields).flatMap(([type, fields]) =>
-      fields.map((field) => `${type}.${field}`),
-    ),
-  ];
+function listNamedFields({ types }: SchemaRestriction): string[] {
+  return Object.entries(types).flatMap(
+    ([type, { fields = [], hiddenFields = [] }]) =>
+      [...fields, ...hiddenFields].map((field) => `${type}.${field}`),
+  );
 }
 
 /** 項目が 1 つも残らなかったルートの型は、スキーマに入れない（読み取りだけを公開するときの Mutation） */
