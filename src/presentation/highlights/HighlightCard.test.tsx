@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { HIGHLIGHT_SAMPLE_SECTIONS } from "@/app/dev/highlights/samples";
 import { HighlightCard } from "./HighlightCard";
 import type { HighlightCardFieldsFragment } from "./highlights.generated";
 
@@ -66,6 +65,23 @@ describe("HighlightCard", () => {
     },
   );
 
+  it("GraphQL で読んだグラフを、文の下に描く", () => {
+    renderCard({
+      chart: {
+        __typename: "HighlightWeekdayChart",
+        days: [
+          { date: "2026-12-20", isMarked: false },
+          { date: "2026-12-21", isMarked: true },
+        ],
+        mark: "CHECK",
+      },
+    });
+
+    expect(screen.getByRole("article")).toHaveTextContent(
+      `シャンプー${shampoo.text}日月`,
+    );
+  });
+
   it("知らない種類のグラフは描かず、文だけを出す", () => {
     const chart = { __typename: "HighlightFutureChart" } as never;
     renderCard({ chart });
@@ -73,25 +89,5 @@ describe("HighlightCard", () => {
     expect(screen.getByRole("article")).toHaveTextContent(
       `シャンプー${shampoo.text}`,
     );
-  });
-});
-
-describe("ハイライトのグラフ", () => {
-  const samples = HIGHLIGHT_SAMPLE_SECTIONS.flatMap(
-    ({ highlights }) => highlights,
-  );
-
-  it.each(samples)("図形は読み上げの対象から外す：$text", (highlight) => {
-    const { container } = renderCard(highlight);
-
-    // 文字のない要素（棒・点など）は、どれも aria-hidden の中にある
-    const shapes = [...container.querySelectorAll("*")].filter(
-      (element) => element.textContent === "",
-    );
-    for (const shape of shapes) {
-      expect(shape.closest('[aria-hidden="true"]'), shape.outerHTML).not.toBe(
-        null,
-      );
-    }
   });
 });

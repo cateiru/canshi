@@ -11,6 +11,7 @@ const CONTRAST_STORIES = [
   story("フォーム/FormField", "With Error"),
   story("フォーム/Checkbox", "Default"),
   story("ナビゲーション/Tabs", "Default"),
+  story("ハイライト/HighlightCard", "All Charts"),
 ];
 
 for (const { label, theme } of [

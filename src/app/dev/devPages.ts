@@ -9,7 +9,6 @@ import {
   TbLogin,
   TbNews,
   TbScale,
-  TbSparkles,
   TbUpload,
 } from "react-icons/tb";
 
@@ -67,13 +66,6 @@ export const DEV_PAGES: readonly DevPage[] = [
     description:
       "うんち記録のグラフを、固定の今日・記録で表示します。VRT で撮るページです。",
     icon: TbChartDots,
-  },
-  {
-    slug: "highlights",
-    title: "ハイライトのカード",
-    description:
-      "ハイライトのカードを、グラフの種類ごとに固定の値で表示します。VRT で撮るページです。",
-    icon: TbSparkles,
   },
   {
     slug: "legal-changes",

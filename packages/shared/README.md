@@ -21,12 +21,13 @@ React Router などへの依存は Biome の `noRestrictedImports`（`biome.json
 | `@canshi/shared/styles/tokens.css`（`src/styles/tokens.css`） | デザイントークン（色・文字・余白などの CSS カスタムプロパティ）。見た目設定のテーマ・アクセントカラー・コントラスト・文字サイズは `<html>` の data 属性で切り替える |
 | `@canshi/shared/ui`（`src/ui/index.ts`） | UI コンポーネント（Button・Modal・Select など）。CSS Modules のクラスはトークンを参照するため、使う側で tokens.css を読み込んでおく |
 | `@canshi/shared/ui/RecordIcons`・`ui/ScaledIcon`・`ui/buttonStyles` | `ui` の index に含めていない記録のアイコンと、アイコンの大きさ・ボタンのクラス名の部品 |
+| `@canshi/shared/ui/HighlightCard`（`src/ui/HighlightCard/index.ts`） | ハイライトのカードと、カードに載せる 13 種類のグラフ。使わないアプリの CSS に入らないよう、`ui` の index には含めていない |
 | `@canshi/shared/ui/RecordCard.module.css` | 記録カードの面の CSS（CSS Modules の `composes` で使う） |
 
 ## リンク・ページ移動の差し込み（DI）
 
 リンクを含むコンポーネント（`ButtonLink`・`IconButtonLink`・`HelpTooltip`・`NavCard`・`Breadcrumb`・`FilterTabs`・
-`Footer`・`Pagination`・`CursorPagination`・`MonthNav`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
+`Footer`・`Pagination`・`CursorPagination`・`MonthNav`・`HighlightCard`）は、リンクを描くコンポーネントを `linkComponent` で受け取る
 （`src/ui/Link/Link.tsx` の `LinkComponent`）。省略すると素の `<a>`（`AnchorLink`）で描く。
 `DropdownMenu` は、メニュー項目の `href` へ移動する関数を `navigate` で受け取る。省略するとブラウザの通常の移動になる。
 

@@ -11,6 +11,7 @@ const FONT_SIZE_STORIES = [
   story("フォーム/Checkbox", "Default"),
   story("フォーム/Radio", "Default"),
   story("ナビゲーション/MonthNav", "Default"),
+  story("ハイライト/HighlightCard", "All Charts"),
 ];
 
 // 文字サイズの両端と中間を狭い画面で確認する。テーマ・アクセント・コントラストも組み合わせ、

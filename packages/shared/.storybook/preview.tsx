@@ -8,6 +8,8 @@ import "./preview.css";
  */
 const withAppearance: Decorator = (Story, context) => {
   const root = document.documentElement;
+  // メインアプリと同じ言語にする。文節での折り返し（word-break: auto-phrase）は、言語が日本語のときだけ効く
+  root.lang = "ja";
   root.dataset.theme = context.globals.theme;
   root.dataset.accent = context.globals.accent;
   root.dataset.contrast = context.globals.contrast;
