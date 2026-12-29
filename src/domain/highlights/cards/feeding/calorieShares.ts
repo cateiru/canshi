@@ -34,18 +34,19 @@ export function describeCalorieShare(percent: number, name: string): string {
   return `カロリーの${formatTenths(percent)}が、${name}です。`;
 }
 
-/** 内訳を 1 本に並べた、割合の帯。`shares` のはじめのものを強調する */
+/** 内訳を渡した順に 1 本に並べた、割合の帯。`top` を強調する */
 export function calorieShareChart<Key>(
   shares: readonly CalorieShare<Key>[],
+  top: CalorieShare<Key>,
   labelOf: (key: Key) => string,
 ): HighlightShareChart {
   return {
     type: "share",
-    segments: shares.map(({ key, kcal, percent }, index) => ({
-      label: labelOf(key),
-      value: kcal,
-      valueText: `${percent}%`,
-      isEmphasized: index === 0,
+    segments: shares.map((share) => ({
+      label: labelOf(share.key),
+      value: share.kcal,
+      valueText: `${share.percent}%`,
+      isEmphasized: share === top,
     })),
   };
 }

@@ -155,13 +155,15 @@ function evaluateShare<Key extends string>(
   const shares = toCalorieShares(
     items.map((item) => ({ key: keyOf(item), kcal: item.estimatedKcal ?? 0 })),
   );
-  return (
-    shares && {
-      recordedAt: latestAt,
-      text: describeCalorieShare(shares[0].percent, names[shares[0].key]),
-      chart: calorieShareChart(shares, (key) => labels[key]),
-    }
-  );
+  if (!shares) {
+    return null;
+  }
+  const [top] = shares;
+  return {
+    recordedAt: latestAt,
+    text: describeCalorieShare(top.percent, names[top.key]),
+    chart: calorieShareChart(shares, top, (key) => labels[key]),
+  };
 }
 
 /** 1 回のごはんの商品の名前。同じ商品が 2 つあっても、1 回と数える */
