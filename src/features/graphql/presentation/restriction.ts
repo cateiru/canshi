@@ -6,9 +6,12 @@ import SchemaBuilder, {
   type SchemaTypes,
 } from "@pothos/core";
 import {
+  defaultTypeResolver,
   type GraphQLFieldResolver,
   type GraphQLObjectType,
+  type GraphQLResolveInfo,
   GraphQLSchema,
+  type GraphQLUnionType,
   isUnionType,
 } from "graphql";
 import type { GraphqlContext } from "./context";
@@ -47,7 +50,10 @@ export type FieldRestriction = {
 
 /** 公開する型の決まり */
 export type TypeRestriction = {
-  /** この値を返してよいか。返してはいけない値は、一覧からは除き、1 件なら null にする */
+  /**
+   * この値を返してよいか。返してはいけない値は、一覧からは除き、1 件なら null にする。
+   * union を通して返すときも確かめる
+   */
   isVisible?: (value: never, ctx: GraphqlContext) => MaybePromise<boolean>;
   /** 見つからないときの文言に使う名前。画面のリゾルバーと同じものにする */
   label?: string;
@@ -81,6 +87,13 @@ declare global {
 }
 
 const OPEN: FieldRestriction = {};
+
+/** 値を返してよいか。union では、実際の型を求めるのに `info` を使う */
+type VisibilityCheck = (
+  value: unknown,
+  ctx: GraphqlContext,
+  info: GraphQLResolveInfo,
+) => MaybePromise<boolean>;
 
 export class RestrictionPlugin<
   Types extends SchemaTypes,
@@ -130,8 +143,8 @@ export class RestrictionPlugin<
     config: PothosOutputFieldConfig<Types>,
   ): GraphQLFieldResolver<unknown, Types["Context"], object> {
     const { check, transform } = this.fieldRestriction(config) ?? OPEN;
-    const type = this.typeRestriction(config.type);
-    if (!check && !transform && !type?.isVisible) {
+    const isVisible = this.visibilityCheck(config.type);
+    if (!check && !transform && !isVisible) {
       return resolver;
     }
     const isRoot = config.kind === "Query" || config.kind === "Mutation";
@@ -144,20 +157,24 @@ export class RestrictionPlugin<
       const result = transform
         ? await transform(resolved as never, request)
         : resolved;
-      if (result == null || !type?.isVisible) {
+      if (result == null || !isVisible) {
         return result;
       }
       if (config.type.kind === "List") {
-        return filterVisible(result as unknown[], type.isVisible, ctx);
+        return filterVisible(result as unknown[], (value) =>
+          isVisible(value, ctx, info),
+        );
       }
-      if (await type.isVisible(result as never, ctx)) {
+      if (await isVisible(result, ctx, info)) {
         return result;
       }
       // 直接読むものは、存在しないときと同じエラーにする
       if (config.type.nullable && !isRoot) {
         return null;
       }
-      throw notFoundError(type.label ?? "指定したもの");
+      throw notFoundError(
+        this.typeRestriction(config.type)?.label ?? "指定したもの",
+      );
     };
   }
 
@@ -222,6 +239,30 @@ export class RestrictionPlugin<
     );
   }
 
+  /** 型の `isVisible`。union では、値の実際の型の `isVisible` も確かめる。どちらにもなければ undefined */
+  private visibilityCheck(
+    type: PothosOutputFieldType<Types>,
+  ): VisibilityCheck | undefined {
+    if (type.kind === "List") {
+      return this.visibilityCheck(type.type);
+    }
+    const own = this.typeRestriction(type)?.isVisible;
+    if (type.kind !== "Union") {
+      return own && ((value, ctx) => own(value as never, ctx));
+    }
+    const { name } = this.buildCache.getTypeConfig(type.ref);
+    return async (value, ctx, info) => {
+      if (own && !(await own(value as never, ctx))) {
+        return false;
+      }
+      const union = info.schema.getType(name) as GraphQLUnionType;
+      const resolveType = union.resolveType ?? defaultTypeResolver;
+      const member = await resolveType(value, ctx, info, union);
+      const isVisible = member && this.restriction.types[member]?.isVisible;
+      return isVisible ? isVisible(value as never, ctx) : true;
+    };
+  }
+
   private typeRestriction(
     type: PothosOutputFieldType<Types>,
   ): TypeRestriction | undefined {
@@ -255,12 +296,9 @@ function withFields(type: GraphQLObjectType | null | undefined) {
 
 async function filterVisible(
   values: readonly unknown[],
-  isVisible: NonNullable<TypeRestriction["isVisible"]>,
-  ctx: GraphqlContext,
+  isVisible: (value: unknown) => MaybePromise<boolean>,
 ): Promise<unknown[]> {
-  const visible = await Promise.all(
-    values.map((value) => isVisible(value as never, ctx)),
-  );
+  const visible = await Promise.all(values.map(isVisible));
   return values.filter((_, index) => visible[index]);
 }
 

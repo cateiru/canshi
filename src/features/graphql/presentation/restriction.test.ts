@@ -5,7 +5,7 @@ import type { User } from "@/db/schema";
 import { errorCodeOf, executeGraphql } from "../testing/executeGraphql";
 import { createGraphqlBuilder, graphqlObjectRef } from "./builder";
 import { AppGraphqlError } from "./errors";
-import type { SchemaRestriction } from "./restriction";
+import type { SchemaRestriction, TypeRestriction } from "./restriction";
 
 type Toy = { id: string; isSecret: boolean };
 const toyRef = graphqlObjectRef<Toy>("Toy");
@@ -73,6 +73,7 @@ function buildSchema(restriction?: SchemaRestriction) {
     }),
     hidden: t.field({ type: hiddenRef(builder), resolve: () => ({}) }),
     prize: t.field({ type: Prize, resolve: () => TOYS[0] }),
+    prizes: t.field({ type: [Prize], resolve: () => TOYS }),
   }));
   builder.mutationFields((t) => ({
     addToy: t.string({
@@ -212,6 +213,26 @@ describe("返す値の確認", () => {
       extensions: { code: "NOT_FOUND" },
     });
     expect(result.data).toEqual({ toy: null });
+  });
+
+  it("union を通して返すときも、値の実際の型と union の両方で確かめる", async () => {
+    const readPrizes = async (prize: TypeRestriction) =>
+      (
+        await run("{ prizes { ... on Toy { id } } }", {
+          ...RESTRICTION,
+          types: {
+            ...RESTRICTION.types,
+            Query: { fields: { prizes: {} } },
+            Prize: prize,
+            Hidden: {},
+          },
+        })
+      ).data;
+
+    expect(await readPrizes({})).toEqual({ prizes: [{ id: "ball" }] });
+    expect(await readPrizes({ isVisible: () => false })).toEqual({
+      prizes: [],
+    });
   });
 });
 
