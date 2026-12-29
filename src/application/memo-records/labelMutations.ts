@@ -7,7 +7,7 @@ import {
 import { createMemoLabelRepository } from "@/infrastructure/memo-records/memoLabelRepository";
 
 /*
- * メモのラベルの保存・削除（ユースケース）。画面（`../presentation/labelActions.ts`）と外部接続（AI との接続・API）の
+ * メモのラベルの保存・削除（ユースケース）。画面（`src/presentation/memo-records/labelGraphql.ts`）と外部接続（AI との接続・API）の
  * 両方から使う。家のメンバーであることはリポジトリの文の中で確かめる
  */
 

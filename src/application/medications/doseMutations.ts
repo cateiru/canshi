@@ -4,7 +4,7 @@ import type { MedicationDoseFormInput } from "@/domain/medications/doseSchema";
 import { createMedicationDoseRepository } from "@/infrastructure/medications/medicationDoseRepository";
 
 /*
- * 投薬実績の保存（ユースケース）。画面（`../presentation/doseActions.ts`）と AI との接続（MCP）の
+ * 投薬実績の保存（ユースケース）。画面（`src/presentation/medications/doseGraphql.ts`）と AI との接続（MCP）の
  * 両方から使う。猫を参照できるかは呼び出し側で確かめる
  */
 

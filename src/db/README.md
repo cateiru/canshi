@@ -252,7 +252,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     参照・編集・削除はその家のメンバーだけができる（`src/infrastructure/food-products/queries.ts`・
     `src/infrastructure/feeding-presets/queries.ts`）
   - プリセットの明細の商品は、プリセットと同じ家の商品に限る。ごはん記録の明細の商品は、猫の家の商品に限る
-    （`src/features/feeding-presets/presentation/actions.ts`・`src/features/feeding-records/presentation/actions.ts`）
+    （`src/application/feeding-presets/mutations.ts`・`src/application/feeding-records/mutations.ts`）
   - 猫を飼う家（`cats.household_id`）は登録後は変えられないため、ごはん記録の明細の商品は常に猫の家の商品になる
   - 商品画像（`media_assets`、`record_type = "food_product"`）は、商品の家のメンバーだけが参照できる
     （`src/application/media/access.ts`）
@@ -299,7 +299,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 内容量は管理画面と同じく、`package_amount_g`・`package_unit` に先頭の候補を、`package_sizes` に先頭を含む
     すべての候補を書く（`src/application/catalog-food-products/mutations.ts`）。入力の規則は管理画面の
     `packages/admin/src/catalog/form.ts` と `src/domain/catalog-food-products/schema.ts` で揃える
-- 家に追加するときは、内容を写した `food_products` の行を作る（`src/features/catalog-food-products/presentation/actions.ts`）。
+- 家に追加するときは、内容を写した `food_products` の行を作る（`src/application/catalog-food-products/mutations.ts`）。
   追加した商品は手動で登録した商品と同じく家ごとに自由に編集でき、共通のごはん商品の変更・削除は反映しない
   - 追加は、共通のごはん商品と追加先の家のメンバーの行を結合した `INSERT ... SELECT` の 1 文で行い、
     判定と追加の間に家から外された場合や商品が削除された場合は追加しない
@@ -349,8 +349,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - 支出は家（`expense_records.household_id`）に属し、その家の猫で共通のため、`expense_records` は
   「共通カラム規約」の例外として `cat_id` を持たない。関連する猫は `expense_record_cats`
   （`expense_record_id` + `cat_id` の複合主キー）で多対多に紐付ける
-  - 支出記録の一覧・グラフは、表示中の猫の家の支出を表示する。記録したページの猫の家を支出の家にし、
-    家はクライアントから受け取らない（`src/features/expenses/presentation/actions.ts`）
+  - 支出記録の一覧・グラフは、表示中の猫の家の支出を表示する。記録したページの猫の家を支出の家にする。
+    保存するときは、受け取った家のメンバーかを確かめる（`src/presentation/expenses/graphql.ts`）
   - 関連する猫・病院代として紐付ける通院記録は、支出と同じ家の猫のものに限る
   - 猫を飼う家は登録後は変えられないため、紐付けた猫・通院記録が支出と別の家のものになることはない
   - 支出の添付（`media_assets`、`record_type = "expense"`）は、支出の家のメンバーだけが参照できる
@@ -360,7 +360,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     `scripts/link-household.mts`（`pnpm household:link`）で家に紐付ける
   - 猫のタイムライン（`14`）と一覧の「{猫名}のみ」の絞り込みは、この中間テーブル経由で解決する
   - 紐付けが 0 件の支出記録も「どの猫にも紐付かない共通の支出」として許容する。猫を削除したときは
-    中間テーブルの行だけを削除し、支出記録自体は残す（`src/features/cats/presentation/actions.ts`）
+    中間テーブルの行だけを削除し、支出記録自体は残す（`src/infrastructure/cats/catDeletion.ts`）
 - `spent_at` は支出日。フォームの入力は日付のみで、時刻は `00:00`（UTC）として保存する
 - 病院代としての通院記録との紐付けは `expense_record_hospital_visits`（`expense_record_id` +
   `hospital_visit_id` の複合主キー）で持つ。一度の通院で複数の猫を診てもらい、まとめて支払うことが

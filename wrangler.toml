@@ -166,7 +166,7 @@ deleted_classes = ["CanshiMcp"]
 # 使うものをここに書き直す。`assets`・`compatibility_*`・`observability` はトップレベルの値が使われる。
 # Cron Triggers はプレビューでは動かない（`scheduled` が呼ばれない）ため、Workflow はバインドしない
 # （本番の Workflow を共有することになるため）。記録の出力は、Workflow がないときはリクエストの後に
-# 同じ処理を実行する（`src/features/record-exports/presentation/actions.ts`）。詳細は `docs/deploy.md` の「プレビュー」節
+# 同じ処理を実行する（`src/presentation/record-exports/startRecordExport.ts`）。詳細は `docs/deploy.md` の「プレビュー」節
 [previews]
 
 [previews.vars]
