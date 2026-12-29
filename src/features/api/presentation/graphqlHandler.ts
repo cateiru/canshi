@@ -65,25 +65,36 @@ const operationPlugin: Plugin<GraphqlContext> = {
   },
 };
 
-/** 操作の直下の項目の名前。利用者が付けた別名ではなく、スキーマの名前を返す（検証した後なので、必ずスキーマにある） */
+/**
+ * 操作の直下の項目の名前。利用者が付けた別名ではなく、スキーマの名前を返す（検証した後なので、必ずスキーマにある）。
+ *
+ * 同じフラグメントは、GraphQL の実行と同じく 1 回だけ数える。参照のたびに展開すると、互いに 2 回ずつ参照する
+ * フラグメントを重ねた短いクエリで、数が指数的に増える
+ */
 function rootFieldNames(
   { selections }: SelectionSetNode,
   document: DocumentNode,
+  visited = new Set<string>(),
 ): string[] {
   return selections.flatMap((selection) => {
     if (selection.kind === Kind.FIELD) {
       return [selection.name.value];
     }
     if (selection.kind === Kind.INLINE_FRAGMENT) {
-      return rootFieldNames(selection.selectionSet, document);
+      return rootFieldNames(selection.selectionSet, document, visited);
     }
+    const name = selection.name.value;
+    if (visited.has(name)) {
+      return [];
+    }
+    visited.add(name);
     const fragment = document.definitions.find(
       (definition) =>
         definition.kind === Kind.FRAGMENT_DEFINITION &&
-        definition.name.value === selection.name.value,
+        definition.name.value === name,
     );
     return fragment?.kind === Kind.FRAGMENT_DEFINITION
-      ? rootFieldNames(fragment.selectionSet, document)
+      ? rootFieldNames(fragment.selectionSet, document, visited)
       : [];
   });
 }

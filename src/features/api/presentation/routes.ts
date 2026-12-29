@@ -1,10 +1,10 @@
 import { createMiddleware } from "hono/factory";
 import type { MediaAsset } from "@/db/schema";
 import {
-  type AccessPermissions,
-  allowedWriteRecordTypes,
-  isHouseholdOperationAllowed,
-} from "@/features/external-access/domain/permissionRules";
+  canOperateHousehold,
+  canWriteRecord,
+  loadExternalGraphqlAccess,
+} from "@/features/external-access/presentation/graphql/access";
 import { uploadPending } from "@/features/media/presentation/routes";
 import { deferWith } from "@/features/shared/defer";
 import type { ServerApp, ServerEnv } from "@/server/types";
@@ -14,6 +14,7 @@ import {
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
 } from "../domain/endpoint";
+import type { ApiTokenAccess } from "../infrastructure/queries";
 import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
 import { API_CALLER } from "./caller";
 import { graphiqlPage } from "./graphiqlPage";
@@ -50,7 +51,7 @@ function toUploadedView({ id, mimeType, sizeBytes }: MediaAsset) {
   return { id, mimeType, sizeBytes };
 }
 
-/** 画像を付けられるものを、1 つでも書き込めるトークンだけを通す */
+/** 写真・動画を付けられるものを、1 つでも書き込めるトークンだけを通す */
 const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
   const accessedAt = new Date();
   const authenticated = await authenticateApiToken(
@@ -67,7 +68,7 @@ const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
     );
   }
   const { token } = authenticated;
-  if (canAttachMedia(token.permissions)) {
+  if (await canAttachMedia(token, c.env.DB)) {
     c.set("user", token.user);
     await next();
   } else {
@@ -101,16 +102,26 @@ const MEDIA_RECORD_TYPES = [
   "memo",
 ] as const;
 
-function canAttachMedia(permissions: AccessPermissions): boolean {
+/** 今、写真・動画を付けて書き込めるものが 1 つでもあるか。家から外された後などは、許可が残っていても数えない */
+async function canAttachMedia(
+  { user, permissions }: ApiTokenAccess,
+  d1: D1Database,
+): Promise<boolean> {
+  const access = await loadExternalGraphqlAccess(
+    user,
+    permissions,
+    API_CALLER,
+    d1,
+  );
   return (
-    permissions.readableCatIds.some((catId) => {
-      const writable = allowedWriteRecordTypes(permissions, catId);
-      return MEDIA_RECORD_TYPES.some((type) => writable.includes(type));
-    }) ||
-    permissions.readableHouseholdIds.some((householdId) =>
+    [...access.cats.keys()].some((catId) =>
+      MEDIA_RECORD_TYPES.some((type) =>
+        canWriteRecord({ access }, catId, type),
+      ),
+    ) ||
+    [...access.householdNames.keys()].some((householdId) =>
       (["foodProduct:create", "foodProduct:update"] as const).some(
-        (operation) =>
-          isHouseholdOperationAllowed(permissions, householdId, operation),
+        (operation) => canOperateHousehold({ access }, householdId, operation),
       ),
     )
   );

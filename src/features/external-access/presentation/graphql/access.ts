@@ -93,7 +93,10 @@ export async function loadExternalGraphqlAccess(
   };
 }
 
-export function accessOf({ access }: GraphqlContext): ExternalGraphqlAccess {
+/** 範囲だけを確かめるときに要るもの。GraphQL の外（ファイルのアップロード）でも使う */
+type AccessContext = Pick<GraphqlContext, "access">;
+
+export function accessOf({ access }: AccessContext): ExternalGraphqlAccess {
   // 範囲を渡し忘れたときに、確認なしで通さない
   if (!access) {
     throw new Error("許可する範囲のないリクエストです");
@@ -101,7 +104,7 @@ export function accessOf({ access }: GraphqlContext): ExternalGraphqlAccess {
   return access;
 }
 
-export function isHouseholdVisible(ctx: GraphqlContext, householdId: string) {
+export function isHouseholdVisible(ctx: AccessContext, householdId: string) {
   return accessOf(ctx).householdNames.has(householdId);
 }
 
@@ -123,7 +126,7 @@ export function canReadRecord(
 
 /** 記録を書き込めるか。メモリーへ移した猫には書き込めない */
 export function canWriteRecord(
-  ctx: GraphqlContext,
+  ctx: AccessContext,
   catId: string,
   type: PermissionRecordType,
 ): boolean {
@@ -137,7 +140,7 @@ export function canWriteRecord(
 }
 
 export function canOperateHousehold(
-  ctx: GraphqlContext,
+  ctx: AccessContext,
   householdId: string | null,
   operation: HouseholdOperation,
 ): boolean {

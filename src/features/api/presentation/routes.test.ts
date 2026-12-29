@@ -2,7 +2,14 @@
 import { readFileSync } from "node:fs";
 import { getIntrospectionQuery } from "graphql";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAccessLogs, mediaAssets, poopRecords, users } from "@/db/schema";
+import {
+  apiAccessLogs,
+  cats,
+  householdMembers,
+  mediaAssets,
+  poopRecords,
+  users,
+} from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   type AccessPermissions,
@@ -199,6 +206,23 @@ describe("/api/v2/graphql", () => {
     ]);
   });
 
+  it("フラグメントを重ねて参照しても、数が増えないうちに断る", async () => {
+    const depth = 30;
+    const fragments = Array.from({ length: depth }, (_, i) =>
+      i + 1 < depth
+        ? `fragment F${i} on Query { ...F${i + 1} ...F${i + 1} }`
+        : `fragment F${i} on Query { cats { id } }`,
+    );
+    const { json } = await query(
+      await issue(),
+      `{ ...F0 ...F0 } ${fragments.join(" ")}`,
+    );
+    expect(json.errors[0].extensions.code).toBe("QUERY_TOO_COMPLEX");
+    expect(await accessLogs()).toMatchObject([
+      { path: "/api/v2/graphql#cats" },
+    ]);
+  });
+
   it("1 回のリクエストで行える書き込みの数を抑える", async () => {
     const token = await issue();
     const create = (count: number) =>
@@ -345,9 +369,17 @@ describe("/api/v2/media/uploads", () => {
       const response = await upload(token);
       expect(response.status).toBe(403);
     }
+    // 許可したままでも、家から外された後・猫をメモリーへ移した後は、付けるものがない
+    const token = await issue();
+    await db.update(cats).set({ memorialDate: "2026-12-01" });
+    expect((await upload(token)).status).toBe(403);
+    await db.update(cats).set({ memorialDate: null });
+    await db.delete(householdMembers);
+    expect((await upload(token)).status).toBe(403);
+
     expect(await db.select().from(mediaAssets)).toEqual([]);
     expect((await accessLogs()).map(({ status }) => status)).toEqual([
-      403, 403,
+      403, 403, 403, 403,
     ]);
   });
 });
