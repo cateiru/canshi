@@ -116,6 +116,25 @@ describe("DayChart", () => {
     ).toEqual(["false", "true", "false"]);
   });
 
+  it.each([
+    [50, Array(50).fill("1")],
+    [100, Array(10).fill("10")],
+    [365, [...Array(36).fill("10"), "5"]],
+  ])("%i 日のとき、多ければ 10 日ずつを 1 本にまとめる", (count, expected) => {
+    const container = renderDays(
+      Array.from({ length: count }, (_, index) =>
+        day(
+          new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
+          true,
+        ),
+      ),
+    );
+
+    const bars = [...container.querySelectorAll<HTMLElement>("[data-marked]")];
+    expect(bars.map(({ style }) => style.flexGrow)).toEqual(expected);
+    expect(bars.every(({ dataset }) => dataset.marked === "true")).toBe(true);
+  });
+
   it("印の文字を、続いた日の真ん中に置く", () => {
     renderDays([
       day("2026-12-01"),

@@ -379,6 +379,13 @@ export const HIGHLIGHT_SAMPLE_SECTIONS: HighlightSampleSection[] = [
         endLabel: "きょう",
         markedLabel: null,
       }),
+      sample(["RECORD_STREAK"], "365日続けて、記録しています。", {
+        __typename: "HighlightDayChart",
+        days: days("2025-12-23", 365, range(0, 364)),
+        startLabel: "2025年12月23日",
+        endLabel: "きょう",
+        markedLabel: null,
+      }),
     ],
   },
   {

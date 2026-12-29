@@ -1,10 +1,16 @@
-import type { CSSProperties } from "react";
 import { AxisLabels } from "./AxisLabels";
 import styles from "./DayChart.module.css";
 import type { ChartOf } from "./types";
 
+type Day = ChartOf<"Day">["days"][number];
+
+/** 1 日を 1 本で描く日数の上限。これより多いと、幅 320px で棒とすき間を見分けられない */
+const MAX_SINGLE_DAY_BARS = 50;
+/** 上限を超えたときに、1 本にまとめる日数 */
+const DAYS_PER_BAR = 10;
+
 /**
- * 日ごとの帯。印のある日の文字は、両端の文字と重なるときに優先する。
+ * 日ごとの帯。日数が多いときは、10 日ずつを 1 本にまとめる。印のある日の文字は、両端の文字と重なるときに優先する。
  * 両端の文字は期間の目盛りで、期間はカードの文で読めるため、読み上げの対象から外す
  */
 export function DayChart({
@@ -15,14 +21,15 @@ export function DayChart({
 }: ChartOf<"Day">) {
   const position = markedLabel ? markedPosition(days) : null;
   return (
-    <div className={styles.chart}>
-      <div
-        className={styles.days}
-        style={{ "--day-count": days.length } as CSSProperties}
-        aria-hidden="true"
-      >
-        {days.map(({ date, isMarked }) => (
-          <span key={date} className={styles.day} data-marked={isMarked} />
+    <div>
+      <div className={styles.bars} aria-hidden="true">
+        {toBars(days).map(({ from, dayCount, isMarked }) => (
+          <span
+            key={from}
+            className={styles.bar}
+            data-marked={isMarked}
+            style={{ flexGrow: dayCount }}
+          />
         ))}
       </div>
       <AxisLabels
@@ -40,11 +47,28 @@ export function DayChart({
   );
 }
 
+/** 日を棒にまとめる。まとめた中に 1 日でも印があれば、見落とさないよう棒にも印を付ける */
+function toBars(days: Day[]) {
+  const daysPerBar = days.length > MAX_SINGLE_DAY_BARS ? DAYS_PER_BAR : 1;
+  return Array.from(
+    { length: Math.ceil(days.length / daysPerBar) },
+    (_, index) => {
+      const group = days.slice(index * daysPerBar, (index + 1) * daysPerBar);
+      return {
+        from: group[0].date,
+        // 端数の残る最後の棒は、その日数の分だけの幅にする
+        dayCount: group.length,
+        isMarked: group.some(({ isMarked }) => isMarked),
+      };
+    },
+  );
+}
+
 /**
  * 印のある日の文字を置く位置。印が続くときは真ん中に置く。最後の日まで続いているときは、
  * 「12月10日から」のように始まりを表すため、始まった日に置く
  */
-function markedPosition(days: ChartOf<"Day">["days"]): number | null {
+function markedPosition(days: Day[]): number | null {
   const first = days.findIndex(({ isMarked }) => isMarked);
   const last = days.findLastIndex(({ isMarked }) => isMarked);
   if (first === -1) {
