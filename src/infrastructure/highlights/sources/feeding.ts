@@ -1,4 +1,15 @@
-import { and, asc, desc, eq, isNull, min, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  isNull,
+  max,
+  min,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { withinDateRange } from "@/db/dateRange";
 import { catIdsTable, groupByOwner } from "@/db/recordPages";
@@ -9,13 +20,21 @@ import {
   feedingSchedules as feedingSchedulesTable,
   foodProducts,
 } from "@/db/schema";
+import { leftoverAmountOf } from "@/domain/feeding-records/approximateAmounts";
+import { recentMonths } from "@/domain/highlights/calculations";
 import {
+  FEEDING_MONTHS,
   FEEDING_RECORD_DAYS,
   NEW_FOOD_PRODUCT_DAYS,
 } from "@/domain/highlights/sources";
 import {
-  feedingEstimatesQuery,
-  groupFeedingEstimates,
+  getNaiveLocalDateParts,
+  localDateToUtcMidnight,
+} from "@/domain/notifications/rules/localDate";
+import {
+  FEEDING_ESTIMATE_COLUMNS,
+  feedingItemsQuery,
+  groupFeedingItems,
 } from "@/infrastructure/feeding-records/queries";
 import { type HighlightSourceContext, highlightSource } from "../source";
 
@@ -31,10 +50,98 @@ const recentDays = (days: number, { until }: HighlightSourceContext) => ({
 export function feedingRecords(context: HighlightSourceContext) {
   const { db, catIds } = context;
   return highlightSource(
-    feedingEstimatesQuery(db, catIds, recentDays(FEEDING_RECORD_DAYS, context)),
+    feedingItemsQuery(db, catIds, recentDays(FEEDING_RECORD_DAYS, context), {
+      ...FEEDING_ESTIMATE_COLUMNS,
+      leftoverAmountG: feedingRecordItems.leftoverAmountG,
+      baseAmount: feedingRecordItems.baseAmount,
+      givenAmountLevel: feedingRecordItems.givenAmountLevel,
+      leftoverLevel: feedingRecordItems.leftoverLevel,
+      givenAmountRate: feedingRecordsTable.givenAmountRate,
+      leftoverRate: feedingRecordsTable.leftoverRate,
+    }),
     (rows) => {
-      const recordsByCat = groupFeedingEstimates(rows);
+      const recordsByCat = groupFeedingItems(
+        rows.map(({ item, ...row }) => ({
+          ...row,
+          item: {
+            amountUnit: item.amountUnit,
+            estimatedIntakeG: item.estimatedIntakeG,
+            estimatedKcal: item.estimatedKcal,
+            leftoverAmount: leftoverAmountOf(item),
+          },
+        })),
+      );
       return (catId) => recordsByCat.get(catId) ?? [];
+    },
+  );
+}
+
+/**
+ * きのうまでの 1 年の、月ごとのカロリー。1 年分の明細を読み込まずに済むよう、日ごとの合計と月ごとの平均を
+ * SQL で求める。合計が小さく見えないよう、推定値のない明細がある日は、日ごと除く（`toDailyTotals` と同じ）
+ */
+export function feedingMonths({ db, catIds, until }: HighlightSourceContext) {
+  const today = new Date(until.getTime() - MS_PER_DAY);
+  const yesterday = new Date(today.getTime() - MS_PER_DAY);
+  const [firstMonth] = recentMonths(
+    getNaiveLocalDateParts(yesterday),
+    FEEDING_MONTHS,
+  );
+  const { occurredAt } = feedingRecordsTable;
+  const days = db
+    .select({
+      catId: sql<string>`cat_ids.value`.as("cat_id"),
+      month: sql<string>`strftime('%Y-%m', ${occurredAt}, 'unixepoch')`.as(
+        "month",
+      ),
+      kcal: sql<number>`sum(${feedingRecordItems.estimatedKcal})`.as("kcal"),
+      latestAt: sql<number>`max(${occurredAt})`.as("latest_at"),
+    })
+    .from(catIdsTable(catIds))
+    .innerJoin(
+      feedingRecordsTable,
+      sql`${feedingRecordsTable.catId} = cat_ids.value`,
+    )
+    .innerJoin(
+      feedingRecordItems,
+      eq(feedingRecordItems.feedingRecordId, feedingRecordsTable.id),
+    )
+    .where(
+      and(
+        isNull(feedingRecordsTable.deletedAt),
+        withinDateRange(occurredAt, {
+          from: localDateToUtcMidnight(firstMonth),
+          until: today,
+        }),
+      ),
+    )
+    // 日時は naive UTC の秒なので、割り算で日ごとに分けられる
+    .groupBy(sql`cat_ids.value`, sql`${occurredAt} / ${sql.raw("86400")}`)
+    .having(
+      and(
+        eq(count(), count(feedingRecordItems.estimatedIntakeG)),
+        eq(count(), count(feedingRecordItems.estimatedKcal)),
+      ),
+    )
+    .as("days");
+  return highlightSource(
+    db
+      .select({
+        ownerId: days.catId,
+        record: {
+          month: days.month,
+          averageKcal: sql<number>`avg(${days.kcal})`.as("average_kcal"),
+          dayCount: count().as("day_count"),
+          latestAt: sql<Date>`${max(days.latestAt)}`
+            .mapWith(occurredAt)
+            .as("latest_record_at"),
+        },
+      })
+      .from(days)
+      .groupBy(sql`${days.catId}`, sql`${days.month}`),
+    (rows) => {
+      const monthsByCat = groupByOwner(rows);
+      return (catId) => monthsByCat.get(catId) ?? [];
     },
   );
 }

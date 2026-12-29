@@ -1,32 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
-import {
-  addDays,
-  localDateToUtcMidnight,
-  parseDateOnly,
-} from "@/domain/notifications/rules/localDate";
+import type {
+  HighlightFeedingItem,
+  HighlightFeedingRecord,
+} from "@/domain/highlights/sources";
 import { evaluateHighlightSet } from "@/testing/highlights/evaluateHighlightSet";
+import { feedingItem, feedingRecord } from "@/testing/highlights/feedingRecord";
 import { FEEDING_CALORIE_HIGHLIGHTS } from "./calories";
 
 /** 火曜日 */
 const TODAY = "2026-12-22";
 
-type Item = FeedingEstimateRecord["items"][number];
-
 const item = (
   estimatedKcal: number | null,
   estimatedIntakeG: number | null = 60,
-  amountUnit: Item["amountUnit"] = "g",
-): Item => ({ amountUnit, estimatedIntakeG, estimatedKcal });
+  amountUnit: HighlightFeedingItem["amountUnit"] = "g",
+) => feedingItem({ amountUnit, estimatedIntakeG, estimatedKcal });
 
 /** `daysAgo` 日前の 19 時の記録 */
-const feeding = (daysAgo: number, ...items: Item[]): FeedingEstimateRecord => ({
-  occurredAt: new Date(
-    localDateToUtcMidnight(addDays(parseDateOnly(TODAY), -daysAgo)).getTime() +
-      19 * 60 * 60 * 1000,
-  ),
-  items,
-});
+const feeding = (daysAgo: number, ...items: HighlightFeedingItem[]) =>
+  feedingRecord(TODAY, daysAgo, items);
 
 /** きのうで終わる週から順に、7 日とも同じカロリー（と食べた量）を記録する */
 const weeks = (...amounts: (number | [kcal: number, grams: number])[]) =>
@@ -37,14 +29,14 @@ const weeks = (...amounts: (number | [kcal: number, grams: number])[]) =>
     );
   });
 
-const evaluate = (feedingRecords: FeedingEstimateRecord[]) =>
+const evaluate = (feedingRecords: HighlightFeedingRecord[]) =>
   evaluateHighlightSet(FEEDING_CALORIE_HIGHLIGHTS, {
     today: TODAY,
     sources: { feedingRecords },
   });
 
 /** 指定した種類のカード。出ていなければ undefined */
-const find = (kind: string, records: FeedingEstimateRecord[]) =>
+const find = (kind: string, records: HighlightFeedingRecord[]) =>
   evaluate(records).find((highlight) => highlight.kind === kind);
 
 const WEEK_KINDS = [
@@ -54,7 +46,7 @@ const WEEK_KINDS = [
 ];
 
 /** 今週と先週を比べるカードの文 */
-const weekTexts = (records: FeedingEstimateRecord[]) =>
+const weekTexts = (records: HighlightFeedingRecord[]) =>
   evaluate(records)
     .filter(({ kind }) => WEEK_KINDS.includes(kind))
     .map(({ text }) => text);
@@ -139,6 +131,61 @@ describe("きのうのカロリー", () => {
     expect(find(kind, [...records, feeding(1, item(null, null))])).toBe(
       undefined,
     );
+  });
+});
+
+describe("1 日の平均", () => {
+  const kind = "feedingDailyCalories";
+
+  it("先週の記録がなければ、7 日の平均を曜日ごとの縦棒で出す", () => {
+    expect(find(kind, weeks([220, 58]))).toEqual({
+      kind,
+      group: "habit",
+      recordTypes: ["feeding"],
+      recordedAt: new Date("2026-12-21T19:00:00Z"),
+      text: "カロリーは、1日平均220kcalです。",
+      chart: {
+        type: "column",
+        columns: ["火", "水", "木", "金", "土", "日", "月"].map((label) => ({
+          label,
+          value: 220,
+          valueText: "220",
+          isEmphasized: label === "月",
+        })),
+        average: 220,
+        note: "食べた量は1日平均58g",
+      },
+    });
+  });
+
+  it("5 日以上の記録があり、先週の記録が 5 日に満たないときだけ出す", () => {
+    const records = weeks(220, 220);
+
+    expect(find(kind, records.slice(0, 5))).toBeDefined();
+    expect(find(kind, records.slice(0, 4))).toBe(undefined);
+    expect(find(kind, records.slice(0, 11))).toBeDefined();
+    expect(find(kind, records.slice(0, 12))).toBe(undefined);
+  });
+
+  it("きのうの記録がなければ、記録のあるいちばん新しい日を強調する", () => {
+    const chart = find(kind, weeks(220).slice(1))?.chart;
+
+    expect(chart?.type === "column" && chart.columns.slice(-2)).toEqual([
+      { label: "日", value: 220, valueText: "220", isEmphasized: true },
+      { label: "月", value: null, valueText: null, isEmphasized: false },
+    ]);
+  });
+
+  it("カロリーのないものだけなら出さず、g の商品がなければ食べた量を添えない", () => {
+    expect(find(kind, weeks(0))).toBe(undefined);
+    expect(
+      find(
+        kind,
+        Array.from({ length: 7 }, (_, index) =>
+          feeding(index + 1, item(20, 40, "ml")),
+        ),
+      )?.chart,
+    ).toMatchObject({ note: null });
   });
 });
 

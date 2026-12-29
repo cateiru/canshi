@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cats,
@@ -54,6 +55,7 @@ async function insertFeedings(
   catId: string,
   feedings: [date: string, kcal: number | null][],
   values: Partial<typeof feedingRecords.$inferInsert> = {},
+  itemValues: Partial<typeof feedingRecordItems.$inferInsert> = {},
   foodProductId = "dry",
 ) {
   await db
@@ -78,6 +80,7 @@ async function insertFeedings(
       foodProductId,
       estimatedIntakeG: kcal === null ? null : kcal / 4,
       estimatedKcal: kcal,
+      ...itemValues,
     });
   }
 }
@@ -241,6 +244,106 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([]);
   });
 
+  it("ごはんの残した量は、あいまいモードでは推定して読む", async () => {
+    const days = Array.from(
+      { length: 5 },
+      (_, index) => `2026-12-${17 + index}`,
+    );
+    // 厳格モードは 2 日、あいまいモードは 3 日
+    await insertFeedings(
+      "cat-1",
+      days.slice(0, 2).map((date) => [date, 200]),
+      {},
+      { leftoverAmountG: 4 },
+    );
+    await insertFeedings(
+      "cat-1",
+      days.slice(2).map((date) => [date, 200]),
+      { mode: "approximate", givenAmountRate: 5, leftoverRate: 10 },
+      { givenAmountLevel: "normal", leftoverLevel: "little", baseAmount: 40 },
+    );
+
+    expect(await readTexts()).toEqual([
+      "カロリーは、1日平均200kcalです。",
+      "残した量は、1日平均4gです。",
+    ]);
+  });
+
+  it("ごはんの月ごとのカロリーは、きのうまでの 1 年を、日ごとに足してから平均する", async () => {
+    const daysOf = (month: string, kcal: number, firstDay = 1) =>
+      Array.from({ length: 5 }, (_, index): [string, number] => [
+        `${month}-${String(firstDay + index).padStart(2, "0")}`,
+        kcal,
+      ]);
+    const readMonths = async () => {
+      const { data, errors } = await executeGraphql(
+        user,
+        `{ cat(id: "cat-1") { highlights {
+          kind
+          text
+          chart { ... on HighlightColumnChart { columns { valueText } } }
+        } } }`,
+      );
+      expect(errors).toBe(undefined);
+      const highlight = data.cat.highlights.find(
+        ({ kind }: { kind: string }) => kind === "feedingTopMonth",
+      );
+      return (
+        highlight && [
+          highlight.text,
+          highlight.chart.columns.map(
+            ({ valueText }: { valueText: string | null }) => valueText,
+          ),
+        ]
+      );
+    };
+    await insertFeedings("cat-1", [
+      ...daysOf("2026-01", 210),
+      // 1 日に 2 回食べた月
+      ...daysOf("2026-02", 100),
+      ...daysOf("2026-02", 130),
+      ...daysOf("2026-07", 200),
+      ...daysOf("2026-08", 205),
+      ...daysOf("2026-09", 215),
+      // きのうまでの 4 日と、途中のきょう
+      ...daysOf("2026-12", 9000, 18),
+    ]);
+    // 5 か月分しかない
+    expect(await readMonths()).toBe(undefined);
+
+    await insertFeedings("cat-1", [["2026-12-17", 9000]], {
+      deletedAt: new Date(),
+    });
+    await insertFeedings("memorial", daysOf("2026-10", 9000));
+    expect(await readMonths()).toBe(undefined);
+
+    // 保管庫に移した商品の記録も数える
+    await insertFeedings("cat-1", daysOf("2026-11", 220), {}, {}, "archived");
+    await db
+      .update(foodProducts)
+      .set({ archivedAt: new Date() })
+      .where(eq(foodProducts.id, "archived"));
+    // 量のわからない記録がある日は、その日のほかの記録も数えない
+    await insertFeedings("cat-1", [
+      ["2026-11-20", 9000],
+      ["2026-11-20", null],
+    ]);
+    expect(await readMonths()).toEqual([
+      "この1年は、2月のカロリーがいちばん多めでした。",
+      [
+        "210kcal",
+        "230kcal",
+        ...Array(4).fill(null),
+        "200kcal",
+        "205kcal",
+        "215kcal",
+        null,
+        "220kcal",
+        null,
+      ],
+    ]);
+  });
+
   it("ごはんの時間は、ねこのいる家のものを読む", async () => {
     // 量がわからなくても、記録があることはわかる
     await insertFeedings("cat-1", [["2026-12-19", null]]);
@@ -269,6 +372,7 @@ describe("Cat.highlights", () => {
         catId,
         dates.map((date) => [date, null]),
         values,
+        {},
         foodProductId,
       );
     // きょうまでの 14 日間は、12 月 9 日から

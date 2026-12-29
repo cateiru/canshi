@@ -67,6 +67,43 @@ export function estimateApproximateIntake(
   return trimFloatError(calculateEstimatedIntakeG(given, leftover));
 }
 
+/** 残した量を求めるのに使う、記録と明細の項目。厳格モードの記録では、量のほかは null */
+type LeftoverAmounts = {
+  leftoverAmountG: number | null;
+  baseAmount: number | null;
+  givenAmountLevel: GivenAmountLevel | null;
+  leftoverLevel: LeftoverLevel | null;
+  givenAmountRate: number | null;
+  leftoverRate: number | null;
+};
+
+/**
+ * 明細の残した量（商品の単位）。厳格モードでは量った値、あいまいモードでは基準量・増減率と段階からの推定。
+ * 推定した量は保存していないため、読んでから求める。基準量のない記録では null
+ */
+export function leftoverAmountOf({
+  leftoverAmountG,
+  baseAmount,
+  givenAmountLevel,
+  leftoverLevel,
+  givenAmountRate,
+  leftoverRate,
+}: LeftoverAmounts): number | null {
+  if (
+    baseAmount === null ||
+    givenAmountLevel === null ||
+    leftoverLevel === null ||
+    givenAmountRate === null ||
+    leftoverRate === null
+  ) {
+    return leftoverAmountG;
+  }
+  const given = estimateGivenAmount(baseAmount, givenAmountLevel, {
+    givenAmountRate,
+  });
+  return estimateLeftoverAmount(given, leftoverLevel, { leftoverRate });
+}
+
 /** 推定した量を小数第一位までに四捨五入する。段階から求めた量に、それより細かい桁は意味がないため */
 export function roundEstimatedAmount(value: number): number {
   return Math.round(trimFloatError(value * 10)) / 10;

@@ -1,17 +1,11 @@
 import {
   addDays,
-  compareLocalDate,
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
-import {
-  daysInPeriod,
-  differenceRatio,
-  recentPeriod,
-} from "../../calculations";
+import { differenceRatio, recentPeriod } from "../../calculations";
 import type { HighlightChartValue } from "../../charts";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatWeekday } from "../../labels";
 import {
   averageOfWeek,
   type FeedingAmounts,
@@ -20,6 +14,7 @@ import {
   formatKcal,
   intakeNote,
   toDailyTotals,
+  weekColumnChart,
 } from "./dailyTotals";
 
 const DAYS_PER_WEEK = 7;
@@ -65,23 +60,13 @@ const yesterdayCalories: HighlightCard<CalorieInput> = {
     return {
       recordedAt: target.latestAt,
       text: `きのうのカロリーは${formatKcal(kcal)}で、いつもより${describeChange(kcal, usual.kcal)}でした。`,
-      chart: {
-        type: "column",
-        columns: daysInPeriod(recentPeriod(yesterday, DAYS_PER_WEEK)).map(
-          (day) => {
-            const dayKcal = totals.get(localDateKey(day))?.kcal ?? null;
-            return {
-              label: formatWeekday(day),
-              value: dayKcal,
-              // 細い棒の上に置くため、単位は付けない（文に単位がある）
-              valueText: dayKcal === null ? null : `${Math.round(dayKcal)}`,
-              isEmphasized: compareLocalDate(day, yesterday) === 0,
-            };
-          },
-        ),
-        average: usual.kcal,
-        note: intakeNote(target, "いつも", usual),
-      },
+      chart: weekColumnChart(
+        totals,
+        recentPeriod(yesterday, DAYS_PER_WEEK),
+        "kcal",
+        usual.kcal,
+        intakeNote(target, "いつも", usual),
+      ),
     };
   },
 };
@@ -198,7 +183,32 @@ const weekCaloriesOnlyChanged: HighlightCard<CalorieInput> = {
   },
 };
 
-/** ごはんのハイライトのうち、カロリーの増減から決めるもの */
+/** 1 日の平均のカロリー。先週と比べるカードを出せるようになるまで、代わりに出す */
+const dailyCalories: HighlightCard<CalorieInput> = {
+  kind: "feedingDailyCalories",
+  group: "habit",
+  recordTypes: ["feeding"],
+  evaluate({ totals, yesterday, weeks: [current, previous] }) {
+    if (!current || previous || current.kcal === 0) {
+      return null;
+    }
+    return {
+      recordedAt: current.latestAt,
+      text: `カロリーは、1日平均${formatKcal(current.kcal)}です。`,
+      chart: weekColumnChart(
+        totals,
+        recentPeriod(yesterday, DAYS_PER_WEEK),
+        "kcal",
+        current.kcal,
+        current.intakeG === null
+          ? null
+          : `食べた量は1日平均${formatGrams(current.intakeG)}`,
+      ),
+    };
+  },
+};
+
+/** ごはんのハイライトのうち、週ごとのカロリーから決めるもの */
 export const FEEDING_CALORIE_HIGHLIGHTS = defineHighlightSet<CalorieInput>(
   ({ feedingRecords }, { today }) => {
     if (feedingRecords.length === 0) {
@@ -222,6 +232,7 @@ export const FEEDING_CALORIE_HIGHLIGHTS = defineHighlightSet<CalorieInput>(
     weekCaloriesOnlyChanged,
     weekCaloriesChanged,
     weekCaloriesUnchanged,
+    dailyCalories,
   ],
 );
 

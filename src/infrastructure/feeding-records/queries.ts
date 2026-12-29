@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/sqlite-core";
+import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type DateRange, withinDateRange } from "@/db/dateRange";
@@ -182,30 +182,35 @@ export async function listFeedingEstimates(
   range: DateRange,
   d1: D1Database,
 ): Promise<Map<string, FeedingEstimateRecord[]>> {
-  return groupFeedingEstimates(
-    await feedingEstimatesQuery(getDb(d1), catIds, range),
+  return groupFeedingItems(
+    await feedingItemsQuery(getDb(d1), catIds, range, FEEDING_ESTIMATE_COLUMNS),
   );
 }
 
+/** 推定値を日ごと・期間ごとに足すのに使う、明細の列 */
+export const FEEDING_ESTIMATE_COLUMNS = {
+  amountUnit: foodProducts.amountUnit,
+  estimatedIntakeG: feedingRecordItems.estimatedIntakeG,
+  estimatedKcal: feedingRecordItems.estimatedKcal,
+};
+
 /**
- * `listFeedingEstimates` の文だけを作る。ほかの読み取りと一緒に、1 回の `db.batch` で読むときに使い、
- * 結果は `groupFeedingEstimates` で猫・記録ごとにまとめる
+ * 期間内のごはんの記録を、商品ごとの行で読む文を作る。`item` には、記録・明細・商品のうち要る列だけを渡す。
+ * ほかの読み取りと一緒に、1 回の `db.batch` で読むときにも使える。結果は `groupFeedingItems` で猫・記録ごとに
+ * まとめる
  */
-export function feedingEstimatesQuery(
+export function feedingItemsQuery<Item extends Record<string, SQLiteColumn>>(
   db: ReturnType<typeof getDb>,
   catIds: readonly string[],
   range: DateRange,
+  item: Item,
 ) {
   return db
     .select({
       recordId: feedingRecords.id,
       catId: feedingRecords.catId,
       occurredAt: feedingRecords.occurredAt,
-      item: {
-        amountUnit: foodProducts.amountUnit,
-        estimatedIntakeG: feedingRecordItems.estimatedIntakeG,
-        estimatedKcal: feedingRecordItems.estimatedKcal,
-      },
+      item,
     })
     .from(catIdsTable(catIds))
     .innerJoin(feedingRecords, sql`${feedingRecords.catId} = cat_ids.value`)
@@ -225,11 +230,19 @@ export function feedingEstimatesQuery(
     );
 }
 
-/** 商品ごとの行（`feedingEstimatesQuery` の結果）を、猫の ID → 記録にまとめる */
-export function groupFeedingEstimates(
-  rows: Awaited<ReturnType<typeof feedingEstimatesQuery>>,
-): Map<string, FeedingEstimateRecord[]> {
-  const byCatId = new Map<string, Map<string, FeedingEstimateRecord>>();
+/** 商品ごとの行（`feedingItemsQuery` の結果）を、猫の ID → 記録にまとめる */
+export function groupFeedingItems<Item>(
+  rows: readonly {
+    recordId: string;
+    catId: string;
+    occurredAt: Date;
+    item: Item;
+  }[],
+): Map<string, { occurredAt: Date; items: Item[] }[]> {
+  const byCatId = new Map<
+    string,
+    Map<string, { occurredAt: Date; items: Item[] }>
+  >();
   for (const { recordId, catId, occurredAt, item } of rows) {
     const records = byCatId.get(catId) ?? new Map();
     byCatId.set(catId, records);

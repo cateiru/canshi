@@ -3,6 +3,7 @@ import {
   estimateApproximateIntake,
   estimateGivenAmount,
   estimateLeftoverAmount,
+  leftoverAmountOf,
   roundEstimatedAmount,
 } from "./approximateAmounts";
 
@@ -33,6 +34,39 @@ describe("estimateApproximateIntake", () => {
         { givenAmountRate: 20, leftoverRate: 10 },
       ),
     ).toBe(54);
+  });
+});
+
+describe("leftoverAmountOf", () => {
+  const approximate = {
+    leftoverAmountG: null,
+    baseAmount: 50,
+    givenAmountLevel: "more",
+    leftoverLevel: "little",
+    givenAmountRate: 20,
+    leftoverRate: 10,
+  } as const;
+
+  it("厳格モードでは、量った値をそのまま返す", () => {
+    expect(
+      leftoverAmountOf({
+        leftoverAmountG: 3,
+        baseAmount: null,
+        givenAmountLevel: null,
+        leftoverLevel: null,
+        givenAmountRate: null,
+        leftoverRate: null,
+      }),
+    ).toBe(3);
+  });
+
+  it("あいまいモードでは、推定した与えた量に対する割合で推定する", () => {
+    expect(leftoverAmountOf(approximate)).toBe(6);
+    expect(leftoverAmountOf({ ...approximate, leftoverLevel: "none" })).toBe(0);
+  });
+
+  it("基準量のない記録では、わからない", () => {
+    expect(leftoverAmountOf({ ...approximate, baseAmount: null })).toBe(null);
   });
 });
 
