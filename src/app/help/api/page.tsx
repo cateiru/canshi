@@ -1,17 +1,9 @@
 import { Heading } from "@/components/ui";
 import {
-  API_GRAPHQL_PATH,
-  API_MEDIA_UPLOAD_PATH,
-  API_SCHEMA_PATH,
-  MAX_MUTATIONS_PER_REQUEST,
-} from "@/features/api/domain/endpoint";
-import {
-  API_MUTATION_EXAMPLE,
-  API_MUTATION_EXAMPLE_VARIABLES,
-  API_OPERATION_GROUPS,
-  API_QUERY_EXAMPLE,
-  type ApiOperation,
-} from "@/features/api/domain/operations";
+  API_BASE_PATH,
+  API_OPENAPI_PATH,
+  API_ROUTE_GROUPS,
+} from "@/features/api/domain/routes";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import { HelpCodeBlock } from "@/features/help/HelpCodeBlock";
 import helpStyles from "@/features/help/HelpContent.module.css";
@@ -29,31 +21,16 @@ export const meta = pageMeta({
   canonical: true,
 });
 
-const endpoint = `${SITE_ORIGIN}${API_GRAPHQL_PATH}`;
+/** API の URL の共通の部分 */
+const baseUrl = `${SITE_ORIGIN}${API_BASE_PATH}`;
 
-const example = graphqlExample({ query: API_QUERY_EXAMPLE });
+const example = `curl ${baseUrl}/cats \\
+  -H "Authorization: Bearer <トークン>"`;
 
-const writeExample = graphqlExample({
-  // JSON の文字列には改行を入れられないため、1 行にする
-  query: API_MUTATION_EXAMPLE.replace(/\s+/g, " "),
-  variables: API_MUTATION_EXAMPLE_VARIABLES,
-});
-
-const uploadExample = `curl ${SITE_ORIGIN}${API_MEDIA_UPLOAD_PATH} \\
-  -H "Authorization: Bearer <トークン>" \\
-  -F "file=@photo.jpg"`;
-
-function graphqlExample(body: object) {
-  return `curl ${endpoint} \\
+const writeExample = `curl -X POST ${baseUrl}/cats/<ねこのID>/weight-records \\
   -H "Authorization: Bearer <トークン>" \\
   -H "Content-Type: application/json" \\
-  -d '${JSON.stringify(body)}'`;
-}
-
-const KIND_LABEL: Record<ApiOperation["kind"], string> = {
-  query: "読む",
-  mutation: "書く",
-};
+  -d '{"catWeightKg": 4.2}'`;
 
 export default function ApiHelpPage() {
   return (
@@ -97,32 +74,15 @@ export default function ApiHelpPage() {
               body: (
                 <>
                   <p>
-                    API は GraphQL です。読むときも書くときも、同じ URL に POST
-                    で送ります。リクエストの Authorization
+                    リクエストの Authorization
                     ヘッダーに、「Bearer」に続けてトークンを指定します。次の例では、ねこの一覧を取得します。
                   </p>
                   <HelpCodeBlock code={example} />
                   <p>
-                    追加・編集するときは、内容を variables
+                    追加・編集するときは、内容を JSON
                     で送ります。次の例では、体重の記録を追加します。
                   </p>
                   <HelpCodeBlock code={writeExample} />
-                </>
-              ),
-            },
-            {
-              title: "写真・動画を付けます",
-              body: (
-                <>
-                  <p>
-                    記録に写真・動画を付けるときは、先にファイルを送ります。動画では、一覧に表示する画像も
-                    thumbnail に指定してください。
-                  </p>
-                  <HelpCodeBlock code={uploadExample} />
-                  <p>
-                    応答の asset の id を、記録を追加・編集するときの
-                    mediaAssetIds に指定します。
-                  </p>
                 </>
               ),
             },
@@ -133,22 +93,17 @@ export default function ApiHelpPage() {
       <Surface title="API の決まり" gap="md">
         <ul className={helpStyles.points}>
           <li>
-            応答は JSON です。失敗したときは、本文の errors
-            に、エラーの説明（message）と種類（extensions の
-            code）が入ります。一部の項目だけが失敗したときなど、HTTP
-            のステータスが 200 でも errors が入ることがあります。
+            応答は JSON です。失敗したときは HTTP のステータスが 400
+            以上になり、本文の error
+            に、エラーの種類（code）と説明（message）が入ります。
           </li>
           <li>
-            記録の一覧は、ページに分けて返します。続きを読むときは、pageInfo の
-            endCursor を after に指定します。
-          </li>
-          <li>
-            1 回のリクエストで行える書き込みは {MAX_MUTATIONS_PER_REQUEST}{" "}
-            件までです。一度に読む量が多すぎるときも断るため、項目や件数を減らしてください。
+            GET と DELETE の項目はクエリで、それ以外は本文の JSON
+            で指定します。パスの {"{catId}"} などには ID を入れます。
           </li>
           <li>
             短い時間に多くのリクエストを送ると、HTTP のステータス 429（code は
-            RATE_LIMITED）で断ります。Retry-After
+            rate_limited）で断ります。Retry-After
             ヘッダーの秒数だけ待ってから、送り直してください。
           </li>
           <li>日付・時刻は日本時間で指定します。</li>
@@ -156,16 +111,16 @@ export default function ApiHelpPage() {
             使えるのは、トークンに許可した家・ねこ・記録と操作だけです。許可していないねこは、存在しないねこと同じ扱いになります。
           </li>
           <li>
-            項目ごとのくわしい説明は、GraphQL のスキーマにあります。次の URL
+            項目ごとのくわしい説明は、OpenAPI 形式の仕様にあります。次の URL
             は、トークンなしで読めます。
           </li>
         </ul>
-        <HelpCodeBlock code={`${SITE_ORIGIN}${API_SCHEMA_PATH}`} />
+        <HelpCodeBlock code={`${baseUrl}${API_OPENAPI_PATH}`} />
       </Surface>
 
-      <Surface title="できること" gap="md">
-        <p>「読む」は query、「書く」は mutation の項目の名前です。</p>
-        {API_OPERATION_GROUPS.map((group) => (
+      <Surface title="エンドポイント" gap="md">
+        <p>パスは {baseUrl} に続けて指定します。</p>
+        {API_ROUTE_GROUPS.map((group) => (
           <section
             key={group.label}
             aria-label={group.label}
@@ -175,13 +130,13 @@ export default function ApiHelpPage() {
               {group.label}
             </Heading>
             <ul className={styles.routes}>
-              {group.operations.map(({ name, kind, summary }) => (
-                <li key={name} className={styles.route}>
+              {group.routes.map((route) => (
+                <li key={route.operation} className={styles.route}>
                   <code className={styles.endpoint}>
-                    <span className={styles.method}>{KIND_LABEL[kind]}</span>
-                    {name}
+                    <span className={styles.method}>{route.method}</span>
+                    {route.path}
                   </code>
-                  <span className={styles.summary}>{summary}</span>
+                  <span className={styles.summary}>{route.summary}</span>
                 </li>
               ))}
             </ul>

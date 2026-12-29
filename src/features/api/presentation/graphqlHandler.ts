@@ -7,12 +7,7 @@ import {
   type SelectionSetNode,
 } from "graphql";
 import type { Plugin } from "graphql-yoga";
-import {
-  accessOf,
-  type ExternalGraphqlAccess,
-  loadExternalGraphqlAccess,
-} from "@/features/external-access/presentation/graphql/access";
-import { EXTERNAL_RESTRICTION } from "@/features/external-access/presentation/graphql/restriction";
+import type { RecordActor } from "@/db/schema";
 import type {
   GraphqlContext,
   GraphqlEnv,
@@ -31,12 +26,19 @@ import {
   API_GRAPHQL_PATH,
   MAX_MUTATIONS_PER_REQUEST,
 } from "../domain/endpoint";
-import type { ApiTokenAccess } from "../infrastructure/queries";
-import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
-import { API_CALLER } from "./caller";
+import {
+  type ApiCaller,
+  authenticateApiToken,
+  deferApiAccessLog,
+} from "./authenticate";
+import { WRITE_NOT_ALLOWED_MESSAGE } from "./messages";
+import { API_RESTRICTION } from "./restriction";
 
-/** リクエストごとの、実行した Query・Mutation の項目の名前。アクセス履歴に残す */
-const executedFields = new WeakMap<ExternalGraphqlAccess, string[]>();
+/** 実行しているリクエストの、トークンの権限と、Query・Mutation の項目の名前（アクセス履歴に残す） */
+type ApiRequestState = { canWrite: boolean; fields: readonly string[] };
+
+/** Yoga は context を作り直すため、リクエストごとに作って渡す `actor` で覚えておく */
+const requestStates = new WeakMap<RecordActor, ApiRequestState>();
 
 const operationPlugin: Plugin<GraphqlContext> = {
   onExecute({ args, setResultAndStopExecution }) {
@@ -44,25 +46,35 @@ const operationPlugin: Plugin<GraphqlContext> = {
     if (!operation) {
       return;
     }
-    const names = rootFieldNames(operation.selectionSet, args.document);
-    if (
-      operation.operation === "mutation" &&
-      names.length > MAX_MUTATIONS_PER_REQUEST
-    ) {
-      setResultAndStopExecution({
-        errors: [
-          new AppGraphqlError(
-            "QUERY_TOO_COMPLEX",
-            `1 回のリクエストで行える書き込みは、${MAX_MUTATIONS_PER_REQUEST} 件までです`,
-          ),
-        ],
-      });
-      return;
+    const state = requestStates.get(args.contextValue.actor);
+    // 権限がわからないまま、確認なしで通さない
+    if (!state) {
+      throw new Error("API トークンの権限がわからないリクエストです");
     }
-    // Yoga は context を作り直すため、中身の同じもので覚えておく
-    executedFields.set(accessOf(args.contextValue), names);
+    state.fields = rootFieldNames(operation.selectionSet, args.document);
+    const error =
+      operation.operation === "mutation" ? rejectMutation(state) : null;
+    if (error) {
+      setResultAndStopExecution({ errors: [error] });
+    }
   },
 };
+
+/** 書き込みを断る理由。トークンの権限は、ここだけで確かめる */
+function rejectMutation({
+  canWrite,
+  fields,
+}: ApiRequestState): AppGraphqlError | null {
+  if (!canWrite) {
+    return new AppGraphqlError("FORBIDDEN", WRITE_NOT_ALLOWED_MESSAGE);
+  }
+  return fields.length > MAX_MUTATIONS_PER_REQUEST
+    ? new AppGraphqlError(
+        "QUERY_TOO_COMPLEX",
+        `1 回のリクエストで行える書き込みは、${MAX_MUTATIONS_PER_REQUEST} 件までです`,
+      )
+    : null;
+}
 
 /**
  * 操作の直下の項目の名前。利用者が付けた別名ではなく、スキーマの名前を返す（検証した後なので、必ずスキーマにある）。
@@ -102,7 +114,7 @@ function rootFieldNames(
 let api: ReturnType<typeof createApi> | undefined;
 
 function createApi() {
-  const schema = createGraphqlSchema(EXTERNAL_RESTRICTION);
+  const schema = createGraphqlSchema(API_RESTRICTION);
   return {
     schema,
     server: createGraphqlServer(schema, {
@@ -123,7 +135,7 @@ export function apiSchemaSdl(): string {
 
 /**
  * 外部接続の API（`/api/v2/graphql`）のリクエストを処理する。API トークンで認証し、画面と同じリゾルバーを、
- * トークンを発行したユーザーと、トークンに許可した範囲で実行する。認証できたリクエストは、結果によらずアクセス履歴に残す
+ * トークンを発行したユーザーとして実行する。認証できたリクエストは、結果によらずアクセス履歴に残す
  */
 export async function handleApiGraphqlRequest(
   request: Request,
@@ -143,13 +155,13 @@ export async function handleApiGraphqlRequest(
     const { code, headers, message } = authenticated.rejection;
     return graphqlErrorResponse(code, headers, message);
   }
-  const { token } = authenticated;
-  const { response, fields } = await execute(request, token, env, defer);
+  const { caller } = authenticated;
+  const { response, fields } = await execute(request, caller, env, defer);
   deferApiAccessLog(
     defer,
     request,
     {
-      tokenId: token.id,
+      tokenId: caller.id,
       // どの操作でも URL が同じため、実行した項目の名前を添える
       path: [API_GRAPHQL_PATH, fields.join(",")].filter(Boolean).join("#"),
       status: response.status,
@@ -162,7 +174,7 @@ export async function handleApiGraphqlRequest(
 
 async function execute(
   request: Request,
-  token: ApiTokenAccess,
+  { id, user, canWrite }: ApiCaller,
   env: GraphqlEnv,
   defer: Defer,
 ): Promise<{ response: Response; fields: readonly string[] }> {
@@ -172,25 +184,21 @@ async function execute(
       fields: [],
     };
   }
+  const actor = { userId: user.id, mcpClientId: null, apiTokenId: id };
+  const state: ApiRequestState = { canWrite, fields: [] };
+  requestStates.set(actor, state);
   try {
     api ??= createApi();
-    const access = await loadExternalGraphqlAccess(
-      token.user,
-      token.permissions,
-      API_CALLER,
-      env.DB,
-    );
     const response = await api.server.fetch(request, {
-      user: token.user,
-      actor: { userId: token.userId, mcpClientId: null, apiTokenId: token.id },
+      user,
+      actor,
       session: null,
-      access,
       env,
       defer,
       origin: originFromHeaders(request.headers),
     });
     response.headers.set("Cache-Control", "private, no-store");
-    return { response, fields: executedFields.get(access) ?? [] };
+    return { response, fields: state.fields };
   } catch (error) {
     // 応答を待たずに接続を切ったときも例外になる。サーバーの不具合ではないため、残さない
     if (!request.signal.aborted) {

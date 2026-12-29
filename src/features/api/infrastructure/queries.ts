@@ -78,6 +78,8 @@ export interface ApiTokenAccess {
   /** トークンを発行したユーザー */
   user: User;
   expiresAt: Date | null;
+  /** 書き込みを許可しているか。null は、`/api/v1` だけで使えるトークン（`api_tokens.can_write`） */
+  canWrite: boolean | null;
   permissions: AccessPermissions;
 }
 
@@ -108,6 +110,7 @@ export async function findApiTokenAccess(
     userId: row.token.userId,
     user: row.user,
     expiresAt: row.token.expiresAt,
+    canWrite: row.token.canWrite,
     permissions: toAccessPermissions(row.token),
   };
 }

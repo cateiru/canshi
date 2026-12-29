@@ -2,7 +2,7 @@
 import path from "node:path";
 import { lexicographicSortSchema, printSchema } from "graphql";
 import { describe, expect, it } from "vitest";
-import { EXTERNAL_RESTRICTION } from "@/features/external-access/presentation/graphql/restriction";
+import { API_RESTRICTION } from "@/features/api/presentation/restriction";
 import { createGraphqlSchema } from "./schema";
 
 /*
@@ -14,7 +14,7 @@ describe.each([
   { file: "schema.graphql", schema: createGraphqlSchema() },
   {
     file: "schema.external.graphql",
-    schema: createGraphqlSchema(EXTERNAL_RESTRICTION),
+    schema: createGraphqlSchema(API_RESTRICTION),
   },
 ])("$file", ({ file, schema }) => {
   it("コードのスキーマと一致する（違うときは pnpm graphql:schema で書き出す）", async () => {

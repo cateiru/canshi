@@ -18,6 +18,11 @@ import {
 
 const RATE_LIMIT_SCOPE: RateLimitScope = "api";
 
+/** 新しい API（`/api/v2`）で使えるトークン */
+export type ApiCaller = Pick<ApiTokenAccess, "id" | "user"> & {
+  canWrite: boolean;
+};
+
 /** 使えないトークンのリクエストを断る理由。応答の形は、呼び出し元で決める */
 export type ApiRejection = {
   code: "UNAUTHENTICATED" | "RATE_LIMITED";
@@ -33,7 +38,7 @@ export async function authenticateApiToken(
   headers: Headers,
   env: { DB: D1Database } & RateLimitEnv,
   now: Date,
-): Promise<{ token: ApiTokenAccess } | { rejection: ApiRejection }> {
+): Promise<{ caller: ApiCaller } | { rejection: ApiRejection }> {
   const value = readBearerToken(headers.get("Authorization"));
   if (!value) {
     return unauthenticated(
@@ -49,9 +54,13 @@ export async function authenticateApiToken(
       "API トークンの有効期限が切れています。新しいトークンを発行してください",
     );
   }
-  if (
-    await isRateLimited(RATE_LIMIT_SCOPE, { userId: token.userId }, { env })
-  ) {
+  const { id, user, canWrite } = token;
+  if (canWrite === null) {
+    return unauthenticated(
+      "このトークンは、前の版の API（/api/v1）のものです。CANSHI の設定の「外部接続」の「APIトークン」で、新しいトークンを発行してください",
+    );
+  }
+  if (await isRateLimited(RATE_LIMIT_SCOPE, { userId: user.id }, { env })) {
     return {
       rejection: {
         code: "RATE_LIMITED",
@@ -60,7 +69,7 @@ export async function authenticateApiToken(
       },
     };
   }
-  return { token };
+  return { caller: { id, user, canWrite } };
 }
 
 function unauthenticated(message: string): { rejection: ApiRejection } {

@@ -78,6 +78,7 @@ describe("createApiToken", () => {
       id,
       userId: "user-1",
       user: expect.objectContaining({ id: "user-1" }),
+      canWrite: null,
       // DB には秒の単位で保存する
       expiresAt: new Date(
         Math.floor((expiresAt as Date).getTime() / 1000) * 1000,

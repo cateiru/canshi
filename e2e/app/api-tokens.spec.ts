@@ -89,19 +89,16 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   await expect(card.getByText("まだ使われていません")).toBeVisible();
 
   // ログインの Cookie ではなく、トークンで認証する
-  const callApi = (headers: Record<string, string>) =>
-    request.post("/api/v2/graphql", {
-      headers,
-      data: { query: "{ households { id name } }" },
+  expect((await request.get("/api/v1/households")).status()).toBe(401);
+  const callApi = () =>
+    request.get("/api/v1/households", {
+      headers: { Authorization: `Bearer ${token}` },
     });
-  const authorization = { Authorization: `Bearer ${token}` };
-  expect((await callApi({})).status()).toBe(401);
-  const response = await callApi(authorization);
+  const response = await callApi();
   expect(response.status()).toBe(200);
-  const { data } = (await response.json()) as {
-    data: { households: { id: string; name: string }[] };
+  const { households } = (await response.json()) as {
+    households: { id: string; name: string }[];
   };
-  const { households } = data;
   // 許可した家だけを読み取れる
   expect(households).toHaveLength(1);
 
@@ -124,10 +121,10 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   await pressUntil(label, async () => !(await checkbox.first().isChecked()));
   await page.getByRole("button", { name: "保存する" }).click();
   await expect(page.getByText("許可する範囲を保存しました")).toBeVisible();
-  const restricted = (await (await callApi(authorization)).json()) as {
-    data: { households: { id: string }[] };
+  const restricted = (await (await callApi()).json()) as {
+    households: { id: string }[];
   };
-  expect(restricted.data.households).toEqual([]);
+  expect(restricted.households).toEqual([]);
 
   await page.goto("/settings/api-tokens");
   const deleteDialog = page.getByRole("dialog", {
@@ -138,7 +135,7 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   );
   await deleteDialog.getByRole("button", { name: "削除する" }).click();
   await expect(card).toHaveCount(0);
-  expect((await callApi(authorization)).status()).toBe(401);
+  expect((await callApi()).status()).toBe(401);
 });
 
 test("削除したトークンや、存在しないトークンのページは表示しない", async ({

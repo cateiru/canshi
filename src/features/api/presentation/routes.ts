@@ -1,10 +1,5 @@
 import { createMiddleware } from "hono/factory";
 import type { MediaAsset } from "@/db/schema";
-import {
-  canOperateHousehold,
-  canWriteRecord,
-  loadExternalGraphqlAccess,
-} from "@/features/external-access/presentation/graphql/access";
 import { uploadPending } from "@/features/media/presentation/routes";
 import { deferWith } from "@/features/shared/defer";
 import type { ServerApp, ServerEnv } from "@/server/types";
@@ -13,10 +8,9 @@ import {
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
 } from "../domain/endpoint";
-import type { ApiTokenAccess } from "../infrastructure/queries";
 import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
-import { API_CALLER } from "./caller";
 import { apiSchemaSdl, handleApiGraphqlRequest } from "./graphqlHandler";
+import { WRITE_NOT_ALLOWED_MESSAGE } from "./messages";
 
 /** 外部のプログラムから、API トークンで使う API（`/api/v2`） */
 export function defineApiRoutes(app: ServerApp) {
@@ -36,7 +30,7 @@ function toUploadedView({ id, mimeType, sizeBytes }: MediaAsset) {
   return { id, mimeType, sizeBytes };
 }
 
-/** 写真・動画を付けられるものを、1 つでも書き込めるトークンだけを通す */
+/** 書き込みを許可したトークンだけを通す */
 const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
   const accessedAt = new Date();
   const authenticated = await authenticateApiToken(
@@ -52,23 +46,18 @@ const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
       headers,
     );
   }
-  const { token } = authenticated;
-  if (await canAttachMedia(token, c.env.DB)) {
-    c.set("user", token.user);
+  const { id, user, canWrite } = authenticated.caller;
+  if (canWrite) {
+    c.set("user", user);
     await next();
   } else {
-    c.res = c.json(
-      {
-        error: `${API_CALLER.name}には、写真・動画を付けられる記録・商品の書き込みが許可されていません。${API_CALLER.howToAllow}`,
-      },
-      403,
-    );
+    c.res = c.json({ error: WRITE_NOT_ALLOWED_MESSAGE }, 403);
   }
   deferApiAccessLog(
     deferWith(c.executionCtx),
     c.req.raw,
     {
-      tokenId: token.id,
+      tokenId: id,
       path: API_MEDIA_UPLOAD_PATH,
       status: c.res.status,
       accessedAt,
@@ -76,38 +65,3 @@ const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
     c.env.DB,
   );
 });
-
-/** 写真・動画を付けられる記録の種類 */
-const MEDIA_RECORD_TYPES = [
-  "poop",
-  "vomit",
-  "symptom",
-  "hospitalVisit",
-  "expense",
-  "memo",
-] as const;
-
-/** 今、写真・動画を付けて書き込めるものが 1 つでもあるか。家から外された後などは、許可が残っていても数えない */
-async function canAttachMedia(
-  { user, permissions }: ApiTokenAccess,
-  d1: D1Database,
-): Promise<boolean> {
-  const access = await loadExternalGraphqlAccess(
-    user,
-    permissions,
-    API_CALLER,
-    d1,
-  );
-  return (
-    [...access.cats.keys()].some((catId) =>
-      MEDIA_RECORD_TYPES.some((type) =>
-        canWriteRecord({ access }, catId, type),
-      ),
-    ) ||
-    [...access.householdNames.keys()].some((householdId) =>
-      (["foodProduct:create", "foodProduct:update"] as const).some(
-        (operation) => canOperateHousehold({ access }, householdId, operation),
-      ),
-    )
-  );
-}
