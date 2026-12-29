@@ -1,3 +1,25 @@
+# ハイライトの画面が使うクエリと、カードに渡す項目
+
+# ねこの詳細に出す、先頭の数件。計算に時間がかかっても記録の導線を待たせないよう、詳細のクエリ（`CatDetailPage`）と分けて読む
+query CatHighlights($catId: ID!, $first: Int!) {
+  cat(id: $catId) {
+    id
+    highlights(first: $first) {
+      ...HighlightCardFields
+    }
+  }
+}
+
+query HighlightsPage($catId: ID!) {
+  cat(id: $catId) {
+    id
+    name
+    highlights {
+      ...HighlightCardFields
+    }
+  }
+}
+
 # ハイライトのカード（`HighlightCard`）に渡す項目。`highlights { ...HighlightCardFields }` と書く
 fragment HighlightCardFields on Highlight {
   kind
