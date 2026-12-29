@@ -7,8 +7,10 @@ import type { HighlightSources } from "./sources";
 /** 記録のほかに、カードの条件に使うもの */
 export type HighlightContext = {
   cat: Cat;
-  /** 日本時間のきょう */
+  /** 日本時間のきょう。日数で決まるカードは、こちらを使う */
   today: LocalDate;
+  /** 今の時刻まで要るカードで使う、記録の日時と同じ naive UTC の今 */
+  now: Date;
 };
 
 /** 条件を満たしたときに出す中身。種類やまとまりのように、いつも同じものは定義に書く */

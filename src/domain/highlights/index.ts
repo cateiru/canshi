@@ -23,7 +23,7 @@ export function evaluateHighlights(
   now: Date,
   onError: HighlightErrorHandler,
 ): Highlight[] {
-  const context = { cat, today: getNaiveLocalDateParts(now) };
+  const context = { cat, today: getNaiveLocalDateParts(now), now };
   return sortHighlights(
     HIGHLIGHT_SETS.flatMap(({ evaluate }) =>
       evaluate(sources, context, onError),

@@ -90,6 +90,7 @@ describe("defineHighlightSet", () => {
         {
           cat: { memorialDate: null } as Cat,
           today: { year: 2026, month: 12, day: 22 },
+          now: new Date("2026-12-22T00:00:00Z"),
         },
         onError,
       );
