@@ -84,7 +84,7 @@
       "includes": [
         "src/components/**",
         "src/server/**",
-        "src/features/*/presentation/**",
+        "src/presentation/**",
         "src/features/shared/**/*.tsx",
         "src/features/pwa/**/*.tsx",
         "src/features/help/**/*.tsx",
