@@ -1,6 +1,6 @@
 # @canshi/email
 
-お知らせのメール（[`src/features/email-notifications`](../../src/features/email-notifications)）の HTML の
+お知らせのメール（[`src/application/email-notifications`](../../src/application/email-notifications)）の HTML の
 テンプレート。[React Email](https://react.email/) のコンポーネントで書き、メインアプリの Worker の中
 （通知の定期実行の Workflow）で HTML にする。
 

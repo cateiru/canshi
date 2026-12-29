@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 // 家の設定の「ごはんの時間」で、時間の追加・通知の設定の変更・削除ができることを検証する。
 // 通知の生成（時間になったときの通知・記録がないときのリマインダー）は時刻に依存するため、
-// `src/features/notifications/rules/feedingSchedule.test.ts`・`generate.test.ts` で確かめる
+// `src/domain/notifications/rules/feedingSchedule.test.ts`・`generate.test.ts` で確かめる
 
 // 他のテストや VRT のシードと重ならない、普段使わない時刻を使う
 const TIME = "03:45";

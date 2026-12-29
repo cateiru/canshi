@@ -24,7 +24,7 @@ import {
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
 const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };
 
-// `src/features/feeding-records/actions.test.ts` と同様に、`getDb` をテスト用の sql.js に
+// `src/application/feeding-records/mutations.test.ts` と同様に、`getDb` をテスト用の sql.js に
 // 差し替え、D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({

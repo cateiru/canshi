@@ -10,7 +10,7 @@ import { householdMembers, households, users } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import { transferHouseholdOwnership } from "./ownership";
 
-// `src/features/notifications/queries.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
+// `src/infrastructure/notifications/queries.test.ts` と同様に `getDb` をテスト用の sql.js に差し替える
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
   getDb: () => db,

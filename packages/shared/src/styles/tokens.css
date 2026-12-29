@@ -1,5 +1,5 @@
 /*
- * 見た目設定（src/features/appearance）で選んだテーマ・アクセントカラー・コントラスト・文字サイズは、
+ * 見た目設定（src/presentation/appearance）で選んだテーマ・アクセントカラー・コントラスト・文字サイズは、
  * <html> の data-theme（light / dark / system）・
  * data-accent（orange / blue / green / pink / purple）・data-contrast（default / more）・
  * data-font-size（small / medium / large / xlarge）に出力される。

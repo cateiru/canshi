@@ -47,7 +47,7 @@ export type RecordExportFailureReason =
  * 記録の出力（#286）。家の記録を CSV にして、写真・動画とあわせて zip にまとめたもの。
  * 家のメンバーが出力する記録の種類と写真・動画を含めるかを選ぶと、バッチ（Cloudflare Workflows の
  * `RecordExportWorkflow`）が zip を作って R2 に置き、家のメンバーなら誰でもダウンロードできる
- * （`src/features/record-exports`）。
+ * （`src/application/record-exports`）。
  *
  * - 処理中の出力は家ごとに 1 件だけにする（部分一意インデックス）
  * - zip は R2 の `object_key` に置く。行を削除するときは R2 のオブジェクトも消す

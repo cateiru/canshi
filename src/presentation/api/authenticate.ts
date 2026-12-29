@@ -32,7 +32,7 @@ export type ApiRejection = {
 
 /**
  * `Authorization: Bearer` の API トークンを確かめる。Cookie は見ない。
- * トークンのユーザーごとに数え、短い時間に集中したら断る（`src/features/rate-limits`）
+ * トークンのユーザーごとに数え、短い時間に集中したら断る（`src/presentation/rate-limits`）
  */
 export async function authenticateApiToken(
   headers: Headers,
