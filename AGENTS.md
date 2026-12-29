@@ -104,10 +104,9 @@ PR のレビューコメント（インラインコメント・レビュー本�
 ## レイヤー構成
 
 DDD のレイヤードアーキテクチャにならって 4 つの層に分ける。依存してよいのは外側から内側への向きだけ。
-domain・application・infrastructure は、層ごとに `src` の直下のディレクトリへまとめ、その中を機能で分ける。
-presentation は `src/features/<機能>/presentation/` にあり、これから移す（#1137）。
+層ごとに `src` の直下のディレクトリへまとめ、その中を機能で分ける（#1137）。
 
-- `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
+- `src/presentation/<機能>/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
   外部接続（MCP のツール・API）の操作（`src/presentation/external-access/operations/**`）。ログイン・猫や家を参照できるかの確認、
   フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/server/**`・`src/components/**` もこの層として扱う。
   application・infrastructure・domain を使ってよい。
@@ -184,7 +183,7 @@ presentation は `src/features/<機能>/presentation/` にあり、これから�
 API・GraphQL・写真の配信・ログインなど、画面以外の応答は `src/server/app.ts`（Hono）で返す。
 `src/worker.ts` が、送信元ごとの数の確認・OAuth の後に呼ぶ。
 
-- 経路は `src/features/<機能>/presentation/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
+- 経路は `src/presentation/<機能>/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
 - ログインの要る経路には `requireSession`（`src/presentation/auth/requireSession.ts`）を付け、`c.get("user")` で読む
 - D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/features/shared/defer.ts`）で登録する
 - 残してよい応答には `Cache-Control` を付ける。付けなければ `private, no-store` になる（`src/server/cacheControl.ts`）
@@ -210,7 +209,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 機能を足す手順：
 
-1. `src/features/<機能>/presentation/graphql.ts` に `defineXxxGraphql(builder)` を書き、
+1. `src/presentation/<機能>/graphql.ts` に `defineXxxGraphql(builder)` を書き、
    `src/presentation/graphql/schema.ts` の `DEFINITIONS` に足す
 2. `pnpm graphql:schema` で `schema.graphql`・`schema.external.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）。
    `schema.external.graphql`（外部接続の API に公開するもの）に差分が出たら、下の「外部接続に公開する項目」を確かめる
@@ -285,7 +284,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 共通の部品は `src/presentation/graphql/client/` にある。通信とキャッシュは urql と Graphcache を使うが、
 画面からは直接使わず、下の hook を通す。
 
-1. クエリを `src/features/<機能>/presentation/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
+1. クエリを `src/presentation/<機能>/<名前>.graphql` に書き、`pnpm graphql:codegen` で隣に `<名前>.generated.ts` を
    作ってコミットする（忘れると CI の `ci` ジョブが落ちる）。スキーマも変えたときは、先に `pnpm graphql:schema` を実行する
 2. `src/app/**/page.tsx` は、URL の値を渡すだけにする。title は `meta`（`pageMeta`）に猫の名前なしで書き、
    名前入りの title は、画面の中の `PageTitle` で読み終わった後に入れる

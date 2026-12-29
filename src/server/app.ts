@@ -24,7 +24,7 @@ export type PageHandler = {
 
 /**
  * 画面以外の応答（API・写真の配信・ログインなど）を返すサーバー。機能ごとの処理は
- * `src/features/<機能>/presentation/routes.ts` に置き、ここで束ねる。当てはまらないパスは `pages` に渡す。
+ * `src/presentation/<機能>/routes.ts` に置き、ここで束ねる。当てはまらないパスは `pages` に渡す。
  * パスを足すときは、`./paths.ts` の `SERVER_PATHS` にも足す
  */
 export function createServer(pages: PageHandler): ServerApp {
