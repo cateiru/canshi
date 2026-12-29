@@ -103,8 +103,9 @@ PR のレビューコメント（インラインコメント・レビュー本�
 
 ## レイヤー構成
 
-機能ごとのコードは `src/features/<機能>/` にまとめ、その中を DDD のレイヤードアーキテクチャにならって
-4 つのディレクトリに分ける。依存してよいのは外側から内側への向きだけ。
+DDD のレイヤードアーキテクチャにならって 4 つの層に分ける。依存してよいのは外側から内側への向きだけ。
+domain は `src/domain/` にまとめる。ほかの 3 つの層は `src/features/<機能>/` の中のディレクトリに分けていて、
+層ごとのディレクトリへ順に移している（#1137）。
 
 - `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
   外部接続（MCP のツール・API）の操作（`src/features/external-access/presentation/operations/**`）。ログイン・猫や家を参照できるかの確認、
@@ -114,23 +115,25 @@ PR のレビューコメント（インラインコメント・レビュー本�
   infrastructure のリポジトリで保存する。domain・infrastructure を使ってよい。
 - `infrastructure/`：D1・R2 を読み書きする実装。リポジトリ（`<entity>Repository.ts`）と、画面・MCP 向けの
   読み取り（`queries.ts`・`*Queries.ts`）を置く。domain だけを使ってよい。
-- `domain/`：DB に触れない業務の規則。エンティティ・値オブジェクト・リポジトリの interface・入力の規則
-  （`schema.ts`）・純粋な計算（`calculations.ts`）・表示名（`labels.ts`）を置く。ほかの層・DB・React に依存しない。
+- `src/domain/`：DB に触れない業務の規則。ほかの層・DB・React に依存しない。
+  - `src/domain/entity/`：エンティティ。機能で分けずに、すべてここに置く
+  - `src/domain/<機能>/`：値オブジェクト・リポジトリの interface・入力の規則（`schema.ts`）・純粋な計算
+    （`calculations.ts`）・表示名（`labels.ts`）など、エンティティのほかのもの
 
 `shared`・`navigation`・`pwa`・`release-notes`・`help`・`legal` は業務の規則を持たないため、層に分けずに置く。
 `src/db/schema`（テーブル定義・型・定数）は、どの層から import してもよい。
 
 ### エンティティ・値オブジェクト・リポジトリ
 
-- エンティティは `domain/<entity>.ts` に置く（例：`water-records/domain/waterRecord.ts`）。型は
+- エンティティは `src/domain/entity/<entity>.ts` に置く（例：`waterRecord.ts`）。型は
   `@/db/schema` の行の型をそのまま使い、保存する中身の型（`WaterRecordContent`）と、入力から中身を作る
   関数（`toWaterRecordContent`）を定義する。保存時に求める値（推定飲水量など）はこの関数で計算する。
-- 値オブジェクトは、ID を持たず値で比べる、規則を持つ値。readonly の型と、作る・計算する関数を同じモジュールに
-  置く（例：`waterAmount.ts`・`catWeight.ts`・`cleaningFrequency.ts`・`medicationPeriod.ts`）。
+- 値オブジェクトは、ID を持たず値で比べる、規則を持つ値。readonly の型と、作る・計算する関数を
+  `src/domain/<機能>/` の同じモジュールに置く（例：`waterAmount.ts`・`catWeight.ts`・`cleaningFrequency.ts`・`medicationPeriod.ts`）。
   画面と GraphQL の間でそのまま受け渡しできるよう、エンティティ・値オブジェクトは class にしない。
   DB の列は平らなままにし、エンティティの関数の中で値オブジェクトを作って列に戻す。
-- リポジトリの interface は `domain/<entity>Repository.ts` に、D1 の実装は `infrastructure/<entity>Repository.ts`
-  に置き、`createXxxRepository(d1)` で作る。
+- リポジトリの interface は `src/domain/<機能>/<entity>Repository.ts` に、D1 の実装は
+  `infrastructure/<entity>Repository.ts` に置き、`createXxxRepository(d1)` で作る。
 - 複数のテーブルを同時に書き換える処理（従属する行の削除・参照の解除・通知の完了など）は、D1 では batch でしか
   原子的にできないため、リポジトリのメソッドの中で 1 つの batch にする。家のメンバー・オーナーであることなど、
   書き込みの直前に変わりうる条件も、リポジトリの文の中で確かめる（`addForMember`・`renameAsOwner` など）。
