@@ -1,5 +1,5 @@
 import type { GraphQLSchema } from "graphql";
-import type { User } from "@/db/schema";
+import type { RecordActor, User } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import type { Defer } from "@/features/shared/defer";
 import { userActor } from "@/features/shared/recordActor";
@@ -25,6 +25,8 @@ type ExecuteOptions = {
   env?: Partial<GraphqlEnv>;
   /** 端末のログイン。ログイン・ログアウトを確かめるテストだけで指定する */
   session?: GraphqlSession;
+  /** 操作した人として残すもの。省略すると、画面から操作したユーザーになる */
+  actor?: RecordActor;
   /** 応答の後の処理の登録。省略すると、すぐに実行する */
   defer?: Defer;
   /** まだ画面に出していない共通の部品を確かめるときの、テスト用のスキーマ */
@@ -39,7 +41,7 @@ export async function executeGraphql(
   user: User,
   query: string,
   variables?: Record<string, unknown>,
-  { env, session, defer, schema }: ExecuteOptions = {},
+  { env, session, actor, defer, schema }: ExecuteOptions = {},
 ): Promise<GraphqlResult> {
   const { fetch } = schema ? createGraphqlServer(schema) : server;
   const response = await fetch(
@@ -50,7 +52,7 @@ export async function executeGraphql(
     }),
     {
       user,
-      actor: userActor(user),
+      actor: actor ?? userActor(user),
       session: session ?? { token: "test-session", end: () => {} },
       env: { DB: TEST_D1, ...env } as GraphqlEnv,
       defer: defer ?? ((task) => void task()),

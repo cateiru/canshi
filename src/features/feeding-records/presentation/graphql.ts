@@ -393,6 +393,7 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
   builder.mutationFields((t) => ({
     createFeedingRecord: t.field({
       type: SaveFeedingRecordPayload,
+      directives: { api: {} },
       // null にならない項目が失敗すると、同じリクエストの後ろの書き込みが実行されない
       nullable: true,
       description:
@@ -417,6 +418,7 @@ export function defineFeedingRecordGraphql(builder: GraphqlBuilder) {
     }),
     updateFeedingRecord: t.field({
       type: SaveFeedingRecordPayload,
+      directives: { api: {} },
       description: "ごはんの記録を編集する",
       args: {
         catId: t.arg.id({ required: true }),

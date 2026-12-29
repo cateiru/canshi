@@ -13,6 +13,7 @@
       "!**/worker-configuration.d.ts",
       "!pnpm-lock.yaml",
       "!schema.graphql",
+      "!schema.external.graphql",
       "!**/*.generated.ts"
     ]
   },
