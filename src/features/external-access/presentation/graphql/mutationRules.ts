@@ -29,7 +29,6 @@ import type {
 } from "../../domain/permissionRules";
 import {
   accessOf,
-  canOperateHousehold,
   canReadRecord,
   canWriteRecord,
   isHouseholdVisible,
@@ -273,10 +272,6 @@ export function usesHouseholdItem(
         found.householdId,
         `${item}:${action}` as HouseholdOperation,
       );
-      // ラベルは家を持たずに返すため、読んでよいかをここで決めておく
-      if (canOperateHousehold(ctx, found.householdId, `${item}:read`)) {
-        accessOf(ctx).grantedIds.add(args.id);
-      }
       return undefined;
     },
   };
