@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { symptomFormSchema } from "@/domain/symptoms/schema";
+import { listSymptomStatusChanges } from "@/infrastructure/symptoms/queries";
 import { userActor } from "@/shared/recordActor";
 import { testCatRecordGraphql } from "@/testing/graphql/catRecord";
 import { executeGraphql } from "@/testing/graphql/executeGraphql";
@@ -143,6 +144,22 @@ describe("症状の記録の書き込み", () => {
 
     expect(await db.select().from(notifications)).toMatchObject([
       { id: "ask", status: "done" },
+    ]);
+  });
+
+  it("状態を変えたときだけ、状態の変化を残す", async () => {
+    const { record } = (await create(INPUT)).data.createSymptom;
+    await update(record.id, { memo: "昼にも出た" });
+    await update(record.id, { status: "IMPROVING" });
+    await update(record.id, { status: "IMPROVING", memo: "落ち着いた" });
+    await update(record.id, { status: "RESOLVED" });
+
+    const changes = await listSymptomStatusChanges(["cat-1"], TEST_D1);
+
+    expect(changes.get(record.id)).toMatchObject([
+      { status: "ongoing", isInitial: true },
+      { status: "improving", isInitial: false },
+      { status: "resolved", isInitial: false },
     ]);
   });
 

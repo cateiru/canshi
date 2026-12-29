@@ -34,12 +34,14 @@ import {
   vomitRecords,
   weightRecords,
 } from "@/db/schema";
+import { TEST_D1 } from "@/db/testing/testDb";
 import {
   type HouseholdOperation,
   PERMISSION_RECORD_TYPES,
   type PermissionRecordType,
 } from "@/domain/external-access/permissionRules";
 import { MediaUploadError } from "@/domain/media/uploadError";
+import { listSymptomStatusChanges } from "@/infrastructure/symptoms/queries";
 import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import type { OperationContext } from "./context";
 import { MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
@@ -341,6 +343,27 @@ describe("記録の追加", () => {
         ),
       ),
     );
+  });
+
+  it("症状の状態を変えたときだけ、状態の変化を残す", async () => {
+    await allow(WRITE_ALL_RECORDS);
+
+    const created = await call("create_symptom", {
+      catId: "cat-1",
+      symptomType: "涙目",
+      status: "ongoing",
+    });
+    const { id } = created.value as { id: string };
+    const edit = (args: object) =>
+      call("update_symptom", { catId: "cat-1", id, ...args });
+    await edit({ memo: "右目だけ" });
+    await edit({ status: "resolved" });
+
+    const changes = await listSymptomStatusChanges(["cat-1"], TEST_D1);
+    expect(changes.get(id)?.map(({ status }) => status)).toEqual([
+      "ongoing",
+      "resolved",
+    ]);
   });
 
   it("日時を省略すると、日本時間の今の日時で記録する", async () => {
