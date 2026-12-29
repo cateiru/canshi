@@ -53,6 +53,10 @@ function buildSchema(restriction?: SchemaRestriction) {
       size: t.int({ resolve: () => 3 }),
     }),
   });
+  const Prize = builder.unionType("Prize", {
+    types: [toyRef(builder), hiddenRef(builder)],
+    resolveType: () => "Toy",
+  });
   const ToyInput = builder.inputType("ToyInput", {
     fields: (t) => ({
       name: t.string({ required: true }),
@@ -68,6 +72,7 @@ function buildSchema(restriction?: SchemaRestriction) {
       resolve: (_root, { id }) => TOYS.find((toy) => toy.id === id) ?? null,
     }),
     hidden: t.field({ type: hiddenRef(builder), resolve: () => ({}) }),
+    prize: t.field({ type: Prize, resolve: () => TOYS[0] }),
   }));
   builder.mutationFields((t) => ({
     addToy: t.string({
@@ -130,6 +135,31 @@ input ToyInput {
     expect(schema).toContain("hidden: Hidden!");
     expect(schema).toContain("breakToy");
     expect(schema).toContain("price: Int\n");
+  });
+
+  it("書き込みを 1 つも公開しなければ、Mutation のないスキーマになる", async () => {
+    const { Mutation: _, ...types } = RESTRICTION.types;
+    const readOnly = { ...RESTRICTION, types };
+
+    expect(buildSchema(readOnly).getMutationType()).toBeUndefined();
+    expect(await run('{ toy(id: "ball") { id } }', readOnly)).toEqual({
+      data: { toy: { id: "ball" } },
+    });
+  });
+
+  it("union を公開するときは、含まれる型も表に書かなければ断る", () => {
+    const withPrize = {
+      ...RESTRICTION.types,
+      Query: { fields: { prize: {} } },
+      Prize: {},
+    };
+    const build = (types: SchemaRestriction["types"]) =>
+      buildSchema({ ...RESTRICTION, types });
+
+    expect(() => build(withPrize)).toThrow("Prize.Hidden");
+    expect(printSchema(build({ ...withPrize, Hidden: {} }))).toContain(
+      "union Prize = Hidden | Toy",
+    );
   });
 
   it.each([
