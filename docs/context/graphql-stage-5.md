@@ -227,7 +227,7 @@
 
 ### Next.js をやめる（#1037）
 
-- 画面と共通の部品が使うルーターの機能は、`src/features/navigation` の `router`・`Link` から import する。先にここへまとめてから
+- 画面と共通の部品が使うルーターの機能は、`src/presentation/navigation` の `router`・`Link` から import する。先にここへまとめてから
   切り替えたため、画面の部品はほとんど変えずに済んだ
 - `page.tsx` の置き場所と名前は変えず、`src/app/routes.ts` で URL との対応を作る。React Router の決まり（`cats.$catId.tsx` など）に
   合わせて動かすと、すべての画面の履歴が追いにくくなるため

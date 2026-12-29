@@ -34,20 +34,20 @@
 - [local-development.md](local-development.md)：手元の環境（Docker・pnpm・ローカルの D1・R2）で動かないとき
 - [testing-and-ci.md](testing-and-ci.md)：テスト・VRT・E2E・ヘルプのスクリーンショットを書く・直すとき、CI が落ちたとき
 - [operations.md](operations.md)：マイグレーション・本番への反映・依存の更新（`drizzle/`・`src/db/`・`wrangler.toml`）
-- [web-architecture.md](web-architecture.md)：層の分け方・GraphQL・画面を静的にする計画（`src/features/graphql/`・新しい画面）
+- [web-architecture.md](web-architecture.md)：層の分け方・GraphQL・画面を静的にする計画（`src/presentation/graphql/`・新しい画面）
 - [graphql-stage-2.md](graphql-stage-2.md)：GraphQL に機能をそろえた作業（#933 の段階 2）の設計の判断
 - [graphql-stage-5.md](graphql-stage-5.md)：Web の画面を GraphQL に切り替える作業（#933 の段階 5）の判断と進み具合（`src/app/`・画面のコンポーネント）
 
-機能・画面ごと：
+機能・画面ごと（かっこの中の機能名は、`src/domain`・`src/application`・`src/infrastructure`・`src/presentation` の下のディレクトリ）：
 
 - [ui.md](ui.md)：フォーム・動き・グラフ・アイコン・共通の部品（`packages/shared/`・`src/components/`・CSS）
-- [cats-and-households.md](cats-and-households.md)：猫・家・招待・メモリー（`src/features/cats/`・`households/`）
-- [records.md](records.md)：記録・タイムライン・写真・CSV 出力（`src/features/*-records/` など）
+- [cats-and-households.md](cats-and-households.md)：猫・家・招待・メモリー（`cats/`・`households/`）
+- [records.md](records.md)：記録・タイムライン・写真・CSV 出力（`*-records/`・`timeline/`・`media/`・`record-exports/` など）
 - [image-processing.md](image-processing.md)：画像処理のコンテナ（`packages/image/`）
-- [food.md](food.md)：ごはんの記録・商品・プリセット・共通のごはん商品（`src/features/feeding-*/`・`food-products/`・`catalog-food-products/`）
+- [food.md](food.md)：ごはんの記録・商品・プリセット・共通のごはん商品（`feeding-*/`・`food-products/`・`catalog-food-products/`）
 - [notifications.md](notifications.md)：通知・リマインダー・プッシュ・メール・運営からのお知らせ
-- [external-access.md](external-access.md)：AI との接続（MCP）・API・カレンダーの購読（`src/features/external-access/`・`mcp/`・`api/`・`calendar-feeds/`）
-- [accounts-and-inquiries.md](accounts-and-inquiries.md)：ログイン・アカウント・お問い合わせ（`src/features/auth/`・`users/`・`inquiries/`）
+- [external-access.md](external-access.md)：AI との接続（MCP）・API・カレンダーの購読（`external-access/`・`mcp/`・`api/`・`calendar-feeds/`）
+- [accounts-and-inquiries.md](accounts-and-inquiries.md)：ログイン・アカウント・お問い合わせ（`auth/`・`users/`・`inquiries/`）
 - [mobile-app.md](mobile-app.md)：スマホアプリから使うための API（`src/app/login/app/`・`src/app/api/app/`）
 - [public-pages.md](public-pages.md)：規約・ポリシー・LP・検索エンジン（`src/presentation/legal/`・`packages/lp/`・`public/robots.txt`）
 - [admin.md](admin.md)：管理画面（`packages/admin/`）

@@ -562,7 +562,7 @@ Access の設定は、ホスト名・パス単位、Worker 単位、Workers 全�
 
 ## Web Push（VAPID 鍵）
 
-`29` の Web Push 送信（`src/features/push/`）に使う VAPID 鍵ペアは、デプロイ環境ごとに1回生成する。
+`29` の Web Push 送信（`src/infrastructure/push/`）に使う VAPID 鍵ペアは、デプロイ環境ごとに1回生成する。
 
 ```sh
 pnpm vapid:generate
@@ -587,7 +587,7 @@ wrangler secret put VAPID_SUBJECT
 ## お知らせのメール
 
 お知らせは、メールでも受け取るユーザー（`email_subscriptions` に行があるユーザー）に、Cloudflare Email Service
-（Email Sending）で送る（`src/features/email-notifications/`、#717）。Push と同じ定期実行（「エントリポイントと定期実行」節）の
+（Email Sending）で送る（`src/application/email-notifications/`、#717）。Push と同じ定期実行（「エントリポイントと定期実行」節）の
 中で送り、1 回の実行につきユーザーごとに 1 通にまとめる。
 
 - 差出人は `noreply@canshi.app`。送信ドメインは `infra/email.tf` で作ってあり、ログインのコードのメール（Auth0）と共通
@@ -683,7 +683,7 @@ wrangler secret put VAPID_SUBJECT
 
 `docs/plans/32_mcp_oidc_overview.md` の方針に基づき、ChatGPT などの外部 AI エージェントが
 CANSHI のデータを参照できる MCP サーバーを、メインアプリの Worker の `/mcp` で公開している
-（`src/features/mcp/`）。コネクタに登録する URL は `https://canshi.app/mcp`。
+（`src/presentation/mcp/`）。コネクタに登録する URL は `https://canshi.app/mcp`。
 認可サーバーの実装は `@cloudflare/workers-oauth-provider` で、ログインはメインアプリの
 ログイン（セッション）をそのまま使う。
 

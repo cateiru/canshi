@@ -1,7 +1,7 @@
 # ヘルプ
 
 アプリの使い方を説明するヘルプ（`/help/*`）。ログインしていなくても見られる
-（`src/domain/auth/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
+（`src/domain/auth/publicPaths.ts`）。業務の規則を持たないため、画面の層だけに置く。
 
 ヘルプは、利用規約・プライバシーポリシーとともに、検索エンジン・AI のクローラーに読ませる
 （`public/robots.txt`。ほかのページは読ませない）。`public/sitemap.xml` には `topics.ts` の記事をすべて載せる。
@@ -17,7 +17,7 @@
 - `HelpShortcuts.tsx`・`shortcuts.ts`: 手順に添える、ログイン中のユーザーの家・ねこの画面への導線
   （`HelpSteps` の `action` に渡す）。ブラウザから GraphQL で読み、ログインしていないときや、開く先の家・ねこがないときは出さない
 - 記事のページは `src/app/help/<slug>/page.tsx` に置く
-- ヘルプの一覧（`/help`）には、はじめてガイド（`src/features/tour`）をはじめるカードを、ログイン中だけ出す
+- ヘルプの一覧（`/help`）には、はじめてガイド（`src/presentation/tour`）をはじめるカードを、ログイン中だけ出す
 
 ## スクリーンショット
 

@@ -119,7 +119,13 @@ DDD のレイヤードアーキテクチャにならって 4 つの層に分け�
   - `src/domain/<機能>/`：値オブジェクト・リポジトリの interface・入力の規則（`schema.ts`）・純粋な計算
     （`calculations.ts`）・表示名（`labels.ts`）など、エンティティのほかのもの
 
-`shared`・`navigation`・`pwa`・`release-notes`・`help`・`legal` は業務の規則を持たないため、層に分けずに置く。
+業務の規則を持たないものは、次のように置く。
+
+- 画面だけのもの（`navigation`・`pwa`・`release-notes`・`help`・`legal`、共通の部品・hook の `shared`）は `src/presentation/` に置く
+- どの層からも使う関数（日時・ログ・入力の変換など）は `src/shared/` に置く。4 つの層・DB・React・React Router に依存しない
+  （型だけなら `@/db/schema` を使ってよい）
+- テストと E2E だけで使う関数・データは `src/testing/<機能>/` に置く
+
 `src/db/schema`（テーブル定義・型・定数）は、どの層から import してもよい。
 
 ### エンティティ・値オブジェクト・リポジトリ
@@ -149,6 +155,7 @@ DDD のレイヤードアーキテクチャにならって 4 つの層に分け�
   - application から DB・React・React Router と presentation を import しない。
   - infrastructure から React Router と application・presentation を import しない。
   - domain から DB・React・React Router と、ほかの層を import しない。
+  - `src/shared` から DB・React・React Router と、すべての層を import しない。
   - 画面と共通の部品から `react-router` を直接 import しない（下の「画面」を参照）。
   - overrides は層ごとに対象が重ならないようにする。
 - application・infrastructure の関数は、D1・R2 などのバインディングを必ず引数で受け取る（D1 だけなら最後の引数の
@@ -173,7 +180,7 @@ DDD のレイヤードアーキテクチャにならって 4 つの層に分け�
   `layout.tsx` は、中のページを `<Outlet />` で描く
 - 画面を足して `delivery.test.ts` が落ちたら、`public/_redirects` に URL を足す。足さないと、その URL を直接開いたときに 404 になる
 - `page.tsx` は `params`（URL の値）を props で受け取る。クエリは `useSearchParamsRecord`、title などは `export const meta = pageMeta(...)`
-- 画面を移るもの（`Link`・`useRouter`・`usePathname`・`notFound` など）は、`react-router` ではなく `src/features/navigation` の
+- 画面を移るもの（`Link`・`useRouter`・`usePathname`・`notFound` など）は、`react-router` ではなく `src/presentation/navigation` の
   `Link`・`router` から import する
 - HTML には利用者のデータを入れない。HTML はどの URL でも同じため、URL・Cookie・`localStorage`・今の時刻で変わるものを最初の描画に
   使わず、ブラウザで動き出してから出す（`useIsHydrated`）。最初の描画が HTML と違うと、React がページを作り直す

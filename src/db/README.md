@@ -71,7 +71,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - 記録テーブル（論理削除と同じ 14 テーブル）の作成・編集・論理削除は、操作した人と日時を `record_change_logs`（`0064`）に
   1 行ずつ残す
   - 画面では、タイムラインと記録の一覧で、記録を作成・編集した人のアイコンを表示する（#529、
-    `src/features/record-contributors`）。削除の行は使わず、ユーザーと接続・トークン（`user_id`・`mcp_client_id`・`api_token_id`）の組ごとに
+    `src/infrastructure/record-contributors`）。削除の行は使わず、ユーザーと接続・トークン（`user_id`・`mcp_client_id`・`api_token_id`）の組ごとに
     最初に操作した順で並べる。家から外れたユーザーのアイコン画像は見る権限がないため返さない。AI との接続の操作は、
     接続の名前・アプリのアイコンを `oauth_kv_entries` から、API の操作は、トークンの名前を `api_tokens` から求め、
     `mcp_client_id`・`api_token_id` そのものは画面に渡さない
@@ -402,7 +402,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## 記録の出力（`record_exports`）
 
-- 家の記録を種類ごとの CSV にし、写真・動画とあわせて zip にまとめたもの（#286、`0070`、`src/features/record-exports`）。
+- 家の記録を種類ごとの CSV にし、写真・動画とあわせて zip にまとめたもの（#286、`0070`、`src/application/record-exports`）。
   家の設定の「記録の出力」（`/settings/households/[householdId]/record-exports`）で、家のメンバーが記録の種類と
   写真・動画を含めるかを選んで依頼する。家に属し、家のメンバーなら誰でも一覧・ダウンロード・削除できる
 - 依頼すると `pending` の行を作り、出力の ID でバッチ（Cloudflare Workflows の `RecordExportWorkflow`、
@@ -433,7 +433,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 - ログイン中のユーザーが運営に送るお問い合わせ（#689、`0075`）。`inquiries` が 1 つの話題の会話のまとまりで、
   ユーザーが送ったメッセージと運営の返信を `inquiry_messages` に送った順に持つ。最初のメッセージがお問い合わせの内容になる
-  （`src/features/inquiries`）
+  （`src/application/inquiries`）
   - 本人と結び付けるため `inquiries.user_id` を持ち、メールアドレスなどの連絡先は持たない
   - メッセージの `sender` は、ユーザーなら `user`、管理画面（`packages/admin`）から返信した運営なら `admin`。
     管理画面は Cloudflare Access で守り、アプリのユーザーではないため、どの管理者が返信したかは残さない
@@ -565,7 +565,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - ごはんの時間を削除したときは、その時間の未対応の通知を同じ `db.batch` で無視にする。通知をオフにしたときも、
     オフにした種類の未対応の通知を同じ `db.batch` で無視にする。対応済みの通知は、`reference_id` に外部キーがないため
     履歴として残す
-- 詳細な判定ロジックは `src/features/notifications/` を参照
+- 詳細な判定ロジックは `src/domain/notifications/` を参照
 
 ## MCP の OAuth（`oauth_kv_entries`）
 
@@ -578,8 +578,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 ## AI との接続の許可する範囲（`mcp_permissions`）
 
 - 範囲の列は `src/db/schema/access-permission-columns.ts` の `accessPermissionColumns` にまとめる（API トークンの
-  `api_tokens` にも残っているが、使っていない）。範囲の規則と、設定画面・同意画面で共通のチェックボックスの部品は
-  `src/features/external-access` に置く
+  `api_tokens` にも残っているが、使っていない）。範囲の規則は `src/domain/external-access` に、設定画面・
+  同意画面で共通のチェックボックスの部品は `src/presentation/external-access` に置く
 - MCP のツールから読み取れる家・猫・記録の種類を、ユーザーが許可した接続ごとに 1 行で持つ
   （`user_id` + `client_id` の複合主キー）。範囲はトークン（OAuth の `props`）には持たせず、ツールが
   呼ばれるたびに読む（`src/infrastructure/mcp/permissions.ts`）。設定の「AIとの接続」の接続ごとのページ
@@ -628,7 +628,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## API トークンとアクセス履歴（`api_tokens`・`api_access_logs`）
 
-- API（`/api/v2`、`src/features/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
+- API（`/api/v2`、`src/presentation/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
   `household_invitations` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   トークンを表示できるのは発行したときだけ
   - 権限は「読む」「書く」の 2 つで、「読む」はいつでも使える。「書く」を許可しているかを `can_write` で持つ（`0087`、#1126）。
@@ -645,7 +645,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## カレンダーの購読 URL（`calendar_feeds`）
 
-- カレンダーアプリ（Google カレンダーなど）が購読する URL（#452、`src/features/calendar-feeds`）のトークンを、
+- カレンダーアプリ（Google カレンダーなど）が購読する URL（#452、`src/application/calendar-feeds`）のトークンを、
   ユーザーごとに 1 行で持つ（`user_id` が一意、`0076`）。カレンダーアプリはログインできないため URL に含めたトークンで
   認証する。`api_tokens` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   URL を表示できるのは発行したときだけ
