@@ -1,0 +1,102 @@
+import { createMiddleware } from "hono/factory";
+import type { MediaAsset } from "@/db/schema";
+import {
+  type AccessPermissions,
+  allowedWriteRecordTypes,
+  isHouseholdOperationAllowed,
+} from "@/features/external-access/domain/permissionRules";
+import { uploadPending } from "@/features/media/presentation/routes";
+import { deferWith } from "@/features/shared/defer";
+import type { ServerApp, ServerEnv } from "@/server/types";
+import {
+  API_GRAPHQL_PATH,
+  API_MEDIA_UPLOAD_PATH,
+  API_SCHEMA_PATH,
+} from "../domain/endpoint";
+import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
+import { API_CALLER } from "./caller";
+import { apiSchemaSdl, handleApiGraphqlRequest } from "./graphqlHandler";
+
+/** 外部のプログラムから、API トークンで使う API（`/api/v2`） */
+export function defineApiRoutes(app: ServerApp) {
+  app.all(API_GRAPHQL_PATH, (c) =>
+    handleApiGraphqlRequest(c.req.raw, c.env, deferWith(c.executionCtx)),
+  );
+  app.get(API_SCHEMA_PATH, (c) =>
+    c.text(apiSchemaSdl(), 200, { "Cache-Control": "public, max-age=3600" }),
+  );
+  app.post(API_MEDIA_UPLOAD_PATH, requireUploadToken, (c) =>
+    uploadPending(c, toUploadedView),
+  );
+}
+
+/** ファイルの URL は、CANSHI にログインしていないと開けないため返さない */
+function toUploadedView({ id, mimeType, sizeBytes }: MediaAsset) {
+  return { id, mimeType, sizeBytes };
+}
+
+/** 画像を付けられるものを、1 つでも書き込めるトークンだけを通す */
+const requireUploadToken = createMiddleware<ServerEnv>(async (c, next) => {
+  const accessedAt = new Date();
+  const authenticated = await authenticateApiToken(
+    c.req.raw.headers,
+    c.env,
+    accessedAt,
+  );
+  if ("rejection" in authenticated) {
+    const { code, headers, message } = authenticated.rejection;
+    return c.json(
+      { error: message },
+      code === "RATE_LIMITED" ? 429 : 401,
+      headers,
+    );
+  }
+  const { token } = authenticated;
+  if (canAttachMedia(token.permissions)) {
+    c.set("user", token.user);
+    await next();
+  } else {
+    c.res = c.json(
+      {
+        error: `${API_CALLER.name}には、写真・動画を付けられる記録・商品の書き込みが許可されていません。${API_CALLER.howToAllow}`,
+      },
+      403,
+    );
+  }
+  deferApiAccessLog(
+    deferWith(c.executionCtx),
+    c.req.raw,
+    {
+      tokenId: token.id,
+      path: API_MEDIA_UPLOAD_PATH,
+      status: c.res.status,
+      accessedAt,
+    },
+    c.env.DB,
+  );
+});
+
+/** 写真・動画を付けられる記録の種類 */
+const MEDIA_RECORD_TYPES = [
+  "poop",
+  "vomit",
+  "symptom",
+  "hospitalVisit",
+  "expense",
+  "memo",
+] as const;
+
+function canAttachMedia(permissions: AccessPermissions): boolean {
+  return (
+    permissions.readableCatIds.some((catId) => {
+      const writable = allowedWriteRecordTypes(permissions, catId);
+      return MEDIA_RECORD_TYPES.some((type) => writable.includes(type));
+    }) ||
+    permissions.readableHouseholdIds.some((householdId) =>
+      (["foodProduct:create", "foodProduct:update"] as const).some(
+        (operation) =>
+          isHouseholdOperationAllowed(permissions, householdId, operation),
+      ),
+    )
+  );
+}

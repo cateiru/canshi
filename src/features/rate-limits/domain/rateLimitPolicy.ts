@@ -38,7 +38,7 @@ export const RATE_LIMIT_BINDINGS = {
   "media-upload": "MEDIA_UPLOAD_RATE_LIMITER",
   /** AI との接続（`/mcp`）。ユーザーごと */
   mcp: "EXTERNAL_ACCESS_RATE_LIMITER",
-  /** API（`/api/v1`）。ユーザーごと */
+  /** API（`/api/v1`・`/api/v2`）。ユーザーごと */
   api: "EXTERNAL_ACCESS_RATE_LIMITER",
   /**
    * カレンダーの購読 URL（`/calendar/<トークン>.ics`）。URL のユーザーごと。Google カレンダーなどは
