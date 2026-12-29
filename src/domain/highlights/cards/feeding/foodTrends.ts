@@ -1,4 +1,5 @@
 import type { FoodProduct } from "@/db/schema";
+import { trimFloatError } from "@/domain/feeding-records/approximateAmounts";
 import {
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
@@ -131,12 +132,13 @@ export const FEEDING_FOOD_TREND_HIGHLIGHTS = defineHighlightSet<FoodTrendInput>(
       calorieRanking: rankProducts(
         items.map(({ foodProductName, estimatedKcal }) => ({
           name: foodProductName,
-          value: (estimatedKcal ?? 0) / knownDays.size,
+          value: estimatedKcal ?? 0,
         })),
+        knownDays.size,
       ),
       countRanking: rankProducts(
         records.flatMap((record) =>
-          productNamesOf(record).map((name) => ({ name, value: 1 })),
+          eatenProductNames(record).map((name) => ({ name, value: 1 })),
         ),
       ),
       latestRecordedAt: latestOf(records.map(({ occurredAt }) => occurredAt)),
@@ -164,24 +166,37 @@ function evaluateShare<Key extends string>(
   );
 }
 
-/** 1 回のごはんの商品の名前。同じ商品が 2 つあっても、1 回と数える */
-function productNamesOf({ items }: HighlightFeedingRecord): string[] {
-  return [...new Set(items.map(({ foodProductName }) => foodProductName))];
+/**
+ * 1 回のごはんで食べた商品の名前。同じ商品が 2 つあっても 1 回と数え、すべて残した商品は、食べていないため
+ * 含めない。量がわからない商品は、食べたとみなす
+ */
+function eatenProductNames({ items }: HighlightFeedingRecord): string[] {
+  return [
+    ...new Set(
+      items
+        .filter(({ estimatedIntakeG }) => estimatedIntakeG !== 0)
+        .map(({ foodProductName }) => foodProductName),
+    ),
+  ];
 }
 
 /**
- * 商品ごとに足して、表示する整数の大きい順に並べる。画面で見分けられるのは名前だけなので、同じ名前の商品は
+ * 商品ごとに足して `days` で割り、表示する整数の大きい順に並べる。画面で見分けられるのは名前だけなので、同じ名前の商品は
  * 1 つにまとめる。0 になる商品を除いて 2 つに満たないときと、1 位が 1 つに決まらないときは null
  */
 function rankProducts(
   parts: readonly RankedProduct[],
+  days = 1,
 ): readonly RankedProduct[] | null {
   const valueByName = new Map<string, number>();
   for (const { name, value } of parts) {
     valueByName.set(name, (valueByName.get(name) ?? 0) + value);
   }
   const products = [...valueByName]
-    .map(([name, value]) => ({ name, value: Math.round(value) }))
+    .map(([name, value]) => ({
+      name,
+      value: Math.round(trimFloatError(value / days)),
+    }))
     .filter(({ value }) => value > 0)
     .sort((a, b) => b.value - a.value);
   return products.length < 2 || !findSingleTop(products, ({ value }) => value)
