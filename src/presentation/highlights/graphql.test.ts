@@ -4,6 +4,7 @@ import {
   cats,
   feedingRecordItems,
   feedingRecords,
+  feedingSchedules,
   foodProducts,
   notificationSettings,
   shampooRecords,
@@ -53,13 +54,14 @@ async function insertFeedings(
   catId: string,
   feedings: [date: string, kcal: number | null][],
   values: Partial<typeof feedingRecords.$inferInsert> = {},
+  foodProductId = "dry",
 ) {
   await db
     .insert(foodProducts)
     .values({
-      id: "dry",
+      id: foodProductId,
       householdId: "house-1",
-      name: "ドライフード",
+      name: foodProductId,
       kcalPer100g: 400,
       packageAmountG: 500,
       nutritionType: "complete",
@@ -73,7 +75,7 @@ async function insertFeedings(
       .returning();
     await db.insert(feedingRecordItems).values({
       feedingRecordId: id,
-      foodProductId: "dry",
+      foodProductId,
       estimatedIntakeG: kcal === null ? null : kcal / 4,
       estimatedKcal: kcal,
     });
@@ -237,6 +239,56 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toHaveLength(2);
     await insertFeedings("cat-1", [["2026-12-19", null]]);
     expect(await readTexts()).toEqual([]);
+  });
+
+  it("ごはんの時間は、ねこのいる家のものを読む", async () => {
+    // 量がわからなくても、記録があることはわかる
+    await insertFeedings("cat-1", [["2026-12-19", null]]);
+    await db.insert(feedingSchedules).values({
+      householdId: "house-2",
+      time: "19:00",
+    });
+    expect(await readTexts()).toEqual([]);
+
+    await db.insert(feedingSchedules).values({
+      householdId: "house-1",
+      time: "19:00",
+    });
+    expect(await readTexts()).toEqual([
+      "夜ごはんの記録が、2日続けてありません。",
+    ]);
+  });
+
+  it("はじめて記録したごはん商品を、ねこごとに 14 日間だけ数える", async () => {
+    const insertProduct = (
+      foodProductId: string,
+      dates: string[],
+      { catId = "cat-1", ...values }: { catId?: string; deletedAt?: Date } = {},
+    ) =>
+      insertFeedings(
+        catId,
+        dates.map((date) => [date, null]),
+        values,
+        foodProductId,
+      );
+    // きょうまでの 14 日間は、12 月 9 日から
+    await insertProduct("前から", ["2026-10-01", "2026-12-21"]);
+    await insertProduct("15日前から", ["2026-12-08", "2026-12-21"]);
+    expect(await readTexts()).toEqual([]);
+
+    await insertProduct("14日前から", ["2026-12-09", "2026-12-20"]);
+    expect(await readTexts()).toEqual(["「14日前から」を始めて14日です。"]);
+
+    // 前の記録を削除したもの・別のねこだけが食べていたものは、はじめてと数える
+    await insertProduct("削除", ["2026-11-01"], { deletedAt: new Date() });
+    await insertProduct("削除", ["2026-12-10"]);
+    expect(await readTexts()).toEqual(["「削除」を始めて13日です。"]);
+    await insertProduct("別のねこ", ["2026-11-01"], { catId: "memorial" });
+    await insertProduct("別のねこ", ["2026-12-11"]);
+    expect(await readTexts()).toEqual(["「別のねこ」を始めて12日です。"]);
+    // 先の日付の記録は数えない
+    await insertProduct("先の日付", ["2026-12-23"]);
+    expect(await readTexts()).toEqual(["「別のねこ」を始めて12日です。"]);
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {
