@@ -1,0 +1,30 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.band {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+}
+
+.segment {
+  flex-basis: 0;
+  /* 割合が小さくても、あることがわかる太さにする */
+  min-width: 6px;
+  border-radius: 4px;
+  background-color: var(--highlight-compare);
+}
+
+.segment[data-emphasized="true"] {
+  background-color: var(--highlight-emphasis);
+}
+
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  list-style: none;
+}
