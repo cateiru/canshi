@@ -628,7 +628,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## API トークンとアクセス履歴（`api_tokens`・`api_access_logs`）
 
-- API（`/api/v1`・`/api/v2`、`src/features/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
+- API（`/api/v2`、`src/features/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
   `household_invitations` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   トークンを表示できるのは発行したときだけ
   - 許可する範囲は `mcp_permissions` と同じ列（`accessPermissionColumns`）で持ち、リクエストごとにトークンと一緒に
