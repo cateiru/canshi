@@ -27,7 +27,6 @@ interface GraphqlSchemaTypes {
 export function createGraphqlBuilder(restriction?: SchemaRestriction) {
   const builder = new SchemaBuilder<GraphqlSchemaTypes>({
     defaultFieldNullability: false,
-    // 上限の確認が先になる順に並べる（前のものほど外側で動く）
     plugins: restriction
       ? [ComplexityPlugin, "restriction"]
       : [ComplexityPlugin],

@@ -1,4 +1,3 @@
-import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
 import type { ApiTokenContent } from "./apiToken";
 
 /**
@@ -8,11 +7,13 @@ import type { ApiTokenContent } from "./apiToken";
 export interface ApiTokenRepository {
   /** トークンを追加し、ID を返す */
   add(userId: string, content: ApiTokenContent): Promise<string>;
-  /** 許可する範囲を変える。ユーザーのトークンが見つからなければ false */
-  updatePermissions(
+  /**
+   * 書き込みを許可するかを変える。ユーザーのトークンが見つからない・前の版の API のトークンなら false
+   */
+  updateCanWrite(
     userId: string,
     id: string,
-    permissions: AccessPermissions,
+    canWrite: boolean,
   ): Promise<boolean>;
   /** トークンと、そのアクセス履歴を削除する。ユーザーのトークンが見つからなければ false */
   remove(userId: string, id: string): Promise<boolean>;

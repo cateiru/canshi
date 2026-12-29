@@ -110,8 +110,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - ユーザーは所属する家の猫だけを参照・編集できる。画面の GraphQL・写真の配信などの経路・外部接続（AI との接続・API）の
   操作（`src/features/external-access/presentation/operations/`）は、いずれも `src/features/households/infrastructure/queries.ts` の
   `getCatForUser`・`listCatsForUser`・`accessibleCatIdsQuery` で絞り込む（GraphQL の認可の入口は
-  `src/features/cats/presentation/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。外部接続の操作はさらに、
-  ユーザーが接続・トークンごとに許可した範囲（`mcp_permissions`・`api_tokens`）で絞り込む
+  `src/features/cats/presentation/graphqlAccess.ts` の `requireCat`・`requireWritableCat`）。AI との接続の操作はさらに、
+  ユーザーが接続ごとに許可した範囲（`mcp_permissions`）で絞り込む
   - 猫に紐付くテーブル（記録・通知など）は `cat_id` 経由で家に紐付くため、家の列は持たない
   - 支出記録は猫ではなく家に属するため `expense_records.household_id` を持つ（「支出記録」の節を参照）
   - ごはん商品・ごはんプリセットも猫ではなく家に属するため `food_products.household_id`・
@@ -577,8 +577,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## AI との接続の許可する範囲（`mcp_permissions`）
 
-- 範囲の列は API トークン（`api_tokens`）と共通で、`src/db/schema/access-permission-columns.ts` の
-  `accessPermissionColumns` にまとめる。範囲の規則と、設定画面・同意画面・トークンの発行画面で共通のチェックボックスの部品は
+- 範囲の列は `src/db/schema/access-permission-columns.ts` の `accessPermissionColumns` にまとめる（API トークンの
+  `api_tokens` にも残っているが、使っていない）。範囲の規則と、設定画面・同意画面で共通のチェックボックスの部品は
   `src/features/external-access` に置く
 - MCP のツールから読み取れる家・猫・記録の種類を、ユーザーが許可した接続ごとに 1 行で持つ
   （`user_id` + `client_id` の複合主キー）。範囲はトークン（OAuth の `props`）には持たせず、ツールが
@@ -631,8 +631,9 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - API（`/api/v2`、`src/features/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
   `household_invitations` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   トークンを表示できるのは発行したときだけ
-  - 許可する範囲は `mcp_permissions` と同じ列（`accessPermissionColumns`）で持ち、リクエストごとにトークンと一緒に
-    読む。発行するときは何も許可していない状態から選び（#702）、発行した後から変えられる
+  - 権限は「読む」「書く」の 2 つで、「読む」はいつでも使える。「書く」を許可しているかを `can_write` で持つ（`0087`、#1126）。
+    NULL は、2 つに分ける前に発行した、終了した `/api/v1` のトークンで、もう使えない。その範囲を持っていた列
+    （`mcp_permissions` と同じ `accessPermissionColumns`）は使っておらず、後のマイグレーションで消す
   - `expires_at` を過ぎたトークンは使えない。NULL は期限なし。期限が切れた行も、ユーザーが削除するまで残す
 - API へのアクセスは `api_access_logs` に 1 行ずつ残す。メソッド・パス（クエリは残さない。GraphQL は実行した項目の名前を添える）・応答のステータス・IP アドレス
   （`CF-Connecting-IP`）・User-Agent を持つ

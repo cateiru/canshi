@@ -1,5 +1,5 @@
 import { ApiTokenIcon } from "@canshi/shared/ui/RecordIcons";
-import { TbEye, TbPlus } from "react-icons/tb";
+import { TbLock, TbPlus } from "react-icons/tb";
 import { Breadcrumb, ButtonLink, Heading } from "@/components/ui";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
@@ -17,7 +17,7 @@ import { describeApiToken } from "./describeApiToken";
 import { API_TOKENS_PATH } from "./paths";
 
 /**
- * ログイン中のユーザーが発行した API トークンの一覧。トークンの発行（`NewApiTokenPage`）・許可する範囲の変更
+ * ログイン中のユーザーが発行した API トークンの一覧。トークンの発行（`NewApiTokenPage`）・権限の変更
  * （`ApiTokenPage`）・削除ができる。トークンそのものは保存していないため表示しない
  */
 export function ApiTokensPage() {
@@ -38,7 +38,7 @@ export function ApiTokensPage() {
         <RecordPageHeading icon={ApiTokenIcon}>APIトークン</RecordPageHeading>
         <p className={styles.description}>
           API
-          を使うためのトークンを発行し、トークンごとに読み取れる情報と許可する操作を設定できます。API
+          を使うためのトークンを発行し、トークンごとに書き込みを許可するかを選べます。API
           の使い方は、
           <Link href={helpHref("api")} className={styles.link}>
             ヘルプの「APIの使い方」
@@ -91,7 +91,8 @@ function Tokens({ tokens, reload }: TokensProps) {
           </p>
           <ul className={styles.tokens}>
             {tokens.map((token) => {
-              const { expiry, lastUsedAt, createdAt } = describeApiToken(token);
+              const { permission, expiry, lastUsedAt, createdAt } =
+                describeApiToken(token);
               return (
                 <li key={token.id}>
                   <Surface
@@ -102,6 +103,10 @@ function Tokens({ tokens, reload }: TokensProps) {
                       {token.name}
                     </Heading>
                     <dl className={styles.details}>
+                      <div>
+                        <dt>権限</dt>
+                        <dd>{permission}</dd>
+                      </div>
                       <div>
                         <dt>有効期限</dt>
                         <dd>{expiry}</dd>
@@ -116,12 +121,14 @@ function Tokens({ tokens, reload }: TokensProps) {
                       </div>
                     </dl>
                     <div className={styles.actions}>
-                      <ButtonLink
-                        href={`${API_TOKENS_PATH}/${token.id}`}
-                        leftIcon={TbEye}
-                      >
-                        許可する範囲
-                      </ButtonLink>
+                      {token.canWrite === null ? null : (
+                        <ButtonLink
+                          href={`${API_TOKENS_PATH}/${token.id}`}
+                          leftIcon={TbLock}
+                        >
+                          権限を変更
+                        </ButtonLink>
+                      )}
                       <DeleteApiTokenButton
                         tokenId={token.id}
                         tokenName={token.name}

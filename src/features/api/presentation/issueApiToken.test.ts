@@ -1,18 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_PERMISSIONS,
-  PERMISSIONS_FIELD_NAME,
-} from "@/features/external-access/domain/permissionRules";
 import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
 import { API_TOKEN_EXPIRATIONS } from "../domain/apiToken";
 import { issueApiToken } from "./issueApiToken";
 
-const TREE = { households: [], catalogOperations: [] };
 const ISSUED = { token: "canshi_token", expiresAt: null };
 
 function formData(values: Record<string, string>) {
   const data = new FormData();
-  data.set(PERMISSIONS_FIELD_NAME, JSON.stringify(DEFAULT_PERMISSIONS));
   for (const [name, value] of Object.entries(values)) {
     data.set(name, value);
   }
@@ -24,11 +18,7 @@ describe("issueApiToken", () => {
     const create = vi.fn(async (_input: unknown) => ISSUED);
     for (const expiration of API_TOKEN_EXPIRATIONS) {
       expect(
-        await issueApiToken(
-          formData({ name: " 体重計 ", expiration }),
-          TREE,
-          create,
-        ),
+        await issueApiToken(formData({ name: " 体重計 ", expiration }), create),
       ).toEqual({ issued: ISSUED });
     }
     expect(create.mock.calls.map(([input]) => input)).toEqual(
@@ -36,7 +26,7 @@ describe("issueApiToken", () => {
         (expiration) => ({
           name: "体重計",
           expiration,
-          permissions: { households: [], catalogOperations: [] },
+          canWrite: false,
         }),
       ),
     );
@@ -51,24 +41,34 @@ describe("issueApiToken", () => {
     const create = vi.fn();
     const { fieldErrors } = await issueApiToken(
       formData(values as Record<string, string>),
-      TREE,
       create,
     );
     expect(fieldErrors).toHaveProperty(field);
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("範囲を断られたら、フォーム全体のエラーにする", async () => {
+  it("「書く」にチェックを入れたときだけ、書き込みを許可する", async () => {
+    const create = vi.fn(async (_input: unknown) => ISSUED);
+    await issueApiToken(
+      formData({ name: "体重計", expiration: "7d", canWrite: "on" }),
+      create,
+    );
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ canWrite: true }),
+    );
+  });
+
+  it("サーバーに断られたら、理由を表示する", async () => {
     expect(
       await issueApiToken(
         formData({ name: "トークン", expiration: "7d" }),
-        TREE,
         async () => {
-          throw new GraphqlRequestError("入力が正しくありません", "BAD_INPUT", {
-            permissions: ["範囲を保存できませんでした"],
-          });
+          throw new GraphqlRequestError(
+            "短い時間に集中しました",
+            "RATE_LIMITED",
+          );
         },
       ),
-    ).toEqual({ formError: "範囲を保存できませんでした" });
+    ).toEqual({ formError: "短い時間に集中しました" });
   });
 });

@@ -2,7 +2,6 @@ import {
   generateSessionToken,
   hashSessionToken,
 } from "@/features/auth/domain/sessionToken";
-import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
 
 /** トークンの先頭に付ける文字列。どのサービスのトークンかを見分けられるようにする */
 export const API_TOKEN_PREFIX = "canshi_";
@@ -69,5 +68,6 @@ export interface ApiTokenContent {
   tokenHash: string;
   /** 使えなくなる日時。期限なしなら null */
   expiresAt: Date | null;
-  permissions: AccessPermissions;
+  /** 書き込みを許可するか。読み取りは、発行したユーザーが参照できるものをいつでもできる */
+  canWrite: boolean;
 }

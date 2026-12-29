@@ -372,28 +372,26 @@ INSERT INTO oauth_kv_entries (key, value)
 VALUES ('client:vrt-client-agent', '{"clientId":"vrt-client-agent","clientName":"VRT エージェント","redirectUris":["https://agent.example.com/oauth/callback"]}'),
   ('grant:vrt-inviter:vrtAgentGrant', '{"id":"vrtAgentGrant","clientId":"vrt-client-agent","userId":"vrt-inviter","scope":[],"metadata":{},"encryptedProps":"","createdAt":1717200000,"redirectUri":"https://agent.example.com/oauth/callback"}');
 
--- API トークン（設定の「APIトークン」の一覧・許可する範囲のページ用）。トークンそのものは保存しないため、
--- ハッシュは API に使えない適当な値にする。有効期限は、実行日時によらず期限内・期限切れになる固定値にする。
--- 許可する範囲は、期限内のトークンだけ VRT テスト猫の体重の読み書きを許可する
--- - vrt-api-token-active    : 期限内で、使われている
--- - vrt-api-token-unlimited : 期限なしで、まだ使われていない
--- - vrt-api-token-expired   : 期限切れ
-INSERT INTO api_tokens (id, user_id, name, token_hash, expires_at, readable_household_ids, readable_cat_ids, readable_record_types, writable_record_types, created_at, updated_at)
+-- API トークン（設定の「APIトークン」の一覧・権限のページ用）。トークンそのものは保存しないため、
+-- ハッシュは API に使えない適当な値にする。有効期限は、実行日時によらず期限内・期限切れになる固定値にする
+-- - vrt-api-token-active    : 書き込みを許可していて、期限内で、使われている
+-- - vrt-api-token-unlimited : 読み取りだけで、期限なしで、まだ使われていない
+-- - vrt-api-token-expired   : 前の版の API（/api/v1）のもので、期限切れ
+INSERT INTO api_tokens (id, user_id, name, token_hash, expires_at, can_write, created_at, updated_at)
 VALUES
   ('vrt-api-token-active', 'vrt-user', '体重計との連携', 'vrt-api-token-hash-active', strftime('%s', '2099-01-01 00:00:00'),
-    '["vrt-household"]', '["vrt-cat-populated"]', '{"vrt-cat-populated":["weight"]}',
-    '{"vrt-cat-populated":["weight"]}', strftime('%s', '2024-06-03 00:00:00'), strftime('%s', '2024-06-03 00:00:00')),
+    1, strftime('%s', '2024-06-03 00:00:00'), strftime('%s', '2024-06-03 00:00:00')),
   ('vrt-api-token-unlimited', 'vrt-user', 'バックアップ', 'vrt-api-token-hash-unlimited', NULL,
-    '[]', '[]', '{}', '{}', strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00')),
+    0, strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00')),
   ('vrt-api-token-expired', 'vrt-user', '動作確認', 'vrt-api-token-hash-expired', strftime('%s', '2024-06-02 00:00:00'),
-    '[]', '[]', '{}', '{}', strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
+    NULL, strftime('%s', '2024-06-01 00:00:00'), strftime('%s', '2024-06-01 00:00:00'));
 
 -- API のアクセス履歴。一覧には、トークンごとの最も新しい日時を最終利用日時として表示する
 INSERT INTO api_access_logs (id, api_token_id, method, path, status, ip_address, user_agent, created_at)
 VALUES
   ('vrt-api-log-1', 'vrt-api-token-active', 'POST', '/api/v2/graphql#cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-05 01:00:00')),
   ('vrt-api-log-2', 'vrt-api-token-active', 'POST', '/api/v2/graphql#createWeightRecord', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-06 01:00:00')),
-  ('vrt-api-log-3', 'vrt-api-token-expired', 'POST', '/api/v2/graphql#cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-01 01:00:00'));
+  ('vrt-api-log-3', 'vrt-api-token-expired', 'GET', '/api/v1/cats', 200, '192.0.2.1', 'curl/8.0', strftime('%s', '2024-06-01 01:00:00'));
 
 -- ここまでに登録した猫をすべて VRT 用の家に所属させる
 UPDATE cats SET household_id = 'vrt-household' WHERE id LIKE 'vrt-cat-%';

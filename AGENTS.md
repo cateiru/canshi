@@ -190,12 +190,14 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 ## 外部接続（AI との接続・API）
 
-許可する範囲（家・ねこ・記録の種類・操作、`src/features/external-access/domain/permissionRules.ts`）は共通で、入口は別のもの。
-呼んだものの呼び方（「この接続」「このトークン」）は、メッセージに直接書かず `caller` を使う。
+入口も、許可のしかたも別のもの。
 
-- MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼ぶ。操作は通信の方式に依存させない
-- API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する。範囲の確認は、リゾルバーの外側に
-  挟む（下の「外部接続に公開する項目」）。公開する Query・Mutation を足したら、ヘルプに載せる一覧
+- AI との接続は、家・ねこ・記録の種類・操作ごとに選んだ範囲（`src/features/external-access/domain/permissionRules.ts`）で動く。
+  MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼び、操作ごとに範囲を確かめる。
+  呼んだものの呼び方（「この接続」）は、メッセージに直接書かず `caller` を使う
+- API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する
+  （下の「外部接続に公開する項目」）。トークンは発行したユーザーとして動き、書き込みは「書く」を許可したものだけができる。
+  公開する Query・Mutation を足したら、ヘルプに載せる一覧
   （`src/features/api/domain/operations.ts`）にも足す（忘れると `operations.test.ts` が落ちる）
 - できることを足すときは、MCP の操作と GraphQL の両方に要るかを確かめる
 - 公開した API の型・項目・引数を、互換性のない形で変えない（CI の `graphql-schema` が確かめる）
@@ -262,14 +264,14 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 ### 外部接続に公開する項目
 
-外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/external-access/presentation/graphql/restriction.ts` の表に
-書いた型・項目だけを公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。
+外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/api/presentation/restriction.ts` の表に書いた型・項目だけを
+公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。トークンは発行したユーザーとして動く。
 
 - 表にないものは公開されない。ただし、`fields` を並べていない型（記録の型など）に足した項目と、公開している入力に足した項目は、
-  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンに許可した範囲で守られているか、画面だけのものが
-  混ざっていないかを確かめ、公開しないものは `hiddenFields`・`hiddenInputFields` に書く
-- 公開するときは、項目の `check`（読む・書く前の確認）か、型の `isVisible`（返す値ごとの確認）のどちらかで、必ず範囲を確かめる。
-  書き込みは、入力で受け取る ID のすべてを `check` で確かめる（`mutationRules.ts`）
+  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンから使えてよいものかを確かめ、公開しないものは
+  `hiddenFields` に書く
+- 家・猫を参照できるかは、画面と同じリゾルバーが確かめる（`requireCat` など）。別の人の家・猫に使えないことを、公開した
+  すべての Query・Mutation について `restriction.test.ts` で確かめている
 - リゾルバーの中で、記録を操作した人には `ctx.actor` を渡す。`userActor(ctx.user)` にすると、トークンの操作が
   画面からの操作として残る
 

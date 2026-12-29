@@ -1,27 +1,23 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
 import { getIntrospectionQuery } from "graphql";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   apiAccessLogs,
+  apiTokens,
   cats,
-  householdMembers,
   mediaAssets,
   poopRecords,
   users,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import {
-  type AccessPermissions,
-  DEFAULT_PERMISSIONS,
-} from "@/features/external-access/domain/permissionRules";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { solidPng } from "@/features/media/testing/createPng";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import { createTestServer } from "@/server/testing/testServer";
-import { createApiToken } from "../application/mutations";
-import type { ApiTokenExpiration } from "../domain/apiToken";
+import { generateApiToken, hashApiToken } from "../domain/apiToken";
 import { defineApiRoutes } from "./routes";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
@@ -40,23 +36,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const WRITE_POOP: Partial<AccessPermissions> = {
-  readableHouseholdIds: ["house-1"],
-  readableCatIds: ["cat-1"],
-  readableRecordTypes: { "cat-1": ["poop"] },
-  writableRecordTypes: { "cat-1": ["poop"] },
-};
-
+/** user-1 のトークンを発行する。`canWrite` が null のものは、前の版の API（`/api/v1`）のトークン */
 async function issue(
-  permissions: Partial<AccessPermissions> = WRITE_POOP,
-  expiration: ApiTokenExpiration = "30d",
+  canWrite: boolean | null = true,
+  expiresAt: Date | null = null,
 ) {
-  const { token } = await createApiToken(
-    "user-1",
-    { name: "体重計", expiration },
-    { ...DEFAULT_PERMISSIONS, ...permissions },
-    TEST_D1,
-  );
+  const token = generateApiToken();
+  await db.insert(apiTokens).values({
+    userId: "user-1",
+    name: "体重計",
+    tokenHash: await hashApiToken(token),
+    expiresAt,
+    canWrite,
+  });
   return token;
 }
 
@@ -83,10 +75,12 @@ async function query(
     headers,
     env,
     variables,
+    operationName,
   }: {
     headers?: Record<string, string>;
     env?: Partial<Env>;
     variables?: object;
+    operationName?: string;
   } = {},
 ) {
   const response = await call(
@@ -98,7 +92,7 @@ async function query(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
-      body: JSON.stringify({ query: source, variables }),
+      body: JSON.stringify({ query: source, variables, operationName }),
     },
     env,
   );
@@ -128,8 +122,7 @@ describe("API トークンの確認", () => {
 
   it("期限が切れたトークンと、削除したユーザーのトークンは 401 にする", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-24T00:00:00Z"));
-    const token = await issue(WRITE_POOP, "1d");
+    const token = await issue(true, new Date("2026-11-25T00:00:00Z"));
     vi.setSystemTime(new Date("2026-11-24T23:59:59Z"));
     expect((await query(token, "{ cats { id } }")).status).toBe(200);
 
@@ -141,6 +134,15 @@ describe("API トークンの確認", () => {
     const another = await issue();
     await db.update(users).set({ deletedAt: new Date() });
     expect((await query(another, "{ cats { id } }")).status).toBe(401);
+  });
+
+  it("読む・書くの 2 つに分ける前に発行したトークンは、発行し直すよう案内する", async () => {
+    const { status, json } = await query(await issue(null), "{ cats { id } }");
+    expect(status).toBe(401);
+    expect(json.errors[0].message).toContain(
+      "新しいトークンを発行してください",
+    );
+    expect(await accessLogs()).toEqual([]);
   });
 
   it("ユーザーごとに数え、超えたら 429 にして履歴に残さない", async () => {
@@ -157,20 +159,47 @@ describe("API トークンの確認", () => {
 });
 
 describe("/api/v2/graphql", () => {
-  it("トークンに許可した範囲で実行し、応答をキャッシュさせない", async () => {
+  it("発行したユーザーの家の猫を読め、応答をキャッシュさせない", async () => {
     const { status, headers, json } = await query(
-      await issue(),
+      await issue(false),
       '{ cats { id } cat(id: "cat-1") { weightRecords { totalCount } } }',
     );
     expect(status).toBe(200);
     expect(headers.get("Cache-Control")).toBe("private, no-store");
-    expect(json.data).toEqual({ cats: [{ id: "cat-1" }], cat: null });
-    expect(json.errors[0]).toMatchObject({
-      message: expect.stringContaining(
-        "設定の「外部接続」の「APIトークン」で、トークンに許可してください",
-      ),
-      extensions: { code: "FORBIDDEN" },
+    expect(json).toEqual({
+      data: {
+        cats: [{ id: "cat-1" }, { id: "memorial" }],
+        cat: { weightRecords: { totalCount: 0 } },
+      },
     });
+  });
+
+  it("書き込みを許可していないトークンでは、どの mutation も実行せずに断る", async () => {
+    const token = await issue(false);
+    for (const source of [
+      'mutation { updateCat(id: "cat-1", input: { name: "みけ" }) { cat { id } } }',
+      // 読み取りと並べて送り、名前で選んでも同じ
+      'query A { cats { id } } mutation B { ...F } fragment F on Mutation { updateCat(id: "cat-1", input: { name: "みけ" }) { cat { id } } }',
+    ]) {
+      const { json } = await query(token, source, {
+        operationName: source.startsWith("query") ? "B" : undefined,
+      });
+      expect(json).toEqual({
+        errors: [
+          expect.objectContaining({
+            message: expect.stringContaining("書き込みが許可されていません"),
+            extensions: { code: "FORBIDDEN" },
+          }),
+        ],
+      });
+    }
+    const [cat] = await db.select().from(cats).where(eq(cats.id, "cat-1"));
+    expect(cat.name).toBe("たま");
+    // 断ったものも、何をしようとしたかを履歴に残す
+    expect((await accessLogs()).map(({ path }) => path)).toEqual([
+      "/api/v2/graphql#updateCat",
+      "/api/v2/graphql#updateCat",
+    ]);
   });
 
   it("画面だけの項目は、存在しないものとして断る", async () => {
@@ -370,31 +399,13 @@ describe("/api/v2/media/uploads", () => {
     ]);
   });
 
-  it("写真を付けられるものを書き込めないトークンでは断る", async () => {
+  it("書き込みを許可していないトークンでは断る", async () => {
     expect((await upload(null)).status).toBe(401);
-    const tokens = [
-      await issue({ ...WRITE_POOP, writableRecordTypes: {} }),
-      await issue({
-        ...WRITE_POOP,
-        readableRecordTypes: { "cat-1": ["weight"] },
-        writableRecordTypes: { "cat-1": ["weight"] },
-      }),
-    ];
-    for (const token of tokens) {
-      const response = await upload(token);
-      expect(response.status).toBe(403);
-    }
-    // 許可したままでも、家から外された後・猫をメモリーへ移した後は、付けるものがない
-    const token = await issue();
-    await db.update(cats).set({ memorialDate: "2026-12-01" });
-    expect((await upload(token)).status).toBe(403);
-    await db.update(cats).set({ memorialDate: null });
-    await db.delete(householdMembers);
-    expect((await upload(token)).status).toBe(403);
+    expect((await upload(await issue(false))).status).toBe(403);
 
     expect(await db.select().from(mediaAssets)).toEqual([]);
-    expect((await accessLogs()).map(({ status }) => status)).toEqual([
-      403, 403, 403, 403,
+    expect(await accessLogs()).toMatchObject([
+      { path: "/api/v2/media/uploads", status: 403 },
     ]);
   });
 });
