@@ -196,9 +196,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
   MCP のツールは、操作（`src/features/external-access/presentation/operations/**`）を呼び、操作ごとに範囲を確かめる。
   呼んだものの呼び方（「この接続」）は、メッセージに直接書かず `caller` を使う
 - API（`/api/v2`、`src/features/api/presentation/routes.ts`）は、画面と同じ GraphQL の一部を公開する
-  （下の「外部接続に公開する項目」）。トークンは発行したユーザーとして動き、書き込みは「書く」を許可したものだけができる。
-  公開する Query・Mutation を足したら、ヘルプに載せる一覧
-  （`src/features/api/domain/operations.ts`）にも足す（忘れると `operations.test.ts` が落ちる）
+  （下の「外部接続に公開する項目」）。トークンは発行したユーザーとして動き、書き込みは「書く」を許可したものだけができる
 - できることを足すときは、MCP の操作と GraphQL の両方に要るかを確かめる
 - 公開した API の型・項目・引数を、互換性のない形で変えない（CI の `graphql-schema` が確かめる）
 
