@@ -273,6 +273,12 @@ type Cat {
     last: Int
   ): FeedingRecordConnection!
 
+  """ハイライト。見せたい順で、出すものがなければ空になる。今日（日本時間）を基準に、読むたびに求める。null は、求められなかったとき"""
+  highlights(
+    """先頭から読む件数（1 以上）。省略するとすべて"""
+    first: Int
+  ): [Highlight!]
+
   """通院のカレンダー。期間内の通院した日だけを古い順に返す"""
   hospitalVisitCalendar(
     """この日から（この日を含む）。省略すると、始まりを絞らない"""
@@ -1580,6 +1586,272 @@ enum GivenAmountLevel {
   LESS
   MORE
   NORMAL
+}
+
+"""ハイライト。記録からわかったことを、1 つずつ文とグラフで表す"""
+type Highlight {
+  """文の下に描くグラフ。null なら文だけを出す"""
+  chart: HighlightChart
+  group: HighlightGroup!
+
+  """種類。1 匹のねこの中では重ならない"""
+  kind: HighlightKind!
+
+  """もとになる記録の種類。1 つか 2 つで、2 つの記録をまたぐときは、主なものが先"""
+  recordTypes: [HighlightRecordType!]!
+
+  """そのまま表示する文"""
+  text: String!
+}
+
+"""BCS（ボディコンディションスコア）の段階。1〜5 の枠を並べ、今回を塗り、前回を点線にする"""
+type HighlightBcsChart {
+  """グラフの下に添える補足"""
+  note: String
+
+  """前回。比べないときは null"""
+  previousScore: Int
+
+  """今回。1〜5"""
+  score: Int!
+}
+
+"""ハイライトのグラフ。後から種類が増えることがあるため、知らない種類のときは、グラフを描かずに文だけを出すこと"""
+union HighlightChart = HighlightBcsChart | HighlightColumnChart | HighlightComparisonChart | HighlightCountChart | HighlightDayChart | HighlightLineChart | HighlightListChart | HighlightMemoChart | HighlightProgressChart | HighlightRankingChart | HighlightShareChart | HighlightTimeChart | HighlightWeekdayChart
+
+"""ハイライトのグラフの 1 日"""
+type HighlightChartDay {
+  date: LocalDate!
+
+  """記録がある日など、印を付ける日か"""
+  isMarked: Boolean!
+}
+
+"""ハイライトのグラフの、名前と大きさを持つ 1 本"""
+type HighlightChartValue {
+  """強調して描くか"""
+  isEmphasized: Boolean!
+  label: String!
+
+  """大きさ。描くためだけに使い、表示には valueText を使う"""
+  value: Float!
+
+  """表示する値。単位も付いている（「82日」など）"""
+  valueText: String!
+}
+
+"""縦棒の 1 本"""
+type HighlightColumn {
+  """強調して描くか"""
+  isEmphasized: Boolean!
+
+  """「11月」「火」など。すべての棒に付けてあるため、入りきらないときは間引く"""
+  label: String!
+
+  """大きさ。描くためだけに使い、表示には valueText を使う。まだ来ていない月や、記録が足りず求められない日は null"""
+  value: Float
+
+  """表示する値。単位も付いている（「82日」など）。value が null なら null"""
+  valueText: String
+}
+
+"""縦棒。曜日・週・月・記録ごとに、時間の順に並べる"""
+type HighlightColumnChart {
+  """平均の点線を引く値。null なら引かない"""
+  average: Float
+  columns: [HighlightColumn!]!
+
+  """グラフの下に添える補足"""
+  note: String
+}
+
+"""比較の横棒。2 組を並べることもある"""
+type HighlightComparisonChart {
+  groups: [HighlightComparisonGroup!]!
+
+  """グラフの下に添える補足"""
+  note: String
+}
+
+"""比較の横棒の 1 組"""
+type HighlightComparisonGroup {
+  bars: [HighlightChartValue!]!
+
+  """組の名前。1 組だけのときは null"""
+  title: String
+}
+
+"""回数の四角。1 回を 1 つの四角にし、塗りと枠で分ける"""
+type HighlightCountChart {
+  """塗りの数"""
+  filledCount: Int!
+
+  """塗りと枠の意味"""
+  note: String
+
+  """枠だけの数。塗りの後に並べる"""
+  outlinedCount: Int!
+}
+
+"""日ごとの帯。期間の日をすべて並べ、印のある日を高くする"""
+type HighlightDayChart {
+  """古い順"""
+  days: [HighlightChartDay!]!
+  endLabel: String!
+
+  """印のある日の下に添える文字（「12月17日」など）"""
+  markedLabel: String
+  startLabel: String!
+}
+
+"""
+ハイライトのまとまり。ATTENTION=気にしておきたいこと、DIFFERENCE=いつもとの違い、HABIT=習慣と傾向、MILESTONE=節目と予定
+"""
+enum HighlightGroup {
+  ATTENTION
+  DIFFERENCE
+  HABIT
+  MILESTONE
+}
+
+"""ハイライトの種類。後から増えるため、知らない種類も、文とグラフをそのまま出せるようにしておくこと"""
+enum HighlightKind {
+  """前回のシャンプーから、通知の設定の「シャンプーの時期」の期間がたった"""
+  SHAMPOO_ELAPSED
+
+  """前回のシャンプーから、ふだんの間隔より長くたっている"""
+  SHAMPOO_INTERVAL_EXCEEDED
+
+  """ふだん何日ごとにシャンプーしているか"""
+  SHAMPOO_USUAL_INTERVAL
+
+  """ことしシャンプーした回数"""
+  SHAMPOO_YEAR_COUNT
+}
+
+"""折れ線の 1 段"""
+type HighlightLine {
+  band: HighlightLineBand
+  endLabel: String
+
+  """古い順"""
+  points: [HighlightLinePoint!]!
+  startLabel: String
+
+  """段の名前。1 段だけのときは null"""
+  title: String
+}
+
+"""折れ線の背景に付ける幅"""
+type HighlightLineBand {
+  max: Float!
+  min: Float!
+}
+
+"""折れ線。2 段にすることもある"""
+type HighlightLineChart {
+  lines: [HighlightLine!]!
+}
+
+"""折れ線の 1 点"""
+type HighlightLinePoint {
+  """横の位置は日付で決まる"""
+  date: LocalDate!
+
+  """大きさ。描くためだけに使い、表示には valueText を使う"""
+  value: Float!
+
+  """表示する値。単位も付いている（「82日」など）。始めと終わりの点だけに出す"""
+  valueText: String!
+}
+
+"""項目の一覧。印・名前・値の行を並べる"""
+type HighlightListChart {
+  items: [HighlightListItem!]!
+}
+
+"""項目の一覧の 1 行"""
+type HighlightListItem {
+  """強調して描くか"""
+  isEmphasized: Boolean!
+  label: String!
+
+  """表示する値"""
+  valueText: String!
+}
+
+"""メモの引用"""
+type HighlightMemoChart {
+  """メモの本文"""
+  body: String!
+
+  """日付とラベル（「2025年12月22日・日常」など）"""
+  caption: String!
+}
+
+"""進み具合の線。始まりから終わりまでの、今の位置に印を付ける"""
+type HighlightProgressChart {
+  """印の下の文字（「きょう」など）"""
+  currentLabel: String!
+  endLabel: String!
+
+  """印の位置。始まりが 0、終わりが 1"""
+  progress: Float!
+  startLabel: String!
+}
+
+"""順位の横棒。大きい順"""
+type HighlightRankingChart {
+  items: [HighlightChartValue!]!
+}
+
+"""
+ハイライトのもとになる記録の種類。タイムラインの種別（TimelineEntryType）のほかに、RECORD_STREAK=記録の続き、RECORD_COUNT=記録の数、FAMILY=家族の記録がある
+"""
+enum HighlightRecordType {
+  ADOPTION
+  BIRTHDAY
+  BRUSHING
+  CLEANING
+  EXPENSE
+  FAMILY
+  FEEDING
+  HOSPITAL_VISIT
+  MEDICATION_DOSE
+  MEMO
+  MEMORIAL
+  POOP
+  RECORD_COUNT
+  RECORD_STREAK
+  SHAMPOO
+  SYMPTOM
+  VOMIT
+  WATER
+  WEIGHT
+}
+
+"""割合の帯。1 本を区切り、下に内訳を並べる"""
+type HighlightShareChart {
+  segments: [HighlightChartValue!]!
+}
+
+"""時刻の線。0 時から 24 時までの線の上に、点を置く"""
+type HighlightTimeChart {
+  times: [LocalTime!]!
+}
+
+"""曜日の丸。7 日分を並べ、印のある日を塗る"""
+type HighlightWeekdayChart {
+  """古い順"""
+  days: [HighlightChartDay!]!
+  mark: HighlightWeekdayMark!
+}
+
+"""印のある日の丸の描き方。FILL=塗るだけ、CHECK=塗りの中にチェック、CROSS=塗りの中にバツ"""
+enum HighlightWeekdayMark {
+  CHECK
+  CROSS
+  FILL
 }
 
 """通院の記録"""

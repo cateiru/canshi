@@ -15,6 +15,7 @@ import { defineFeedingPresetGraphql } from "@/presentation/feeding-presets/graph
 import { defineFeedingRecordGraphql } from "@/presentation/feeding-records/graphql";
 import { defineFeedingScheduleGraphql } from "@/presentation/feeding-schedules/graphql";
 import { defineFoodProductGraphql } from "@/presentation/food-products/graphql";
+import { defineHighlightGraphql } from "@/presentation/highlights/graphql";
 import { defineHospitalVisitGraphql } from "@/presentation/hospital-visits/graphql";
 import { defineHouseholdGraphql } from "@/presentation/households/graphql";
 import { defineInquiryGraphql } from "@/presentation/inquiries/graphql";
@@ -69,6 +70,7 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
   defineMemoLabelGraphql,
   defineMemoRecordGraphql,
   defineTimelineGraphql,
+  defineHighlightGraphql,
   defineNotificationGraphql,
   defineCatNotificationSettingsGraphql,
   defineAnnouncementGraphql,
