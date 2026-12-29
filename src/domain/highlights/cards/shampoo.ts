@@ -1,4 +1,3 @@
-import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
 import {
   compareLocalDate,
   diffDays,
@@ -8,47 +7,39 @@ import {
   localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
 import { shampooDueDate } from "@/domain/notifications/rules/shampooElapsed";
-import { toDays, usualInterval } from "./calculations";
-import type { HighlightChartValue } from "./charts";
-import type { Highlight } from "./highlight";
-import { formatCount, formatMonthDay } from "./labels";
+import { toDays, usualInterval } from "../calculations";
+import type { HighlightChartValue } from "../charts";
+import { defineHighlightSet, type HighlightCard } from "../definition";
+import { formatCount, formatMonthDay } from "../labels";
+import type { HighlightSources } from "../sources";
 
 const MONTHS_PER_YEAR = 12;
 
-export type ShampooHighlightInput = {
-  /** シャンプーした日時。古い順で、きょうまでのもの */
+type ShampooInput = {
+  /** シャンプーした日時。古い順 */
   performedAts: readonly Date[];
-  /** 通知の設定の「シャンプーの時期」 */
-  elapsedSetting: ResolvedNotificationSettings["shampooElapsed"];
+  /** シャンプーした日。古い順で、同じ日は 1 つにまとめる */
+  days: readonly LocalDate[];
+  latestAt: Date;
+  latest: LocalDate;
+  /** 前回から、きょうまでの日数 */
+  elapsedDays: number;
+  /** ふだんの間隔。記録が足りなければ null */
+  usualDays: number | null;
+  settings: HighlightSources["notificationSettings"];
 };
 
-/** シャンプーのハイライト */
-export function evaluateShampooHighlights(
-  today: LocalDate,
-  { performedAts, elapsedSetting }: ShampooHighlightInput,
-): Highlight[] {
-  const latestAt = performedAts.at(-1);
-  if (!latestAt) {
-    return [];
-  }
-  const latest = getNaiveLocalDateParts(latestAt);
-  const elapsedDays = diffDays(today, latest);
-  // 間隔は暦日で数える。同じ日に 2 回記録しても、間隔が 0 日にならないよう 1 回とみなす
-  const days = distinctDays(performedAts);
-  const interval = usualInterval(days.map(localDateToUtcMidnight));
-  const usualDays = interval === null ? null : toDays(interval);
-
-  const base = {
-    recordTypes: ["shampoo"],
-    recordedAt: latestAt,
-  } satisfies Partial<Highlight>;
-  const highlights: Highlight[] = [];
-
-  if (usualDays !== null && elapsedDays > usualDays) {
-    highlights.push({
-      ...base,
-      kind: "shampooIntervalExceeded",
-      group: "difference",
+/** 前回から、ふだんの間隔より長くたっている */
+const intervalExceeded: HighlightCard<ShampooInput> = {
+  kind: "shampooIntervalExceeded",
+  group: "difference",
+  recordTypes: ["shampoo"],
+  evaluate({ latestAt, elapsedDays, usualDays }) {
+    if (usualDays === null || elapsedDays <= usualDays) {
+      return null;
+    }
+    return {
+      recordedAt: latestAt,
       text: `前回から${formatCount(elapsedDays, "日")}。いつもの間隔より${formatCount(elapsedDays - usualDays, "日")}長めです。`,
       chart: {
         type: "comparison",
@@ -63,17 +54,24 @@ export function evaluateShampooHighlights(
         ],
         note: null,
       },
-    });
-  }
+    };
+  },
+};
 
-  const thisYear = performedAts
-    .map(getNaiveLocalDateParts)
-    .filter(({ year }) => year === today.year);
-  if (thisYear.length >= 2) {
-    highlights.push({
-      ...base,
-      kind: "shampooYearCount",
-      group: "habit",
+/** ことしシャンプーした回数 */
+const yearCount: HighlightCard<ShampooInput> = {
+  kind: "shampooYearCount",
+  group: "habit",
+  recordTypes: ["shampoo"],
+  evaluate({ performedAts, latestAt, latest }, { today }) {
+    const thisYear = performedAts
+      .map(getNaiveLocalDateParts)
+      .filter(({ year }) => year === today.year);
+    if (thisYear.length < 2) {
+      return null;
+    }
+    return {
+      recordedAt: latestAt,
       text: `ことしは${formatCount(thisYear.length, "回")}シャンプーしました。`,
       chart: {
         type: "column",
@@ -91,15 +89,22 @@ export function evaluateShampooHighlights(
         average: null,
         note: null,
       },
-    });
-  }
+    };
+  },
+};
 
-  if (usualDays !== null) {
+/** ふだん何日ごとにシャンプーしているか */
+const usualIntervalDays: HighlightCard<ShampooInput> = {
+  kind: "shampooUsualInterval",
+  group: "habit",
+  recordTypes: ["shampoo"],
+  evaluate({ days, latestAt, latest, usualDays }) {
+    if (usualDays === null) {
+      return null;
+    }
     const [beforePrevious, previous] = days.slice(-3);
-    highlights.push({
-      ...base,
-      kind: "shampooUsualInterval",
-      group: "habit",
+    return {
+      recordedAt: latestAt,
       text: `平均${formatCount(usualDays, "日")}ごとに、シャンプーしています。`,
       chart: {
         type: "comparison",
@@ -114,18 +119,25 @@ export function evaluateShampooHighlights(
         ],
         note: null,
       },
-    });
-  }
+    };
+  },
+};
 
-  const { isEnabled, months } = elapsedSetting;
-  if (
-    isEnabled &&
-    compareLocalDate(today, shampooDueDate(latestAt, months)) >= 0
-  ) {
-    highlights.push({
-      ...base,
-      kind: "shampooElapsed",
-      group: "milestone",
+/** 前回から、通知の設定の「シャンプーの時期」の期間がたった */
+const elapsed: HighlightCard<ShampooInput> = {
+  kind: "shampooElapsed",
+  group: "milestone",
+  recordTypes: ["shampoo"],
+  evaluate({ latestAt, latest, elapsedDays, usualDays, settings }, { today }) {
+    const { isEnabled, months } = settings.shampooElapsed;
+    if (
+      !isEnabled ||
+      compareLocalDate(today, shampooDueDate(latestAt, months)) < 0
+    ) {
+      return null;
+    }
+    return {
+      recordedAt: latestAt,
       text: `前回のシャンプーから、${formatCount(elapsedDays, "日")}たちました。`,
       // ふだんの間隔がわからないとき・もう過ぎたときは、線の終わりにする日がないため文だけにする
       chart:
@@ -138,11 +150,33 @@ export function evaluateShampooHighlights(
               progress: elapsedDays / usualDays,
             }
           : null,
-    });
-  }
+    };
+  },
+};
 
-  return highlights;
-}
+/** シャンプーのハイライト */
+export const SHAMPOO_HIGHLIGHTS = defineHighlightSet<ShampooInput>(
+  ({ shampooPerformedAts, notificationSettings }, { today }) => {
+    const latestAt = shampooPerformedAts.at(-1);
+    if (!latestAt) {
+      return null;
+    }
+    const latest = getNaiveLocalDateParts(latestAt);
+    // 間隔は暦日で数える。同じ日に 2 回記録しても、間隔が 0 日にならないよう 1 回とみなす
+    const days = distinctDays(shampooPerformedAts);
+    const interval = usualInterval(days.map(localDateToUtcMidnight));
+    return {
+      performedAts: shampooPerformedAts,
+      days,
+      latestAt,
+      latest,
+      elapsedDays: diffDays(today, latest),
+      usualDays: interval === null ? null : toDays(interval),
+      settings: notificationSettings,
+    };
+  },
+  [intervalExceeded, yearCount, usualIntervalDays, elapsed],
+);
 
 /** 記録のある日を、重複なしで古い順に並べる */
 function distinctDays(ats: readonly Date[]): LocalDate[] {

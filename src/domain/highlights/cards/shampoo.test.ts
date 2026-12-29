@@ -1,20 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { parseDateOnly } from "@/domain/notifications/rules/localDate";
-import { evaluateShampooHighlights } from "./shampoo";
+import { evaluateHighlightSet } from "@/testing/highlights/evaluateHighlightSet";
+import { SHAMPOO_HIGHLIGHTS } from "./shampoo";
 
 const DISABLED = { isEnabled: false, months: 2 };
 
 /** `dates`（古い順）にシャンプーした猫の、`today` のハイライト */
-function evaluate(
-  today: string,
-  dates: string[],
-  elapsedSetting = DISABLED,
-): ReturnType<typeof evaluateShampooHighlights> {
-  return evaluateShampooHighlights(parseDateOnly(today), {
-    performedAts: dates.map((date) => new Date(`${date}T20:00:00Z`)),
-    elapsedSetting,
+const evaluate = (today: string, dates: string[], shampooElapsed = DISABLED) =>
+  evaluateHighlightSet(SHAMPOO_HIGHLIGHTS, {
+    today,
+    sources: {
+      shampooPerformedAts: dates.map((date) => new Date(`${date}T20:00:00Z`)),
+    },
+    settings: { shampooElapsed },
   });
-}
 
 /** 指定した種類のカード。出ていなければ undefined */
 const find = (

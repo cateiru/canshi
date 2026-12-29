@@ -4,8 +4,9 @@ import type { HighlightChart } from "./charts";
 /*
  * ハイライト。記録からわかったことを、1 枚のカードに 1 つずつ、文とグラフで伝える。
  *
- * 出す条件と文は、記録ごとのファイル（`./shampoo.ts` など）の純粋な関数で決める。カードの足し方と、
- * 決めたことの理由は `docs/context/highlights.md` にある
+ * 種類は 200 を超える前提で、すべてを並べた一覧や enum は作らない。1 種類ずつ `cards/` に定義し
+ * （`defineHighlightSet`）、足すときに触る共通のファイルを少なくする。カードの足し方と、決めたことの理由は
+ * `docs/context/highlights.md` にある
  */
 
 /** カードのまとまり。すべてを見るページの見出しと、並び順に使う */
@@ -35,20 +36,9 @@ export const HIGHLIGHT_RECORD_TYPES = [
 
 export type HighlightRecordType = (typeof HIGHLIGHT_RECORD_TYPES)[number];
 
-/** カードの種類と、その説明。1 匹の猫に、同じ種類のカードは 1 枚までしか出さない */
-export const HIGHLIGHT_KINDS = {
-  shampooIntervalExceeded:
-    "前回のシャンプーから、ふだんの間隔より長くたっている",
-  shampooYearCount: "ことしシャンプーした回数",
-  shampooUsualInterval: "ふだん何日ごとにシャンプーしているか",
-  shampooElapsed:
-    "前回のシャンプーから、通知の設定の「シャンプーの時期」の期間がたった",
-} as const;
-
-export type HighlightKind = keyof typeof HIGHLIGHT_KINDS;
-
 export type Highlight = {
-  kind: HighlightKind;
+  /** 種類を表す、変わらない名前（`shampooElapsed` など）。1 匹の猫に、同じ種類のカードは 1 枚までしか出さない */
+  kind: string;
   group: HighlightGroup;
   /** 1 つか 2 つ。2 つの記録をまたぐカードでは、先に書いたほうの一覧へ移る */
   recordTypes:
