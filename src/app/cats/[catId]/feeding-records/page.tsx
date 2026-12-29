@@ -1,7 +1,7 @@
-import { FeedingRecordsPage } from "@/features/feeding-records/presentation/FeedingRecordsPage";
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { FeedingRecordsPage } from "@/presentation/feeding-records/FeedingRecordsPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 
 export const meta = pageMeta({ title: "ごはん記録" });
 

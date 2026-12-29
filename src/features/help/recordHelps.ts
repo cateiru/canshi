@@ -24,7 +24,7 @@ export type RecordHelpField = {
 
 /**
  * 記録の種類ごとのヘルプ（`/help/records/<recordType>`）の中身。
- * 記録の種類は、ねこの詳細ページの記録の導線（`src/features/cats/presentation/recordNav.ts`）と
+ * 記録の種類は、ねこの詳細ページの記録の導線（`src/presentation/cats/recordNav.ts`）と
  * 同じ順・同じ名前にする
  */
 export type RecordHelp = {

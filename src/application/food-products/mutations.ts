@@ -18,7 +18,7 @@ import {
 } from "@/infrastructure/media/storage";
 
 /*
- * ごはん商品の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の
+ * ごはん商品の保存（ユースケース）。画面（`src/presentation/food-products/graphql.ts`）と AI との接続（MCP）の
  * 両方から使う。家のメンバーであることはリポジトリの文の中で確かめる
  */
 

@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
-import { PoopRecordsPage } from "@/features/poop-records/presentation/PoopRecordsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { PoopRecordsPage } from "@/presentation/poop-records/PoopRecordsPage";
 
 export const meta = pageMeta({ title: "うんち記録" });
 

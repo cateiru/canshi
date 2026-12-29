@@ -1,12 +1,12 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { NotFoundError } from "@/features/navigation/NotFoundError";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { renderMeta } from "@/features/shared/testing/renderMeta";
+import { useViewer } from "@/presentation/auth/ViewerProvider";
 import PrivacyChangesPage, { meta } from "./page";
 
-vi.mock("@/features/auth/presentation/ViewerProvider", () => ({
+vi.mock("@/presentation/auth/ViewerProvider", () => ({
   useViewer: vi.fn(),
 }));
 

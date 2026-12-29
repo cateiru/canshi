@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
-import { WaterRecordsPage } from "@/features/water-records/presentation/WaterRecordsPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { WaterRecordsPage } from "@/presentation/water-records/WaterRecordsPage";
 
 export const meta = pageMeta({ title: "水の記録" });
 

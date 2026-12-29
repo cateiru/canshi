@@ -1,6 +1,6 @@
-import { FoodProductArchivePage } from "@/features/food-products/presentation/FoodProductArchivePage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { FoodProductArchivePage } from "@/presentation/food-products/FoodProductArchivePage";
 
 export const meta = pageMeta({ title: "ごはん商品の保管庫" });
 

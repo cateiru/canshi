@@ -66,7 +66,7 @@ AI との接続の範囲。API トークンの権限は「読む」「書く」�
 - 共通のごはん商品の追加・編集は、画面の GraphQL にないため使えない（AI との接続では使える）。検索は、画面と同じく誰でもできる
 - 入口は `/api/v2/graphql`。ログインの Cookie は見ない。見ると、ログイン中の人のブラウザから、トークンに許可していない書き込みまで
   できてしまう
-- 「書く」の確認は、mutation を実行する前の 1 か所（`src/features/api/presentation/graphqlHandler.ts`）と、写真・動画の
+- 「書く」の確認は、mutation を実行する前の 1 か所（`src/presentation/api/graphqlHandler.ts`）と、写真・動画の
   アップロードだけで行う
 - **決定** 権限を 2 つにする前に発行したトークンは、`/api/v2` では使えず、発行し直してもらう（#1126）。引き継ぐと、許可していなかった
   家・猫の記録まで読めるようになるため。`api_tokens.can_write` が NULL の行がこれに当たる
@@ -84,7 +84,7 @@ AI との接続の範囲。API トークンの権限は「読む」「書く」�
   - 画面のバンドルには入れない。CSS を 1 つにまとめているため、GraphiQL を開かない人にも読み込ませることになる
   - `@graphql-yoga/graphiql` の依存は、取り込み済みで使わないため、`pnpm-workspace.yaml` の `overrides` で外している。
     版を上げて依存が増えたら、そこにも足す
-- 入力の説明のうち、API では違うもの（アップロード先）は、`createApiSchema`（`src/features/api/presentation/schema.ts`）で書き換える
+- 入力の説明のうち、API では違うもの（アップロード先）は、`createApiSchema`（`src/presentation/api/schema.ts`）で書き換える
 - **決定** ヘルプには使える項目の一覧を載せず、API を試す画面（GraphiQL）で調べてもらう（2026-12-29）。同じ内容を 2 か所に
   書くことになるため。ヘルプに載せる例（`src/domain/api/examples.ts`）は、スキーマと合っていることをテストで確かめている
 

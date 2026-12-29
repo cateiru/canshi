@@ -4,7 +4,7 @@ import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter
 import HelpIndexPage from "./page";
 
 // はじめてガイドのカードは、ログイン中かを調べる非同期のコンポーネントのため、ここでは描画しない
-vi.mock("@/features/tour/presentation/TourStartCard", () => ({
+vi.mock("@/presentation/tour/TourStartCard", () => ({
   TourStartCard: () => null,
 }));
 

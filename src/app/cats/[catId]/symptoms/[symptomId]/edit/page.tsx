@@ -1,5 +1,5 @@
 import { pageMeta } from "@/features/shared/pageMeta";
-import { EditSymptomPage } from "@/features/symptoms/presentation/EditSymptomPage";
+import { EditSymptomPage } from "@/presentation/symptoms/EditSymptomPage";
 
 export const meta = pageMeta({ title: "症状記録を編集する" });
 

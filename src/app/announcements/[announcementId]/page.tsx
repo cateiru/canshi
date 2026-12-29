@@ -1,5 +1,5 @@
-import { AnnouncementPage } from "@/features/announcements/presentation/AnnouncementPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { AnnouncementPage } from "@/presentation/announcements/AnnouncementPage";
 
 export const meta = pageMeta({ title: "お知らせ" });
 

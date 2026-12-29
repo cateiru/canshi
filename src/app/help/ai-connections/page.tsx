@@ -15,7 +15,7 @@ export const meta = pageMeta({
 });
 
 /**
- * MCP サーバーのパス（`src/features/mcp/presentation/authorize.ts` の `MCP_API_ROUTE` と同じ）。
+ * MCP サーバーのパス（`src/presentation/mcp/authorize.ts` の `MCP_API_ROUTE` と同じ）。
  * authorize.ts は Worker でしか読み込めないモジュールに依存するため、ここでは import しない
  */
 const MCP_API_ROUTE = "/mcp";

@@ -1,5 +1,5 @@
-import { HouseholdFeedingRecordPage } from "@/features/feeding-records/presentation/HouseholdFeedingRecordPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { HouseholdFeedingRecordPage } from "@/presentation/feeding-records/HouseholdFeedingRecordPage";
 
 export const meta = pageMeta({ title: "ごはんを記録する" });
 

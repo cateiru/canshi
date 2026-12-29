@@ -1,5 +1,5 @@
-import { ApiTokensPage } from "@/features/api/presentation/ApiTokensPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { ApiTokensPage } from "@/presentation/api/ApiTokensPage";
 
 export const meta = pageMeta({ title: "APIトークン" });
 

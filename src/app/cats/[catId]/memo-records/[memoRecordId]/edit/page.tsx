@@ -1,5 +1,5 @@
-import { EditMemoRecordPage } from "@/features/memo-records/presentation/EditMemoRecordPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { EditMemoRecordPage } from "@/presentation/memo-records/EditMemoRecordPage";
 
 export const meta = pageMeta({ title: "メモを編集する" });
 

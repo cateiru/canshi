@@ -1,7 +1,0 @@
-.main {
-  composes: page from "../../shared/PageLayout.module.css";
-}
-
-.dangerZone {
-  margin-top: var(--space-4);
-}

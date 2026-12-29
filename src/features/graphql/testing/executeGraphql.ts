@@ -3,9 +3,15 @@ import type { RecordActor, User } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import type { Defer } from "@/features/shared/defer";
 import { userActor } from "@/features/shared/recordActor";
-import type { GraphqlEnv, GraphqlSession } from "../presentation/context";
-import { createGraphqlSchema } from "../presentation/schema";
-import { createGraphqlServer, GRAPHQL_PATH } from "../presentation/server";
+import type {
+  GraphqlEnv,
+  GraphqlSession,
+} from "@/presentation/graphql/context";
+import { createGraphqlSchema } from "@/presentation/graphql/schema";
+import {
+  createGraphqlServer,
+  GRAPHQL_PATH,
+} from "@/presentation/graphql/server";
 
 const server = createGraphqlServer(createGraphqlSchema());
 

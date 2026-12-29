@@ -1,6 +1,6 @@
-import { NewFeedingPresetPage } from "@/features/feeding-presets/presentation/NewFeedingPresetPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { NewFeedingPresetPage } from "@/presentation/feeding-presets/NewFeedingPresetPage";
 
 export const meta = pageMeta({ title: "ごはんプリセットを登録する" });
 

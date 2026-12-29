@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import type { IconType } from "react-icons";
-import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
+import { PublicPageBreadcrumb } from "@/presentation/auth/PublicPageBreadcrumb";
 import {
   formatLegalDate,
   hasItems,

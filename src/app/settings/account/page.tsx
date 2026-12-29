@@ -1,5 +1,5 @@
-import { AccountSettingsPage } from "@/features/auth/presentation/AccountSettingsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { AccountSettingsPage } from "@/presentation/auth/AccountSettingsPage";
 
 export const meta = pageMeta({ title: "アカウント設定" });
 

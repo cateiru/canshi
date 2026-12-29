@@ -1,6 +1,6 @@
-import { LoginView } from "@/features/auth/presentation/LoginView";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { LoginView } from "@/presentation/auth/LoginView";
 
 export const meta = pageMeta({
   title: "ログイン画面（Auth0）",

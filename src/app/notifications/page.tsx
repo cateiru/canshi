@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
-import { NotificationsPage } from "@/features/notifications/presentation/NotificationsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { NotificationsPage } from "@/presentation/notifications/NotificationsPage";
 
 export const meta = pageMeta({ title: "通知センター" });
 

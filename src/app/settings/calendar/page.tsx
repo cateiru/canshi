@@ -1,5 +1,5 @@
-import { CalendarFeedSettingsPage } from "@/features/calendar-feeds/presentation/CalendarFeedSettingsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { CalendarFeedSettingsPage } from "@/presentation/calendar-feeds/CalendarFeedSettingsPage";
 
 export const meta = pageMeta({ title: "カレンダー連携" });
 

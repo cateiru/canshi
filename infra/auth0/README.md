@@ -41,7 +41,7 @@ Cloudflare の構成（[`infra/`](../README.md)）とは別のルートモジュ
 テーマはテナントで 1 つで、`CANSHI` と `CANSHI (development)` の両方のログイン画面に効く。
 
 - 色は、CANSHI のライトテーマのデザイントークン（`packages/shared/src/styles/tokens.css`）と、CANSHI のログイン画面の
-  面の色（`src/features/auth/presentation/LoginView.module.css` の `.welcome`）を 16 進数で書き写している
+  面の色（`src/presentation/auth/LoginView.module.css` の `.welcome`）を 16 進数で書き写している
   （`branding.tf` の `canshi_colors`）。`color-mix` で作る色は、白の背景に混ぜた値にしている。書き写した値が
   トークンと合っていることは `src/styles/auth0BrandingTheme.test.ts` で確かめている。トークンを変えてこのテストが
   落ちたら、`branding.tf` を直して apply する

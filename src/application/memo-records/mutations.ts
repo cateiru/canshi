@@ -8,7 +8,7 @@ import { listMemoLabels } from "@/infrastructure/memo-records/labelQueries";
 import { createMemoRecordRepository } from "@/infrastructure/memo-records/memoRecordRepository";
 
 /*
- * 記録の保存（ユースケース）。画面（`../presentation/actions.ts`）と AI との接続（MCP）の両方から使う。
+ * 記録の保存（ユースケース）。画面（`src/presentation/memo-records/graphql.ts`）と AI との接続（MCP）の両方から使う。
  * 猫を参照できるかは呼び出し側で確かめる
  */
 

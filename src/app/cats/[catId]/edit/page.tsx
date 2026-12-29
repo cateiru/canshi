@@ -1,5 +1,5 @@
-import { EditCatPage } from "@/features/cats/presentation/EditCatPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { EditCatPage } from "@/presentation/cats/EditCatPage";
 
 export const meta = pageMeta({ title: "ねこを編集する" });
 

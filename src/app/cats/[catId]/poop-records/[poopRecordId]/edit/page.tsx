@@ -1,5 +1,5 @@
-import { EditPoopRecordPage } from "@/features/poop-records/presentation/EditPoopRecordPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { EditPoopRecordPage } from "@/presentation/poop-records/EditPoopRecordPage";
 
 export const meta = pageMeta({ title: "うんち記録を編集する" });
 

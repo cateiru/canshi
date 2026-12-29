@@ -1,7 +1,7 @@
-import { ExpensesPage } from "@/features/expenses/presentation/ExpensesPage";
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { ExpensesPage } from "@/presentation/expenses/ExpensesPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 
 export const meta = pageMeta({ title: "支出記録" });
 

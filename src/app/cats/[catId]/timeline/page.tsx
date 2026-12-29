@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
-import { TimelinePage } from "@/features/timeline/presentation/TimelinePage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { TimelinePage } from "@/presentation/timeline/TimelinePage";
 
 export const meta = pageMeta({ title: "タイムライン" });
 

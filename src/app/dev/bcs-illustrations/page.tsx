@@ -1,11 +1,11 @@
 import { CAT_COAT_COLORS, type CatCoatColor } from "@/db/schema";
 import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
-import { CatCoatIconScope } from "@/features/cats/presentation/CatCoatIconScope";
-import { BcsIllustration } from "@/features/weight-records/presentation/BcsIllustration";
+import { CatCoatIconScope } from "@/presentation/cats/CatCoatIconScope";
+import { BcsIllustration } from "@/presentation/weight-records/BcsIllustration";
 import {
   BCS_ILLUSTRATION_LAYERS,
   type BcsIllustrationName,
-} from "@/features/weight-records/presentation/bcsIllustrationLayers";
+} from "@/presentation/weight-records/bcsIllustrationLayers";
 import styles from "./page.module.css";
 
 const NAMES = Object.keys(BCS_ILLUSTRATION_LAYERS) as BcsIllustrationName[];

@@ -1,7 +1,7 @@
-import { BrushingRecordsPage } from "@/features/brushing-records/presentation/BrushingRecordsPage";
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { BrushingRecordsPage } from "@/presentation/brushing-records/BrushingRecordsPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 
 export const meta = pageMeta({ title: "ブラッシング記録" });
 

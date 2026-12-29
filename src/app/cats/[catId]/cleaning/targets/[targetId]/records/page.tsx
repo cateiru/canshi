@@ -1,7 +1,7 @@
-import { CleaningRecordsPage } from "@/features/cleaning/presentation/CleaningRecordsPage";
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { CleaningRecordsPage } from "@/presentation/cleaning/CleaningRecordsPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
 
 export const meta = pageMeta({ title: "実施記録" });
 

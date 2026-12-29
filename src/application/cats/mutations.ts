@@ -6,7 +6,7 @@ import {
 } from "@/infrastructure/media/storage";
 
 /*
- * 猫の保存（ユースケース）。画面が使う GraphQL（`src/features/cats/presentation/graphql.ts`）と、AI との接続（MCP）の両方から使う
+ * 猫の保存（ユースケース）。画面が使う GraphQL（`src/presentation/cats/graphql.ts`）と、AI との接続（MCP）の両方から使う
  */
 
 /**

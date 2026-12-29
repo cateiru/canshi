@@ -1,5 +1,5 @@
 # ログイン画面（Universal Login）の見た目。CANSHI のデザイントークン（packages/shared/src/styles/tokens.css の
-# ライトテーマ）とログイン画面（src/features/auth/presentation/LoginView.module.css）に合わせる（#799）。
+# ライトテーマ）とログイン画面（src/presentation/auth/LoginView.module.css）に合わせる（#799）。
 # テーマはライト・ダークを切り替えられないため、ライトテーマの色だけを使う。HTML・CSS を書けるページテンプレートは
 # カスタムドメインが要るため使わない（README.md の「ログイン画面の見た目」）
 locals {

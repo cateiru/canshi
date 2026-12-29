@@ -1,5 +1,5 @@
-import { RecordExportsPage } from "@/features/record-exports/presentation/RecordExportsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { RecordExportsPage } from "@/presentation/record-exports/RecordExportsPage";
 
 type PageProps = { params: { householdId: string } };
 

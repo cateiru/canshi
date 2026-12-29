@@ -1,5 +1,5 @@
-import { ApiTokenPage } from "@/features/api/presentation/ApiTokenPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { ApiTokenPage } from "@/presentation/api/ApiTokenPage";
 
 type PageProps = { params: { tokenId: string } };
 

@@ -1,5 +1,5 @@
 import { pageMeta } from "@/features/shared/pageMeta";
-import { EditProfilePage } from "@/features/users/presentation/EditProfilePage";
+import { EditProfilePage } from "@/presentation/users/EditProfilePage";
 
 export const meta = pageMeta({ title: "プロフィールを編集する" });
 

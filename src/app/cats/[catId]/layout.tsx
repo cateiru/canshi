@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { CatPageScope } from "@/features/cats/presentation/CatPageScope";
+import { CatPageScope } from "@/presentation/cats/CatPageScope";
 
 type CatLayoutProps = {
   params: { catId: string };

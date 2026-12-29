@@ -1,5 +1,5 @@
-import { AiConnectionPage } from "@/features/mcp/presentation/AiConnectionPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { AiConnectionPage } from "@/presentation/mcp/AiConnectionPage";
 
 type PageProps = { params: { connectionId: string } };
 

@@ -1,9 +1,9 @@
 import { SettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { IconButtonLink } from "@/components/ui";
 import { isPublicPath } from "@/domain/auth/publicPaths";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
-import { NotificationBadge } from "@/features/notifications/presentation/NotificationBadge";
 import { useIsHydrated } from "@/features/shared/useIsHydrated";
+import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { NotificationBadge } from "@/presentation/notifications/NotificationBadge";
 import styles from "./AppHeader.module.css";
 import { usePathname } from "./router";
 

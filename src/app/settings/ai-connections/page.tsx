@@ -1,5 +1,5 @@
-import { AiConnectionsPage } from "@/features/mcp/presentation/AiConnectionsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { AiConnectionsPage } from "@/presentation/mcp/AiConnectionsPage";
 
 export const meta = pageMeta({ title: "AIとの接続" });
 

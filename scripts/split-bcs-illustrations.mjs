@@ -13,7 +13,7 @@ import sharp from "sharp";
  * - `<名前>-overlay.png`：白い手・オレンジの点線（元の色のまま）。ガイドの画像だけ
  *
  * 画面では下から 塗り・重ね・輪郭 の順に描くと、元の画像と同じ見た目になる。
- * 画像の大きさなどは src/features/weight-records/presentation/bcsIllustrationLayers.ts に書き出す。
+ * 画像の大きさなどは src/presentation/weight-records/bcsIllustrationLayers.ts に書き出す。
  */
 
 const root = new URL("../", import.meta.url);
@@ -231,7 +231,7 @@ export type BcsIllustrationName = keyof typeof BCS_ILLUSTRATION_LAYERS;
 `;
 
 const manifestPath = new URL(
-  "src/features/weight-records/presentation/bcsIllustrationLayers.ts",
+  "src/presentation/weight-records/bcsIllustrationLayers.ts",
   root,
 ).pathname;
 await writeFile(manifestPath, manifest);

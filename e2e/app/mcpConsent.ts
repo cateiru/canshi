@@ -4,11 +4,11 @@ import {
   buildPermissionTree,
   DEFAULT_PERMISSIONS,
 } from "../../src/domain/external-access/permissionRules";
-import type { McpConsent } from "../../src/features/mcp/presentation/consent";
-import { OAUTH_CONSENT_PATH } from "../../src/features/mcp/presentation/paths";
+import type { McpConsent } from "../../src/presentation/mcp/consent";
+import { OAUTH_CONSENT_PATH } from "../../src/presentation/mcp/paths";
 
 /**
- * MCP の同意画面を開く。画面の HTML も、表示する内容も、本番では Worker（`src/features/mcp/presentation/authorize.ts`）が
+ * MCP の同意画面を開く。画面の HTML も、表示する内容も、本番では Worker（`src/presentation/mcp/authorize.ts`）が
  * 認可リクエストを検証してから返す。ここでは登録していないクライアントの固定の内容を撮るため、どちらも代わりに返す
  */
 export async function openMcpConsentPage(

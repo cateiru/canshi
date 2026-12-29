@@ -1,5 +1,5 @@
-import { HouseholdsPage } from "@/features/households/presentation/HouseholdsPage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { HouseholdsPage } from "@/presentation/households/HouseholdsPage";
 
 export const meta = pageMeta({ title: "家の設定" });
 

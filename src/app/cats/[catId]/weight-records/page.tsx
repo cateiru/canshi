@@ -1,7 +1,7 @@
-import { parseCursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";
-import { WeightRecordsPage } from "@/features/weight-records/presentation/WeightRecordsPage";
+import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { WeightRecordsPage } from "@/presentation/weight-records/WeightRecordsPage";
 
 export const meta = pageMeta({ title: "体重記録" });
 

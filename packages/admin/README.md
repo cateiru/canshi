@@ -254,7 +254,7 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 
 - `src/domain/mcp/clientApp.ts`：`MCP_CLIENT_APPS` と、接続先のドメイン（`CLIENT_APP_DOMAINS`）
 - `src/domain/mcp/labels.ts`：表示名（`MCP_CLIENT_APP_LABEL`）
-- `src/features/mcp/presentation/clientIcons.ts`：アイコン（`MCP_CLIENT_APP_ICON`）
+- `src/presentation/mcp/clientIcons.ts`：アイコン（`MCP_CLIENT_APP_ICON`）
 
 ## D1・R2 の参照
 
@@ -276,7 +276,7 @@ D1 の読み書きは、メインアプリの Drizzle スキーマ（リポジ�
 `src/db/conditionalInsert.ts` の `insertWhere` を使う。セッション・通知の購読の User-Agent は、
 メインアプリの端末一覧と同じ `src/domain/auth/deviceName.ts` の `formatDeviceName` で端末名にする。
 AI のアプリの見分け方・表示名・アイコンは、メインアプリの `src/domain/mcp/clientApp.ts`・
-`labels.ts`・`src/features/mcp/presentation/clientIcons.ts` を使う（上の「AIとの接続」）。
+`labels.ts`・`src/presentation/mcp/clientIcons.ts` を使う（上の「AIとの接続」）。
 どれも `drizzle-orm`・`react-icons` と相対パスだけを import する（または何も import しない）ため、メインアプリ向けの
 tsconfig・パスエイリアスには依存しない。
 メインアプリでテーブル・列を変更したときは、管理画面のクエリもスキーマに合わせて型が変わるので、

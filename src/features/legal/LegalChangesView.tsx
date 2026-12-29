@@ -1,9 +1,9 @@
 import type { IconType } from "react-icons";
 import { TbChevronLeft, TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
-import { PublicPageBreadcrumb } from "@/features/auth/presentation/PublicPageBreadcrumb";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
+import { PublicPageBreadcrumb } from "@/presentation/auth/PublicPageBreadcrumb";
 import {
   type LegalAmendment,
   type LegalNumbering,

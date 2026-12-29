@@ -1,5 +1,5 @@
-import { NewExpensePage } from "@/features/expenses/presentation/NewExpensePage";
 import { pageMeta } from "@/features/shared/pageMeta";
+import { NewExpensePage } from "@/presentation/expenses/NewExpensePage";
 
 export const meta = pageMeta({ title: "支出を記録する" });
 
