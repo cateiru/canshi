@@ -53,4 +53,14 @@ describe("parseFormValues", () => {
       data: { name: "たま" },
     });
   });
+
+  it("明細の中の項目は、位置を「.」でつないで示す", () => {
+    const schema = z.object({
+      items: z.array(z.object({ amount: z.number("量を入力してください") })),
+    });
+
+    expect(parseFormValues(schema, { items: [{ amount: null }] })).toEqual({
+      error: "入力が正しくありません。items.0.amount: 量を入力してください",
+    });
+  });
 });

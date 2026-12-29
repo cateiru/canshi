@@ -90,7 +90,7 @@ export function parseFormValues<T extends z.ZodType>(
 function formatZodError(error: z.ZodError) {
   const messages = error.issues.map((issue) =>
     issue.path.length > 0
-      ? `${issue.path.join("./")}: ${issue.message}`
+      ? `${issue.path.join(".")}: ${issue.message}`
       : issue.message,
   );
   return `入力が正しくありません。${[...new Set(messages)].join(" / ")}`;
