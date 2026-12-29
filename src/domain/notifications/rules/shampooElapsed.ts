@@ -3,10 +3,19 @@ import {
   compareLocalDate,
   getLocalDateParts,
   getNaiveLocalDateParts,
+  type LocalDate,
   localDateKey,
   localDateToUtcMidnight,
 } from "./localDate";
 import type { ShampooElapsedCandidate } from "./types";
+
+/** 前回のシャンプーから、設定した月数がたつ日。この日から「シャンプーの時期」になる */
+export function shampooDueDate(
+  latestShampooAt: Date,
+  months: number,
+): LocalDate {
+  return addMonths(getNaiveLocalDateParts(latestShampooAt), months);
+}
 
 /**
  * 前回のシャンプーから設定した月数が経過した節目。一度も実施していない（`latestShampooAt`
@@ -28,7 +37,7 @@ export function evaluateShampooElapsed(
   }
 
   const lastLocal = getNaiveLocalDateParts(latestShampooAt);
-  const dueLocal = addMonths(lastLocal, months);
+  const dueLocal = shampooDueDate(latestShampooAt, months);
   const today = getLocalDateParts(now, timezone);
 
   if (compareLocalDate(today, dueLocal) < 0) {
