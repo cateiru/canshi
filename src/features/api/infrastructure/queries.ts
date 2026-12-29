@@ -5,7 +5,7 @@ import type { AccessPermissions } from "@/features/external-access/domain/permis
 import { toAccessPermissions } from "@/features/external-access/infrastructure/permissions";
 import { hashApiToken } from "../domain/apiToken";
 
-/** 設定の「APIトークン」に表示するトークンと、許可した範囲。トークンのハッシュは画面に渡さない */
+/** 設定の「APIトークン」に表示するトークンと、その権限。トークンのハッシュは画面に渡さない */
 export interface ApiTokenSummary {
   id: string;
   name: string;
@@ -14,6 +14,9 @@ export interface ApiTokenSummary {
   createdAt: Date;
   /** 最後に使った日時（アクセス履歴の最も新しい日時）。まだ使っていなければ null */
   lastUsedAt: Date | null;
+  /** 書き込みを許可しているか。null は、前の版の API（`/api/v1`）だけで使えるトークン */
+  canWrite: boolean | null;
+  /** 前の版の API のトークンに許可した範囲 */
   permissions: AccessPermissions;
 }
 
@@ -24,6 +27,7 @@ const summaryColumns = {
   name: apiTokens.name,
   expiresAt: apiTokens.expiresAt,
   createdAt: apiTokens.createdAt,
+  canWrite: apiTokens.canWrite,
   lastUsedAt: sql<number | null>`(
     SELECT max(l.created_at) FROM ${apiAccessLogs} AS l
     WHERE l.api_token_id = ${apiTokens}.id
@@ -78,6 +82,8 @@ export interface ApiTokenAccess {
   /** トークンを発行したユーザー */
   user: User;
   expiresAt: Date | null;
+  /** 書き込みを許可しているか。null は、`/api/v1` だけで使えるトークン（`api_tokens.can_write`） */
+  canWrite: boolean | null;
   permissions: AccessPermissions;
 }
 
@@ -108,6 +114,7 @@ export async function findApiTokenAccess(
     userId: row.token.userId,
     user: row.user,
     expiresAt: row.token.expiresAt,
+    canWrite: row.token.canWrite,
     permissions: toAccessPermissions(row.token),
   };
 }

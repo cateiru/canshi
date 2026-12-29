@@ -25,7 +25,7 @@ type PermissionsFormProps = {
 const initialState: PermissionsFormState = {};
 
 /**
- * 設定の「AIとの接続」「APIトークン」で、外部接続から読み取れる範囲と書き込める範囲を選んで
+ * 設定の「AIとの接続」で、AI のアプリから読み取れる範囲と書き込める範囲を選んで
  * 保存するフォーム
  */
 export function PermissionsForm({ save, tree, subject }: PermissionsFormProps) {

@@ -42,7 +42,7 @@ async function pressUntil(
   }).toPass();
 }
 
-test("API トークンを発行して API を呼び、許可する範囲を変え、削除できる", async ({
+test("API トークンを発行して API を呼び、書き込みの許可を変え、削除できる", async ({
   page,
   request,
 }) => {
@@ -65,15 +65,9 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
     page.getByText("期限なしのトークンは、削除するまで使い続けられます"),
   ).toBeVisible();
 
-  // 許可する範囲は、何も許可していない状態から選ぶ。最初の家の読み取りだけを許可する
-  await expect(page.getByText(/まだ何も許可していません/)).toBeVisible();
-  const householdRead = page
-    .getByRole("checkbox", { name: /^.+の記録を読む$/ })
-    .first();
-  await pressUntil(page.locator("label", { has: householdRead }).first(), () =>
-    householdRead.isChecked(),
-  );
-  await expect(page.getByText(/まだ何も許可していません/)).toHaveCount(0);
+  // 「読む」は外せない。「書く」は、選ばなければ許可しない
+  await expect(page.getByRole("checkbox", { name: "読む" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "書く" })).not.toBeChecked();
 
   await fillAndKeep(page.getByLabel("トークンの名前"), TOKEN_NAME);
   await page.getByRole("button", { name: "トークンを発行する" }).click();
@@ -89,21 +83,31 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   await expect(card.getByText("まだ使われていません")).toBeVisible();
 
   // ログインの Cookie ではなく、トークンで認証する
-  const callApi = (headers: Record<string, string>) =>
-    request.post("/api/v2/graphql", {
-      headers,
-      data: { query: "{ households { id name } }" },
-    });
+  const callApi = (query: string, headers: Record<string, string>) =>
+    request.post("/api/v2/graphql", { headers, data: { query } });
   const authorization = { Authorization: `Bearer ${token}` };
-  expect((await callApi({})).status()).toBe(401);
-  const response = await callApi(authorization);
+  expect((await callApi("{ cats { id } }", {})).status()).toBe(401);
+  const response = await callApi(
+    "{ households { id name } cats { id } }",
+    authorization,
+  );
   expect(response.status()).toBe(200);
   const { data } = (await response.json()) as {
     data: { households: { id: string; name: string }[] };
   };
-  const { households } = data;
-  // 許可した家だけを読み取れる
-  expect(households).toHaveLength(1);
+  const [household] = data.households;
+
+  // 同じ名前で保存し、書き込めるかだけを確かめる
+  const rename = async () => {
+    const result = await callApi(
+      `mutation { updateHousehold(id: "${household.id}", input: { name: ${JSON.stringify(household.name)} }) { household { id } } }`,
+      authorization,
+    );
+    return (await result.json()) as {
+      errors?: { extensions: { code: string } }[];
+    };
+  };
+  expect((await rename()).errors?.[0].extensions.code).toBe("FORBIDDEN");
 
   // API を試す画面で、トークンを入れて実行する
   const graphiql = await page.context().newPage();
@@ -126,23 +130,19 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
     await expect(card.getByText("まだ使われていません")).toHaveCount(0);
   }).toPass();
 
-  // 家を外すと、API からは見えなくなる
-  await card.getByRole("link", { name: "許可する範囲" }).click();
+  // 「書く」を許可すると、書き込めるようになる
+  await expect(card.getByText("読む", { exact: true })).toBeVisible();
+  await card.getByRole("link", { name: "権限を変更" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: TOKEN_NAME }),
   ).toBeVisible();
-  const checkbox = page.getByRole("checkbox", {
-    name: `${households[0].name}の記録を読む`,
-    exact: true,
-  });
-  const label = page.locator("label", { has: checkbox }).first();
-  await pressUntil(label, async () => !(await checkbox.first().isChecked()));
+  const write = page.getByRole("checkbox", { name: "書く" });
+  await pressUntil(page.locator("label", { has: write }), () =>
+    write.isChecked(),
+  );
   await page.getByRole("button", { name: "保存する" }).click();
-  await expect(page.getByText("許可する範囲を保存しました")).toBeVisible();
-  const restricted = (await (await callApi(authorization)).json()) as {
-    data: { households: { id: string }[] };
-  };
-  expect(restricted.data.households).toEqual([]);
+  await expect(page.getByText("権限を保存しました")).toBeVisible();
+  expect((await rename()).errors).toBeUndefined();
 
   await page.goto("/settings/api-tokens");
   const deleteDialog = page.getByRole("dialog", {
@@ -153,7 +153,7 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   );
   await deleteDialog.getByRole("button", { name: "削除する" }).click();
   await expect(card).toHaveCount(0);
-  expect((await callApi(authorization)).status()).toBe(401);
+  expect((await callApi("{ cats { id } }", authorization)).status()).toBe(401);
 });
 
 test("削除したトークンや、存在しないトークンのページは表示しない", async ({

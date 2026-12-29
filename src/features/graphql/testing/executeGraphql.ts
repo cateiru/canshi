@@ -1,7 +1,6 @@
 import type { GraphQLSchema } from "graphql";
 import type { RecordActor, User } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import type { ExternalGraphqlAccess } from "@/features/external-access/presentation/graphql/access";
 import type { Defer } from "@/features/shared/defer";
 import { userActor } from "@/features/shared/recordActor";
 import type { GraphqlEnv, GraphqlSession } from "../presentation/context";
@@ -26,8 +25,7 @@ type ExecuteOptions = {
   env?: Partial<GraphqlEnv>;
   /** 端末のログイン。ログイン・ログアウトを確かめるテストだけで指定する */
   session?: GraphqlSession;
-  /** 外部接続の API で、トークンに許可した範囲と、操作した人として残すもの */
-  access?: ExternalGraphqlAccess;
+  /** 操作した人として残すもの。省略すると、画面から操作したユーザーになる */
   actor?: RecordActor;
   /** 応答の後の処理の登録。省略すると、すぐに実行する */
   defer?: Defer;
@@ -43,7 +41,7 @@ export async function executeGraphql(
   user: User,
   query: string,
   variables?: Record<string, unknown>,
-  { env, session, access, actor, defer, schema }: ExecuteOptions = {},
+  { env, session, actor, defer, schema }: ExecuteOptions = {},
 ): Promise<GraphqlResult> {
   const { fetch } = schema ? createGraphqlServer(schema) : server;
   const response = await fetch(
@@ -56,7 +54,6 @@ export async function executeGraphql(
       user,
       actor: actor ?? userActor(user),
       session: session ?? { token: "test-session", end: () => {} },
-      access: access ?? null,
       env: { DB: TEST_D1, ...env } as GraphqlEnv,
       defer: defer ?? ((task) => void task()),
       origin: "https://canshi.test",

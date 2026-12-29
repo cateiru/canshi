@@ -649,7 +649,9 @@ test("ヘルプのスクリーンショットを撮る", async ({ page, browser 
     page.getByRole("button", { name: "トークンを発行する" }),
   ).toBeVisible();
   await page.getByLabel("トークンの名前").fill("体重計との連携");
-  await allowHousehold(page);
+  const write = page.getByRole("checkbox", { name: "書く" });
+  await page.locator("label", { has: write }).click();
+  await expect(write).toBeChecked();
   await capture(page, "api-token-new");
 
   // カレンダー連携。発行した URL のダイアログを撮る

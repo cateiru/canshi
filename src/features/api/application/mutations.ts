@@ -1,4 +1,3 @@
-import type { AccessPermissions } from "@/features/external-access/domain/permissionRules";
 import {
   type ApiAccessLogContent,
   toApiAccessLogContent,
@@ -22,7 +21,6 @@ import { createApiTokenRepository } from "../infrastructure/apiTokenRepository";
 export async function createApiToken(
   userId: string,
   input: ApiTokenFormInput,
-  permissions: AccessPermissions,
   d1: D1Database,
 ): Promise<{ id: string; token: string; expiresAt: Date | null }> {
   const token = generateApiToken();
@@ -31,23 +29,22 @@ export async function createApiToken(
     name: input.name,
     tokenHash: await hashApiToken(token),
     expiresAt,
-    permissions,
+    canWrite: input.canWrite,
   });
   return { id, token, expiresAt };
 }
 
-/** トークンに許可する範囲を変える。次のリクエストから反映される。見つからなければ false */
-export async function updateApiTokenPermissions(
+/**
+ * トークンに書き込みを許可するかを変える。次のリクエストから反映される。見つからない・前の版の API の
+ * トークン（`canWrite` が null）なら false
+ */
+export async function updateApiTokenCanWrite(
   userId: string,
   id: string,
-  permissions: AccessPermissions,
+  canWrite: boolean,
   d1: D1Database,
 ): Promise<boolean> {
-  return createApiTokenRepository(d1).updatePermissions(
-    userId,
-    id,
-    permissions,
-  );
+  return createApiTokenRepository(d1).updateCanWrite(userId, id, canWrite);
 }
 
 /**

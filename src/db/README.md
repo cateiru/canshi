@@ -631,8 +631,9 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - API（`/api/v1`・`/api/v2`、`src/features/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
   `household_invitations` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   トークンを表示できるのは発行したときだけ
-  - 許可する範囲は `mcp_permissions` と同じ列（`accessPermissionColumns`）で持ち、リクエストごとにトークンと一緒に
-    読む。発行するときは何も許可していない状態から選び（#702）、発行した後から変えられる
+  - 権限は「読む」「書く」の 2 つで、「読む」はいつでも使える。「書く」を許可しているかを `can_write` で持つ（`0087`、#1126）。
+    NULL は、2 つに分ける前に発行した、`/api/v1` だけで使えるトークン。その範囲は `mcp_permissions` と同じ列
+    （`accessPermissionColumns`）で持つ
   - `expires_at` を過ぎたトークンは使えない。NULL は期限なし。期限が切れた行も、ユーザーが削除するまで残す
 - API へのアクセスは `api_access_logs` に 1 行ずつ残す。メソッド・パス（クエリは残さない。GraphQL は実行した項目の名前を添える）・応答のステータス・IP アドレス
   （`CF-Connecting-IP`）・User-Agent を持つ

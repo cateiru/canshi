@@ -63,6 +63,8 @@ export const API_OPERATION_GROUPS: ApiOperationGroup[] = [
         mutation(`create${name}`, `${label}を追加`),
         mutation(`update${name}`, `${label}を編集`),
       ]),
+      query("linkableExpenses", "通院に紐付けられる支出の一覧を取得"),
+      query("linkableHospitalVisits", "支出に紐付けられる通院の一覧を取得"),
       query("cleaningTarget", "掃除対象を 1 件取得"),
       query("medication", "服薬予定を 1 件取得"),
     ],
@@ -84,10 +86,6 @@ export const API_OPERATION_GROUPS: ApiOperationGroup[] = [
         "家のメンバー・ごはん商品・プリセット・ごはんの時間・メモのラベルなどを取得",
       ),
       mutation("updateHousehold", "家の名前を変更"),
-      mutation("removeHouseholdMember", "家のメンバーを外す"),
-      mutation("transferHouseholdOwnership", "家のオーナーを移譲"),
-      mutation("createHouseholdInvitation", "家への招待 URL を発行"),
-      mutation("revokeHouseholdInvitation", "家への招待 URL を無効化"),
     ],
   },
   {
@@ -109,11 +107,8 @@ export const API_OPERATION_GROUPS: ApiOperationGroup[] = [
     label: "そのほか",
     operations: [
       query("viewer", "トークンを発行したユーザーの名前を取得"),
-      query(
-        "searchCatalogFoodProducts",
-        "共通のごはん商品を検索（管理者だけ）",
-      ),
-      query("catalogFoodProduct", "共通のごはん商品を 1 件取得（管理者だけ）"),
+      query("searchCatalogFoodProducts", "共通のごはん商品を検索"),
+      query("catalogFoodProduct", "共通のごはん商品を 1 件取得"),
     ],
   },
 ];

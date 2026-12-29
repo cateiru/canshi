@@ -261,14 +261,14 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 ### 外部接続に公開する項目
 
-外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/external-access/presentation/graphql/restriction.ts` の表に
-書いた型・項目だけを公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。
+外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/api/presentation/restriction.ts` の表に書いた型・項目だけを
+公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。トークンは発行したユーザーとして動く。
 
 - 表にないものは公開されない。ただし、`fields` を並べていない型（記録の型など）に足した項目と、公開している入力に足した項目は、
-  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンに許可した範囲で守られているか、画面だけのものが
-  混ざっていないかを確かめ、公開しないものは `hiddenFields`・`hiddenInputFields` に書く
-- 公開するときは、項目の `check`（読む・書く前の確認）か、型の `isVisible`（返す値ごとの確認）のどちらかで、必ず範囲を確かめる。
-  書き込みは、入力で受け取る ID のすべてを `check` で確かめる（`mutationRules.ts`）
+  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンから使えてよいものかを確かめ、公開しないものは
+  `hiddenFields` に書く
+- 家・猫を参照できるかは、画面と同じリゾルバーが確かめる（`requireCat` など）。別の人の家・猫に使えないことを、公開した
+  すべての Query・Mutation について `restriction.test.ts` で確かめている
 - リゾルバーの中で、記録を操作した人には `ctx.actor` を渡す。`userActor(ctx.user)` にすると、トークンの操作が
   画面からの操作として残る
 

@@ -29,8 +29,8 @@ import {
   type ApiTokenAccess,
   findApiTokenAccess,
 } from "../infrastructure/queries";
-import { API_CALLER } from "./caller";
 import {
+  API_CALLER,
   type ApiOperation,
   collectApiOperations,
   toEndpointText,
@@ -233,6 +233,12 @@ async function authenticate(
   if (isApiTokenExpired(token, accessedAt)) {
     return unauthorized(
       "API トークンの有効期限が切れています。新しいトークンを発行してください",
+    );
+  }
+  // 「読む」「書く」で発行したトークンには、この版で使う細かい範囲がない
+  if (token.canWrite !== null) {
+    return unauthorized(
+      "このトークンは、/api/v1 では使えません。新しい API（/api/v2/graphql）を使ってください",
     );
   }
   // トークンのユーザーごとに数え、短い時間に集中したら断る（`src/features/rate-limits`）。

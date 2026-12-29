@@ -1,8 +1,3 @@
-import type { PermissionTree } from "@/features/external-access/domain/permissionRules";
-import {
-  type AccessPermissionsInput,
-  readPermissionsInput,
-} from "@/features/external-access/presentation/permissionTree";
 import {
   type GraphqlFormState,
   toGraphqlFormErrors,
@@ -31,33 +26,33 @@ export type ApiTokenFormState = Pick<
   "fieldErrors" | "formError"
 > & { issued?: IssuedApiToken };
 
-/** フォームの値を確かめて、API トークンを発行する。`tree` には、範囲を選ぶ欄に渡したものを渡す */
+/** フォームの値を確かめて、API トークンを発行する */
 export async function issueApiToken(
   formData: FormData,
-  tree: PermissionTree,
   create: (input: {
     name: string;
     expiration: ApiTokenExpirationEnum;
-    permissions: AccessPermissionsInput;
+    canWrite: boolean;
   }) => Promise<IssuedApiToken>,
 ): Promise<ApiTokenFormState> {
   const parsed = apiTokenFormSchema.safeParse({
     name: formData.get("name") ?? undefined,
     expiration: formData.get("expiration") ?? undefined,
+    canWrite: formData.get("canWrite"),
   });
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
   }
-  const { name, expiration } = parsed.data;
+  const { name, expiration, canWrite } = parsed.data;
   try {
     return {
       issued: await create({
         name,
         expiration: EXPIRATION_ENUM[expiration],
-        permissions: readPermissionsInput(formData, tree),
+        canWrite,
       }),
     };
   } catch (error) {
-    return toGraphqlFormErrors(error, { hiddenFields: ["permissions"] });
+    return toGraphqlFormErrors(error);
   }
 }
