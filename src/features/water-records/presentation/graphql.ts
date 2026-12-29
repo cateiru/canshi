@@ -17,7 +17,6 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { userActor } from "@/features/shared/recordActor";
 import {
   createWaterRecord,
   deleteWaterRecord,
@@ -168,12 +167,7 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
       resolve: async (_root, { catId, input }, ctx) => {
         const cat = await requireWritableCat(ctx, catId);
         const data = parseGraphqlInput(waterRecordFormSchema, input);
-        const id = await createWaterRecord(
-          cat.id,
-          data,
-          userActor(ctx.user),
-          ctx.env.DB,
-        );
+        const id = await createWaterRecord(cat.id, data, ctx.actor, ctx.env.DB);
         // 確かめた後に、ほかの人が猫をメモリーへ移したとき
         if (id === null) {
           throw memorialCatError();
@@ -198,13 +192,7 @@ export function defineWaterRecordGraphql(builder: GraphqlBuilder) {
           toWaterRecordFormValues(current),
         );
         if (
-          !(await updateWaterRecord(
-            cat.id,
-            id,
-            data,
-            userActor(ctx.user),
-            ctx.env.DB,
-          ))
+          !(await updateWaterRecord(cat.id, id, data, ctx.actor, ctx.env.DB))
         ) {
           throw notFoundError("記録");
         }

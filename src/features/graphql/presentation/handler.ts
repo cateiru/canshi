@@ -14,6 +14,7 @@ import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
+import { userActor } from "@/features/shared/recordActor";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
 import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
 import type { GraphqlEnv } from "./context";
@@ -82,6 +83,7 @@ async function handle(
   let isSessionEnded = false;
   const response = await server.fetch(request, {
     user,
+    actor: userActor(user),
     session: {
       token,
       end: () => {

@@ -11,7 +11,6 @@ import {
 import type { FormValues } from "@/features/external-access/presentation/operations/formValues";
 import type { MediaRecordType } from "@/features/media/domain/recordTypes";
 import { saveInputMedia } from "@/features/media/presentation/graphql";
-import { userActor } from "@/features/shared/recordActor";
 import type { GraphqlBuilder } from "./builder";
 import type { GraphqlContext } from "./context";
 import { dateRangeArgs, toDateRange } from "./dateRange";
@@ -217,7 +216,7 @@ export function defineCatRecordItem<Row extends { id: string }>(
       },
       resolve: async (_root, { catId, id }, ctx) => {
         const cat = await requireWritableCat(ctx, catId);
-        if (!(await remove(cat.id, id, userActor(ctx.user), ctx.env.DB))) {
+        if (!(await remove(cat.id, id, ctx.actor, ctx.env.DB))) {
           throw notFoundError(notFoundLabel);
         }
         return id;
@@ -313,7 +312,7 @@ export function defineCatRecordSave<
         const id = await create(
           cat,
           parseGraphqlInput(schema, withoutMedia(input)),
-          userActor(ctx.user),
+          ctx.actor,
           ctx.env.DB,
         );
         // 確かめた後に、ほかの人が猫をメモリーへ移したとき
@@ -343,7 +342,7 @@ export function defineCatRecordSave<
           values,
           await toFormValues(current, values, ctx.env.DB),
         );
-        if (!(await update(cat, id, data, userActor(ctx.user), ctx.env.DB))) {
+        if (!(await update(cat, id, data, ctx.actor, ctx.env.DB))) {
           throw notFoundError(definition.notFoundLabel ?? "記録");
         }
         return toResult(ctx, cat, id, input);

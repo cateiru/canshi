@@ -269,6 +269,9 @@ importers:
       '@dnd-kit/react':
         specifier: 0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@graphql-tools/utils':
+        specifier: 13.2.4
+        version: 13.2.4(graphql@17.1.0)
       '@hono/zod-openapi':
         specifier: ^1.6.3
         version: 1.7.0(hono@5.0.5)(zod@4.6.7)
@@ -296,6 +299,9 @@ importers:
       '@pothos/plugin-complexity':
         specifier: 4.2.3
         version: 4.2.3(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)
+      '@pothos/plugin-directives':
+        specifier: 4.3.4
+        version: 4.3.4(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)
       '@react-spring/web':
         specifier: 10.1.2
         version: 10.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3053,6 +3059,12 @@ packages:
 
   '@pothos/plugin-complexity@4.2.3':
     resolution: {integrity: sha512-pZToOeAuCuJR6Zt3mpXM9+VxOmYQsQI/XXY/Za65ALmEIBFmyOcwMoP5/nTWFNL8rPnulltP89Tw1xF4lunqVA==}
+    peerDependencies:
+      '@pothos/core': '*'
+      graphql: ^16.10.0 || ^17.0.0
+
+  '@pothos/plugin-directives@4.3.4':
+    resolution: {integrity: sha512-uNbGknoHz5wV9x5IH1jZCDZz8rfQgwqzrz19iht8hEpOsbfUzpnOZ0SrHtvky25yNEkVeHcLd+BKJYoAmHI/Ng==}
     peerDependencies:
       '@pothos/core': '*'
       graphql: ^16.10.0 || ^17.0.0
@@ -9456,6 +9468,11 @@ snapshots:
       graphql: 17.1.0
 
   '@pothos/plugin-complexity@4.2.3(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)':
+    dependencies:
+      '@pothos/core': 4.18.2(graphql@17.1.0)
+      graphql: 17.1.0
+
+  '@pothos/plugin-directives@4.3.4(@pothos/core@4.18.2(graphql@17.1.0))(graphql@17.1.0)':
     dependencies:
       '@pothos/core': 4.18.2(graphql@17.1.0)
       graphql: 17.1.0

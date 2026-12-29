@@ -2,7 +2,10 @@ import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
-import type { GraphqlContext } from "@/features/graphql/presentation/context";
+import type {
+  GraphqlContext,
+  GraphqlSession,
+} from "@/features/graphql/presentation/context";
 import { notFoundError } from "@/features/graphql/presentation/errors";
 import { viewerRef } from "@/features/users/presentation/graphql";
 import { formatDeviceName } from "../domain/deviceName";
@@ -25,11 +28,19 @@ type LogoutResult = { redirectTo: string | null };
 const logoutPayloadRef = graphqlObjectRef<LogoutResult>("LogoutPayload");
 
 /** この端末のセッションを削除した後に呼ぶ。応答で Cookie も消させる */
-export function endCurrentSession({ session, env, origin }: GraphqlContext): {
+export function endCurrentSession(ctx: GraphqlContext): {
   redirectTo: string;
 } {
-  session.end();
-  return { redirectTo: logoutDestination(env, origin) };
+  requireLoginSession(ctx).end();
+  return { redirectTo: logoutDestination(ctx.env, ctx.origin) };
+}
+
+/** 端末のログイン。外部接続の API には、端末を扱う項目を公開していないため、ないときは不具合 */
+function requireLoginSession({ session }: GraphqlContext): GraphqlSession {
+  if (!session) {
+    throw new Error("端末のログインがないリクエストです");
+  }
+  return session;
 }
 
 export function defineAuthGraphql(builder: GraphqlBuilder) {
@@ -54,8 +65,8 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
       type: [loginSessionRef(builder)],
       description:
         "ログインしている端末。このリクエストを送った端末が先頭で、ほかは新しくログインした順",
-      resolve: ({ id }, _args, { session, env }) =>
-        listUserSessions(id, session.token, env.DB),
+      resolve: ({ id }, _args, ctx) =>
+        listUserSessions(id, requireLoginSession(ctx).token, ctx.env.DB),
     }),
   );
 
@@ -79,7 +90,7 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
       type: logoutPayloadRef(builder),
       description: "このリクエストを送った端末をログアウトする",
       resolve: async (_root, _args, ctx) => {
-        await deleteSession(ctx.session.token, ctx.env.DB);
+        await deleteSession(requireLoginSession(ctx).token, ctx.env.DB);
         return endCurrentSession(ctx);
       },
     }),
@@ -111,7 +122,7 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
         const { deleted, isCurrent } = await deleteUserSession(
           ctx.user.id,
           id,
-          ctx.session.token,
+          requireLoginSession(ctx).token,
           ctx.env.DB,
         );
         if (!deleted) {

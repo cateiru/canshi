@@ -2,6 +2,7 @@ import type { GraphQLSchema } from "graphql";
 import type { User } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import type { Defer } from "@/features/shared/defer";
+import { userActor } from "@/features/shared/recordActor";
 import type { GraphqlEnv, GraphqlSession } from "../presentation/context";
 import { createGraphqlSchema } from "../presentation/schema";
 import { createGraphqlServer, GRAPHQL_PATH } from "../presentation/server";
@@ -49,6 +50,7 @@ export async function executeGraphql(
     }),
     {
       user,
+      actor: userActor(user),
       session: session ?? { token: "test-session", end: () => {} },
       env: { DB: TEST_D1, ...env } as GraphqlEnv,
       defer: defer ?? ((task) => void task()),

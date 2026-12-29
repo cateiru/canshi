@@ -22,7 +22,6 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
-import { userActor } from "@/features/shared/recordActor";
 import {
   loadSymptom,
   symptomRef,
@@ -271,13 +270,7 @@ async function setArchived(
   if ((medication.archivedAt !== null) === archived) {
     return medication;
   }
-  await setMedicationArchived(
-    cat.id,
-    id,
-    archived,
-    userActor(ctx.user),
-    ctx.env.DB,
-  );
+  await setMedicationArchived(cat.id, id, archived, ctx.actor, ctx.env.DB);
   return requireMedication(ctx, cat.id, id);
 }
 
