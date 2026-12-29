@@ -261,7 +261,7 @@ const refreshExpenses = refreshEverywhere([
   "linkableExpenses",
 ]);
 
-/** ごはんの時間は家ごとの設定で、家のどの猫のハイライトにも使う */
+/** ごはんの時間・商品は家に属し、家のどの猫のハイライトにも使う */
 const refreshHouseholdHighlights = refreshEverywhere(["highlights"]);
 
 /** 支出の追加・編集。通院の記録から読む病院代も変わる */
@@ -478,7 +478,8 @@ export const cacheOptions = {
       revokeHouseholdInvitation: refreshHousehold,
 
       createFoodProduct: refreshHouseholdList("foodProducts"),
-      updateFoodProduct: () => {},
+      // 量の単位を変えると、ハイライトの食べた量も変わる
+      updateFoodProduct: refreshHouseholdHighlights,
       deleteFoodProduct: removeEntity("FoodProduct"),
       archiveFoodProduct: refreshType("Household"),
       restoreFoodProduct: refreshType("Household"),

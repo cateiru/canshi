@@ -30,6 +30,12 @@ type FeedingTotalsItem = {
   estimatedKcal: number | null;
 };
 
+/** 推定値を日ごと・期間ごとに足すのに使う、1 回の食事 */
+export type FeedingEstimateRecord = {
+  occurredAt: Date;
+  items: FeedingTotalsItem[];
+};
+
 /**
  * すべての商品に推定値があるか。あいまいモードの記録は、基準量のない商品（基準量を持つ前の記録・
  * 外部接続で省略した記録）の推定値を持たない。一部だけを足すと実際より少なく見えるため、

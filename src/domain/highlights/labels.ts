@@ -1,4 +1,7 @@
-import type { LocalDate } from "@/domain/notifications/rules/localDate";
+import {
+  type LocalDate,
+  localDateToUtcMidnight,
+} from "@/domain/notifications/rules/localDate";
 import type { HighlightGroup } from "./highlight";
 
 /*
@@ -23,4 +26,11 @@ export function formatCount(count: number, unit: string): string {
 /** 「11月8日」 */
 export function formatMonthDay({ month, day }: LocalDate): string {
   return `${month}月${day}日`;
+}
+
+const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
+
+/** 「月」「火」など */
+export function formatWeekday(day: LocalDate): string {
+  return WEEKDAY_LABELS[localDateToUtcMidnight(day).getUTCDay()];
 }

@@ -12,6 +12,7 @@ import {
   LEFTOVER_LEVELS,
 } from "@/db/schema";
 import {
+  type FeedingEstimateRecord,
   hasFeedingEstimates,
   sumFeedingTotals,
 } from "@/domain/feeding-records/calculations";
@@ -21,7 +22,6 @@ import {
 } from "@/domain/feeding-records/schema";
 import {
   countFeedingRecords,
-  type FeedingEstimateRecord,
   type FeedingRecordItemWithProduct,
   getFeedingRecordRowForCat,
   listFeedingEstimates,

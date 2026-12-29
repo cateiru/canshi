@@ -20,6 +20,7 @@ import {
   type GivenAmountLevel,
   type LeftoverLevel,
 } from "@/db/schema";
+import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
 
 export type FeedingRecordItemWithProduct = {
   id: string;
@@ -175,22 +176,27 @@ export function countFeedingRecords(
   return countRecords(getDb(d1), feedingRecords, catIds);
 }
 
-/** グラフの 1 件分。推定値を足すのに使う項目だけを持つ */
-export type FeedingEstimateRecord = {
-  occurredAt: Date;
-  items: Pick<
-    FeedingRecordItemWithProduct,
-    "amountUnit" | "estimatedIntakeG" | "estimatedKcal"
-  >[];
-};
-
 /** 猫の ID → 期間内のごはんの記録の推定値。グラフの集計に使う。記録のない猫は含まない */
 export async function listFeedingEstimates(
   catIds: readonly string[],
   range: DateRange,
   d1: D1Database,
 ): Promise<Map<string, FeedingEstimateRecord[]>> {
-  const rows = await getDb(d1)
+  return groupFeedingEstimates(
+    await feedingEstimatesQuery(getDb(d1), catIds, range),
+  );
+}
+
+/**
+ * `listFeedingEstimates` の文だけを作る。ほかの読み取りと一緒に、1 回の `db.batch` で読むときに使い、
+ * 結果は `groupFeedingEstimates` で猫・記録ごとにまとめる
+ */
+export function feedingEstimatesQuery(
+  db: ReturnType<typeof getDb>,
+  catIds: readonly string[],
+  range: DateRange,
+) {
+  return db
     .select({
       recordId: feedingRecords.id,
       catId: feedingRecords.catId,
@@ -217,7 +223,12 @@ export async function listFeedingEstimates(
         withinDateRange(feedingRecords.occurredAt, range),
       ),
     );
+}
 
+/** 商品ごとの行（`feedingEstimatesQuery` の結果）を、猫の ID → 記録にまとめる */
+export function groupFeedingEstimates(
+  rows: Awaited<ReturnType<typeof feedingEstimatesQuery>>,
+): Map<string, FeedingEstimateRecord[]> {
   const byCatId = new Map<string, Map<string, FeedingEstimateRecord>>();
   for (const { recordId, catId, occurredAt, item } of rows) {
     const records = byCatId.get(catId) ?? new Map();

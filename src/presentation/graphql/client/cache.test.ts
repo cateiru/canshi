@@ -575,11 +575,11 @@ it("ハイライトの条件に使うものを書き込むと、先頭だけを�
   expect(ofCat).toHaveLength(3 * 13 + 7);
   // どのねこが変わるか、書き込みの引数からわからないもの
   const ofHousehold = names.filter((name) =>
-    /^(create|update|delete)(Expense|FeedingSchedule|HospitalVisit)$/.test(
+    /^(create|update|delete)(Expense|FeedingSchedule|HospitalVisit)$|^updateFoodProduct$/.test(
       name,
     ),
   );
-  expect(ofHousehold).toHaveLength(3 * 3);
+  expect(ofHousehold).toHaveLength(3 * 3 + 1);
 
   const catOf = (id: string) => {
     const highlights = [{ __typename: "Highlight", text: "文" }];
