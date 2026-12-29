@@ -23,7 +23,6 @@ query HighlightsPage($catId: ID!) {
 # ハイライトのカード（`HighlightCard`）に渡す項目。`highlights { ...HighlightCardFields }` と書く
 fragment HighlightCardFields on Highlight {
   kind
-  group
   recordTypes
   text
   chart {

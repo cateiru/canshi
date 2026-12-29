@@ -9,7 +9,7 @@ import type { HighlightChart } from "./charts";
  * `docs/context/highlights.md` にある
  */
 
-/** カードのまとまり。すべてを見るページの見出しと、並び順に使う */
+/** カードのまとまり。並び順にだけ使い、画面では見出しを付けて分けない */
 export const HIGHLIGHT_GROUPS = [
   /** 気にしておきたいこと */
   "attention",
@@ -56,7 +56,7 @@ export type Highlight = {
   placement?: "first" | "last";
 };
 
-/** まとまりの並び順。見出しの順（`HIGHLIGHT_GROUPS`）とは違い、早めに見てほしいものから並べる */
+/** まとまりの並び順。早めに見てほしいものから並べる */
 const GROUP_ORDER: Record<HighlightGroup, number> = {
   attention: 1,
   difference: 2,
