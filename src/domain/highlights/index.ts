@@ -1,6 +1,8 @@
 import type { Cat } from "@/db/schema";
 import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
 import { FEEDING_CALORIE_HIGHLIGHTS } from "./cards/feeding/calories";
+import { FEEDING_FOOD_PRODUCT_HIGHLIGHTS } from "./cards/feeding/foodProducts";
+import { FEEDING_SCHEDULE_HIGHLIGHTS } from "./cards/feeding/schedules";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
 import { type Highlight, sortHighlights } from "./highlight";
@@ -8,6 +10,8 @@ import type { HighlightSources } from "./sources";
 
 /** すべてのカードの組。同じ順位のカードは、この順に並ぶ */
 export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
+  FEEDING_SCHEDULE_HIGHLIGHTS,
+  FEEDING_FOOD_PRODUCT_HIGHLIGHTS,
   FEEDING_CALORIE_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
