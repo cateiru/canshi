@@ -16,6 +16,7 @@ const ACCENT_STORIES = [
   story("フォーム/Radio", "Default"),
   story("フォーム/Slider", "Default"),
   story("ナビゲーション/Tabs", "Default"),
+  story("ハイライト/HighlightCard", "All Charts"),
 ];
 
 // 標準のオレンジは上のライト・ダークで撮れているため除く。--color-accent-strong はライトとダークで
