@@ -23,6 +23,12 @@ export function formatCount(count: number, unit: string): string {
   return `${NUMBER_FORMATTER.format(count)}${unit}`;
 }
 
+/** 割合（%）を「9割」と表す。95% 以上は「10割」になるため「ほとんど」にする */
+export function formatTenths(percent: number): string {
+  const tenths = Math.round(percent / 10);
+  return tenths >= 10 ? "ほとんど" : `${tenths}割`;
+}
+
 /** 「11月8日」 */
 export function formatMonthDay({ month, day }: LocalDate): string {
   return `${month}月${day}日`;
