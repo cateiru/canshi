@@ -6,8 +6,10 @@ import {
 import {
   daysInPeriod,
   differenceRatio,
+  findSingleTop,
   findTimeClusters,
   isInPeriod,
+  recentMonths,
   recentPeriod,
   toDays,
   usualInterval,
@@ -59,6 +61,18 @@ describe("期間の区切り", () => {
   });
 });
 
+it("recentMonths は、年と、日の数の違う月をまたいで、月のはじめを古い順に並べる", () => {
+  expect(
+    recentMonths(parseDateOnly("2027-03-31"), 5).map(localDateKey),
+  ).toEqual([
+    "2026-11-01",
+    "2026-12-01",
+    "2027-01-01",
+    "2027-02-01",
+    "2027-03-01",
+  ]);
+});
+
 describe("usualInterval", () => {
   const daysOf = (...dates: string[]) => {
     const interval = usualInterval(dates.map((date) => at(`${date}T00:00`)));
@@ -96,6 +110,15 @@ it("differenceRatio は、比べるもとが 0 なら割合を求めない", () 
   expect(differenceRatio(150, 200)).toBe(-0.25);
   expect(differenceRatio(3, 2)).toBe(0.5);
   expect(differenceRatio(3, 0)).toBe(null);
+});
+
+it("findSingleTop は、いちばん大きいものが 2 つ以上あれば選ばない", () => {
+  const topOf = (...values: number[]) =>
+    findSingleTop(values, (value) => Math.round(value));
+
+  expect(topOf(1, 3, 2)).toBe(3);
+  expect(topOf(3.4, 2.6, 1)).toBe(null);
+  expect(topOf()).toBe(null);
 });
 
 describe("findTimeClusters", () => {

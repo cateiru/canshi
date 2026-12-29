@@ -1,5 +1,6 @@
 import {
   addDays,
+  addMonths,
   compareLocalDate,
   diffDays,
   getNaiveLocalDateParts,
@@ -43,6 +44,14 @@ export function daysInPeriod({ from, to }: Period): LocalDate[] {
   );
 }
 
+/** `lastDay` の月までの `count` か月を、古い順に並べる。どれも、月のはじめの日 */
+export function recentMonths(lastDay: LocalDate, count: number): LocalDate[] {
+  const lastMonth = { ...lastDay, day: 1 };
+  return Array.from({ length: count }, (_, index) =>
+    addMonths(lastMonth, index + 1 - count),
+  );
+}
+
 /** 「ふだんの間隔」に使う、直近の間隔の数。古い習慣に引っ張られないよう、すべての記録は使わない */
 export const USUAL_INTERVAL_COUNT = 5;
 
@@ -72,6 +81,19 @@ export function toDays(ms: number): number {
 /** `base` からどれだけ増減したかの割合。25% 減なら -0.25。`base` が 0 なら、割合にできないため null */
 export function differenceRatio(value: number, base: number): number | null {
   return base === 0 ? null : (value - base) / base;
+}
+
+/**
+ * 値がいちばん大きいもの。同じ値のものがほかにもあれば、「いちばん」とは言えないため null。
+ * 文と食い違わないよう、`toValue` では表示するのと同じ丸めた値を返す
+ */
+export function findSingleTop<Item>(
+  items: readonly Item[],
+  toValue: (item: Item) => number,
+): Item | null {
+  const max = Math.max(...items.map(toValue));
+  const tops = items.filter((item) => toValue(item) === max);
+  return tops.length === 1 ? tops[0] : null;
 }
 
 /** 記録の時刻がまとまっている時間帯 */
