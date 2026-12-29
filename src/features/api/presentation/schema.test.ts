@@ -25,13 +25,12 @@ import {
   weightRecords,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
-import { createGraphqlSchema } from "@/features/graphql/presentation/schema";
 import {
   errorCodeOf,
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { API_RESTRICTION } from "./restriction";
+import { createApiSchema } from "./schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
@@ -39,7 +38,7 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
  * トークンは発行したユーザーとして動き、家・猫を参照できるかは画面と同じリゾルバーが確かめる。公開したものの
  * どれかがそれを忘れると、他人の家の記録まで使えてしまうため、公開したすべての Query・Mutation で確かめる
  */
-const schema = createGraphqlSchema(API_RESTRICTION);
+const schema = createApiSchema();
 const queryFields = Object.values(schema.getQueryType()?.getFields() ?? {});
 const mutationFields = Object.values(
   schema.getMutationType()?.getFields() ?? {},

@@ -125,6 +125,7 @@ export function defineVomitRecordGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: vomitRecordFormSchema,
       toFormValues: toVomitRecordFormValues,
       create: ({ id: catId }, ...args) => createVomitRecord(catId, ...args),

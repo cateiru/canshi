@@ -111,9 +111,15 @@ test("API トークンを発行して API を呼び、書き込みの許可を�
 
   // API を試す画面で、トークンを入れて実行する
   const graphiql = await page.context().newPage();
-  await graphiql.goto("/api/v2/graphql");
-  await graphiql.getByText('"Bearer canshi_xxxx"').dblclick();
-  await graphiql.keyboard.insertText(token);
+  // エディターを描き終わる前に選ぶと、見本のトークンを置き換えられないため、入るまで開き直す
+  await expect(async () => {
+    await graphiql.goto("/api/v2/graphql");
+    await graphiql.getByText('"Bearer canshi_xxxx"').dblclick();
+    await graphiql.keyboard.insertText(token);
+    await expect(
+      graphiql.getByText(`"Bearer ${token.slice(0, 16)}`),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   await graphiql.getByRole("button", { name: /^Execute query/ }).click();
   await expect(
     graphiql.getByRole("region", { name: "Result Window" }),

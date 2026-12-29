@@ -123,6 +123,7 @@ export function defineMedicationDoseGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: doseInputSchema,
       toFormValues: (dose) => ({
         ...toMedicationDoseFormValues(dose),

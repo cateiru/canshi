@@ -3,7 +3,7 @@ import type { ZodRawShape, z } from "zod";
 /**
  * AI との接続から行える操作の型。操作の実装は通信の方式に依存させず、MCP のツール
  * （`src/features/mcp/presentation/agent.ts`）として公開する。API は、この操作ではなく GraphQL を使う
- * （`../graphql/restriction.ts`）
+ * （`src/features/api/presentation/schema.ts`）
  */
 
 /** 操作に失敗した理由の種類 */

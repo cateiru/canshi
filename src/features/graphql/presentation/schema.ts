@@ -39,7 +39,6 @@ import { defineWaterRecordGraphql } from "@/features/water-records/presentation/
 import { defineWeightRecordGraphql } from "@/features/weight-records/presentation/graphql";
 import { createGraphqlBuilder, type GraphqlBuilder } from "./builder";
 import { definePaginationGraphql } from "./pagination";
-import type { SchemaRestriction } from "./restriction";
 
 /** 機能ごとの定義。機能を足したらここに並べる */
 const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
@@ -89,12 +88,10 @@ const DEFINITIONS: readonly ((builder: GraphqlBuilder) => void)[] = [
  * 機能ごとの定義を 1 つのスキーマにまとめる。
  *
  * 1 つの builder をモジュールで共有して import の副作用で型を足すと、開発サーバーでファイルを変えたときに
- * 同じ型を 2 回足してエラーになる。そのため、作るたびに新しい builder を機能ごとの関数に渡す。
- *
- * `restriction` を渡すと、同じ定義のうち、その表に書いた型・項目だけを公開するスキーマになる
+ * 同じ型を 2 回足してエラーになる。そのため、作るたびに新しい builder を機能ごとの関数に渡す
  */
-export function createGraphqlSchema(restriction?: SchemaRestriction) {
-  const builder = createGraphqlBuilder(restriction);
+export function createGraphqlSchema() {
+  const builder = createGraphqlBuilder();
   for (const define of DEFINITIONS) {
     define(builder);
   }

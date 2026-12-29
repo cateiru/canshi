@@ -184,6 +184,7 @@ export function defineCatNotificationSettingsGraphql(builder: GraphqlBuilder) {
 
   builder.mutationField("updateCatNotificationSettings", (t) =>
     t.field({
+      directives: { api: {} },
       type: defineSavePayload(
         builder,
         "CatNotificationSettings",

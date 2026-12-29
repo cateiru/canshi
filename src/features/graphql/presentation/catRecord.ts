@@ -197,6 +197,8 @@ export function defineCatRecordItem<Row extends { id: string }>(
     t.field({
       type: withoutShape(type),
       nullable: true,
+      // 記録の一覧と同じく、外部接続の API でも読める
+      directives: { api: {} },
       description: `${label} 1 件。見つからなければ NOT_FOUND`,
       args: {
         catId: t.arg.id({ required: true }),
@@ -257,6 +259,8 @@ type CatRecordSaveDefinition<
   ) => Promise<boolean>;
   /** 写真を持つ記録の種別。指定すると、入力の `mediaAssetIds` を添付に反映する */
   mediaType?: MediaRecordType;
+  /** 追加・編集を、外部接続の API にも公開する（`./externalSchema.ts`） */
+  api?: boolean;
 };
 
 /** 作成・編集の入力。`mediaAssetIds` のほかは、画面のフォームと同じ名前の項目にする */
@@ -283,6 +287,7 @@ export function defineCatRecordSave<
 ) {
   const { name, label, type, schema, toFormValues, create, update, mediaType } =
     definition;
+  const directives = definition.api ? { api: {} } : undefined;
   const payload = defineSavePayload(builder, name, type, {
     hasMedia: mediaType !== undefined,
   });
@@ -302,6 +307,7 @@ export function defineCatRecordSave<
   builder.mutationField(`create${name}`, (t) =>
     t.field({
       type: payload,
+      directives,
       description: `${label}を追加する`,
       args: {
         catId: t.arg.id({ required: true }),
@@ -327,6 +333,7 @@ export function defineCatRecordSave<
   builder.mutationField(`update${name}`, (t) =>
     t.field({
       type: payload,
+      directives,
       description: `${label}を編集する`,
       args: {
         catId: t.arg.id({ required: true }),

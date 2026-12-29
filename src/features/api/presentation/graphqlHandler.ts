@@ -18,7 +18,6 @@ import {
   graphqlErrorResponse,
 } from "@/features/graphql/presentation/errors";
 import { isJsonRequest } from "@/features/graphql/presentation/requestGuard";
-import { createGraphqlSchema } from "@/features/graphql/presentation/schema";
 import { createGraphqlServer } from "@/features/graphql/presentation/server";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
@@ -33,7 +32,7 @@ import {
   deferApiAccessLog,
 } from "./authenticate";
 import { WRITE_NOT_ALLOWED_MESSAGE } from "./messages";
-import { API_RESTRICTION } from "./restriction";
+import { createApiSchema } from "./schema";
 
 /** 実行しているリクエストの、トークンの権限と、Query・Mutation の項目の名前（アクセス履歴に残す） */
 type ApiRequestState = { canWrite: boolean; fields: readonly string[] };
@@ -115,7 +114,7 @@ function rootFieldNames(
 let api: ReturnType<typeof createApi> | undefined;
 
 function createApi() {
-  const schema = createGraphqlSchema(API_RESTRICTION);
+  const schema = createApiSchema();
   return {
     schema,
     server: createGraphqlServer(schema, {

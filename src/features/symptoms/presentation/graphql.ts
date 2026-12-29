@@ -158,6 +158,7 @@ export function defineSymptomGraphql(builder: GraphqlBuilder) {
     builder,
     {
       ...definition,
+      api: true,
       schema: symptomFormSchema,
       toFormValues: toSymptomFormValues,
       create: async ({ id: catId }, ...args) =>
