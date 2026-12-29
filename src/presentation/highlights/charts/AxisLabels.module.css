@@ -1,0 +1,20 @@
+.labels {
+  font-size: var(--text-chart);
+  line-height: var(--line-height-heading);
+  color: var(--color-ink-muted);
+}
+
+.start {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.end {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.middle {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+}

@@ -1,0 +1,20 @@
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+  margin-bottom: var(--space-1);
+}
+
+.bar {
+  flex-basis: 0;
+  min-width: 0;
+  height: 10px;
+  border-radius: 3px;
+  background-color: var(--highlight-track);
+}
+
+.bar[data-marked="true"] {
+  height: 100%;
+  background-color: var(--highlight-emphasis);
+}

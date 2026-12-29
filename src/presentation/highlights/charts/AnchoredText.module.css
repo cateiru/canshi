@@ -1,0 +1,25 @@
+/* 位置を決めた文字を、同じ行に重ねて並べる */
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.line > * {
+  grid-area: 1 / 1;
+}
+
+.box {
+  display: flex;
+}
+
+.box[data-side="right"] {
+  direction: rtl;
+}
+
+.text {
+  flex-shrink: 0;
+  /* 箱に入らないときは 0 になり、箱の始まりの端がそろう */
+  margin-inline: auto;
+  direction: ltr;
+  white-space: nowrap;
+}

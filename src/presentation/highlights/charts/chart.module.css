@@ -28,6 +28,11 @@
 /* グラフの下に添える補足 */
 .note {
   composes: label;
+  margin-top: var(--space-2);
+}
+
+/* 補足が続くときは、ひとまとまりに見えるよう詰める */
+.note + .note {
   margin-top: var(--space-1);
 }
 
@@ -40,4 +45,15 @@
 
 .bar[data-emphasized="true"] {
   background-color: var(--highlight-emphasis);
+}
+
+/* 線の上の点。隣の点・線と重なっても数えられるよう、面の色で縁取る */
+.dot {
+  /* 縁取りを含む大きさ */
+  width: var(--dot-size, 14px);
+  height: var(--dot-size, 14px);
+  border: var(--dot-outline, 2px) solid var(--highlight-surface);
+  border-radius: 50%;
+  background-color: var(--highlight-emphasis);
+  translate: -50% -50%;
 }

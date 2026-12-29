@@ -1,0 +1,29 @@
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-chart);
+  line-height: var(--line-height-heading);
+  color: var(--color-ink-muted);
+}
+
+.circle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--highlight-compare);
+  border-radius: 50%;
+}
+
+.circle[data-marked="true"] {
+  border-color: var(--highlight-emphasis);
+  color: var(--color-bg);
+  background-color: var(--highlight-emphasis);
+}
