@@ -25,6 +25,7 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | Web Analytics のサイト（LP の `about.canshi.app`） | 管理する | `web-analytics.tf` |
 | ゾーン `canshi.app` の Web Analytics（自動の差し込み） | 管理しない（ダッシュボードで無効にしたまま使わない。有効にするとメインアプリにもビーコンが入る） | - |
 | Bot Fight Mode | 無効になっているかを確かめるだけ（有効なら警告） | `zone.tf` |
+| ゾーンの設定（Always Use HTTPS） | 管理する | `zone.tf` |
 | ゾーン（`canshi.app`） | 名前で参照するだけ | `main.tf` |
 | Worker（`canshi`・`canshi-admin`・`canshi-lp`） | 名前で参照するだけ（プレビューの Worker の ID と workers.dev の URL を引く。ない Worker があると plan が失敗する） | `main.tf` |
 | 共有の IdP・ポリシー（`Cloudflare account members`） | ID で参照するだけ（ほかのプロジェクトと共有している） | `variables.tf` |
@@ -32,7 +33,7 @@ Terraform と同じだが、OpenTofu もこの名前で読む。
 | 送信ドメインの DNS レコード（MX・SPF・DKIM・DMARC） | 管理しない（Email Service が作って持つ。`auth0/README.md` の「メールの送信」） | - |
 | メールの送信に使う API トークン | 管理しない（ダッシュボードで作る。`auth0/README.md` の「メールの送信」） | - |
 | Workers Builds の設定（ビルドコマンド・Build watch paths など） | 管理しない（プロバイダにリソースがない。Cloudflare CLI の `cf builds` で操作する） | - |
-| Registrar・Zero Trust の組織・ゾーンの設定（既定値のまま） | 管理しない | - |
+| Registrar・Zero Trust の組織・ゾーンの設定（Always Use HTTPS を除き、既定値のまま） | 管理しない | - |
 
 `canshi.app` の DNS レコードは、Worker のカスタムドメインが作ったものと、Email Service が送信ドメインのために
 作ったもので、どれも手では作っていない（2026-12 時点）。
@@ -86,6 +87,7 @@ Cloudflare の API トークンを環境変数 `CLOUDFLARE_API_TOKEN` で渡す�
 | Account | Account Settings（Edit。Web Analytics のサイト） |
 | Zone（`canshi.app` だけ） | Zone（Read） |
 | Zone（`canshi.app` だけ） | Bot Management（Read） |
+| Zone（`canshi.app` だけ） | Zone Settings（Edit。Always Use HTTPS） |
 
 plan だけなら、Edit を Read に、Tag Write を Tag Read にしたトークンでよい（タグの API は apply のときにしか呼ばない）。
 トークンは使い終わったら消すか、短い有効期限を付ける。
