@@ -89,7 +89,7 @@ export default function ApiHelpPage() {
               ),
               screenshot: {
                 name: "api-token-new",
-                alt: "APIトークンを発行する画面。トークンの名前と有効期限、権限の「読む」「書く」が並んでいる",
+                alt: "APIトークンを発行する画面。有効期限と、権限の「読む」「書く」のチェックボックスが並んでいる",
               },
             },
             {
