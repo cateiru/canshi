@@ -22,6 +22,10 @@ import {
 } from "@/domain/cats/memorial";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import {
+  CatHighlights,
+  useCatHighlights,
+} from "@/presentation/highlights/CatHighlights";
 import { notFound } from "@/presentation/navigation/router";
 import { PageTitle } from "@/presentation/shared/PageTitle";
 import { BirthdayCelebration } from "./BirthdayCelebration";
@@ -34,9 +38,11 @@ import { MemorialBadge } from "./MemorialBadge";
 import { MemorialNotice } from "./MemorialNotice";
 import { RecordNavGrid } from "./RecordNavGrid";
 
-/** 猫の詳細。基本情報と、記録への導線を出す */
+/** 猫の詳細。基本情報と、記録への導線・ハイライトを出す */
 export function CatDetailPage({ catId }: { catId: string }) {
   const query = useGraphqlQuery(CatDetailPageDocument, { id: catId });
+  // 基本情報を読み終わるのを待たずに、同時に読み始める
+  const highlightsQuery = useCatHighlights(catId);
 
   if (query.status !== "success") {
     return (
@@ -103,7 +109,7 @@ export function CatDetailPage({ catId }: { catId: string }) {
       <Collapsible
         title="基本情報"
         storageKey="canshi:cat-basic-info-expanded"
-        // 開閉を読むまでは、下の記録の導線も CatDetailPage.module.css で隠す
+        // 開閉を読むまでは、下の記録の導線・ハイライトも CatDetailPage.module.css で隠す
         reserveExpandedSpace
       >
         <Badge>{SEX_LABEL[cat.sex]}</Badge>
@@ -141,6 +147,8 @@ export function CatDetailPage({ catId }: { catId: string }) {
         </Heading>
         <RecordNavGrid catId={cat.id} />
       </section>
+
+      <CatHighlights catId={cat.id} query={highlightsQuery} />
     </main>
   );
 }
