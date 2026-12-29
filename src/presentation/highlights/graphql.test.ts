@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cats,
+  feedingRecordItems,
+  feedingRecords,
+  foodProducts,
   notificationSettings,
   shampooRecords,
   type User,
@@ -44,6 +47,38 @@ const insertShampoos = (
       ...values,
     })),
   );
+
+/** `date` の 19 時に、`kcal` ずつ食べたごはんの記録。null は、量のわからない記録 */
+async function insertFeedings(
+  catId: string,
+  feedings: [date: string, kcal: number | null][],
+  values: Partial<typeof feedingRecords.$inferInsert> = {},
+) {
+  await db
+    .insert(foodProducts)
+    .values({
+      id: "dry",
+      householdId: "house-1",
+      name: "ドライフード",
+      kcalPer100g: 400,
+      packageAmountG: 500,
+      nutritionType: "complete",
+      textureType: "dry",
+    })
+    .onConflictDoNothing();
+  for (const [date, kcal] of feedings) {
+    const [{ id }] = await db
+      .insert(feedingRecords)
+      .values({ catId, occurredAt: new Date(`${date}T19:00:00Z`), ...values })
+      .returning();
+    await db.insert(feedingRecordItems).values({
+      feedingRecordId: id,
+      foodProductId: "dry",
+      estimatedIntakeG: kcal === null ? null : kcal / 4,
+      estimatedKcal: kcal,
+    });
+  }
+}
 
 /** 73 日・67 日あいているため、ふだんの間隔は 70 日。きょうは、最後のシャンプーから 44 日 */
 const DATES = ["2026-06-21", "2026-09-02", "2026-11-08"];
@@ -163,6 +198,45 @@ describe("Cat.highlights", () => {
     await insertShampoos("cat-1", ["2026-12-23"]);
 
     expect(await readTexts()).toEqual([YEAR_COUNT_TEXT, USUAL_INTERVAL_TEXT]);
+  });
+
+  it("ごはんの記録は、きのうまでの 4 週間を読む。削除したもの・別のねこのものは数えない", async () => {
+    const daily = (from: string, kcal: number): [string, number][] =>
+      Array.from({ length: 7 }, (_, index) => [
+        new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10),
+        kcal,
+      ]);
+    await insertFeedings("cat-1", [
+      // 3 週前の最初の日（11 月 24 日）より前は数えない
+      ["2026-11-23", 9000],
+      ...daily("2026-11-24", 240),
+      ...daily("2026-12-01", 232),
+      ...daily("2026-12-08", 228),
+      ...daily("2026-12-15", 200),
+      // 途中のきょう・先の日付
+      ["2026-12-22", 8],
+      ["2026-12-23", 9000],
+    ]);
+    await insertFeedings("cat-1", [["2026-12-20", 9000]], {
+      deletedAt: new Date(),
+    });
+    await insertFeedings("memorial", [["2026-12-20", 9000]]);
+
+    expect(await readTexts()).toEqual([
+      "カロリーが、3週続けて減っています。",
+      "カロリーが、先週より1日28kcal少なめです。",
+    ]);
+
+    // 量のわからない記録がある日は、日ごと除く
+    await insertFeedings("cat-1", [
+      ["2026-12-21", null],
+      ["2026-12-20", null],
+    ]);
+    expect(await readTexts()).toHaveLength(2);
+    await insertFeedings("cat-1", [["2026-12-19", null]]);
+    expect(await readTexts()).toEqual([]);
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {
