@@ -1,0 +1,17 @@
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.square {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--highlight-compare);
+  border-radius: 5px;
+}
+
+.square[data-filled="true"] {
+  border-color: var(--highlight-emphasis);
+  background-color: var(--highlight-emphasis);
+}

@@ -16,6 +16,15 @@
   color: var(--color-ink-muted);
 }
 
+/* 商品・薬・掃除対象などの名前。長いときは 2 行で省略する（全文は、移った先の一覧で読める） */
+.name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* グラフの下に添える補足 */
 .note {
   composes: label;

@@ -1,0 +1,27 @@
+.scores {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.score {
+  padding: var(--space-1) 0;
+  border: 2px solid var(--highlight-compare);
+  border-radius: var(--radius-base);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  text-align: center;
+}
+
+.score[data-previous="true"] {
+  border-style: dashed;
+  border-color: var(--highlight-emphasis);
+}
+
+.score[data-current="true"] {
+  border-style: solid;
+  border-color: var(--highlight-emphasis);
+  color: var(--color-bg);
+  background-color: var(--highlight-emphasis);
+}

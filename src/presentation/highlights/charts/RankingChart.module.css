@@ -1,0 +1,22 @@
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.header[data-emphasized="true"] > :first-child {
+  color: var(--color-ink);
+}
+
+.bar {
+  height: 10px;
+}
