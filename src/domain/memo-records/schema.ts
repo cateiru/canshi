@@ -25,7 +25,7 @@ const selectedLabelSchema = z.object(
 
 /**
  * ラベルは、外部接続の操作では家にあるラベルの ID（`labelIds`）で、画面のフォームでは
- * `labels` で指定する（付け方は `./memoRecord.ts` の `resolveMemoLabels` 参照）。
+ * `labels` で指定する（付け方は `src/domain/entity/memoRecord.ts` の `resolveMemoLabels` 参照）。
  *
  * 「日付を残す」を外したときは日付・時刻の欄を送らないため、日付・時刻は
  * 日付を残すときだけ検証する

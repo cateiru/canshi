@@ -1,8 +1,8 @@
+import type { CleaningTargetFormInput } from "@/domain/cleaning/targetSchema";
 import {
   type CleaningTargetContent,
   toCleaningTargetContent,
-} from "@/domain/cleaning/cleaningTarget";
-import type { CleaningTargetFormInput } from "@/domain/cleaning/targetSchema";
+} from "@/domain/entity/cleaningTarget";
 import { createCleaningTargetRepository } from "../infrastructure/cleaningTargetRepository";
 
 /*

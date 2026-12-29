@@ -4,7 +4,7 @@ import {
   type ResolvedExpenseLinks,
   resolveExpenseLinks,
   toExpenseRecordContent,
-} from "@/domain/expenses/expenseRecord";
+} from "@/domain/entity/expenseRecord";
 import type {
   ExpenseFormFieldErrors,
   ExpenseFormInput,

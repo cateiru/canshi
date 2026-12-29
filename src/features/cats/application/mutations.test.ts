@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, householdMembers, households, users } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import type { CatValues, NewCatValues } from "@/domain/cats/cat";
+import type { CatValues, NewCatValues } from "@/domain/entity/cat";
 import {
   createCatForUser,
   markCatNeuteredForUser,

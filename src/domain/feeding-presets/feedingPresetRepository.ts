@@ -1,4 +1,4 @@
-import type { FeedingPresetContent } from "./feedingPreset";
+import type { FeedingPresetContent } from "@/domain/entity/feedingPreset";
 
 /**
  * ごはんプリセットの保存先。書き込みは、ユーザーがプリセットの家のメンバーであることを

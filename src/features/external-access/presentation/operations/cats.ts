@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { CAT_COAT_COLORS, CAT_NEUTER_STATUSES, type Cat } from "@/db/schema";
-import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
 import { COAT_COLOR_LABEL } from "@/domain/cats/labels";
 import {
   BIRTH_DATE_PRECISIONS,
@@ -8,6 +7,10 @@ import {
   catFormSchema,
   resolveBirthDate,
 } from "@/domain/cats/schema";
+import {
+  type CatValues,
+  HOUSEHOLD_NOT_ALLOWED_ERROR,
+} from "@/domain/entity/cat";
 import { toCatNotificationSettingsInput } from "@/domain/notifications/notificationSettings";
 import { catNotificationSettingsFormSchema } from "@/domain/notifications/settingsSchema";
 import {

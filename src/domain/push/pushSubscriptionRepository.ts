@@ -1,4 +1,4 @@
-import type { PushSubscriptionKeys } from "./pushSubscription";
+import type { PushSubscriptionKeys } from "@/domain/entity/pushSubscription";
 
 /** テスト通知の予約の結果 */
 export type RequestTestPushResult =

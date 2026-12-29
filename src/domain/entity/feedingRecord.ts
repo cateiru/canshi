@@ -3,20 +3,20 @@ import type {
   FeedingRecordItem,
   FoodProduct,
 } from "@/db/schema";
-import { isArchivedFoodProduct } from "@/domain/food-products/foodProduct";
+import { isArchivedFoodProduct } from "@/domain/entity/foodProduct";
+import {
+  estimateApproximateIntake,
+  roundEstimatedAmount,
+} from "@/domain/feeding-records/approximateAmounts";
+import {
+  calculateEstimatedIntakeG,
+  calculateEstimatedKcal,
+} from "@/domain/feeding-records/calculations";
+import type { FeedingRecordFormInput } from "@/domain/feeding-records/schema";
 import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/domain/food-products/labels";
 import { NOTIFY_TIMEZONE } from "@/domain/notifications/defaults";
 import { getNaiveLocalNow } from "@/domain/notifications/rules/localDate";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import {
-  estimateApproximateIntake,
-  roundEstimatedAmount,
-} from "./approximateAmounts";
-import {
-  calculateEstimatedIntakeG,
-  calculateEstimatedKcal,
-} from "./calculations";
-import type { FeedingRecordFormInput } from "./schema";
 
 /**
  * ごはん記録（エンティティ）。猫（`catId`）に属し、明細（`FeedingRecordItem`）を持つ。

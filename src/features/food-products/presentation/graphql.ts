@@ -4,11 +4,11 @@ import {
   type FoodProduct,
   foodProducts,
 } from "@/db/schema";
-import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
+import { HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/entity/cat";
 import {
   type ChangeFoodProductResult,
   isArchivedFoodProduct,
-} from "@/domain/food-products/foodProduct";
+} from "@/domain/entity/foodProduct";
 import {
   FOOD_PRODUCT_ARCHIVE_IN_PRESET_MESSAGE,
   FOOD_PRODUCT_ARCHIVED_MESSAGE,

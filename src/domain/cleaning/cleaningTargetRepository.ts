@@ -1,7 +1,7 @@
 import type {
   CleaningTargetContent,
   CleaningTargetSchedule,
-} from "./cleaningTarget";
+} from "@/domain/entity/cleaningTarget";
 
 /**
  * 掃除対象の保存先。どの操作も猫（`catId`）で絞り、別の猫の掃除対象には触れない。

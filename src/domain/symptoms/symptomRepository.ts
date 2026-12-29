@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { SymptomContent } from "./symptom";
+import type { SymptomContent } from "@/domain/entity/symptom";
 
 /**
  * 症状の記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。

@@ -1,5 +1,4 @@
 import type { SubmittedBirthDate } from "@/domain/cats/birthDate";
-import type { CatValues } from "@/domain/cats/cat";
 import {
   type AnniversaryDates,
   type MemorialFormFieldErrors,
@@ -15,6 +14,7 @@ import {
   readSubmittedCatChoices,
   type SubmittedCatChoices,
 } from "@/domain/cats/submittedChoices";
+import type { CatValues } from "@/domain/entity/cat";
 import {
   type GraphqlFormState,
   submitGraphqlForm,

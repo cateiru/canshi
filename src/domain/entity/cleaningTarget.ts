@@ -1,5 +1,5 @@
 import type { CleaningTarget } from "@/db/schema";
-import { cleaningFrequency } from "./cleaningFrequency";
+import { cleaningFrequency } from "@/domain/cleaning/cleaningFrequency";
 
 /** 掃除対象（エンティティ）。猫（`catId`）に属し、実施記録（`CleaningRecord`）を持つ */
 export type { CleaningTarget };

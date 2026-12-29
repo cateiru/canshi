@@ -1,4 +1,4 @@
-import { disabledFeedingNotificationKinds } from "@/domain/feeding-schedules/feedingSchedule";
+import { disabledFeedingNotificationKinds } from "@/domain/entity/feedingSchedule";
 import type {
   FeedingScheduleFormInput,
   FeedingScheduleNotifyFormInput,

@@ -1,5 +1,5 @@
 import { Badge, type BadgeColor } from "@/components/ui";
-import type { InquiryDisplayStatus } from "@/domain/inquiries/inquiry";
+import type { InquiryDisplayStatus } from "@/domain/entity/inquiry";
 import { INQUIRY_STATUS_LABEL } from "@/domain/inquiries/labels";
 
 const STATUS_COLOR: Record<InquiryDisplayStatus, BadgeColor> = {

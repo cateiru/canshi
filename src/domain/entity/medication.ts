@@ -1,6 +1,6 @@
 import type { Medication } from "@/db/schema";
-import { medicationPeriod } from "./medicationPeriod";
-import type { MedicationFormInput } from "./schema";
+import { medicationPeriod } from "@/domain/medications/medicationPeriod";
+import type { MedicationFormInput } from "@/domain/medications/schema";
 
 /** 服薬予定（エンティティ）。ID で区別し、猫（`catId`）に属する。投薬実績（`MedicationDose`）を持つ */
 export type { Medication };

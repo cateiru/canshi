@@ -8,7 +8,7 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
-import { MAX_AWAITING_INQUIRIES } from "@/domain/inquiries/inquiry";
+import { MAX_AWAITING_INQUIRIES } from "@/domain/entity/inquiry";
 import {
   AWAITING_INQUIRIES_LIMIT_MESSAGE,
   CLOSED_INQUIRY_MESSAGE,

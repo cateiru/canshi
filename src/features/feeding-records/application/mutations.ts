@@ -3,7 +3,7 @@ import {
   completesFeedingNotifications,
   feedingRecordFoodProductIds,
   toFeedingRecordContent,
-} from "@/domain/feeding-records/feedingRecord";
+} from "@/domain/entity/feedingRecord";
 import type { FeedingRecordFormInput } from "@/domain/feeding-records/schema";
 import { createFeedingRecordRepository } from "../infrastructure/feedingRecordRepository";
 import { listFeedingRecordItemRows } from "../infrastructure/queries";

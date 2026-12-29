@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { NotificationTarget } from "./notification";
+import type { NotificationTarget } from "@/domain/entity/notification";
 
 /**
  * 通知の保存先。`userId` を受け取る操作は、ユーザーが参照できる通知（ユーザーの家の猫・

@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import { toPoopRecordContent } from "@/domain/poop-records/poopRecord";
+import { toPoopRecordContent } from "@/domain/entity/poopRecord";
 import type { PoopRecordFormInput } from "@/domain/poop-records/schema";
 import { createPoopRecordRepository } from "../infrastructure/poopRecordRepository";
 

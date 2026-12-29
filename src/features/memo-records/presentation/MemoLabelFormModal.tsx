@@ -1,12 +1,12 @@
 import { type FormEvent, useState, useTransition } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Alert, Button, FormField, Modal } from "@/components/ui";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import {
   MEMO_LABEL_NAME_MAX_LENGTH,
   type MemoLabelFormFieldErrors,
   type MemoLabelFormInput,
 } from "@/domain/memo-records/labelSchema";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import styles from "./MemoLabelFormModal.module.css";
 import type { MemoLabelFormResult } from "./saveMemoLabel";
 

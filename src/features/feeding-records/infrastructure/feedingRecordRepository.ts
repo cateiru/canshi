@@ -12,7 +12,7 @@ import {
 import type {
   FeedingRecordContent,
   FeedingRecordItemContent,
-} from "@/domain/feeding-records/feedingRecord";
+} from "@/domain/entity/feedingRecord";
 import type { FeedingRecordRepository } from "@/domain/feeding-records/feedingRecordRepository";
 import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
 

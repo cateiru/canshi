@@ -1,4 +1,4 @@
-import type { Cat } from "@/domain/cats/cat";
+import type { Cat } from "@/domain/entity/cat";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import type { CatProfileFieldsFragment } from "./cats.generated";
 

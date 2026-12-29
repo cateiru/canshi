@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
+import { toShampooRecordContent } from "@/domain/entity/shampooRecord";
 import type { ShampooRecordFormInput } from "@/domain/shampoo-records/schema";
-import { toShampooRecordContent } from "@/domain/shampoo-records/shampooRecord";
 import { createShampooRecordRepository } from "../infrastructure/shampooRecordRepository";
 
 /*

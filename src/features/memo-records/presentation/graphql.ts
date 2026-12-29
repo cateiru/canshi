@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { RecordPageRequest } from "@/db/recordPages";
 import type { MemoRecord } from "@/db/schema";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { MEMO_RECORD_MEDIA_TYPE } from "@/domain/memo-records/media";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import { memoRecordFormSchema } from "@/domain/memo-records/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {

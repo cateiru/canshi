@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CleaningTargetWithStatus } from "@/domain/cleaning/cleaningTarget";
+import type { CleaningTargetWithStatus } from "@/domain/entity/cleaningTarget";
 import { evaluateCleaningDue } from "./cleaningDue";
 
 function makeTarget(

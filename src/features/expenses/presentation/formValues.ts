@@ -1,5 +1,5 @@
 import type { ExpenseRecord } from "@/db/schema";
-import type { ExpenseLinks } from "@/domain/expenses/expenseRecord";
+import type { ExpenseLinks } from "@/domain/entity/expenseRecord";
 import {
   type FormValues,
   toOptionalValue,

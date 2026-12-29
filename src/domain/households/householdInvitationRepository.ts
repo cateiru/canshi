@@ -1,4 +1,4 @@
-import type { HouseholdInvitationLookup } from "./household";
+import type { HouseholdInvitationLookup } from "@/domain/entity/household";
 
 /**
  * 家への招待の保存先。トークンはハッシュ（`tokenHash`）だけを保存する。

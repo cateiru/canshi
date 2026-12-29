@@ -2,7 +2,7 @@ import type {
   FeedingNotificationKind,
   FeedingScheduleContent,
   FeedingScheduleNotifySettings,
-} from "./feedingSchedule";
+} from "@/domain/entity/feedingSchedule";
 
 /**
  * ごはんの時間の保存先。書き込みは、ユーザーが家のメンバーであることを同じ文の中で確かめる。

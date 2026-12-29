@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { CleaningRecordContent } from "./cleaningRecord";
+import type { CleaningRecordContent } from "@/domain/entity/cleaningRecord";
 
 /**
  * 掃除の実施記録の保存先。どの操作も猫（`catId`）と掃除対象（`cleaningTargetId`）で絞る。

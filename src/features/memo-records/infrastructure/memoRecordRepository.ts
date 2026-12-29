@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { cats, memoLabels, memoRecordLabels, memoRecords } from "@/db/schema";
-import type { MemoRecordContent } from "@/domain/memo-records/memoRecord";
+import type { MemoRecordContent } from "@/domain/entity/memoRecord";
 import type { MemoRecordRepository } from "@/domain/memo-records/memoRecordRepository";
 
 /** D1 に保存する `MemoRecordRepository` */

@@ -1,4 +1,4 @@
-import type { CleaningTargetWithStatus } from "@/domain/cleaning/cleaningTarget";
+import type { CleaningTargetWithStatus } from "@/domain/entity/cleaningTarget";
 import { NOTIFY_TIME } from "../defaults";
 import {
   compareLocalDate,

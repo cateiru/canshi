@@ -1,6 +1,6 @@
 import { pageOfRecords } from "@/db/recordPages";
 import { INQUIRY_CLOSED_STATUSES, INQUIRY_MESSAGE_SENDERS } from "@/db/schema";
-import { inquiryDisplayStatus } from "@/domain/inquiries/inquiry";
+import { inquiryDisplayStatus } from "@/domain/entity/inquiry";
 import {
   AWAITING_INQUIRIES_LIMIT_MESSAGE,
   CLOSED_INQUIRY_MESSAGE,

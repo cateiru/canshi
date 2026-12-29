@@ -1,9 +1,12 @@
 import type { ExpenseRecord } from "@/db/schema";
+import type {
+  ExpenseFormFieldErrors,
+  ExpenseFormInput,
+} from "@/domain/expenses/schema";
 import {
   combineDateTimeUtc,
   splitDateTimeUtc,
 } from "@/features/shared/datetime";
-import type { ExpenseFormFieldErrors, ExpenseFormInput } from "./schema";
 
 /**
  * 支出記録（エンティティ）。家（`householdId`）に属し、関連する猫・通院記録を持つ

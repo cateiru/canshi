@@ -3,7 +3,7 @@ import { RecordCard } from "@/components/ui";
 import type {
   InquiryClosure,
   InquiryMessageSender,
-} from "@/domain/inquiries/inquiry";
+} from "@/domain/entity/inquiry";
 import {
   INQUIRY_SENDER_LABEL,
   inquiryClosedDescription,

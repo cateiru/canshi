@@ -1,5 +1,5 @@
 import type { MemoLabel } from "@/db/schema";
-import type { MemoLabelFormInput } from "./labelSchema";
+import type { MemoLabelFormInput } from "@/domain/memo-records/labelSchema";
 
 /**
  * メモに付けるラベル（エンティティ）。家（`householdId`）に属し、その家のどの猫のメモにも使い回せる。

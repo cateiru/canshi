@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { householdInvitationPath } from "@/domain/households/household";
+import { householdInvitationPath } from "@/domain/entity/household";
 import { householdNameFormSchema } from "@/domain/households/schema";
 import {
   createHouseholdInvitation,

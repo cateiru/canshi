@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { WeightRecordContent } from "./weightRecord";
+import type { WeightRecordContent } from "@/domain/entity/weightRecord";
 
 /**
  * 体重の記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。

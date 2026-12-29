@@ -2,7 +2,7 @@ import type { Notification } from "@/db/schema";
 
 /**
  * 通知（エンティティ）。猫・家・ユーザーのいずれかに属する。
- * 状態の判定（未対応か）は `./status.ts` を参照
+ * 状態の判定（未対応か）は `src/domain/notifications/status.ts` を参照
  */
 export type { Notification };
 

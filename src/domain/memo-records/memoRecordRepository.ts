@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { MemoRecordContent } from "./memoRecord";
+import type { MemoRecordContent } from "@/domain/entity/memoRecord";
 
 /**
  * メモの記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。

@@ -8,8 +8,8 @@ import {
   TagInput,
   Textarea,
 } from "@/components/ui";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { MEMO_LABEL_NAME_MAX_LENGTH } from "@/domain/memo-records/labelSchema";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";

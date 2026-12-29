@@ -1,4 +1,4 @@
-import type { CatValues, NewCatValues } from "./cat";
+import type { CatValues, NewCatValues } from "@/domain/entity/cat";
 
 /**
  * 猫の保存先。書き込みは、ユーザーが家のメンバーであることを同じ文の中で確かめる

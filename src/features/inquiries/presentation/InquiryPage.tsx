@@ -2,7 +2,7 @@ import { InquiryIcon } from "@canshi/shared/ui/RecordIcons";
 import { useEffect } from "react";
 import { TbPencil } from "react-icons/tb";
 import { addToast, Breadcrumb, ButtonLink, Heading } from "@/components/ui";
-import { inquiryClosure } from "@/domain/inquiries/inquiry";
+import { inquiryClosure } from "@/domain/entity/inquiry";
 import {
   INQUIRIES_PATH,
   INQUIRY_REPLY_FORM_ID,

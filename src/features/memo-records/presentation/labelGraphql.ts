@@ -1,9 +1,9 @@
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { memoLabelFormSchema } from "@/domain/memo-records/labelSchema";
 import {
   MEMO_LABEL_DUPLICATE_NAME_ERROR,
   memoLabelInUseMessage,
 } from "@/domain/memo-records/labels";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,

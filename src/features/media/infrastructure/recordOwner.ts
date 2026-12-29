@@ -11,7 +11,7 @@ import {
   symptoms,
   vomitRecords,
 } from "@/db/schema";
-import { isArchivedFoodProduct } from "@/domain/food-products/foodProduct";
+import { isArchivedFoodProduct } from "@/domain/entity/foodProduct";
 import {
   isMediaRecordType,
   type MediaRecordType,

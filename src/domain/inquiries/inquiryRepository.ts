@@ -1,4 +1,4 @@
-import type { InquiryClosedStatus } from "./inquiry";
+import type { InquiryClosedStatus } from "@/domain/entity/inquiry";
 
 /** 続きのメッセージを追加した結果。`closed` は、お問い合わせが解決済み・クローズで送れなかった */
 export type AddUserMessageResult = "sent" | "closed" | "not-found";

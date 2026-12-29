@@ -9,7 +9,7 @@ import {
 import {
   FEEDING_NOTIFICATION_KINDS,
   type FeedingNotificationKind,
-} from "@/domain/feeding-schedules/feedingSchedule";
+} from "@/domain/entity/feedingSchedule";
 import type { FeedingScheduleRepository } from "@/domain/feeding-schedules/feedingScheduleRepository";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 

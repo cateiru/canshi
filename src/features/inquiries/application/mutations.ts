@@ -1,7 +1,7 @@
 import {
   type InquiryClosedStatus,
   MAX_AWAITING_INQUIRIES,
-} from "@/domain/inquiries/inquiry";
+} from "@/domain/entity/inquiry";
 import type {
   AddUserMessageResult,
   CloseInquiryResult,

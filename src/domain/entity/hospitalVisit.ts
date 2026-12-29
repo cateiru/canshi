@@ -1,6 +1,6 @@
 import type { HospitalVisit } from "@/db/schema";
+import type { HospitalVisitFormInput } from "@/domain/hospital-visits/schema";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import type { HospitalVisitFormInput } from "./schema";
 
 /** 通院記録（エンティティ）。ID で区別し、猫（`catId`）に属する。病院代として支出記録と紐付く */
 export type { HospitalVisit };

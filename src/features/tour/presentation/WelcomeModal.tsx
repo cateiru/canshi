@@ -4,7 +4,7 @@ import { BurstConfetti, Button, FormField, Modal } from "@/components/ui";
 import {
   householdInvitationPath,
   householdInvitationTokenFromUrl,
-} from "@/domain/households/household";
+} from "@/domain/entity/household";
 import {
   INVALID_INVITATION_URL_MESSAGE,
   isWelcomeHiddenPath,

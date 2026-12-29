@@ -4,7 +4,7 @@ import {
   type DeleteFoodProductResult,
   isArchivedFoodProduct,
   toFoodProductContent,
-} from "@/domain/food-products/foodProduct";
+} from "@/domain/entity/foodProduct";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
 import type { FoodProductFormInput } from "@/domain/food-products/schema";
 import {

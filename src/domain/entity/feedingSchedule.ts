@@ -1,5 +1,5 @@
 import type { FeedingSchedule } from "@/db/schema";
-import type { FeedingScheduleNotifyFormInput } from "./schema";
+import type { FeedingScheduleNotifyFormInput } from "@/domain/feeding-schedules/schema";
 
 /**
  * ごはんの時間（エンティティ）。家（`householdId`）に属し、同じ家に同じ時刻は 1 つだけ

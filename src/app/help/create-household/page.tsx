@@ -1,4 +1,4 @@
-import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/households/household";
+import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/entity/household";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import styles from "@/features/help/HelpContent.module.css";
 import { HelpShortcuts } from "@/features/help/HelpShortcuts";

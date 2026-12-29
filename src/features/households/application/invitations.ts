@@ -6,7 +6,7 @@ import {
   type HouseholdInvitationPreview,
   householdInvitationExpiresAt,
   toHouseholdInvitationPreview,
-} from "@/domain/households/household";
+} from "@/domain/entity/household";
 import { createHouseholdInvitationRepository } from "../infrastructure/householdInvitationRepository";
 
 /*

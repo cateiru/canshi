@@ -4,10 +4,13 @@ import {
   type Cat,
   cats,
 } from "@/db/schema";
-import { type CatValues, HOUSEHOLD_NOT_ALLOWED_ERROR } from "@/domain/cats/cat";
 import { isMemorialCat, memorialFormSchema } from "@/domain/cats/memorial";
 import { toProfileImageChange } from "@/domain/cats/profileImageForm";
 import type { BirthDatePrecision } from "@/domain/cats/schema";
+import {
+  type CatValues,
+  HOUSEHOLD_NOT_ALLOWED_ERROR,
+} from "@/domain/entity/cat";
 import { mergeFormValues } from "@/features/external-access/presentation/operations/formValues";
 import {
   type GraphqlBuilder,

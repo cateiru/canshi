@@ -17,8 +17,8 @@ import type {
   WaterRecord,
   WeightRecord,
 } from "@/db/schema";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import type { MediaAssetView } from "@/domain/media/view";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import type {
   TimelineAdoptionRecord,
   TimelineBirthdayRecord,

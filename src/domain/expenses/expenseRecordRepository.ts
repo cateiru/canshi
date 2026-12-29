@@ -4,7 +4,7 @@ import type {
   ExpenseRecord,
   ExpenseRecordContent,
   HospitalVisitLinkCandidate,
-} from "./expenseRecord";
+} from "@/domain/entity/expenseRecord";
 
 /**
  * 支出記録の保存先。どの操作も家（`householdId`）で絞り、別の家の支出記録には触れない。

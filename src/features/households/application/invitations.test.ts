@@ -14,7 +14,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/households/household";
+import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/entity/household";
 import { listPendingHouseholdInvitations } from "../infrastructure/queries";
 import {
   acceptHouseholdInvitation,

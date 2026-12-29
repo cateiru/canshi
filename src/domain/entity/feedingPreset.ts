@@ -1,5 +1,5 @@
 import type { FeedingPreset, FeedingPresetItem } from "@/db/schema";
-import type { FeedingPresetFormInput } from "./schema";
+import type { FeedingPresetFormInput } from "@/domain/feeding-presets/schema";
 
 /**
  * ごはんプリセット（エンティティ）。家（`householdId`）に属し、明細（`FeedingPresetItem`）を持つ。

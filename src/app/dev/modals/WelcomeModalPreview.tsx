@@ -3,7 +3,7 @@ import { Alert, Button } from "@/components/ui";
 import {
   householdInvitationPath,
   householdInvitationTokenFromUrl,
-} from "@/domain/households/household";
+} from "@/domain/entity/household";
 import { INVALID_INVITATION_URL_MESSAGE } from "@/domain/tour/tour";
 import {
   InvitedWelcomeModalView,

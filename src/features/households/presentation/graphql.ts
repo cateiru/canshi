@@ -4,7 +4,7 @@ import {
   type HouseholdInvitationPreview,
   householdInvitationPath,
   householdInviterIconPath,
-} from "@/domain/households/household";
+} from "@/domain/entity/household";
 import { householdNameFormSchema } from "@/domain/households/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {

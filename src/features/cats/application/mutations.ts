@@ -1,4 +1,4 @@
-import type { CatValues, NewCatValues } from "@/domain/cats/cat";
+import type { CatValues, NewCatValues } from "@/domain/entity/cat";
 import {
   deleteMediaAssetsByCat,
   type MediaEnv,

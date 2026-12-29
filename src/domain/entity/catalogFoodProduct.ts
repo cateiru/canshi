@@ -1,5 +1,5 @@
 import type { CatalogFoodProduct } from "@/db/schema";
-import type { CatalogFoodProductInput } from "./schema";
+import type { CatalogFoodProductInput } from "@/domain/catalog-food-products/schema";
 
 /**
  * 共通のごはん商品（エンティティ）。どの家にも属さず、admin のユーザーが管理する。

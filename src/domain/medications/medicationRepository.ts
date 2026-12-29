@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import type { MedicationContent } from "./medication";
+import type { MedicationContent } from "@/domain/entity/medication";
 
 /**
  * 服薬予定の保存先。どの操作も猫（`catId`）で絞り、別の猫の服薬予定には触れない。

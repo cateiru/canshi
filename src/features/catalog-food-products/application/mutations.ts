@@ -1,8 +1,8 @@
 import type { CatalogPackageSize } from "@/db/schema";
-import { toCatalogFoodProductContent } from "@/domain/catalog-food-products/catalogFoodProduct";
 import type { CatalogFoodProductImageFile } from "@/domain/catalog-food-products/catalogFoodProductRepository";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
 import type { CatalogFoodProductInput } from "@/domain/catalog-food-products/schema";
+import { toCatalogFoodProductContent } from "@/domain/entity/catalogFoodProduct";
 import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
 import {
   formatBytes,

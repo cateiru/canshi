@@ -1,6 +1,6 @@
 import type { MemoRecord } from "@/db/schema";
+import type { MemoRecordFormInput } from "@/domain/memo-records/schema";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import type { MemoRecordFormInput } from "./schema";
 
 /** メモの記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { MemoRecord };

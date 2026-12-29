@@ -1,4 +1,4 @@
-import type { MemoLabelContent } from "./memoLabel";
+import type { MemoLabelContent } from "@/domain/entity/memoLabel";
 
 /**
  * メモのラベルの保存先。書き込みは、ユーザーがラベルの家のメンバーであることを

@@ -11,7 +11,7 @@ import {
   type CatalogSearchCriteria,
   toContainsPattern,
 } from "@/domain/catalog-food-products/search";
-import { isArchivedFoodProduct } from "@/domain/food-products/foodProduct";
+import { isArchivedFoodProduct } from "@/domain/entity/foodProduct";
 
 /** 部分一致。利用者の入力の `%`・`_` は `toContainsPattern` でエスケープ済み */
 function contains(column: SQLiteColumn, value: string): SQL {

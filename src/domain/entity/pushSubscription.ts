@@ -1,5 +1,5 @@
 import type { PushSubscription } from "@/db/schema";
-import type { PushSubscribeInput } from "./subscriptionSchema";
+import type { PushSubscribeInput } from "@/domain/push/subscriptionSchema";
 
 /** 端末の Push 購読（エンティティ）。端末（`endpoint`）ごとに 1 件で、ユーザーに属する */
 export type { PushSubscription };

@@ -1,7 +1,10 @@
 import type { WaterRecord } from "@/db/schema";
+import type { WaterRecordFormInput } from "@/domain/water-records/schema";
+import {
+  estimatedIntakeMl,
+  waterAmount,
+} from "@/domain/water-records/waterAmount";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import type { WaterRecordFormInput } from "./schema";
-import { estimatedIntakeMl, waterAmount } from "./waterAmount";
 
 /** 飲水の記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { WaterRecord };

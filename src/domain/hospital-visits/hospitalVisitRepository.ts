@@ -2,7 +2,7 @@ import type { RecordActor } from "@/db/schema";
 import type {
   HospitalVisitContent,
   HospitalVisitExpenseChange,
-} from "./hospitalVisit";
+} from "@/domain/entity/hospitalVisit";
 
 /**
  * 通院記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。

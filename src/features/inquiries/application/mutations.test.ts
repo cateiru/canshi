@@ -23,7 +23,7 @@ vi.mock("@/db/client", () => ({ getDb: () => db }));
 const { addInquiryMessage, closeInquiry, createInquiry } = await import(
   "./mutations"
 );
-const { MAX_AWAITING_INQUIRIES } = await import("@/domain/inquiries/inquiry");
+const { MAX_AWAITING_INQUIRIES } = await import("@/domain/entity/inquiry");
 const { getInquirySummaryForUser, listInquiriesForUser, listInquiryMessages } =
   await import("../infrastructure/queries");
 

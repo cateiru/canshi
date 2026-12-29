@@ -1,6 +1,6 @@
 import { TbChevronRight } from "react-icons/tb";
 import { ButtonLink } from "@/components/ui";
-import { MAX_AWAITING_INQUIRIES } from "@/domain/inquiries/inquiry";
+import { MAX_AWAITING_INQUIRIES } from "@/domain/entity/inquiry";
 import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
 import { HelpArticle } from "@/features/help/HelpArticle";

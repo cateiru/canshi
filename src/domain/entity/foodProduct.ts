@@ -1,6 +1,6 @@
 import type { FoodProduct } from "@/db/schema";
-import type { FoodProductUsage } from "./labels";
-import type { FoodProductFormInput } from "./schema";
+import type { FoodProductUsage } from "@/domain/food-products/labels";
+import type { FoodProductFormInput } from "@/domain/food-products/schema";
 
 /**
  * ごはん商品（エンティティ）。家（`householdId`）に属する。登録後に家は変えられない

@@ -1,5 +1,5 @@
 import type { CatalogPackageSize } from "@/db/schema";
-import type { FoodProductContent } from "./foodProduct";
+import type { FoodProductContent } from "@/domain/entity/foodProduct";
 
 /**
  * ごはん商品の保存先。どの操作も、ユーザーが家のメンバーであることを同じ文の中で確かめる

@@ -1,7 +1,10 @@
 import type { WeightRecord } from "@/db/schema";
+import {
+  catWeightKg,
+  catWeightMeasurementFrom,
+} from "@/domain/weight-records/catWeight";
+import type { WeightRecordFormInput } from "@/domain/weight-records/schema";
 import { combineDateTimeUtc } from "@/features/shared/datetime";
-import { catWeightKg, catWeightMeasurementFrom } from "./catWeight";
-import type { WeightRecordFormInput } from "./schema";
 
 /** 体重の記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { WeightRecord };

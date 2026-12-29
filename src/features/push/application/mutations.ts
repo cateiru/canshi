@@ -1,4 +1,4 @@
-import { toPushSubscriptionKeys } from "@/domain/push/pushSubscription";
+import { toPushSubscriptionKeys } from "@/domain/entity/pushSubscription";
 import type { RequestTestPushResult } from "@/domain/push/pushSubscriptionRepository";
 import type { PushSubscribeInput } from "@/domain/push/subscriptionSchema";
 import { createPushSubscriptionRepository } from "../infrastructure/pushSubscriptionRepository";

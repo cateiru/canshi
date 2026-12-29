@@ -15,7 +15,7 @@ import {
   TableActionCell,
   TableActionHeader,
 } from "@/components/ui";
-import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/households/household";
+import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/entity/household";
 import {
   HOUSEHOLD_HAS_CATS_MESSAGE,
   HOUSEHOLD_ROLE_LABEL,

@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
-import { toBrushingRecordContent } from "@/domain/brushing-records/brushingRecord";
 import type { BrushingRecordFormInput } from "@/domain/brushing-records/schema";
+import { toBrushingRecordContent } from "@/domain/entity/brushingRecord";
 import { createBrushingRecordRepository } from "../infrastructure/brushingRecordRepository";
 
 /*

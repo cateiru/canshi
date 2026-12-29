@@ -2,7 +2,7 @@ import type { RecordActor } from "@/db/schema";
 import type {
   FeedingRecordContent,
   FeedingRecordFoodProduct,
-} from "./feedingRecord";
+} from "@/domain/entity/feedingRecord";
 
 /**
  * ごはん記録の保存先。実装は `src/features/feeding-records/infrastructure/feedingRecordRepository.ts`。

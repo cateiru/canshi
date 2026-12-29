@@ -9,7 +9,7 @@ import {
   expenseRecords,
   hospitalVisits,
 } from "@/db/schema";
-import type { HospitalVisitLinkCandidate } from "@/domain/expenses/expenseRecord";
+import type { HospitalVisitLinkCandidate } from "@/domain/entity/expenseRecord";
 import type { ExpenseRecordRepository } from "@/domain/expenses/expenseRecordRepository";
 import { householdCatIdsQuery } from "@/features/households/infrastructure/queries";
 import {

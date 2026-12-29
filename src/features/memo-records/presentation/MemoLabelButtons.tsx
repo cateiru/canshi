@@ -1,9 +1,9 @@
 import { useState, useTransition } from "react";
 import { TbPencil, TbPlus, TbTrash } from "react-icons/tb";
 import { addToast, Button, IconButton, Modal } from "@/components/ui";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import type { MemoLabelFormInput } from "@/domain/memo-records/labelSchema";
 import { memoLabelInUseMessage } from "@/domain/memo-records/labels";
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
 import styles from "./MemoLabelButtons.module.css";
 import { MemoLabelFormModal } from "./MemoLabelFormModal";
 import type { MemoLabelFormResult } from "./saveMemoLabel";

@@ -1,4 +1,4 @@
-import type { MemoLabelView } from "@/domain/memo-records/memoLabel";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { Link } from "@/features/navigation/Link";
 import styles from "./MemoLabelChip.module.css";
 

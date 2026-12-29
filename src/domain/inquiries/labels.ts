@@ -3,7 +3,7 @@ import {
   type InquiryDisplayStatus,
   type InquiryMessageSender,
   MAX_AWAITING_INQUIRIES,
-} from "./inquiry";
+} from "@/domain/entity/inquiry";
 
 /** お問い合わせの会話で、メッセージを送った側として表示する名前 */
 export const INQUIRY_SENDER_LABEL: Record<InquiryMessageSender, string> = {

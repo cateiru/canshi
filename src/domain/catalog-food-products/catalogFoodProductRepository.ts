@@ -1,4 +1,4 @@
-import type { CatalogFoodProductContent } from "./catalogFoodProduct";
+import type { CatalogFoodProductContent } from "@/domain/entity/catalogFoodProduct";
 
 /** 共通のごはん商品の画像。正方形の JPEG */
 export type CatalogFoodProductImageFile = {

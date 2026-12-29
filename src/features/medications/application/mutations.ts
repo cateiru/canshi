@@ -1,5 +1,5 @@
 import type { RecordActor } from "@/db/schema";
-import { toMedicationContent } from "@/domain/medications/medication";
+import { toMedicationContent } from "@/domain/entity/medication";
 import type { MedicationFormInput } from "@/domain/medications/schema";
 import { createHospitalVisitRepository } from "@/features/hospital-visits/infrastructure/hospitalVisitRepository";
 import { getNaiveUtcNow } from "@/features/shared/datetime";

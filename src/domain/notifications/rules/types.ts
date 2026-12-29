@@ -4,7 +4,7 @@ import type {
   NotificationKind,
   Symptom,
 } from "@/db/schema";
-import type { CleaningTargetWithStatus } from "@/domain/cleaning/cleaningTarget";
+import type { CleaningTargetWithStatus } from "@/domain/entity/cleaningTarget";
 
 export type { NotificationKind };
 
