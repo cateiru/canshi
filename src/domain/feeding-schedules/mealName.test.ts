@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mealNameOf } from "./mealName";
+import { mealLabelOf, mealNameOf } from "./mealName";
 
 it.each([
   ["03:45", "夜ごはん"],
@@ -20,5 +20,10 @@ it("同じ呼び方の時間がほかにもあれば、時刻で呼ぶ", () => {
     "21:00のごはん",
     "朝ごはん",
     "17:00のごはん",
+  ]);
+  expect(times.map((time) => mealLabelOf(time, times))).toEqual([
+    "21:00",
+    "朝",
+    "17:00",
   ]);
 });

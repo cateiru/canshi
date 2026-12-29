@@ -11,7 +11,10 @@ import {
 import { daysInPeriod, type Period } from "../../calculations";
 import type { HighlightColumnChart } from "../../charts";
 import { formatCount, formatWeekday } from "../../labels";
-import type { HighlightFeedingRecord } from "../../sources";
+import type {
+  HighlightFeedingItem,
+  HighlightFeedingRecord,
+} from "../../sources";
 
 /*
  * 日ごとの食べた量とカロリー。量やカロリーを使う、ごはんのどのカードでも使う。
@@ -34,6 +37,11 @@ export type FeedingAmounts = {
 
 /** 日付（`localDateKey`）→ その日の合計。記録のない日と、基準量のない記録がある日は含まない */
 export type FeedingDailyTotals = ReadonlyMap<string, FeedingAmounts>;
+
+/** 食べたものか。すべて残したものは食べていない。量がわからないものは、食べたとみなす */
+export function isEaten({ estimatedIntakeG }: HighlightFeedingItem): boolean {
+  return estimatedIntakeG !== 0;
+}
 
 /** 日付（`localDateKey`）→ その日の記録。基準量のない記録がある日は、日ごと除く */
 export function groupKnownDays(

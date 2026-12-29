@@ -29,6 +29,25 @@ export function formatTenths(percent: number): string {
   return tenths >= 10 ? "ほとんど" : `${tenths}割`;
 }
 
+const MINUTES_PER_DAY = 24 * 60;
+
+/** 時刻の前に付ける呼び方と、その始まりの時 */
+const TIMES_OF_DAY = [
+  { from: 0, name: "夜中" },
+  { from: 4, name: "朝" },
+  { from: 11, name: "昼" },
+  { from: 16, name: "夕方" },
+  { from: 18, name: "夜" },
+];
+
+/** 時刻（0 時からの分数）を 30 分刻みに丸めて、「朝7時ごろ」「夜7時半ごろ」と表す */
+export function formatAroundTime(minutes: number): string {
+  const rounded = (Math.round(minutes / 30) * 30) % MINUTES_PER_DAY;
+  const hour = Math.floor(rounded / 60);
+  const name = TIMES_OF_DAY.findLast(({ from }) => hour >= from)?.name;
+  return `${name}${hour > 12 ? hour - 12 : hour}時${rounded % 60 === 0 ? "" : "半"}ごろ`;
+}
+
 /** 「11月8日」 */
 export function formatMonthDay({ month, day }: LocalDate): string {
   return `${month}月${day}日`;

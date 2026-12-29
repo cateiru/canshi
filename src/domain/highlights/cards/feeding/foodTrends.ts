@@ -22,7 +22,7 @@ import {
   describeCalorieShare,
   toCalorieShares,
 } from "./calorieShares";
-import { formatKcal, groupKnownDays, latestOf } from "./dailyTotals";
+import { formatKcal, groupKnownDays, isEaten, latestOf } from "./dailyTotals";
 
 /** 傾向を決めるのに使う日数 */
 const TREND_DAYS = 30;
@@ -157,25 +157,22 @@ function evaluateShare<Key extends string>(
   const shares = toCalorieShares(
     items.map((item) => ({ key: keyOf(item), kcal: item.estimatedKcal ?? 0 })),
   );
-  return (
-    shares && {
-      recordedAt: latestAt,
-      text: describeCalorieShare(shares[0].percent, names[shares[0].key]),
-      chart: calorieShareChart(shares, (key) => labels[key]),
-    }
-  );
+  if (!shares) {
+    return null;
+  }
+  const [top] = shares;
+  return {
+    recordedAt: latestAt,
+    text: describeCalorieShare(top.percent, names[top.key]),
+    chart: calorieShareChart(shares, top, (key) => labels[key]),
+  };
 }
 
-/**
- * 1 回のごはんで食べた商品の名前。同じ商品が 2 つあっても 1 回と数え、すべて残した商品は、食べていないため
- * 含めない。量がわからない商品は、食べたとみなす
- */
+/** 1 回のごはんで食べた商品の名前。同じ商品が 2 つあっても、1 回と数える */
 function eatenProductNames({ items }: HighlightFeedingRecord): string[] {
   return [
     ...new Set(
-      items
-        .filter(({ estimatedIntakeG }) => estimatedIntakeG !== 0)
-        .map(({ foodProductName }) => foodProductName),
+      items.filter(isEaten).map(({ foodProductName }) => foodProductName),
     ),
   ];
 }
