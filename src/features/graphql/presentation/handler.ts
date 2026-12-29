@@ -90,6 +90,7 @@ async function handle(
         isSessionEnded = true;
       },
     },
+    access: null,
     env,
     defer,
     origin: originFromHeaders(request.headers),

@@ -1,6 +1,7 @@
 import type { RecordActor, User } from "@/db/schema";
 import type { DevelopmentLoginEnv } from "@/features/auth/infrastructure/developmentLogin";
 import type { EmailEnv } from "@/features/email-notifications/infrastructure/emailSender";
+import type { ExternalGraphqlAccess } from "@/features/external-access/presentation/graphql/access";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
 import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
 import type { RecordExportWorkflowEnv } from "@/features/record-exports/infrastructure/workflow";
@@ -17,6 +18,8 @@ export interface GraphqlContext {
   actor: RecordActor;
   /** リクエストを送った端末のログイン。外部接続の API では null */
   session: GraphqlSession | null;
+  /** 外部接続の API で、トークンに許可した範囲。画面・スマホアプリでは null */
+  access: ExternalGraphqlAccess | null;
   env: GraphqlEnv;
   /** 応答を返した後に行う処理を登録する */
   defer: Defer;
