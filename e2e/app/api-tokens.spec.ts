@@ -105,6 +105,21 @@ test("API トークンを発行して API を呼び、許可する範囲を変�
   // 許可した家だけを読み取れる
   expect(households).toHaveLength(1);
 
+  // API を試す画面で、トークンを入れて実行する
+  const graphiql = await page.context().newPage();
+  await graphiql.goto("/api/v2/graphql");
+  await graphiql.getByText('"Bearer canshi_xxxx"').dblclick();
+  await graphiql.keyboard.insertText(token);
+  await graphiql.getByRole("button", { name: /^Execute query/ }).click();
+  await expect(
+    graphiql.getByRole("region", { name: "Result Window" }),
+  ).toContainText('"cats"');
+  // トークンは、ブラウザに保存しない
+  expect(
+    await graphiql.evaluate(() => JSON.stringify({ ...localStorage })),
+  ).not.toContain(token);
+  await graphiql.close();
+
   // 履歴は応答の後に記録するため、表示されるまで読み込み直す
   await expect(async () => {
     await page.reload();
