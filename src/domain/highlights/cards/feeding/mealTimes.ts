@@ -25,7 +25,12 @@ import {
   describeCalorieShare,
   toCalorieShares,
 } from "./calorieShares";
-import { groupKnownDays, latestOf, MIN_RECORDED_DAYS } from "./dailyTotals";
+import {
+  groupKnownDays,
+  isEaten,
+  latestOf,
+  MIN_RECORDED_DAYS,
+} from "./dailyTotals";
 
 const MS_PER_MINUTE = 60 * 1000;
 const MINUTES_PER_DAY = 24 * 60;
@@ -45,6 +50,8 @@ type Slot = FeedingSlot<Pick<FeedingSchedule, "time">>;
 
 type MealTimeInput = {
   records: readonly HighlightFeedingRecord[];
+  /** 食べた日時。すべて残した記録は含まない */
+  eatenAts: readonly Date[];
   /** 「ごはんの時間」と、その回の記録とみなす範囲。時刻の早い順。通知をオフにした時間も含む */
   slots: readonly Slot[];
   /** 途中のきょうは、まだ来ていない時間があるため数えない */
@@ -105,11 +112,9 @@ const usualTimes: HighlightCard<MealTimeInput> = {
   kind: "feedingUsualTimes",
   group: "habit",
   recordTypes: ["feeding"],
-  evaluate({ records, yesterday }) {
+  evaluate({ eatenAts, yesterday }) {
     const period = recentPeriod(yesterday, USUAL_TIME_DAYS);
-    const ats = records
-      .map(({ occurredAt }) => occurredAt)
-      .filter((at) => isInPeriod(at, period));
+    const ats = eatenAts.filter((at) => isInPeriod(at, period));
     if (ats.length < MIN_TIMED_RECORDS) {
       return null;
     }
@@ -136,8 +141,8 @@ const onTimeCount: HighlightCard<MealTimeInput> = {
   kind: "feedingOnTimeCount",
   group: "habit",
   recordTypes: ["feeding"],
-  evaluate({ records, slots, week }) {
-    const ats = records.map(({ occurredAt }) => occurredAt.getTime());
+  evaluate({ eatenAts, slots, week }) {
+    const ats = eatenAts.map((at) => at.getTime());
     // 間のおやつや、その時間に食べないことを「時間どおりでない」と数えないよう、記録ではなく、記録のある回を数える
     const meals = daysInPeriod(week).flatMap((day) =>
       slots.flatMap(({ minutes, startMinutes, endMinutes }) => {
@@ -184,6 +189,9 @@ export const FEEDING_MEAL_TIME_HIGHLIGHTS = defineHighlightSet<MealTimeInput>(
     const yesterday = addDays(today, -1);
     return {
       records: feedingRecords,
+      eatenAts: feedingRecords
+        .filter(({ items }) => items.some(isEaten))
+        .map(({ occurredAt }) => occurredAt),
       slots: toFeedingSlots(feedingSchedules),
       yesterday,
       week: recentPeriod(yesterday, 7),

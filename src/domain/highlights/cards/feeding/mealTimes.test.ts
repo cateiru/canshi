@@ -43,6 +43,13 @@ const find = (
     },
   }).find((highlight) => highlight.kind === kind);
 
+/** すべて残した明細 */
+const LEFT_ITEM = feedingItem({
+  estimatedIntakeG: 0,
+  estimatedKcal: 0,
+  leftoverAmount: 60,
+});
+
 const MORNING_AND_EVENING = ["19:00", "07:00"];
 
 it("記録がなければ、何も出さない", () => {
@@ -179,6 +186,15 @@ describe("ふだん食べている時刻", () => {
     expect(find(kind, daily(14, "07:30", UNKNOWN_FEEDING_ITEM))).toBeDefined();
   });
 
+  it("すべて残した記録は数えない", () => {
+    expect(
+      find(kind, [
+        ...daily(13, "07:30"),
+        feedingRecord(TODAY, 14, [LEFT_ITEM], "07:30"),
+      ]),
+    ).toBe(undefined);
+  });
+
   it("時刻が散らばっていれば出さない", () => {
     const records = Array.from({ length: 14 }, (_, index) =>
       feedingRecord(
@@ -239,6 +255,18 @@ describe("ごはんの時間どおりの回数", () => {
       text: "12回のうち12回が、ごはんの時間どおりでした。",
       chart: { outlinedCount: 0, note: "時間どおり 12回" },
     });
+  });
+
+  it("すべて残した記録は、食べた回に数えない", () => {
+    expect(
+      withEvenings(
+        ...daily(5, "19:00"),
+        feedingRecord(TODAY, 6, [LEFT_ITEM], "19:00"),
+        // 残したあとに、遅れて食べた回
+        feedingRecord(TODAY, 7, [LEFT_ITEM], "19:00"),
+        feedingRecord(TODAY, 7, [feedingItem()], "21:00"),
+      )?.text,
+    ).toBe("13回のうち12回が、ごはんの時間どおりでした。");
   });
 
   it("日付をまたいで食べた記録も、前の日の回と比べる", () => {

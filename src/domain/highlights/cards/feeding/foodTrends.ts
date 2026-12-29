@@ -22,7 +22,7 @@ import {
   describeCalorieShare,
   toCalorieShares,
 } from "./calorieShares";
-import { formatKcal, groupKnownDays, latestOf } from "./dailyTotals";
+import { formatKcal, groupKnownDays, isEaten, latestOf } from "./dailyTotals";
 
 /** 傾向を決めるのに使う日数 */
 const TREND_DAYS = 30;
@@ -168,16 +168,11 @@ function evaluateShare<Key extends string>(
   };
 }
 
-/**
- * 1 回のごはんで食べた商品の名前。同じ商品が 2 つあっても 1 回と数え、すべて残した商品は、食べていないため
- * 含めない。量がわからない商品は、食べたとみなす
- */
+/** 1 回のごはんで食べた商品の名前。同じ商品が 2 つあっても、1 回と数える */
 function eatenProductNames({ items }: HighlightFeedingRecord): string[] {
   return [
     ...new Set(
-      items
-        .filter(({ estimatedIntakeG }) => estimatedIntakeG !== 0)
-        .map(({ foodProductName }) => foodProductName),
+      items.filter(isEaten).map(({ foodProductName }) => foodProductName),
     ),
   ];
 }
