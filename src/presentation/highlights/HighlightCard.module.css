@@ -1,0 +1,103 @@
+/*
+ * ハイライトのカード。面の見た目（角丸・コントラストを上げたときの輪郭）は RecordCard と共通。
+ * グラフ（./charts）の色もここで決める
+ */
+.card {
+  composes: card from "@canshi/shared/ui/RecordCard.module.css";
+  position: relative;
+  /* 下の .link::after の重なり順を、カードの中に閉じる */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--highlight-surface);
+  transition: background-color var(--transition-base);
+
+  /* 面の色。グラフの上に重ねる文字の下敷きや、点の縁取りにも使う */
+  --highlight-surface: color-mix(in srgb, var(--color-ink) 4%, var(--color-bg));
+  /*
+   * 強調する値。--color-accent は面との差が 3:1 に足りず、文字に使う --color-accent-strong は塗りの面には暗いため、
+   * 混ぜて使う。どのアクセントカラーでも、面との差が 3:1 以上、載せる文字（--color-bg）との差が 4.5:1 以上になる
+   */
+  --highlight-emphasis: color-mix(
+    in srgb,
+    var(--color-accent-strong) 75%,
+    var(--color-accent)
+  );
+  /* 比べる値。面との差が 3:1 以上になる灰色 */
+  --highlight-compare: color-mix(
+    in srgb,
+    var(--color-ink) 55%,
+    var(--color-bg)
+  );
+  /* 値のないところ（線の残り・記録のない日）。コントラストを上げても、値と見分けられるよう濃くしない */
+  --highlight-track: color-mix(in srgb, var(--color-ink) 20%, var(--color-bg));
+}
+
+.card[data-linked]:hover {
+  --highlight-surface: color-mix(
+    in srgb,
+    var(--color-accent) 12%,
+    var(--color-bg)
+  );
+}
+
+.card[data-linked]:active {
+  transform: translateY(1px);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icons {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  color: var(--color-accent-strong);
+}
+
+.chevron {
+  color: var(--color-ink-muted);
+}
+
+/* 商品名・薬の名前などで長くなっても、省略せずに折り返す */
+.text {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  /* 文節で折り返し、行の長さをそろえる（対応していないブラウザでは、ふつうに折り返す） */
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.link {
+  outline: none;
+}
+
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* グラフの、位置を決めて重ねた部品よりも上に置く */
+  z-index: 1;
+  border-radius: 16px;
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: var(--focus-ring-offset);
+  transition: outline-color var(--transition-base);
+}
+
+.link:focus-visible::after {
+  outline-color: var(--color-focus-ring);
+}

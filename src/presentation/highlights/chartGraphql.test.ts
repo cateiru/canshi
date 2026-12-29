@@ -4,8 +4,8 @@ import type { User } from "@/db/schema";
 import type { HighlightChart } from "@/domain/highlights/charts";
 import { createGraphqlBuilder } from "@/presentation/graphql/builder";
 import { executeGraphql } from "@/testing/graphql/executeGraphql";
-import { ALL_CHART_FIELDS } from "@/testing/highlights/chartFields";
 import { defineHighlightChartUnion } from "./chartGraphql";
+import { HighlightChartFieldsFragmentDoc } from "./highlights.generated";
 
 const value = {
   label: "今回",
@@ -70,7 +70,7 @@ const SAMPLES: { [Type in HighlightChart["type"]]: HighlightChart } = {
   memo: { type: "memo", body: "本文", caption: "2025年12月22日・日常" },
 };
 
-it("どの種類のグラフも、別名を付けずに 1 つのクエリで読める", async () => {
+it("どの種類のグラフも、画面が使うフラグメントで、すべての項目を読める", async () => {
   const builder = createGraphqlBuilder();
   const type = defineHighlightChartUnion(builder);
   const samples = Object.values(SAMPLES);
@@ -81,7 +81,7 @@ it("どの種類のグラフも、別名を付けずに 1 つのクエリで読�
 
   const { data, errors } = await executeGraphql(
     {} as User,
-    `{ charts { __typename ${ALL_CHART_FIELDS} } }`,
+    `{ charts { ...HighlightChartFields } } ${HighlightChartFieldsFragmentDoc}`,
     {},
     { schema: builder.toSchema() },
   );
