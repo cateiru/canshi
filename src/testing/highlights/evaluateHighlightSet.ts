@@ -8,6 +8,7 @@ import { resolveNotificationSettings } from "@/infrastructure/notifications/quer
 /** 記録が 1 つもなく、通知の設定が既定値の猫 */
 const EMPTY_SOURCES: HighlightSources = {
   notificationSettings: resolveNotificationSettings([], []),
+  feedingRecords: [],
   shampooPerformedAts: [],
 };
 

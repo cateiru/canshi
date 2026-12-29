@@ -2,6 +2,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "@/db/client";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
+import { feedingRecords } from "./sources/feeding";
 import { notificationSettings } from "./sources/notificationSettings";
 import { shampooPerformedAts } from "./sources/shampoo";
 
@@ -14,6 +15,7 @@ const SOURCES: {
   ) => HighlightSource<HighlightSources[Name]>;
 } = {
   notificationSettings,
+  feedingRecords,
   shampooPerformedAts,
 };
 
