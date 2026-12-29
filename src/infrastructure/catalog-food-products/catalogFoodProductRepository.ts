@@ -4,7 +4,7 @@ import { catalogFoodProducts, mediaAssets } from "@/db/schema";
 import type { CatalogFoodProductRepository } from "@/domain/catalog-food-products/catalogFoodProductRepository";
 import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
 import { buildObjectKey } from "@/domain/media/objectKey";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 
 function isProductImage(productId: string) {
   return and(

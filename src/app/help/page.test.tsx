@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import HelpIndexPage from "./page";
 
 // はじめてガイドのカードは、ログイン中かを調べる非同期のコンポーネントのため、ここでは描画しない

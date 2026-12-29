@@ -1,4 +1,4 @@
-// `@canshi/shared/ui` のリンクを含むコンポーネントに、アプリのリンク（`@/features/navigation/Link`）を差し込む。
+// `@canshi/shared/ui` のリンクを含むコンポーネントに、アプリのリンク（`@/presentation/navigation/Link`）を差し込む。
 import {
   type BreadcrumbProps,
   type ButtonLinkProps,
@@ -23,10 +23,10 @@ import {
   NavCard as SharedNavCard,
   Pagination as SharedPagination,
 } from "@canshi/shared/ui";
-import { HELP_INDEX_HREF } from "@/features/help/constants";
-import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { LegalDocumentLink } from "@/features/legal/LegalDocumentLink";
-import { Link as RouterLink } from "@/features/navigation/Link";
+import { HELP_INDEX_HREF } from "@/presentation/help/constants";
+import { PRIVACY_PATH, TERMS_PATH } from "@/presentation/legal/constants";
+import { LegalDocumentLink } from "@/presentation/legal/LegalDocumentLink";
+import { Link as RouterLink } from "@/presentation/navigation/Link";
 import { version } from "../../../package.json";
 
 const Link: LinkComponent = RouterLink;

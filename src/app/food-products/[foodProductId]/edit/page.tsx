@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { EditFoodProductPage } from "@/presentation/food-products/EditFoodProductPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "ごはん商品を編集する" });
 

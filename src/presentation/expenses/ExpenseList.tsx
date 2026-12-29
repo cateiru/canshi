@@ -3,12 +3,12 @@ import { TbCalendar, TbPencil } from "react-icons/tb";
 import { Badge, IconButtonLink, RecordCard } from "@/components/ui";
 import { EXPENSE_CATEGORY_LABEL, formatYen } from "@/domain/expenses/labels";
 import { hospitalVisitOptionLabel } from "@/domain/hospital-visits/labels";
-import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaGallery } from "@/presentation/media/MediaGallery";
 import { toRecordContributions } from "@/presentation/record-contributors/graphqlContributions";
 import { RecordContributors } from "@/presentation/record-contributors/RecordContributors";
+import { DeleteRecordButton } from "@/presentation/shared/DeleteRecordButton";
 import styles from "./ExpenseList.module.css";
 import type {
   DeleteExpenseMutationVariables,

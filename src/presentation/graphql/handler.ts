@@ -6,10 +6,6 @@ import {
   sessionCookieOptions,
 } from "@/domain/auth/sessionToken";
 import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
-import type { Defer } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
-import { userActor } from "@/features/shared/recordActor";
-import { originFromHeaders } from "@/features/shared/requestOrigin";
 import {
   getSession,
   updateSessionUserAgent,
@@ -17,6 +13,10 @@ import {
 import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import { readSessionToken } from "@/presentation/auth/sessionToken";
 import { rateLimitedHeaders } from "@/presentation/rate-limits/responses";
+import type { Defer } from "@/shared/defer";
+import { logError } from "@/shared/logError";
+import { userActor } from "@/shared/recordActor";
+import { originFromHeaders } from "@/shared/requestOrigin";
 import type { GraphqlEnv } from "./context";
 import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";

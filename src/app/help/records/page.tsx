@@ -1,12 +1,16 @@
 import { NavCard } from "@/components/ui";
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpScreenshot } from "@/features/help/HelpScreenshot";
-import { HelpSteps } from "@/features/help/HelpSteps";
-import { RECORD_HELPS } from "@/features/help/recordHelps";
-import { getHelpTopic, helpHref, recordHelpSlug } from "@/features/help/topics";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpScreenshot } from "@/presentation/help/HelpScreenshot";
+import { HelpSteps } from "@/presentation/help/HelpSteps";
+import { RECORD_HELPS } from "@/presentation/help/recordHelps";
+import {
+  getHelpTopic,
+  helpHref,
+  recordHelpSlug,
+} from "@/presentation/help/topics";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "records";
 

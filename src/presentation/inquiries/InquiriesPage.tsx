@@ -11,13 +11,13 @@ import {
   INQUIRIES_PATH,
   inquiryPath,
 } from "@/domain/inquiries/inquiryNotification";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import type { CursorPage } from "@/presentation/graphql/client/cursorPage";
 import { GraphqlPagination } from "@/presentation/graphql/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./InquiriesPage.module.css";
 import { InquiryCreateForm } from "./InquiryCreateForm";
 import { InquiryList } from "./InquiryList";

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { CursorPagination } from "@/components/ui";
-import { useRouter } from "@/features/navigation/router";
-import { RECORD_PAGE_SIZE } from "@/features/shared/pagination";
+import { useRouter } from "@/presentation/navigation/router";
+import { RECORD_PAGE_SIZE } from "@/shared/pagination";
 import type { CursorPage } from "./cursorPage";
 
 type GraphqlPaginationProps = {

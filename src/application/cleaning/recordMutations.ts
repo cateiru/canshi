@@ -5,9 +5,9 @@ import {
   cleaningNotificationsDueBefore,
   toCleaningRecordContent,
 } from "@/domain/entity/cleaningRecord";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
 import { createCleaningRecordRepository } from "@/infrastructure/cleaning/cleaningRecordRepository";
 import { createCleaningTargetRepository } from "@/infrastructure/cleaning/cleaningTargetRepository";
+import { getNaiveUtcNow } from "@/shared/datetime";
 
 /*
  * 記録の保存（ユースケース）。画面（`src/presentation/cleaning/recordGraphql.ts`）と AI との接続（MCP）の

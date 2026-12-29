@@ -1,6 +1,6 @@
 # 規約・ポリシー・LP・検索エンジン
 
-規約とポリシーの直し方は [`src/features/legal/README.md`](../../src/features/legal/README.md)、LP は
+規約とポリシーの直し方は [`src/presentation/legal/README.md`](../../src/presentation/legal/README.md)、LP は
 [`packages/lp/README.md`](../../packages/lp/README.md) にある。
 
 ## 利用規約とプライバシーポリシー
@@ -27,7 +27,7 @@
 ## 検索エンジン
 
 - クロールさせるのは、ヘルプ・規約・ポリシーだけ。`/login` は LP から案内するため、対象にしない（**決定**、#820）
-- クロールさせるページを `public/robots.txt` に足したら、`src/features/help/sitemap.ts` と canonical も合わせる。ルートのレイアウトで全ページに canonical を
+- クロールさせるページを `public/robots.txt` に足したら、`src/presentation/help/sitemap.ts` と canonical も合わせる。ルートのレイアウトで全ページに canonical を
   付けないのは、Android の Chrome の共有がその URL を使い、クエリに意味のあるページで共有する URL が変わるため（#869）
 - Search Console に「重複しています」と出た `/login?callbackUrl=…` は、未ログインで `/` を開いたときの移動先。登録されないのが意図どおりで、
   直すものはない（#863）

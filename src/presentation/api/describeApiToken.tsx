@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui";
 import { API_TOKEN_EXPIRATION_LABEL } from "@/domain/api/labels";
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
+import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import type { ApiTokenFieldsFragment } from "./apiTokens.generated";
 import styles from "./describeApiToken.module.css";
 

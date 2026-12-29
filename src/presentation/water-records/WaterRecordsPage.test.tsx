@@ -1,11 +1,11 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { GraphqlProvider } from "@/presentation/graphql/client/GraphqlProvider";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { WaterRecordsPage } from "./WaterRecordsPage";
 
 const router = { replace: vi.fn(), push: vi.fn() };
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   notFound: vi.fn(),
   usePathname: () => "/cats/cat-1/water-records",
   useRouter: () => router,

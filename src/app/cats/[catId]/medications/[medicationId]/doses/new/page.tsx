@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { NewMedicationDosePage } from "@/presentation/medications/NewMedicationDosePage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "投薬実績を記録する" });
 

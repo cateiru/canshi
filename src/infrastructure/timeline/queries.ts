@@ -38,13 +38,13 @@ import {
   type TimelineSourceType,
 } from "@/domain/timeline/timelineEntry";
 import { VOMIT_RECORD_MEDIA_TYPE } from "@/domain/vomit-records/media";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
-import type { YearMonth } from "@/features/shared/yearMonth";
 import {
   listMediaAssetsForRecords,
   mediaRecordKey,
 } from "@/infrastructure/media/queries";
 import { listMemoLabelsByRecordIds } from "@/infrastructure/memo-records/labelQueries";
+import { splitDateTimeUtc } from "@/shared/datetime";
+import type { YearMonth } from "@/shared/yearMonth";
 
 /**
  * タイムラインの記録種別と media_assets.record_type の対応。

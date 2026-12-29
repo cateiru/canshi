@@ -5,8 +5,8 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { Link } from "@/features/navigation/Link";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { Link } from "@/presentation/navigation/Link";
 import { NotificationActions } from "./NotificationActions";
 import styles from "./NotificationList.module.css";
 import type {

@@ -8,7 +8,7 @@ import {
   INQUIRY_SENDER_LABEL,
   inquiryClosedDescription,
 } from "@/domain/inquiries/labels";
-import { formatTimestampJst } from "@/features/shared/datetime";
+import { formatTimestampJst } from "@/shared/datetime";
 import styles from "./InquiryConversation.module.css";
 
 type InquiryConversationProps = {

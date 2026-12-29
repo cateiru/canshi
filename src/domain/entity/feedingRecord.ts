@@ -16,7 +16,7 @@ import type { FeedingRecordFormInput } from "@/domain/feeding-records/schema";
 import { ARCHIVED_FOOD_PRODUCT_SELECTED_ERROR } from "@/domain/food-products/labels";
 import { NOTIFY_TIMEZONE } from "@/domain/notifications/defaults";
 import { getNaiveLocalNow } from "@/domain/notifications/rules/localDate";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /**
  * ごはん記録（エンティティ）。猫（`catId`）に属し、明細（`FeedingRecordItem`）を持つ。

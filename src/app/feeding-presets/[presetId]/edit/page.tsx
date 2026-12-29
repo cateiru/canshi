@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { EditFeedingPresetPage } from "@/presentation/feeding-presets/EditFeedingPresetPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "ごはんプリセットを編集する" });
 

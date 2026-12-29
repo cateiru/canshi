@@ -670,7 +670,7 @@ wrangler secret put VAPID_SUBJECT
 - `Cache-Control` は `public/_headers` に書く。名前に中身のハッシュが入る `/assets/*` は 1 年、イラストとアイコンは 1 日。HTML は
   書かず、毎回 ETag で確かめる既定のままにする
 - デプロイすると、前の版の `/assets/*` は消える。前の版を開いたままの画面が、まだ読んでいない JavaScript を読めなかったときは、
-  ページごと読み直す（`src/features/navigation/staleAssets.ts`）
+  ページごと読み直す（`src/presentation/navigation/staleAssets.ts`）
 - 開発サーバー（`pnpm dev`）は、上の設定を使わない。配信を確かめるときは `pnpm cf:preview` を使う
 
 ## エントリポイントと定期実行
@@ -1142,11 +1142,11 @@ Worker の構造化イベント（`event` を付けて console に出したも�
 
 | ログ | 内容 | 出す場所 |
 | --- | --- | --- |
-| `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/features/shared/logError.ts`） |
+| `event` が `app.error` | 捕まえたエラー。決まった文言（`message`）と例外の名前（`errorName`） | `logError`・`logWarning`（`src/shared/logError.ts`） |
 | 本文が「Worker の実行が失敗しました」 | 失敗した実行（5xx の応答・捕まえられなかった例外・CPU 時間の超過など）の要約 | `canshi-log-forwarder` |
 
 例外のメッセージ・スタックと、記録・ユーザーの ID などの詳細は Mackerel に送らず、Workers Logs だけに残す。D1 のエラーの
-SQL のパラメーターなど、利用者のデータが混ざりうるため。プライバシーポリシー（`src/features/legal/privacy.tsx`）でも、
+SQL のパラメーターなど、利用者のデータが混ざりうるため。プライバシーポリシー（`src/presentation/legal/privacy.tsx`）でも、
 Mackerel に保存する個人情報は管理画面の操作の記録だけとしている。送る項目を増やすときは、ポリシーと食い違わないかを確かめる。
 
 調べ方：

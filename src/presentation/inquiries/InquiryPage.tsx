@@ -8,9 +8,6 @@ import {
   INQUIRY_REPLY_FORM_ID,
 } from "@/domain/inquiries/inquiryNotification";
 import { INQUIRY_STATUS_LABEL } from "@/domain/inquiries/labels";
-import { formatTimestampJst } from "@/features/shared/datetime";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { GraphqlRequestError } from "@/presentation/graphql/client/request";
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
@@ -20,6 +17,9 @@ import {
   fromGraphqlEnum,
   toGraphqlEnum,
 } from "@/presentation/graphql/enumValues";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
+import { formatTimestampJst } from "@/shared/datetime";
 import { InquiryCloseActions } from "./InquiryCloseActions";
 import { InquiryConversation } from "./InquiryConversation";
 import styles from "./InquiryPage.module.css";

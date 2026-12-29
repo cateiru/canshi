@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { isMemorialCat } from "@/domain/cats/memorial";
 import { resolveHouseholdFeedingRecordPath } from "@/domain/feeding-schedules/feedingRecordPath";
-import { useRouter } from "@/features/navigation/router";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { useRouter } from "@/presentation/navigation/router";
 import styles from "./FeedingRecordsPage.module.css";
 import { HouseholdFeedingRecordPageDocument } from "./feedingRecords.generated";
 

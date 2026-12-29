@@ -1,8 +1,8 @@
 import { StrictMode, startTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
-import { NotFoundError } from "@/features/navigation/NotFoundError";
-import { reloadOnStaleAssets } from "@/features/navigation/staleAssets";
+import { NotFoundError } from "@/presentation/navigation/NotFoundError";
+import { reloadOnStaleAssets } from "@/presentation/navigation/staleAssets";
 
 reloadOnStaleAssets();
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { combineDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { useGraphqlQueryOnOpen } from "@/presentation/graphql/client/useGraphqlQueryOnOpen";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { combineDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import { firstPoopChartDate, toPoopChartPoints } from "./chart";
 import { PoopRecordChart } from "./PoopRecordChart";
 import { PoopRecordChartDocument } from "./poopRecords.generated";

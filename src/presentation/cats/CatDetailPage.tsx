@@ -20,10 +20,10 @@ import {
   formatMemorialDate,
   getAgeReferenceDate,
 } from "@/domain/cats/memorial";
-import { notFound } from "@/features/navigation/router";
-import { PageTitle } from "@/features/shared/PageTitle";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
+import { PageTitle } from "@/presentation/shared/PageTitle";
 import { BirthdayCelebration } from "./BirthdayCelebration";
 import { CatAvatar } from "./CatAvatar";
 import styles from "./CatDetailPage.module.css";

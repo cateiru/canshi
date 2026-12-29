@@ -1,6 +1,5 @@
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { createWaitingThumbnails } from "@/application/media/thumbnails";
-import { logError } from "@/features/shared/logError";
 import { withMcpClientId } from "@/infrastructure/mcp/clientId";
 import {
   D1KvStore,
@@ -20,6 +19,7 @@ import { limitRequestByIp } from "@/presentation/rate-limits/requestRateLimit";
 import { createServer } from "@/server/app";
 import { withDefaultCacheControl } from "@/server/cacheControl";
 import { pages } from "@/server/pages";
+import { logError } from "@/shared/logError";
 
 // `wrangler.toml` の `[[workflows]]` の `class_name` はこのモジュール（`main`）からの
 // export を指す。Workflow の実体は `src/workflows/notification.ts`・`src/workflows/recordExport.ts` にある

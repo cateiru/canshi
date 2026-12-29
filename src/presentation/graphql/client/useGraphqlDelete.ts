@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { addToast } from "@/components/ui";
-import type { SubmitRedirect } from "@/features/navigation/types";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
 import {
   type GraphqlDocument,
   GraphqlRequestError,

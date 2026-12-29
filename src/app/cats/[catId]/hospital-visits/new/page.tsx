@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { NewHospitalVisitPage } from "@/presentation/hospital-visits/NewHospitalVisitPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "通院を記録する" });
 

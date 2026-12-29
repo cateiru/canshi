@@ -10,7 +10,6 @@ import {
 import { NOTIFICATION_KINDS, type Notification } from "@/db/schema";
 import { MAX_SNOOZE_DAYS, snoozeUntil } from "@/domain/notifications/snooze";
 import { isNotificationPending } from "@/domain/notifications/status";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countNotifications,
   countUnreadNotifications,
@@ -39,6 +38,7 @@ import {
 } from "@/presentation/graphql/pagination";
 import { defineSavePayload } from "@/presentation/graphql/savePayload";
 import { viewerRef } from "@/presentation/users/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import {
   CLEANING_TARGET_INACTIVE_MESSAGE,
   NOTIFIED_SYMPTOM_NOT_FOUND_MESSAGE,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 export const medicationFormSchema = z
   .object({

@@ -1,6 +1,6 @@
 import type { ShampooRecord } from "@/db/schema";
 import type { ShampooRecordFormInput } from "@/domain/shampoo-records/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** シャンプーの記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { ShampooRecord };

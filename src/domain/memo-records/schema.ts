@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
 import { memoLabelNameSchema } from "./labelSchema";
 
 export const MEMO_CONTENT_MAX_LENGTH = 2000;

@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mediaAssets } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { solidPng } from "@/features/media/testing/createPng";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { solidPng } from "@/testing/media/createPng";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 import { type MediaEnv, storePendingMediaAsset } from "./storage";
 
 /*

@@ -8,12 +8,12 @@ import {
   type SelectOption,
   Textarea,
 } from "@/components/ui";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaAttachmentField } from "@/presentation/media/MediaAttachmentField";
 import { useMediaAttachments } from "@/presentation/media/useMediaAttachments";
 import { useMediaFormAction } from "@/presentation/media/useMediaFormAction";
+import { getLocalNowParts } from "@/shared/datetime";
 import styles from "./SymptomForm.module.css";
 import type { SymptomFormState } from "./saveSymptom";
 import type { SymptomFormValuesFragment } from "./symptoms.generated";

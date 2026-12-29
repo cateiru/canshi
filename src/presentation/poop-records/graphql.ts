@@ -6,7 +6,6 @@ import {
 import { type PoopRecord, poopRecords } from "@/db/schema";
 import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
 import { poopRecordFormSchema } from "@/domain/poop-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countPoopRecords,
   getPoopRecordForCat,
@@ -38,6 +37,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toPoopRecordFormValues } from "./formValues";
 
 /*

@@ -6,9 +6,9 @@ import {
   useRef,
 } from "react";
 import { isPublicPath } from "@/domain/auth/publicPaths";
-import { usePathname } from "@/features/navigation/router";
 import { goToLogin } from "@/presentation/graphql/client/login";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { usePathname } from "@/presentation/navigation/router";
 import {
   LayoutViewerDocument,
   type LayoutViewerQuery,

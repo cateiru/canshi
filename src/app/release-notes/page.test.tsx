@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import { listReleaseNotes } from "@/features/release-notes/data";
+import { listReleaseNotes } from "@/presentation/release-notes/data";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import ReleaseNotesPage from "./page";
 
 describe("ReleaseNotesPage", () => {

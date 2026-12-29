@@ -7,9 +7,6 @@ import {
   FEEDING_MODE_LABEL,
   GIVEN_AMOUNT_LEVEL_LABEL,
 } from "@/domain/feeding-records/labels";
-import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { FoodProductImage } from "@/presentation/food-products/FoodProductImage";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlDelete } from "@/presentation/graphql/client/useGraphqlDelete";
@@ -19,6 +16,9 @@ import {
   findFilterHousehold,
   householdSettingsBreadcrumbItems,
 } from "@/presentation/households/householdFilter";
+import { DeleteRecordButton } from "@/presentation/shared/DeleteRecordButton";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./FeedingPresetsPage.module.css";
 import {
   DeleteFeedingPresetDocument,

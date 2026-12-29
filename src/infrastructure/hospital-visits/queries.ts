@@ -16,8 +16,8 @@ import {
   type HospitalVisit,
   hospitalVisits,
 } from "@/db/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
 import { accessibleCatIdsQuery } from "@/infrastructure/households/queries";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /**
  * 通院記録 ID の一覧から、まとめて通院記録を取得する。

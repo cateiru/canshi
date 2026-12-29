@@ -1,5 +1,5 @@
 import type { Medication } from "@/db/schema";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
+import { getNaiveUtcNow } from "@/shared/datetime";
 import { isPeriodEnded } from "./medicationPeriod";
 
 type MedicationHistoryFields = Pick<Medication, "endDate" | "archivedAt">;

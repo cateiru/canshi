@@ -1,6 +1,6 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { NewCatPage } from "@/presentation/cats/NewCatPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "ねこを登録する" });
 

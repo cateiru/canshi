@@ -1,9 +1,9 @@
 import { Breadcrumb } from "@/components/ui";
-import { notFound } from "@/features/navigation/router";
 import { toFoodProductOption } from "@/presentation/food-products/foodProductView";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
 import { FeedingPresetForm } from "./FeedingPresetForm";
 import styles from "./FeedingPresetsPage.module.css";
 import {

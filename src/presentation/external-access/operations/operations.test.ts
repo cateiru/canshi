@@ -40,7 +40,7 @@ import {
   type PermissionRecordType,
 } from "@/domain/external-access/permissionRules";
 import { MediaUploadError } from "@/domain/media/uploadError";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
+import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import type { OperationContext } from "./context";
 import { MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
 import type { OperationRegistry, OperationResult } from "./registry";

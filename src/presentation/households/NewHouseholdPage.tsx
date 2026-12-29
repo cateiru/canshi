@@ -1,8 +1,8 @@
 import { HouseholdIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { HouseholdCreateForm } from "./HouseholdCreateForm";
 import { CreateHouseholdDocument } from "./households.generated";
 import styles from "./NewHouseholdPage.module.css";

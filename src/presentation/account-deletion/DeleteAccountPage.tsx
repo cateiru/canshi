@@ -6,12 +6,12 @@ import {
 import { useState } from "react";
 import { Breadcrumb, NavCard, Select } from "@/components/ui";
 import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
-import { Link } from "@/features/navigation/Link";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { Link } from "@/presentation/navigation/Link";
 import { recordExportsPath } from "@/presentation/record-exports/paths";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { DeleteAccountButton } from "./DeleteAccountButton";
 import styles from "./DeleteAccountPage.module.css";
 import {

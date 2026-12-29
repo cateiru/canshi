@@ -18,14 +18,14 @@
 ## リリースノートの記載（必須）
 
 ユーザーから見て意味のある変更（機能追加・仕様変更・不具合修正など）を行った場合は、
-コミットに含める形で `src/features/release-notes/release-notes.json` に変更点を追記すること。
+コミットに含める形で `src/presentation/release-notes/release-notes.json` に変更点を追記すること。
 表示専用ページ（`/release-notes`）や内部リファクタリング・テストのみの変更など、
 ユーザーに影響しない差分では追記不要。
 
 追記の手順:
 
-1. `src/features/release-notes/schema.ts` の `releaseNoteSchema` に従い、配列の先頭ではなく
-   末尾に新しいエントリを追加する（表示順は `src/features/release-notes/data.ts` が日付で
+1. `src/presentation/release-notes/schema.ts` の `releaseNoteSchema` に従い、配列の先頭ではなく
+   末尾に新しいエントリを追加する（表示順は `src/presentation/release-notes/data.ts` が日付で
    自動的に並べ替えるため、記載位置は問わない）。
 2. 各フィールド:
    - `version`: `package.json` の `version` を、このエントリと同じ値に更新すること
@@ -35,7 +35,7 @@
    - `title`: 変更内容を要約する短い見出し。
    - `items`: ユーザー向けの変更点を日本語の箇条書きで1件以上。実装の詳細ではなく、
      ユーザーが体感できる変化を書く。
-3. `pnpm test` で `src/features/release-notes/data.test.ts` が通ることを確認する
+3. `pnpm test` で `src/presentation/release-notes/data.test.ts` が通ることを確認する
    （JSON がスキーマ違反だとここで失敗する）。
 
 リリースノートは `/release-notes` ページ（設定ページ「更新情報」からも遷移可能）で
@@ -48,14 +48,14 @@
 ## ヘルプの更新
 
 画面の操作や記録の項目を変えたときは、ヘルプ（`/help/*`）の説明とスクリーンショットも合わせて
-更新すること。構成とスクリーンショットの撮り直し方は [`src/features/help/README.md`](src/features/help/README.md) を参照。
+更新すること。構成とスクリーンショットの撮り直し方は [`src/presentation/help/README.md`](src/presentation/help/README.md) を参照。
 
 ## 利用規約・プライバシーポリシーの変更
 
-利用規約（`/terms`）とプライバシーポリシー（`/privacy`）の文面は `src/features/legal/terms.tsx`・`privacy.tsx` にある。
+利用規約（`/terms`）とプライバシーポリシー（`/privacy`）の文面は `src/presentation/legal/terms.tsx`・`privacy.tsx` にある。
 変更は、変更後の内容と効力が生じる日をその日より前にお知らせする決まりなので、ユーザーの指示なしに文面を変えない。
 保存する情報や使う外部のサービス（アクセス解析など）を変えたときは、プライバシーポリシーと食い違わないかを確かめ、
-食い違うならユーザーに伝える。詳細は [`src/features/legal/README.md`](src/features/legal/README.md) を参照。
+食い違うならユーザーに伝える。詳細は [`src/presentation/legal/README.md`](src/presentation/legal/README.md) を参照。
 
 ## バージョンアップ（必須）
 
@@ -185,7 +185,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 - 経路は `src/presentation/<機能>/routes.ts` の `defineXxxRoutes(app)` に書き、`src/server/app.ts` で束ねる
 - ログインの要る経路には `requireSession`（`src/presentation/auth/requireSession.ts`）を付け、`c.get("user")` で読む
-- D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/features/shared/defer.ts`）で登録する
+- D1・R2 は `c.env` から渡し、応答の後の処理は `deferWith(c.executionCtx)`（`src/shared/defer.ts`）で登録する
 - 残してよい応答には `Cache-Control` を付ける。付けなければ `private, no-store` になる（`src/server/cacheControl.ts`）
 - `/api`・`/media`・`/calendar` の外に経路を足すときは、`src/server/paths.ts` の `SERVER_PATHS` と、`wrangler.toml` の
   `run_worker_first` にも足す。静的なファイルより先に Worker が応答する必要があるため（漏れると `delivery.test.ts` が落ちる）
@@ -215,10 +215,10 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
    `schema.external.graphql`（外部接続の API に公開するもの）に差分が出たら、下の「外部接続に公開する項目」を確かめる
 3. `src/presentation/graphql/client/cache.ts` に、足した型・書き込みを書く（下の「GraphQL で作る画面」を参照。
    画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
-4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
+4. `graphql.test.ts` を、`executeGraphql`（`src/testing/graphql/`）で実行して書く。画面から保存したときと同じ値・
    変更の履歴、別の家の猫、メモリーへ移した猫、D1 への往復の数を確かめる。DB は `createTestDb`（`src/db/testing/testDb.ts`）で
    作り、人・家・猫は `insertHouseholds` で入れる。D1 の引数には `TEST_D1` を渡す。
-   猫に属する記録なら、どの記録にも当てはまる決まりは `testCatRecordGraphql`（`src/features/graphql/testing/catRecord.ts`）で
+   猫に属する記録なら、どの記録にも当てはまる決まりは `testCatRecordGraphql`（`src/testing/graphql/catRecord.ts`）で
    確かめ、項目ごとの値だけを書く
 
 守ること：
@@ -316,7 +316,7 @@ API・GraphQL・写真の配信・ログインなど、画面以外の応答は 
 
 ## サーバーのログ
 
-メインアプリのサーバー側のエラーは、`console` ではなく `logError`・`logWarning`（`src/features/shared/logError.ts`）で残す
+メインアプリのサーバー側のエラーは、`console` ではなく `logError`・`logWarning`（`src/shared/logError.ts`）で残す
 （`biome.json` の `noConsole` で禁止している）。文言（`message`）と例外の名前は Tail Worker（`packages/log-forwarder`）で
 外部のサービス（Mackerel）に送るため、文言は決まったものだけにし、ID・利用者の入力・外から受け取った値は `detail`
 （Workers Logs だけに残る）に入れる。詳細は [`docs/deploy.md`](docs/deploy.md) の「メインアプリのエラーのログ」を参照。

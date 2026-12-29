@@ -7,8 +7,8 @@ import {
   TIMELINE_RECORD_TYPES,
   type TimelineRecordType,
 } from "@/domain/timeline/timelineEntry";
-import { Link } from "@/features/navigation/Link";
-import { shiftYm } from "@/features/shared/yearMonth";
+import { Link } from "@/presentation/navigation/Link";
+import { shiftYm } from "@/shared/yearMonth";
 import { CalendarSwipeArea } from "./CalendarSwipeArea";
 import { CALENDAR_TRANSITION_TYPE } from "./calendarTransition";
 import { buildTimelineHref } from "./href";

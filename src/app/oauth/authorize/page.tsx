@@ -1,6 +1,6 @@
-import { useSearchParams } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { McpConsentPage } from "@/presentation/mcp/McpConsentPage";
+import { useSearchParams } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "AIとの接続",

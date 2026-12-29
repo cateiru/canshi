@@ -3,12 +3,12 @@ import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
 import {
   TERMS_CHANGES_PATH,
   TERMS_ENACTED_ON,
-} from "@/features/legal/constants";
-import { LegalDocumentView } from "@/features/legal/LegalDocumentView";
-import { TERMS_ARTICLES, TERMS_PREAMBLE } from "@/features/legal/terms";
-import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
+} from "@/presentation/legal/constants";
+import { LegalDocumentView } from "@/presentation/legal/LegalDocumentView";
+import { TERMS_ARTICLES, TERMS_PREAMBLE } from "@/presentation/legal/terms";
+import { TERMS_AMENDMENTS } from "@/presentation/legal/termsAmendments";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "利用規約",

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 export const symptomFormSchema = z.object({
   symptomType: z

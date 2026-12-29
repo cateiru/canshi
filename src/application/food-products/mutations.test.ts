@@ -12,12 +12,12 @@ import {
   mediaAssets,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import {
   listArchivedFoodProductsForUser,
   listFoodProductUsedIn,
 } from "@/infrastructure/food-products/queries";
 import type { MediaEnv } from "@/infrastructure/media/storage";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 import {
   archiveFoodProduct,
   deleteFoodProduct,

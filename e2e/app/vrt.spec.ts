@@ -7,15 +7,15 @@ import {
   TOUR_COOKIE_NAME,
 } from "../../src/domain/tour/tourCookie";
 import {
-  getHelpTopic,
-  HELP_CATEGORIES,
-  helpHref,
-} from "../../src/features/help/topics";
-import { createPng } from "../../src/features/media/testing/createPng";
-import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,
 } from "../../src/infrastructure/email-notifications/unsubscribeToken";
+import {
+  getHelpTopic,
+  HELP_CATEGORIES,
+  helpHref,
+} from "../../src/presentation/help/topics";
+import { createPng } from "../../src/testing/media/createPng";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import {
   executeSql,
@@ -219,7 +219,7 @@ test("ヘルプ一覧ページの見た目", async ({ page }, testInfo) => {
   await takeSnapshot(page, testInfo);
 });
 
-// ホーム画面への追加を勧めるバナー（src/features/pwa/InstallAppBanner.tsx）は、ホーム画面から
+// ホーム画面への追加を勧めるバナー（src/presentation/pwa/InstallAppBanner.tsx）は、ホーム画面から
 // 開いていないときに画面の下に出る。iOS は追加方法のヘルプへのリンク、Android はその場で追加する
 // ボタンを出す。スマートフォンの UA と画面の大きさで撮る
 test.describe("ホーム画面への追加のバナー", () => {
@@ -273,7 +273,7 @@ test.describe("ホーム画面への追加のバナー", () => {
   });
 });
 
-// ヘルプの記事はすべて撮る（記事の一覧は src/features/help/topics.ts）。
+// ヘルプの記事はすべて撮る（記事の一覧は src/presentation/help/topics.ts）。
 // スクリーンショットの画像（`pnpm help:screenshots`）を撮り直すと、記事のページにも差分が出る
 for (const topic of HELP_CATEGORIES.flatMap((category) => category.topics)) {
   test(`ヘルプ「${topic.title}」の見た目`, async ({ page }, testInfo) => {

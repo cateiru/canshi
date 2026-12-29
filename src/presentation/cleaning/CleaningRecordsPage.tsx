@@ -9,17 +9,17 @@ import {
   RecordEmptyState,
 } from "@/components/ui";
 import { isMemorialCat } from "@/domain/cats/memorial";
-import { notFound } from "@/features/navigation/router";
-import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import type { CursorPage } from "@/presentation/graphql/client/cursorPage";
 import { GraphqlPagination } from "@/presentation/graphql/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlDelete } from "@/presentation/graphql/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
 import { toRecordContributions } from "@/presentation/record-contributors/graphqlContributions";
 import { RecordContributors } from "@/presentation/record-contributors/RecordContributors";
+import { DeleteRecordButton } from "@/presentation/shared/DeleteRecordButton";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import { CatCleaningRecordChart } from "./CatCleaningRecordChart";
 import styles from "./CleaningRecordsPage.module.css";
 import {

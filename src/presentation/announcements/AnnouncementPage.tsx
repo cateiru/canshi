@@ -1,12 +1,12 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { notFound } from "@/features/navigation/router";
-import { formatTimestampJst } from "@/features/shared/datetime";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
+import { formatTimestampJst } from "@/shared/datetime";
 import { AnnouncementBody } from "./AnnouncementBody";
 import styles from "./AnnouncementPage.module.css";
 import { AnnouncementPageDocument } from "./announcements.generated";

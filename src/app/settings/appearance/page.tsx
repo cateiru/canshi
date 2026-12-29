@@ -1,10 +1,10 @@
 import { AppearanceSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { AppearanceSettings } from "@/presentation/appearance/AppearanceSettings";
 import { PublicPageBreadcrumb } from "@/presentation/auth/PublicPageBreadcrumb";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import styles from "./page.module.css";
 
 export const meta = pageMeta({

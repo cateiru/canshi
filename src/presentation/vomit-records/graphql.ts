@@ -6,7 +6,6 @@ import {
 import type { VomitRecord } from "@/db/schema";
 import { VOMIT_RECORD_MEDIA_TYPE } from "@/domain/vomit-records/media";
 import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countVomitRecords,
   getVomitRecordForCat,
@@ -28,6 +27,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toVomitRecordFormValues } from "./formValues";
 
 /** 嘔吐の記録。猫を参照できることを確かめた記録だけを返す */

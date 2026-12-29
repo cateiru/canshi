@@ -2,7 +2,7 @@ import { type FormEvent, startTransition, useState } from "react";
 import { TbSend } from "react-icons/tb";
 import { Alert, addToast, Button, Textarea } from "@/components/ui";
 import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
 import styles from "./InquiryForm.module.css";
 import type { InquiryFormState } from "./submitInquiryMessage";
 

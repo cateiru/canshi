@@ -2,7 +2,7 @@ import {
   type DropdownMenuProps,
   DropdownMenu as SharedDropdownMenu,
 } from "@canshi/shared/ui";
-import { useRouter } from "@/features/navigation/router";
+import { useRouter } from "@/presentation/navigation/router";
 
 /** メニュー項目の href を、全体の読み込みではなくアプリの中の移動で開く */
 export function DropdownMenu(props: DropdownMenuProps) {

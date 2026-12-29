@@ -5,8 +5,8 @@ import {
   encodeTourCookie,
   serializeTourCookie,
 } from "@/domain/tour/tourCookie";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { TourGuideLoader } from "./TourGuideLoader";
 import { TourStartCard } from "./TourStartCard";
 import type { TourProgressQuery } from "./tour.generated";
@@ -16,7 +16,7 @@ const { push, usePathname, useGraphqlQuery } = vi.hoisted(() => ({
   usePathname: vi.fn(),
   useGraphqlQuery: vi.fn(),
 }));
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   usePathname,
   useRouter: () => ({ push }),
 }));

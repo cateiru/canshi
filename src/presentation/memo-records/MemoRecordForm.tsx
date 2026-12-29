@@ -10,11 +10,11 @@ import {
 } from "@/components/ui";
 import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { MEMO_LABEL_NAME_MAX_LENGTH } from "@/domain/memo-records/labelSchema";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaAttachmentField } from "@/presentation/media/MediaAttachmentField";
 import { useMediaAttachments } from "@/presentation/media/useMediaAttachments";
 import { useMediaFormAction } from "@/presentation/media/useMediaFormAction";
+import { getLocalNowParts } from "@/shared/datetime";
 import styles from "./MemoRecordForm.module.css";
 import type { MemoRecordFormValuesFragment } from "./memoRecords.generated";
 import type { MemoRecordFormState } from "./saveMemoRecord";

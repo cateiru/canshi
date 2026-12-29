@@ -6,7 +6,6 @@ import {
 } from "@/application/medications/doseMutations";
 import type { MedicationDose, RecordActor } from "@/db/schema";
 import { medicationDoseFormSchema } from "@/domain/medications/doseSchema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countMedicationDoses,
   getMedicationDoseForCat,
@@ -26,6 +25,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toMedicationDoseFormValues } from "./formValues";
 import { loadMedication, medicationRef } from "./graphql";
 

@@ -5,8 +5,8 @@ import {
 import { useEffect, useState } from "react";
 import type { PoopRecord } from "@/db/schema";
 import { CONSISTENCY_LABEL } from "@/domain/poop-records/labels";
-import { formatDateTimeUtc } from "@/features/shared/datetime";
-import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
+import { usePrefersReducedMotion } from "@/presentation/shared/usePrefersReducedMotion";
+import { formatDateTimeUtc } from "@/shared/datetime";
 import type { PoopChartPeriod, PoopChartPlacedPoint } from "./chart";
 
 type PoopRecordChartCanvasProps = {

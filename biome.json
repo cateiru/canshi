@@ -86,9 +86,9 @@
         "src/server/**",
         "src/presentation/**",
         "src/features/shared/**/*.tsx",
-        "src/features/pwa/**/*.tsx",
-        "src/features/help/**/*.tsx",
-        "src/features/legal/**/*.tsx",
+        "src/presentation/pwa/**/*.tsx",
+        "src/presentation/help/**/*.tsx",
+        "src/presentation/legal/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ],
@@ -223,7 +223,7 @@
         "src/**",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!src/features/shared/logError.ts"
+        "!src/shared/logError.ts"
       ],
       "linter": {
         "rules": {

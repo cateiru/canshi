@@ -1,6 +1,6 @@
 import { renderNotificationEmail, renderTestEmail } from "@canshi/email";
 import type { EmailHtmlContent } from "@/domain/email-notifications/emailMessage";
-import { logError } from "@/features/shared/logError";
+import { logError } from "@/shared/logError";
 
 /**
  * メールの HTML の本文を、`@canshi/email` のテンプレートで作る。作れなかったときは、お知らせを届けることを

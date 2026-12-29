@@ -1,6 +1,4 @@
 import { Hono } from "hono";
-import { deferWith } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
 import { defineApiRoutes } from "@/presentation/api/routes";
 import { defineAppearanceRoutes } from "@/presentation/appearance/routes";
 import { defineAuthRoutes } from "@/presentation/auth/routes";
@@ -10,6 +8,8 @@ import { handleGraphqlRequest } from "@/presentation/graphql/handler";
 import { defineHouseholdRoutes } from "@/presentation/households/routes";
 import { defineMediaRoutes } from "@/presentation/media/routes";
 import { defineRecordExportRoutes } from "@/presentation/record-exports/routes";
+import { deferWith } from "@/shared/defer";
+import { logError } from "@/shared/logError";
 import { isServerOnlyPath } from "./paths";
 import type { ServerApp, ServerEnv } from "./types";
 

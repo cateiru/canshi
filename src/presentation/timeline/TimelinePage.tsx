@@ -1,15 +1,6 @@
 import { TbTimeline } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
 import { formatMemorialDate } from "@/domain/cats/memorial";
-import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
-import {
-  formatYm,
-  shiftYm,
-  toMonthDateRange,
-} from "@/features/shared/yearMonth";
 import { CatPageScopeDocument } from "@/presentation/cats/cats.generated";
 import { MemorialNotice } from "@/presentation/cats/MemorialNotice";
 import type { CursorPage } from "@/presentation/graphql/client/cursorPage";
@@ -20,6 +11,11 @@ import {
   useGraphqlQuery,
 } from "@/presentation/graphql/client/useGraphqlQuery";
 import { fromGraphqlNameEnum } from "@/presentation/graphql/enumValues";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
+import { formatYm, shiftYm, toMonthDateRange } from "@/shared/yearMonth";
 import { buildTimelineHref } from "./href";
 import { TimelineCalendar } from "./TimelineCalendar";
 import { TimelineEntryCard } from "./TimelineEntryCard";

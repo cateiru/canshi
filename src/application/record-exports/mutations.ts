@@ -4,7 +4,6 @@ import {
   recordExportStaleBefore,
 } from "@/domain/record-exports/recordExport";
 import type { RecordExportFormInput } from "@/domain/record-exports/schema";
-import { logError } from "@/features/shared/logError";
 import { loadRecordExportContents } from "@/infrastructure/record-exports/exportContents";
 import { createRecordExportRepository } from "@/infrastructure/record-exports/recordExportRepository";
 import {
@@ -15,6 +14,7 @@ import {
   RecordExportTooLargeError,
   writeRecordExportArchive,
 } from "@/infrastructure/record-exports/storage";
+import { logError } from "@/shared/logError";
 
 /*
  * 記録の出力（ユースケース）。家のメンバーなら誰でも依頼・削除できる。

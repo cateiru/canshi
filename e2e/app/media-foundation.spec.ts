@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { solidPng } from "../../src/features/media/testing/createPng";
+import { solidPng } from "../../src/testing/media/createPng";
 
 // 開発確認用ページ（/dev/media）を使って、アップロード → 配信 → 削除の一連の基盤動作を検証する
 test("画像をアップロードするとサムネイルが配信され、削除すると取得できなくなる", async ({

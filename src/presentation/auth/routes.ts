@@ -35,7 +35,6 @@ import {
   TOUR_COOKIE_NAME,
   TOUR_COOKIE_OPTIONS,
 } from "@/domain/tour/tourCookie";
-import { type LogDetail, logError } from "@/features/shared/logError";
 import { createAppLoginCode } from "@/infrastructure/auth/appLoginCodes";
 import {
   isDevelopmentLoginEnabled,
@@ -60,6 +59,7 @@ import {
 } from "@/infrastructure/auth/oidc";
 import { isCrossSiteRequest } from "@/presentation/graphql/requestGuard";
 import type { ServerApp, ServerEnv } from "@/server/types";
+import { type LogDetail, logError } from "@/shared/logError";
 import { getRequestUser } from "./sessionToken";
 
 type AuthContext = Context<ServerEnv>;

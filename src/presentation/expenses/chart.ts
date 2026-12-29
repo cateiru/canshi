@@ -1,6 +1,6 @@
 import type { ExpenseCategory } from "@/db/schema";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
-import { formatYm, shiftYm, type YearMonth } from "@/features/shared/yearMonth";
+import { formatYm, shiftYm, type YearMonth } from "@/shared/yearMonth";
 
 /** グラフ用に取得する月数（表示期間の最大値） */
 export const EXPENSE_CHART_MAX_MONTHS = 12;

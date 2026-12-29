@@ -12,7 +12,6 @@ import {
   videoFrameObjectKeyOf,
 } from "@/domain/media/objectKey";
 import { THUMBNAIL_RETRY_DELAY_MS } from "@/domain/media/thumbnailQueue";
-import { logError, logWarning } from "@/features/shared/logError";
 import {
   type ImageProcessorEnv,
   processImage,
@@ -24,6 +23,7 @@ import {
   type MediaEnv,
   readMediaObject,
 } from "@/infrastructure/media/storage";
+import { logError, logWarning } from "@/shared/logError";
 
 /*
  * サムネイルは、アップロードの応答を返した後に作る。コンテナの起動と処理に数秒かかるため、応答を待たせない。

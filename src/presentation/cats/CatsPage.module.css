@@ -1,13 +1,13 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../shared/PageLayout.module.css";
 }
 
 .header {
-  composes: header from "../../features/shared/PageLayout.module.css";
+  composes: header from "../shared/PageLayout.module.css";
 }
 
 .list {
-  composes: list from "../../features/shared/PageLayout.module.css";
+  composes: list from "../shared/PageLayout.module.css";
 }
 
 .cardLink {
@@ -21,7 +21,7 @@
 }
 
 .emptyState {
-  composes: emptyState from "../../features/shared/PageLayout.module.css";
+  composes: emptyState from "../shared/PageLayout.module.css";
 }
 
 .cardLink {

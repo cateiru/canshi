@@ -12,10 +12,6 @@ import {
 import { isMemorialCat } from "@/domain/cats/memorial";
 import { hospitalVisitOptionLabel } from "@/domain/hospital-visits/labels";
 import { STATUS_LABEL } from "@/domain/symptoms/labels";
-import { notFound } from "@/features/navigation/router";
-import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import type { CursorPage } from "@/presentation/graphql/client/cursorPage";
 import { GraphqlPagination } from "@/presentation/graphql/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
@@ -24,8 +20,12 @@ import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
 import { toMediaAssetViews } from "@/presentation/media/graphqlMedia";
 import { MediaGallery } from "@/presentation/media/MediaGallery";
+import { notFound } from "@/presentation/navigation/router";
 import { toRecordContributions } from "@/presentation/record-contributors/graphqlContributions";
 import { RecordContributors } from "@/presentation/record-contributors/RecordContributors";
+import { DeleteRecordButton } from "@/presentation/shared/DeleteRecordButton";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import styles from "./SymptomsPage.module.css";
 import {
   DeleteSymptomDocument,

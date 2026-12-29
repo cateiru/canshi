@@ -1,4 +1,4 @@
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { expect, takeSnapshot, test } from "../vrt-snapshot";
 import { fillAndKeep, pressUntilVisible } from "./helpers";
 import { VRT_OWNER_AUTH } from "./vrt-users";

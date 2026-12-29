@@ -196,4 +196,4 @@ Alert はバッジと異なり、状態色（info・success・warning・error）
 
 - [ごはん記録の一覧](../../src/app/cats/%5BcatId%5D/feeding-records/page.tsx)・[一覧のスタイル](../../src/app/cats/%5BcatId%5D/feeding-records/page.module.css)
 - [ごはん記録のフォーム](../../src/presentation/feeding-records/FeedingRecordForm.tsx)・[フォームのスタイル](../../src/features/feeding-records/FeedingRecordForm.module.css)
-- [削除確認とアイコン表示](../../src/features/shared/DeleteRecordButton.tsx)
+- [削除確認とアイコン表示](../../src/presentation/shared/DeleteRecordButton.tsx)

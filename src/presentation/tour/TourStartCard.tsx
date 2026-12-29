@@ -6,9 +6,9 @@ import {
   resumeTourPosition,
   tourStepHref,
 } from "@/domain/tour/tour";
-import { useRouter } from "@/features/navigation/router";
-import { Surface } from "@/features/shared/Surface";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { useRouter } from "@/presentation/navigation/router";
+import { Surface } from "@/presentation/shared/Surface";
 import styles from "./TourStartCard.module.css";
 import { useTourRegistrations, writeTourState } from "./tourState";
 

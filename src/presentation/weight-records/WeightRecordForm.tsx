@@ -8,9 +8,9 @@ import {
   RadioGroup,
   Textarea,
 } from "@/components/ui";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
+import { getLocalNowParts } from "@/shared/datetime";
 import { BcsField } from "./BcsField";
 import type { WeightRecordFormState } from "./saveWeightRecord";
 import styles from "./WeightRecordForm.module.css";

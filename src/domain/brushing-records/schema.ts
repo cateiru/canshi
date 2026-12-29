@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { BRUSHING_SHED_AMOUNTS } from "@/db/schema/brushing-records";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 /** ブラッシングにかけた時間（分）の上限 */
 export const BRUSHING_DURATION_MAX_MINUTES = 600;

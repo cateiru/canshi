@@ -6,7 +6,6 @@ import {
 import { type Symptom, symptoms } from "@/db/schema";
 import { SYMPTOM_MEDIA_TYPE } from "@/domain/symptoms/media";
 import { symptomFormSchema } from "@/domain/symptoms/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countSymptoms,
   getSymptomForCat,
@@ -33,6 +32,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toSymptomFormValues } from "./formValues";
 
 /** 症状の記録。猫を参照できることを確かめた記録だけを返す */

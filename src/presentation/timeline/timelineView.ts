@@ -1,8 +1,4 @@
-import {
-  parseYm,
-  toMonthDateRange,
-  type YearMonth,
-} from "@/features/shared/yearMonth";
+import { parseYm, toMonthDateRange, type YearMonth } from "@/shared/yearMonth";
 
 type SearchParam = string | string[] | undefined;
 

@@ -5,7 +5,6 @@ import {
 } from "@/application/shampoo-records/mutations";
 import type { ShampooRecord } from "@/db/schema";
 import { shampooRecordFormSchema } from "@/domain/shampoo-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countShampooRecords,
   getShampooRecordForCat,
@@ -23,6 +22,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toShampooRecordFormValues } from "./formValues";
 
 /** シャンプーの記録。猫を参照できることを確かめた記録だけを返す */

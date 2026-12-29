@@ -1,5 +1,5 @@
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import type { AiConnectionFieldsFragment } from "./aiConnections.generated";
 import { getMcpClientAppIcon } from "./clientIcons";
 

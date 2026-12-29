@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { DeleteAccountPage } from "@/presentation/account-deletion/DeleteAccountPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "アカウントを削除" });
 

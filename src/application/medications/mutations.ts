@@ -1,10 +1,10 @@
 import type { RecordActor } from "@/db/schema";
 import { toMedicationContent } from "@/domain/entity/medication";
 import type { MedicationFormInput } from "@/domain/medications/schema";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
 import { createHospitalVisitRepository } from "@/infrastructure/hospital-visits/hospitalVisitRepository";
 import { createMedicationRepository } from "@/infrastructure/medications/medicationRepository";
 import { createSymptomRepository } from "@/infrastructure/symptoms/symptomRepository";
+import { getNaiveUtcNow } from "@/shared/datetime";
 
 /*
  * 服薬予定の保存（ユースケース）。猫を参照できるかは呼び出し側で確かめる。
@@ -123,7 +123,7 @@ export async function setMedicationArchived(
   actor: RecordActor,
   d1: D1Database,
 ): Promise<void> {
-  // 発生日時と同じく、JST の見た目の数字を UTC として保存する（src/features/shared/datetime.ts）
+  // 発生日時と同じく、JST の見た目の数字を UTC として保存する（src/shared/datetime.ts）
   await createMedicationRepository(d1).setArchivedAt(
     catId,
     id,

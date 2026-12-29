@@ -77,7 +77,7 @@ metadata:
   実体とシンボリックリンクの関係を短く説明する（[`version-bump` の節](../../../AGENTS.md)
   が既存の書き方の実例）。
 - skill 追加自体はユーザーに見える機能変更ではないため、リリースノート
-  （`src/features/release-notes/release-notes.json`）やバージョンアップは
+  （`src/presentation/release-notes/release-notes.json`）やバージョンアップは
   不要。ただし、その skill が指示する作業（例: バージョンアップ）が
   実際にユーザー向けの変更を伴う場合は、通常どおりリリースノートの
   ルールに従う。

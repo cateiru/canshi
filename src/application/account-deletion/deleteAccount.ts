@@ -4,7 +4,6 @@ import {
   type HouseholdSuccessor,
 } from "@/domain/account-deletion/accountDeletion";
 import type { RemovedFiles } from "@/domain/account-deletion/accountDeletionRepository";
-import { logError } from "@/features/shared/logError";
 import { createAccountDeletionRepository } from "@/infrastructure/account-deletion/accountDeletionRepository";
 import { getAccountDeletionPlan } from "@/infrastructure/account-deletion/queries";
 import { deleteAuth0Users } from "@/infrastructure/auth/auth0Users";
@@ -18,6 +17,7 @@ import {
   type MediaEnv,
 } from "@/infrastructure/media/storage";
 import { deleteRecordExportObjects } from "@/infrastructure/record-exports/storage";
+import { logError } from "@/shared/logError";
 
 export type AccountDeletionEnv = MediaEnv & DevelopmentLoginEnv;
 

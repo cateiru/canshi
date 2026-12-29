@@ -2,8 +2,8 @@ import { useState, useTransition } from "react";
 import { TbPlus } from "react-icons/tb";
 import { Button, DropdownMenu } from "@/components/ui";
 import type { CatalogPackageSize } from "@/db/schema";
-import type { SubmitRedirect } from "@/features/navigation/types";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
+import { useNavigateAfterSubmit } from "@/presentation/navigation/useNavigateAfterSubmit";
 
 type AddCatalogFoodProductButtonProps = {
   /** 選んだ内容量で家に追加する。追加できたら、移動先を `redirectTo` で返す */

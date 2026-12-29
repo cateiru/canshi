@@ -4,16 +4,16 @@ import { TbPlus, TbStack2 } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
 import { isMemorialCat } from "@/domain/cats/memorial";
 import { CLEANING_TARGET_PRESETS } from "@/domain/cleaning/presets";
-import { notFound } from "@/features/navigation/router";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import {
   submitGraphqlForm,
   useGraphqlMutation,
 } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { CleaningTargetForm } from "./CleaningTargetForm";
 import { CleaningTargetPresetButton } from "./CleaningTargetPresetButton";
 import {

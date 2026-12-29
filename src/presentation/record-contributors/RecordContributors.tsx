@@ -7,9 +7,9 @@ import {
   type RecordContributions,
   type RecordContributor,
 } from "@/domain/record-contributors/contributor";
-import { formatTimestampJst } from "@/features/shared/datetime";
 import { MCP_CLIENT_APP_ICON } from "@/presentation/mcp/clientIcons";
 import { UserAvatar } from "@/presentation/users/UserAvatar";
+import { formatTimestampJst } from "@/shared/datetime";
 import styles from "./RecordContributors.module.css";
 
 /** 並べて表示するアイコンの最大数。超えた分は「+N」にまとめる */

@@ -1,9 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NotFoundError } from "@/features/navigation/NotFoundError";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import { renderMeta } from "@/features/shared/testing/renderMeta";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { NotFoundError } from "@/presentation/navigation/NotFoundError";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
+import { renderMeta } from "@/testing/shared/renderMeta";
 import TermsChangesPage, { meta } from "./page";
 
 vi.mock("@/presentation/auth/ViewerProvider", () => ({

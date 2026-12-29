@@ -9,13 +9,13 @@ import {
   TableActionCell,
   TableActionHeader,
 } from "@/components/ui";
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { DeleteAccountSection } from "@/presentation/account-deletion/DeleteAccountSection";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import { UserAvatar } from "@/presentation/users/UserAvatar";
+import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
 import styles from "./AccountSettingsPage.module.css";
 import {
   AccountSettingsPageDocument,

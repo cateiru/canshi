@@ -7,7 +7,6 @@ import {
 } from "@/application/cleaning/recordMutations";
 import type { CleaningRecord, RecordActor } from "@/db/schema";
 import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countCleaningRecords,
   getCleaningRecordForCat,
@@ -38,6 +37,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toCleaningRecordFormValues } from "./formValues";
 import {
   type CleaningRecordCalendarDatum,

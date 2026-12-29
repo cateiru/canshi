@@ -19,9 +19,6 @@ import {
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
 } from "@/domain/food-products/labels";
-import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
-import type { SubmitRedirect } from "@/features/navigation/types";
-import { Surface } from "@/features/shared/Surface";
 import { FoodProductImage } from "@/presentation/food-products/FoodProductImage";
 import listStyles from "@/presentation/food-products/FoodProductsPage.module.css";
 import { RestoreFoodProductDocument } from "@/presentation/food-products/foodProducts.generated";
@@ -44,6 +41,9 @@ import {
   toGraphqlEnum,
 } from "@/presentation/graphql/enumValues";
 import { findFilterHousehold } from "@/presentation/households/householdFilter";
+import { ReplaceNavigation } from "@/presentation/navigation/ReplaceNavigation";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
+import { Surface } from "@/presentation/shared/Surface";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
 import { CatalogSearchForm } from "./CatalogSearchForm";
 import styles from "./SearchFoodProductsPage.module.css";

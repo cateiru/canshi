@@ -5,10 +5,10 @@ import { createVomitRecord } from "@/application/vomit-records/mutations";
 import { type User, vomitRecords } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
-import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
-import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { userActor } from "@/features/shared/recordActor";
+import { userActor } from "@/shared/recordActor";
+import { testCatRecordGraphql } from "@/testing/graphql/catRecord";
+import { executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

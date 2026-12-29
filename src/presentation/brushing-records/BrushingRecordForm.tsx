@@ -9,9 +9,9 @@ import {
   Textarea,
 } from "@/components/ui";
 import { SHED_AMOUNT_LABEL } from "@/domain/brushing-records/labels";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { getLocalNowParts } from "@/features/shared/datetime";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
+import { getLocalNowParts } from "@/shared/datetime";
 import styles from "./BrushingRecordForm.module.css";
 import type { BrushingRecordFormValuesFragment } from "./brushingRecords.generated";
 import type { BrushingRecordFormState } from "./saveBrushingRecord";

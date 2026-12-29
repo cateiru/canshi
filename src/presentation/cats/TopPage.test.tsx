@@ -4,7 +4,7 @@ import type { CatsPageQuery } from "./cats.generated";
 import { TopPage } from "./TopPage";
 
 const replace = vi.hoisted(() => vi.fn());
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => ({ replace }),
 }));
 

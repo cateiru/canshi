@@ -13,8 +13,8 @@ import {
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
 } from "@/domain/food-products/labels";
-import { markReplaceNavigation } from "@/features/navigation/history";
-import { useRouter } from "@/features/navigation/router";
+import { markReplaceNavigation } from "@/presentation/navigation/history";
+import { useRouter } from "@/presentation/navigation/router";
 import styles from "./CatalogSearchForm.module.css";
 
 /** 選択欄の「指定しない」の値。URL には含めない */

@@ -1,6 +1,6 @@
 import type { VomitRecord } from "@/db/schema";
 import type { VomitRecordFormInput } from "@/domain/vomit-records/schema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** 嘔吐の記録（エンティティ）。ID で区別し、猫（`catId`）に属する */
 export type { VomitRecord };

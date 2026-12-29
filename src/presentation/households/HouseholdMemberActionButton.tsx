@@ -7,8 +7,8 @@ import {
   IconButton,
   Modal,
 } from "@/components/ui";
-import { useRouter } from "@/features/navigation/router";
-import type { SubmitRedirect } from "@/features/navigation/types";
+import { useRouter } from "@/presentation/navigation/router";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
 import styles from "./HouseholdMemberActionButton.module.css";
 
 type HouseholdMemberActionButtonProps = {

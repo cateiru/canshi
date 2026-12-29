@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { QUARTER_HOUR_TIME_PATTERN } from "@/domain/cleaning/targetSchema";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
 
 /** ごはんの時間の通知の設定（時間になったときの通知・記録がないときのリマインダー） */
 export const feedingScheduleNotifyFormSchema = z.object({

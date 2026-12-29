@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 const optionalNonNegativeNumber = (label: string) =>
   z.preprocess(

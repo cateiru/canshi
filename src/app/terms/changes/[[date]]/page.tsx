@@ -3,11 +3,14 @@ import {
   sanitizeCallbackUrl,
   withCallbackUrl,
 } from "@/domain/auth/callbackUrl";
-import { TERMS_CHANGES_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { LegalChangesView } from "@/features/legal/LegalChangesView";
-import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";
-import { notFound, useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
+import { TERMS_CHANGES_PATH, TERMS_PATH } from "@/presentation/legal/constants";
+import { LegalChangesView } from "@/presentation/legal/LegalChangesView";
+import { TERMS_AMENDMENTS } from "@/presentation/legal/termsAmendments";
+import {
+  notFound,
+  useSearchParamsRecord,
+} from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "利用規約の差分",

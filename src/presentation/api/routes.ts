@@ -6,9 +6,9 @@ import {
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
 } from "@/domain/api/endpoint";
-import { deferWith } from "@/features/shared/defer";
 import { uploadPending } from "@/presentation/media/routes";
 import type { ServerApp, ServerEnv } from "@/server/types";
+import { deferWith } from "@/shared/defer";
 import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
 import { graphiqlPage } from "./graphiqlPage";
 import {

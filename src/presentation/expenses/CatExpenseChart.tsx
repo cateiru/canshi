@@ -1,11 +1,7 @@
 import { useMemo } from "react";
-import {
-  parseYm,
-  toMonthDateRange,
-  type YearMonth,
-} from "@/features/shared/yearMonth";
 import { useGraphqlQueryOnOpen } from "@/presentation/graphql/client/useGraphqlQueryOnOpen";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { parseYm, toMonthDateRange, type YearMonth } from "@/shared/yearMonth";
 import { buildMonthlyExpenseChart, getExpenseChartRange } from "./chart";
 import { ExpenseChart } from "./ExpenseChart";
 import { ExpenseChartDocument } from "./expenses.generated";

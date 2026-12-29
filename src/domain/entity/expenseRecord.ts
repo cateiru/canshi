@@ -3,10 +3,7 @@ import type {
   ExpenseFormFieldErrors,
   ExpenseFormInput,
 } from "@/domain/expenses/schema";
-import {
-  combineDateTimeUtc,
-  splitDateTimeUtc,
-} from "@/features/shared/datetime";
+import { combineDateTimeUtc, splitDateTimeUtc } from "@/shared/datetime";
 
 /**
  * 支出記録（エンティティ）。家（`householdId`）に属し、関連する猫・通院記録を持つ

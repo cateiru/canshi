@@ -1,7 +1,7 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
 import { DEFAULT_CALLBACK_URL } from "@/domain/auth/callbackUrl";
-import { type LegalAmendment, revised } from "@/features/legal/document";
-import { LegalChangesView } from "@/features/legal/LegalChangesView";
+import { type LegalAmendment, revised } from "@/presentation/legal/document";
+import { LegalChangesView } from "@/presentation/legal/LegalChangesView";
 
 /** 新しい順。真ん中の改定を表示し、前後の改定へのリンクを両方出す */
 const AMENDMENTS: LegalAmendment[] = [

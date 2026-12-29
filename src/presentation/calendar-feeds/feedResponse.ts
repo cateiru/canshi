@@ -10,8 +10,6 @@ import {
 } from "@/domain/calendar-feeds/feedEvents";
 import { serializeCalendar } from "@/domain/calendar-feeds/icalendar";
 import { RATE_LIMITED_MESSAGE } from "@/domain/rate-limits/rateLimitPolicy";
-import type { Defer } from "@/features/shared/defer";
-import { logError } from "@/features/shared/logError";
 import {
   findCalendarFeedByTokenHash,
   listCalendarFeedSources,
@@ -21,6 +19,8 @@ import {
   type RateLimitEnv,
 } from "@/infrastructure/rate-limits/rateLimiter";
 import { rateLimitedHeaders } from "@/presentation/rate-limits/responses";
+import type { Defer } from "@/shared/defer";
+import { logError } from "@/shared/logError";
 
 type CalendarFeedEnv = Pick<Env, "DB"> & RateLimitEnv;
 

@@ -1,6 +1,6 @@
 import { TbSend } from "react-icons/tb";
 import { Button, Checkbox } from "@/components/ui";
-import { getLocalNowParts } from "@/features/shared/datetime";
+import { getLocalNowParts } from "@/shared/datetime";
 import styles from "./NotificationChannelToggle.module.css";
 
 type Props = {

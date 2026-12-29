@@ -25,7 +25,7 @@ type RecordType = {
 };
 
 /**
- * 記録の種類。アプリのヘルプ（リポジトリルートの src/features/help/recordHelps.ts）と同じ 13 種類を、
+ * 記録の種類。アプリのヘルプ（リポジトリルートの src/presentation/help/recordHelps.ts）と同じ 13 種類を、
  * 同じ並びで載せる。記録の種類を足したり変えたりしたときは、ここも合わせる
  */
 const RECORD_TYPES: RecordType[] = [

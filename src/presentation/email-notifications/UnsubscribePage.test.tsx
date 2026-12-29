@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
+import { renderWithRouter } from "@/testing/navigation/renderWithRouter";
 import { UnsubscribePage } from "./UnsubscribePage";
 
 const addToast = vi.hoisted(() => vi.fn());

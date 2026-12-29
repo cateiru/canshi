@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { usePathname } from "@/features/navigation/router";
 import { useViewer } from "@/presentation/auth/ViewerProvider";
+import { usePathname } from "@/presentation/navigation/router";
 import { notifyTourCookieChange } from "@/presentation/tour/tourState";
 import { renewCookies } from "./renewCookies";
 

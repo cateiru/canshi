@@ -5,13 +5,13 @@ import { type MediaAsset, mediaAssets } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { buildMinimalExifTiff, buildPngChunk } from "@/domain/media/exif";
 import { MAX_THUMBNAIL_ATTEMPTS } from "@/domain/media/thumbnailQueue";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createPng, solidPng } from "@/features/media/testing/createPng";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import {
   deleteMediaAssetRows,
   storePendingMediaAsset,
 } from "@/infrastructure/media/storage";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createPng, solidPng } from "@/testing/media/createPng";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 import {
   createThumbnails,
   createWaitingThumbnails,

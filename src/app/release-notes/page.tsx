@@ -1,8 +1,8 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { listReleaseNotes } from "@/features/release-notes/data";
-import { ReleaseNotesView } from "@/features/release-notes/ReleaseNotesView";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { parsePageParam } from "@/features/shared/pagination";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { listReleaseNotes } from "@/presentation/release-notes/data";
+import { ReleaseNotesView } from "@/presentation/release-notes/ReleaseNotesView";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { parsePageParam } from "@/shared/pagination";
 
 export const meta = pageMeta({
   title: "更新情報",

@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { EditCleaningRecordPage } from "@/presentation/cleaning/EditCleaningRecordPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "掃除の記録を編集する" });
 

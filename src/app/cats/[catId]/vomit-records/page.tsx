@@ -1,6 +1,6 @@
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { parseCursorPage } from "@/presentation/graphql/client/cursorPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 import { VomitRecordsPage } from "@/presentation/vomit-records/VomitRecordsPage";
 
 export const meta = pageMeta({ title: "嘔吐記録" });

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useRouter } from "@/features/navigation/router";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { useRouter } from "@/presentation/navigation/router";
 import styles from "./CatsPage.module.css";
 import { CatsPageDocument } from "./cats.generated";
 

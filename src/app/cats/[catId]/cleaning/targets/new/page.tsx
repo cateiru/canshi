@@ -1,5 +1,5 @@
-import { pageMeta } from "@/features/shared/pageMeta";
 import { NewCleaningTargetPage } from "@/presentation/cleaning/NewCleaningTargetPage";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({ title: "掃除対象を追加する" });
 

@@ -1,7 +1,7 @@
 import { useState, useTransition } from "react";
 import { addToast, Button } from "@/components/ui";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
 import type { GraphqlFormState } from "@/presentation/graphql/client/useGraphqlMutation";
+import { useNavigateAfterSubmit } from "@/presentation/navigation/useNavigateAfterSubmit";
 
 type CleaningTargetPresetButtonProps = {
   action: () => Promise<GraphqlFormState>;

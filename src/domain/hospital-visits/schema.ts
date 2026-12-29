@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { amountYenSchema } from "@/domain/expenses/schema";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
-import { emptyToUndefined } from "@/features/shared/emptyToUndefined";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
+import { emptyToUndefined } from "@/shared/emptyToUndefined";
 
 const optionalDate = (message: string) =>
   z.preprocess(emptyToUndefined, z.string().date(message).optional());

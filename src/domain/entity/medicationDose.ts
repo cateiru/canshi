@@ -1,6 +1,6 @@
 import type { MedicationDose } from "@/db/schema";
 import type { MedicationDoseFormInput } from "@/domain/medications/doseSchema";
-import { combineDateTimeUtc } from "@/features/shared/datetime";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** 投薬実績（エンティティ）。服薬予定（`Medication`）に属する */
 export type { MedicationDose };

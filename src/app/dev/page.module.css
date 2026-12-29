@@ -1,5 +1,5 @@
 .main {
-  composes: page from "../../features/shared/PageLayout.module.css";
+  composes: page from "../../presentation/shared/PageLayout.module.css";
 }
 
 .description {
@@ -7,5 +7,5 @@
 }
 
 .list {
-  composes: list from "../../features/shared/PageLayout.module.css";
+  composes: list from "../../presentation/shared/PageLayout.module.css";
 }

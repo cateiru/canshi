@@ -14,7 +14,7 @@ import {
   tourScheduleHref,
   tourStepHref,
 } from "@/domain/tour/tour";
-import { usePathname, useRouter } from "@/features/navigation/router";
+import { usePathname, useRouter } from "@/presentation/navigation/router";
 import styles from "./TourGuide.module.css";
 import { writeTourState } from "./tourState";
 

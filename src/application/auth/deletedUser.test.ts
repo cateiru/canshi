@@ -8,10 +8,10 @@ import {
 import { apiTokens, householdMembers, sessions, users } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { hashApiToken } from "@/domain/api/apiToken";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { findApiTokenAccess } from "@/infrastructure/api/queries";
 import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
 import { getUserById } from "@/infrastructure/auth/users";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { loginWithEmail } from "./login";
 
 /*

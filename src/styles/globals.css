@@ -73,7 +73,7 @@ a {
 
 /*
  * 別のページへ移ったときに、ページの中身を前のページから移った先のページへクロスフェードする
- * （src/features/navigation/PageTransition.tsx）。前のページと移った先のページは別々に撮るため、
+ * （src/presentation/navigation/PageTransition.tsx）。前のページと移った先のページは別々に撮るため、
  * 前のページは見えていた位置のまま薄くなって消え、移った先のページは表示される位置で濃くなって現れる
  * （ブラウザの既定のフェード）。ページの中身の高さが変わるため、ヘッダー・フッターなどのほかの部分も
  * React が遷移の対象に含め、クロスフェードする（::view-transition-*(root)）。どちらも同じ長さにする。
@@ -101,7 +101,7 @@ a {
 
 /*
  * ページの移動で、押したカードの要素を、移った先の同じ要素の位置まで動かす
- * （src/features/shared/sharedElementTransition.ts）。ねこ一覧と猫の詳細の、画像と名前で使う。
+ * （src/presentation/shared/sharedElementTransition.ts）。ねこ一覧と猫の詳細の、画像と名前で使う。
  * パンくずなどのリンクで戻るときは逆向きに動く。
  * ページのほかの部分はクロスフェードする（.page-crossfade）。動く要素はその手前に重ねる。
  * CSS Modules では ::view-transition-* をクラスなしで書けないため、ここに置く

@@ -2,10 +2,7 @@
 import { lexicographicSortSchema, printSchema } from "graphql";
 import { describe, expect, it } from "vitest";
 import type { User } from "@/db/schema";
-import {
-  errorCodeOf,
-  executeGraphql,
-} from "@/features/graphql/testing/executeGraphql";
+import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
 import { createGraphqlBuilder, graphqlObjectRef } from "./builder";
 import { toExternalSchema } from "./externalSchema";
 

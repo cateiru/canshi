@@ -11,7 +11,7 @@ import type { GraphqlFormState } from "@/presentation/graphql/client/useGraphqlM
 import { FeedingPresetForm } from "./FeedingPresetForm";
 
 // useSubmitActionState が使うルーターのフックをテスト用に差し替える
-vi.mock("@/features/navigation/router", () => ({
+vi.mock("@/presentation/navigation/router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 

@@ -1,7 +1,7 @@
 import { sanitizeCallbackUrl } from "@/domain/auth/callbackUrl";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
 import { LoginPage } from "@/presentation/auth/LoginPage";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
 
 export const meta = pageMeta({
   title: "ログイン",

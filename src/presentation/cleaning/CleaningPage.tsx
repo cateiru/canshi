@@ -11,12 +11,12 @@ import {
   RecordEmptyState,
 } from "@/components/ui";
 import { isMemorialCat } from "@/domain/cats/memorial";
-import { notFound } from "@/features/navigation/router";
-import { PageTitle } from "@/features/shared/PageTitle";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/presentation/graphql/client/useGraphqlAction";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
+import { PageTitle } from "@/presentation/shared/PageTitle";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import styles from "./CleaningPage.module.css";
 import {
   CleaningPageDocument,

@@ -7,7 +7,6 @@ import {
   type EmailMessageContent,
   type EmailNotification,
 } from "@/domain/email-notifications/emailMessage";
-import { logError, logWarning } from "@/features/shared/logError";
 import { createEmailDeliveryRepository } from "@/infrastructure/email-notifications/emailDeliveryRepository";
 import { renderEmailHtml } from "@/infrastructure/email-notifications/emailHtml";
 import {
@@ -21,6 +20,7 @@ import {
   listTestRecipientIds,
 } from "@/infrastructure/email-notifications/queries";
 import { signUnsubscribeToken } from "@/infrastructure/email-notifications/unsubscribeToken";
+import { logError, logWarning } from "@/shared/logError";
 
 /*
  * お知らせのメールの送信（ユースケース）。15 分ごとのスケジュール実行（`src/workflows/notification.ts`）から呼ぶ。

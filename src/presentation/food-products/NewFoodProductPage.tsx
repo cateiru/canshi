@@ -1,10 +1,10 @@
 import { Breadcrumb } from "@/components/ui";
-import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { readFormHouseholdId } from "@/presentation/households/formHousehold";
 import { findFilterHousehold } from "@/presentation/households/householdFilter";
+import { ReplaceNavigation } from "@/presentation/navigation/ReplaceNavigation";
 import { FoodProductForm } from "./FoodProductForm";
 import styles from "./FoodProductsPage.module.css";
 import {

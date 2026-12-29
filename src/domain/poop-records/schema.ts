@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
-import { TIME_STRING_PATTERN } from "@/features/shared/datetime";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
+import { TIME_STRING_PATTERN } from "@/shared/datetime";
 
 const emptyToUndefined = (value: unknown) =>
   value == null || (typeof value === "string" && value.trim() === "")

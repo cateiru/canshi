@@ -1,14 +1,14 @@
 import { MemoLabelIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, RecordEmptyState } from "@/components/ui";
-import { notFound } from "@/features/navigation/router";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import {
   toGraphqlFormErrors,
   useGraphqlMutation,
 } from "@/presentation/graphql/client/useGraphqlMutation";
 import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
+import { notFound } from "@/presentation/navigation/router";
+import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
+import { Surface } from "@/presentation/shared/Surface";
 import {
   AddMemoLabelButton,
   DeleteMemoLabelButton,

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useClient } from "urql";
-import type { SubmitRedirect } from "@/features/navigation/types";
+import type { SubmitRedirect } from "@/presentation/navigation/types";
 import { goToLogin, isUnauthenticated } from "./login";
 import {
   type GraphqlDocument,

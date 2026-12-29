@@ -1,12 +1,12 @@
 import type { MetaFunction } from "react-router";
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpScreenshot } from "@/features/help/HelpScreenshot";
-import { findRecordHelp } from "@/features/help/recordHelps";
-import { recordHelpSlug } from "@/features/help/topics";
-import { notFound } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpScreenshot } from "@/presentation/help/HelpScreenshot";
+import { findRecordHelp } from "@/presentation/help/recordHelps";
+import { recordHelpSlug } from "@/presentation/help/topics";
+import { notFound } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 type RecordHelpPageProps = {
   params: { recordType: string };
@@ -17,7 +17,7 @@ export const meta: MetaFunction = (args) => {
   return pageMeta({ title: record?.title ?? "ヘルプ", canonical: true })(args);
 };
 
-/** 記録の種類ごとのヘルプ。中身は `src/features/help/recordHelps.ts` に書く */
+/** 記録の種類ごとのヘルプ。中身は `src/presentation/help/recordHelps.ts` に書く */
 export default function RecordHelpPage({ params }: RecordHelpPageProps) {
   const { recordType } = params;
   const record = findRecordHelp(recordType);

@@ -11,8 +11,8 @@ import {
   NOTIFY_TIME_NONE,
   NOTIFY_TIME_OPTIONS,
 } from "@/domain/cleaning/targetSchema";
-import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import { useSubmitActionState } from "@/presentation/navigation/useSubmitActionState";
 import styles from "./CleaningTargetForm.module.css";
 import type { CleaningTargetFormValuesFragment } from "./cleaningTargets.generated";
 import type { CleaningTargetFormState } from "./saveCleaningTarget";

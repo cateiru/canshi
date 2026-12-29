@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mediaAssets, type User, users } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
-import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
-import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { createFakeBucket } from "@/features/media/testing/fakeBucket";
+import { executeGraphql } from "@/testing/graphql/executeGraphql";
+import { insertHouseholds } from "@/testing/graphql/fixtures";
+import { createFakeBucket } from "@/testing/media/fakeBucket";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

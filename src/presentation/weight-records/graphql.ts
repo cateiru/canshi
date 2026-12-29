@@ -5,7 +5,6 @@ import {
 } from "@/application/weight-records/mutations";
 import { type WeightRecord, weightRecords } from "@/db/schema";
 import { weightRecordFormSchema } from "@/domain/weight-records/schema";
-import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
   countWeightRecords,
   getWeightRecordForCat,
@@ -34,6 +33,7 @@ import {
   loadRecordContributions,
   recordContributionsRef,
 } from "@/presentation/record-contributors/graphql";
+import { splitDateTimeUtc } from "@/shared/datetime";
 import { toWeightRecordFormValues } from "./formValues";
 
 /** 体重の記録。猫を参照できることを確かめた記録だけを返す */

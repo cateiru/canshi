@@ -6,14 +6,14 @@ import {
   GIVEN_AMOUNT_LEVEL_LABEL,
   LEFTOVER_LEVEL_LABEL,
 } from "@/domain/feeding-records/labels";
-import { HelpArticle } from "@/features/help/HelpArticle";
-import styles from "@/features/help/HelpContent.module.css";
-import { HelpScreenshot } from "@/features/help/HelpScreenshot";
-import { getHelpTopic } from "@/features/help/topics";
-import { Link } from "@/features/navigation/Link";
-import { useSearchParamsRecord } from "@/features/navigation/router";
-import { pageMeta } from "@/features/shared/pageMeta";
-import { Surface } from "@/features/shared/Surface";
+import { HelpArticle } from "@/presentation/help/HelpArticle";
+import styles from "@/presentation/help/HelpContent.module.css";
+import { HelpScreenshot } from "@/presentation/help/HelpScreenshot";
+import { getHelpTopic } from "@/presentation/help/topics";
+import { Link } from "@/presentation/navigation/Link";
+import { useSearchParamsRecord } from "@/presentation/navigation/router";
+import { pageMeta } from "@/presentation/shared/pageMeta";
+import { Surface } from "@/presentation/shared/Surface";
 
 const SLUG = "feeding-presets";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createPng } from "../../src/features/media/testing/createPng";
+import { createPng } from "../../src/testing/media/createPng";
 import { deleteCat, openCatRegistration } from "./helpers";
 
 // うんち記録に画像を添付し、一覧とタイムラインにサムネイルが表示され、モーダルで元画像を閲覧できるまでを検証する

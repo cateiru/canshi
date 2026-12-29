@@ -1,5 +1,5 @@
-import { deferWith } from "@/features/shared/defer";
 import type { ServerApp } from "@/server/types";
+import { deferWith } from "@/shared/defer";
 import { respondCalendarFeed } from "./feedResponse";
 
 export function defineCalendarFeedRoutes(app: ServerApp) {

@@ -1,4 +1,4 @@
-import { sharedElementTransition } from "@/features/shared/sharedElementTransition";
+import { sharedElementTransition } from "@/presentation/shared/sharedElementTransition";
 
 /** ねこ一覧と猫の詳細のあいだで、プロフィール画像を動かす ViewTransition の props */
 export function catAvatarTransition(catId: string) {

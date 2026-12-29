@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkboxBooleanSchema } from "@/features/shared/checkbox";
+import { checkboxBooleanSchema } from "@/shared/checkbox";
 
 /** 通知時刻を指定しない（全体の通知時刻 18:00 で通知する）ことを表すフォームの値 */
 export const NOTIFY_TIME_NONE = "none";

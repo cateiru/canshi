@@ -141,7 +141,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     本人に属する行（セッション・通知・外部接続・お問い合わせなど）はすべて物理削除する。残る家の記録・写真・
     記録の履歴・記録の出力・使われた招待は残す。残る履歴がなければ、名前も `退会したユーザー` に置き換える
   - `users`・`households`・`cats` を参照するテーブルを足すときは、アカウントの削除で消すか残すかを決め、
-    `src/features/account-deletion/testing/fixtures.ts` に行を足す（足すまで `deleteAccount.test.ts` が落ちる）
+    `src/testing/account-deletion/fixtures.ts` に行を足す（足すまで `deleteAccount.test.ts` が落ちる）
   - `users.deletion_id` は、削除 1 回ごとに発行する ID。同じ batch の後の文は、この ID が入っているときだけ動く
     （`household_invitations.acceptance_id` と同じ使い方）
 - `users.role` はアプリ全体の権限（`admin`・`member`）。ユーザーが 1 件もないときに最初に
