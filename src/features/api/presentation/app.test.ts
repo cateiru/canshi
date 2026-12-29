@@ -170,6 +170,14 @@ describe("認証", () => {
     expect(result.json.error?.message).toContain("有効期限が切れています");
   });
 
+  it("「読む」「書く」で発行したトークンは、使えないことを伝える", async () => {
+    const { token } = await issue();
+    await db.update(apiTokens).set({ canWrite: true });
+    const result = await call("/cats", { token });
+    expect(result.status).toBe(401);
+    expect(result.json.error?.message).toContain("/api/v1 では使えません");
+  });
+
   it("トークンのユーザーごとに数え、超えたら 429 にして履歴に残さない", async () => {
     const limiter = createFakeRateLimiter(1);
     const limitedEnv = { ...env, EXTERNAL_ACCESS_RATE_LIMITER: limiter };
