@@ -47,7 +47,7 @@
   background-color: var(--highlight-emphasis);
 }
 
-/* 線の上の点。隣の点・線と重なっても数えられるよう、面の色で縁取る */
+/* 線の上の点。線と見分けやすいよう、面の色で縁取る */
 .dot {
   /* 縁取りを含む大きさ */
   width: var(--dot-size, 14px);

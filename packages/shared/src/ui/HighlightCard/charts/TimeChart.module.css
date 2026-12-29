@@ -5,8 +5,15 @@
   background-color: var(--highlight-track);
 }
 
+/*
+ * 記録は近い時刻に集まるため、点は何重にも重なる。縁取ると、後に描いた点の縁が前の点を消してしまうため、
+ * 縁取らずに 1 つの帯につなげる
+ */
 .time {
   composes: dot from "./chart.module.css";
+  --dot-size: 10px;
+  --dot-outline: 0px;
+
   position: absolute;
   top: 50%;
 }
