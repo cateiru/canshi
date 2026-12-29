@@ -1,4 +1,18 @@
-import { FEEDING_RECORD_DAYS } from "@/domain/highlights/sources";
+import { and, asc, desc, eq, isNull, min, notExists, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import { withinDateRange } from "@/db/dateRange";
+import { catIdsTable, groupByOwner } from "@/db/recordPages";
+import {
+  cats,
+  feedingRecordItems,
+  feedingRecords as feedingRecordsTable,
+  feedingSchedules as feedingSchedulesTable,
+  foodProducts,
+} from "@/db/schema";
+import {
+  FEEDING_RECORD_DAYS,
+  NEW_FOOD_PRODUCT_DAYS,
+} from "@/domain/highlights/sources";
 import {
   feedingEstimatesQuery,
   groupFeedingEstimates,
@@ -7,14 +21,124 @@ import { type HighlightSourceContext, highlightSource } from "../source";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** きょうまでの `days` 日間 */
+const recentDays = (days: number, { until }: HighlightSourceContext) => ({
+  from: new Date(until.getTime() - days * MS_PER_DAY),
+  until,
+});
+
 /** きょうまでの、最近のごはんの記録。毎日増えるため、カードに要る日数だけを読む */
-export function feedingRecords({ db, catIds, until }: HighlightSourceContext) {
-  const from = new Date(until.getTime() - FEEDING_RECORD_DAYS * MS_PER_DAY);
+export function feedingRecords(context: HighlightSourceContext) {
+  const { db, catIds } = context;
   return highlightSource(
-    feedingEstimatesQuery(db, catIds, { from, until }),
+    feedingEstimatesQuery(db, catIds, recentDays(FEEDING_RECORD_DAYS, context)),
     (rows) => {
       const recordsByCat = groupFeedingEstimates(rows);
       return (catId) => recordsByCat.get(catId) ?? [];
+    },
+  );
+}
+
+/** 猫のいる家の「ごはんの時間」 */
+export function feedingSchedules({ db, catIds }: HighlightSourceContext) {
+  return highlightSource(
+    db
+      .select({
+        ownerId: sql<string>`cat_ids.value`,
+        record: {
+          time: feedingSchedulesTable.time,
+          remindIfNotRecorded: feedingSchedulesTable.remindIfNotRecorded,
+        },
+      })
+      .from(catIdsTable(catIds))
+      .innerJoin(cats, sql`${cats.id} = cat_ids.value`)
+      .innerJoin(
+        feedingSchedulesTable,
+        eq(feedingSchedulesTable.householdId, cats.householdId),
+      ),
+    (rows) => {
+      const schedulesByCat = groupByOwner(rows);
+      return (catId) => schedulesByCat.get(catId) ?? [];
+    },
+  );
+}
+
+/** きょうまでの 2 週間に、はじめて記録したごはん商品。新しく始めた順 */
+export function newFoodProducts(context: HighlightSourceContext) {
+  const { db, catIds } = context;
+  const range = recentDays(NEW_FOOD_PRODUCT_DAYS, context);
+  const earlierItems = alias(feedingRecordItems, "earlier_items");
+  const earlierRecords = alias(feedingRecordsTable, "earlier_records");
+  const firstRecords = alias(feedingRecordsTable, "first_records");
+  // 前から記録している商品は 1 件目で見つかり、はじめての商品は記録が少ない。何年分もの猫の記録を
+  // たどらずに済むよう、CROSS JOIN で、商品の明細から先に読ませる（SQLite は CROSS JOIN の順番を変えない）
+  const isRecordedEarlier = db
+    .select({ found: sql`1` })
+    .from(earlierItems)
+    .crossJoin(earlierRecords)
+    .where(
+      and(
+        eq(earlierItems.foodProductId, foodProducts.id),
+        eq(earlierRecords.id, earlierItems.feedingRecordId),
+        sql`${earlierRecords.catId} = cat_ids.value`,
+        isNull(earlierRecords.deletedAt),
+        withinDateRange(earlierRecords.occurredAt, {
+          from: null,
+          until: range.from,
+        }),
+      ),
+    );
+  const feedingSince = db
+    .select({ occurredAt: firstRecords.occurredAt })
+    .from(firstRecords)
+    .where(
+      and(
+        sql`${firstRecords.catId} = cat_ids.value`,
+        isNull(firstRecords.deletedAt),
+      ),
+    )
+    .orderBy(asc(firstRecords.occurredAt))
+    .limit(1);
+  const startedAt = min(feedingRecordsTable.occurredAt);
+  return highlightSource(
+    db
+      .select({
+        ownerId: sql<string>`cat_ids.value`,
+        record: {
+          name: foodProducts.name,
+          startedAt: sql<Date>`${startedAt}`
+            .mapWith(feedingRecordsTable.occurredAt)
+            .as("started_at"),
+          feedingSince: sql<Date>`${feedingSince}`
+            .mapWith(firstRecords.occurredAt)
+            .as("feeding_since"),
+        },
+      })
+      .from(catIdsTable(catIds))
+      .innerJoin(
+        feedingRecordsTable,
+        sql`${feedingRecordsTable.catId} = cat_ids.value`,
+      )
+      .innerJoin(
+        feedingRecordItems,
+        eq(feedingRecordItems.feedingRecordId, feedingRecordsTable.id),
+      )
+      .innerJoin(
+        foodProducts,
+        eq(foodProducts.id, feedingRecordItems.foodProductId),
+      )
+      .where(
+        and(
+          isNull(feedingRecordsTable.deletedAt),
+          withinDateRange(feedingRecordsTable.occurredAt, range),
+        ),
+      )
+      .groupBy(sql`cat_ids.value`, foodProducts.id)
+      .having(notExists(isRecordedEarlier))
+      .orderBy(desc(startedAt), asc(foodProducts.name)),
+    (rows) => {
+      const productsByCat = groupByOwner(rows);
+      return (catId) => productsByCat.get(catId) ?? [];
     },
   );
 }

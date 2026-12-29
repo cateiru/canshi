@@ -4,17 +4,22 @@ import type { Highlight } from "@/domain/highlights/highlight";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import { parseDateOnly } from "@/domain/notifications/rules/localDate";
 import { resolveNotificationSettings } from "@/infrastructure/notifications/queries";
+import { combineDateTimeUtc } from "@/shared/datetime";
 
 /** 記録が 1 つもなく、通知の設定が既定値の猫 */
 const EMPTY_SOURCES: HighlightSources = {
   notificationSettings: resolveNotificationSettings([], []),
   feedingRecords: [],
+  feedingSchedules: [],
+  newFoodProducts: [],
   shampooPerformedAts: [],
 };
 
 type EvaluateOptions = {
   /** きょう（`YYYY-MM-DD`） */
   today: string;
+  /** 今の時刻（`HH:MM`）。時刻で変わるカードだけに渡す */
+  time?: string;
   cat?: Partial<Cat>;
   /** 条件に関わる記録だけを渡す。ほかは、記録がないものとして扱う */
   sources?: Partial<HighlightSources>;
@@ -25,7 +30,7 @@ type EvaluateOptions = {
 /** テスト用に、記録と「きょう」を決めてカードの組を求める。求められなかったカードがあれば失敗させる */
 export function evaluateHighlightSet(
   { evaluate }: HighlightSet,
-  { today, cat, sources, settings }: EvaluateOptions,
+  { today, time = "00:00", cat, sources, settings }: EvaluateOptions,
 ): Highlight[] {
   return evaluate(
     {
@@ -39,6 +44,7 @@ export function evaluateHighlightSet(
     {
       cat: { memorialDate: null, ...cat } as Cat,
       today: parseDateOnly(today),
+      now: combineDateTimeUtc(today, time),
     },
     (error) => {
       throw error;

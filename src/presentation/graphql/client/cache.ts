@@ -478,7 +478,7 @@ export const cacheOptions = {
       revokeHouseholdInvitation: refreshHousehold,
 
       createFoodProduct: refreshHouseholdList("foodProducts"),
-      // 量の単位を変えると、ハイライトの食べた量も変わる
+      // ハイライトには、商品の名前と、量の単位で分けた食べた量を出す
       updateFoodProduct: refreshHouseholdHighlights,
       deleteFoodProduct: removeEntity("FoodProduct"),
       archiveFoodProduct: refreshType("Household"),

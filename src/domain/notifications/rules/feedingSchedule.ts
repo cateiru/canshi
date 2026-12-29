@@ -12,7 +12,8 @@ import type {
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
-const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
+const MINUTES_PER_DAY = 24 * 60;
+const MS_PER_DAY = MINUTES_PER_DAY * MS_PER_MINUTE;
 
 /**
  * 通知を出してよい、通知時刻からの猶予。スケジュール実行は 15 分ごとのため、それより長くする。
@@ -52,20 +53,56 @@ export function feedingRecordedUntil(naiveNow: Date): Date {
   );
 }
 
-function atLocalDate(date: LocalDate, minutes: number): number {
+/** `date` の 0 時から `minutes` 分後（naive UTC のミリ秒） */
+export function atLocalDate(date: LocalDate, minutes: number): number {
   return (
     Date.UTC(date.year, date.month - 1, date.day) + minutes * MS_PER_MINUTE
   );
+}
+
+/** 1 つのごはんの時間と、その回の記録とみなす範囲。どれも、その日の 0 時からの分 */
+export type FeedingSlot<Schedule> = {
+  schedule: Schedule;
+  minutes: number;
+  /** 範囲の始まり（含む）。前の日にかかるときは 0 より小さい */
+  startMinutes: number;
+  /** 範囲の終わり（含まない）。次の日にかかるときは 24 時間より大きい */
+  endMinutes: number;
+};
+
+/**
+ * 家のごはんの時間を時刻順に並べ、各時刻の「前後の範囲」を、前の時刻との中間から次の時刻との
+ * 中間までとする（時刻が 1 つだけなら前後 12 時間）。日付をまたいで、最後の時刻の次は翌日の
+ * 最初の時刻になる。範囲は始まりを含み終わりを含まない半開区間とし、1 件の記録が隣り合う
+ * 2 つの時刻の両方に数えられないようにする
+ */
+export function toFeedingSlots<Schedule extends { time: string }>(
+  schedules: readonly Schedule[],
+): FeedingSlot<Schedule>[] {
+  const sorted = schedules
+    .map((schedule) => ({ schedule, minutes: toMinutes(schedule.time) }))
+    .sort((a, b) => a.minutes - b.minutes);
+  return sorted.map(({ schedule, minutes }, index) => {
+    // 前後の時刻。範囲の外側になる場合は前日・翌日の時刻として 1 日ずらす
+    const previous =
+      sorted[index - 1]?.minutes ??
+      sorted[sorted.length - 1].minutes - MINUTES_PER_DAY;
+    const next =
+      sorted[index + 1]?.minutes ?? sorted[0].minutes + MINUTES_PER_DAY;
+    return {
+      schedule,
+      minutes,
+      startMinutes: (previous + minutes) / 2,
+      endMinutes: (minutes + next) / 2,
+    };
+  });
 }
 
 /**
  * 家のごはんの時間の通知と、記録がないときのリマインダーを判定する。通知は猫ごとではなく
  * 家に 1 件だけ出す（家のメンバーに猫の数だけ届かないようにするため）。
  *
- * 家のごはんの時間を時刻順に並べ、各時刻の「前後の範囲」を、前の時刻との中間から次の時刻との
- * 中間までとする（時刻が 1 つだけなら前後 12 時間）。日付をまたいで、最後の時刻の次は翌日の
- * 最初の時刻になる。範囲は始まりを含み終わりを含まない半開区間とし、1 件の記録が隣り合う
- * 2 つの時刻の両方に数えられないようにする。`recentFeedingAts` は家の猫すべてのごはん記録で、
+ * 時刻ごとの範囲は `toFeedingSlots` で決める。`recentFeedingAts` は家の猫すべてのごはん記録で、
  * どれかの猫の記録が範囲内にあれば「記録がある」とみなす。
  * - 時刻になったら「ごはんの時間です」を出す。すでに範囲内に記録があれば出さない。判定する
  *   時刻より後の記録（先の日時で入力されたもの）は、まだあげていないため数えない。リマインダーの
@@ -98,9 +135,6 @@ export function evaluateFeedingSchedule(
   const nowAt = naiveNow.getTime();
   const recordedUntil = feedingRecordedUntil(naiveNow).getTime();
   const today = getLocalDateParts(now, timezone);
-  const sorted = [...schedules].sort(
-    (a, b) => toMinutes(a.time) - toMinutes(b.time),
-  );
   const feedingTimes = recentFeedingAts.map((at) => at.getTime());
   const isRecordedIn = (window: { start: Date; end: Date }) =>
     feedingTimes.some(
@@ -110,22 +144,12 @@ export function evaluateFeedingSchedule(
     );
   const candidates: HouseholdNotificationCandidate[] = [];
 
-  for (const [index, schedule] of sorted.entries()) {
-    const minutes = toMinutes(schedule.time);
-    // 前後の時刻（その日の中での分）。範囲の外側になる場合は前日・翌日の時刻として 1 日ずらす
-    const prevMinutes =
-      index === 0
-        ? toMinutes(sorted[sorted.length - 1].time) - 24 * 60
-        : toMinutes(sorted[index - 1].time);
-    const nextMinutes =
-      index === sorted.length - 1
-        ? toMinutes(sorted[0].time) + 24 * 60
-        : toMinutes(sorted[index + 1].time);
-
+  for (const slot of toFeedingSlots(schedules)) {
+    const { schedule } = slot;
     for (const date of [today, addDays(today, -1)]) {
-      const slotAt = atLocalDate(date, minutes);
-      const windowStart = atLocalDate(date, (prevMinutes + minutes) / 2);
-      const windowEnd = atLocalDate(date, (minutes + nextMinutes) / 2);
+      const slotAt = atLocalDate(date, slot.minutes);
+      const windowStart = atLocalDate(date, slot.startMinutes);
+      const windowEnd = atLocalDate(date, slot.endMinutes);
       const reminderAt = Math.min(
         slotAt + FEEDING_REMINDER_DELAY_MS,
         windowEnd,
