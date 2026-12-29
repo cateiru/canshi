@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createWeightRecord } from "@/application/weight-records/mutations";
 import { chunkRowsForInsert } from "@/db/batch";
 import { type User, weightRecords } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
@@ -9,7 +10,6 @@ import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
-import { createWeightRecord } from "../application/mutations";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

@@ -29,7 +29,7 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { listTimelineForMonth } from "../infrastructure/queries";
+import { listTimelineForMonth } from "@/infrastructure/timeline/queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

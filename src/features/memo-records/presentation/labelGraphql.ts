@@ -1,3 +1,9 @@
+import {
+  createMemoLabel,
+  deleteMemoLabel,
+  type SaveMemoLabelResult,
+  updateMemoLabel,
+} from "@/application/memo-records/labelMutations";
 import type { MemoLabelView } from "@/domain/entity/memoLabel";
 import { memoLabelFormSchema } from "@/domain/memo-records/labelSchema";
 import {
@@ -21,17 +27,11 @@ import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { householdRef } from "@/features/households/presentation/graphql";
 import { requireHousehold } from "@/features/households/presentation/graphqlAccess";
 import {
-  createMemoLabel,
-  deleteMemoLabel,
-  type SaveMemoLabelResult,
-  updateMemoLabel,
-} from "../application/labelMutations";
-import {
   countMemoRecordsByLabelIds,
   getMemoLabelForUser,
   listMemoLabelsByHouseholdIds,
   listMemoLabelsUsedByCats,
-} from "../infrastructure/labelQueries";
+} from "@/infrastructure/memo-records/labelQueries";
 
 /** メモのラベル。ログイン中のユーザーが所属する家のものだけを返す */
 export const memoLabelRef = graphqlObjectRef<MemoLabelView>("MemoLabel");

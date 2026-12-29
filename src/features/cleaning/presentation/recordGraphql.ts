@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  createCleaningRecord,
+  createCleaningRecordNow,
+  deleteCleaningRecord,
+  updateCleaningRecord,
+} from "@/application/cleaning/recordMutations";
 import type { CleaningRecord, RecordActor } from "@/db/schema";
 import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
@@ -27,17 +33,11 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createCleaningRecord,
-  createCleaningRecordNow,
-  deleteCleaningRecord,
-  updateCleaningRecord,
-} from "../application/recordMutations";
-import {
   countCleaningRecords,
   getCleaningRecordForCat,
   listCleaningRecordPages,
   listCleaningTimes,
-} from "../infrastructure/recordQueries";
+} from "@/infrastructure/cleaning/recordQueries";
 import { toCleaningRecordFormValues } from "./formValues";
 import {
   type CleaningRecordCalendarDatum,

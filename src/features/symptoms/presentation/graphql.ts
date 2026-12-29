@@ -1,3 +1,8 @@
+import {
+  createSymptom,
+  deleteSymptom,
+  updateSymptom,
+} from "@/application/symptoms/mutations";
 import { type Symptom, symptoms } from "@/db/schema";
 import { SYMPTOM_MEDIA_TYPE } from "@/domain/symptoms/media";
 import { symptomFormSchema } from "@/domain/symptoms/schema";
@@ -23,16 +28,11 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createSymptom,
-  deleteSymptom,
-  updateSymptom,
-} from "../application/mutations";
-import {
   countSymptoms,
   getSymptomForCat,
   listSymptomPages,
   listSymptomsByIds,
-} from "../infrastructure/queries";
+} from "@/infrastructure/symptoms/queries";
 import { toSymptomFormValues } from "./formValues";
 
 /** 症状の記録。猫を参照できることを確かめた記録だけを返す */

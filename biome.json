@@ -118,11 +118,7 @@
       }
     },
     {
-      "includes": [
-        "src/features/*/application/**",
-        "!**/*.test.ts",
-        "!**/*.test.tsx"
-      ],
+      "includes": ["src/application/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -150,10 +146,7 @@
                     "message": "application（ユースケース）から DB を直接扱わず、infrastructure のリポジトリを経由してください（AGENTS.md の「レイヤー構成」参照）"
                   },
                   {
-                    "group": [
-                      "@/features/*/presentation/**",
-                      "**/presentation/**"
-                    ],
+                    "group": ["**/presentation/**"],
                     "message": "application から presentation を参照しないでください（AGENTS.md の「レイヤー構成」参照）"
                   }
                 ]
@@ -164,11 +157,7 @@
       }
     },
     {
-      "includes": [
-        "src/features/*/infrastructure/**",
-        "!**/*.test.ts",
-        "!**/*.test.tsx"
-      ],
+      "includes": ["src/infrastructure/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -181,12 +170,7 @@
                     "message": "infrastructure は画面の外（API・AI との接続・Workflow）からも呼ぶため、画面のライブラリに依存しないでください（AGENTS.md の「レイヤー構成」参照）"
                   },
                   {
-                    "group": [
-                      "@/features/*/application/**",
-                      "**/application/**",
-                      "@/features/*/presentation/**",
-                      "**/presentation/**"
-                    ],
+                    "group": ["**/application/**", "**/presentation/**"],
                     "message": "infrastructure から application・presentation を参照しないでください。内側の domain だけに依存します（AGENTS.md の「レイヤー構成」参照）"
                   }
                 ]
@@ -221,11 +205,8 @@
                   },
                   {
                     "group": [
-                      "@/features/*/application/**",
                       "**/application/**",
-                      "@/features/*/infrastructure/**",
                       "**/infrastructure/**",
-                      "@/features/*/presentation/**",
                       "**/presentation/**"
                     ],
                     "message": "domain は DB・React・React Router や、application・infrastructure・presentation に依存しない純粋なコードにしてください（AGENTS.md の「レイヤー構成」参照）"

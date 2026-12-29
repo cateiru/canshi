@@ -1,6 +1,6 @@
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { notFoundError } from "@/features/graphql/presentation/errors";
-import { getHouseholdForUser } from "../infrastructure/queries";
+import { getHouseholdForUser } from "@/infrastructure/households/queries";
 
 /** ログイン中のユーザーが所属する家と、その家での権限 */
 export type ViewerHousehold = NonNullable<

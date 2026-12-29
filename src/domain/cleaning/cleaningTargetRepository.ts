@@ -5,7 +5,7 @@ import type {
 
 /**
  * 掃除対象の保存先。どの操作も猫（`catId`）で絞り、別の猫の掃除対象には触れない。
- * 実装は `src/features/cleaning/infrastructure/cleaningTargetRepository.ts`
+ * 実装は `src/infrastructure/cleaning/cleaningTargetRepository.ts`
  */
 export interface CleaningTargetRepository {
   /** 猫の掃除対象を読む。`activeOnly` なら有効な対象に限る。見つからなければ null */

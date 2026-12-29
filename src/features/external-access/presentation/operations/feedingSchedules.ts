@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  createFeedingSchedule,
+  deleteFeedingSchedule,
+  updateFeedingScheduleNotify,
+} from "@/application/feeding-schedules/mutations";
 import type { FeedingSchedule } from "@/db/schema";
 import {
   type HouseholdOperation,
@@ -9,15 +14,10 @@ import {
   feedingScheduleNotifyFormSchema,
 } from "@/domain/feeding-schedules/schema";
 import {
-  createFeedingSchedule,
-  deleteFeedingSchedule,
-  updateFeedingScheduleNotify,
-} from "@/features/feeding-schedules/application/mutations";
-import {
   getFeedingSchedule,
   getFeedingScheduleByTime,
   listFeedingSchedulesByHouseholdIds,
-} from "@/features/feeding-schedules/infrastructure/queries";
+} from "@/infrastructure/feeding-schedules/queries";
 import {
   listAllowedHouseholds,
   type OperationContext,

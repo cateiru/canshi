@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  issueCalendarFeed,
+  recordCalendarFeedAccess,
+} from "@/application/calendar-feeds/mutations";
 import type { User } from "@/db/schema";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import {
@@ -11,11 +15,7 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import {
-  issueCalendarFeed,
-  recordCalendarFeedAccess,
-} from "../application/mutations";
-import { findCalendarFeedByTokenHash } from "../infrastructure/queries";
+import { findCalendarFeedByTokenHash } from "@/infrastructure/calendar-feeds/queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

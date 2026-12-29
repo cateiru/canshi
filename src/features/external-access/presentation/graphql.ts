@@ -26,7 +26,7 @@ import {
   getPermissionSubjects,
   type PermissionSubjects,
   parsePermissions,
-} from "../infrastructure/permissions";
+} from "@/infrastructure/external-access/permissions";
 import { INVALID_PERMISSIONS_ERROR } from "./messages";
 
 /*

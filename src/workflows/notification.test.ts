@@ -17,10 +17,10 @@ const mocks = vi.hoisted(() => ({
   sendNotificationEmail: vi.fn(),
   sendTestEmail: vi.fn(),
 }));
-vi.mock("@/features/notifications/application/generate", () => ({
+vi.mock("@/application/notifications/generate", () => ({
   generateNotifications: mocks.generateNotifications,
 }));
-vi.mock("@/features/push/infrastructure/queries", () => ({
+vi.mock("@/infrastructure/push/queries", () => ({
   listUnpushedNotifications: mocks.listUnpushedNotifications,
   listPushSubscriptions: async () => [],
   listCatAccessesOfSubscribers: async () => [],
@@ -28,11 +28,11 @@ vi.mock("@/features/push/infrastructure/queries", () => ({
   listPushDeliveries: async () => [],
   markNotificationsPushed: vi.fn(),
 }));
-vi.mock("@/features/push/infrastructure/sendTestPush", () => ({
+vi.mock("@/infrastructure/push/sendTestPush", () => ({
   listPushTestTargets: async () => [],
   sendTestPush: vi.fn(),
 }));
-vi.mock("@/features/email-notifications/application/sendEmails", () => ({
+vi.mock("@/application/email-notifications/sendEmails", () => ({
   listEmailRecipients: mocks.listEmailRecipients,
   sendNotificationEmail: mocks.sendNotificationEmail,
   sendTestEmail: mocks.sendTestEmail,

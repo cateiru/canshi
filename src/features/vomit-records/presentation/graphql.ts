@@ -1,3 +1,8 @@
+import {
+  createVomitRecord,
+  deleteVomitRecord,
+  updateVomitRecord,
+} from "@/application/vomit-records/mutations";
 import type { VomitRecord } from "@/db/schema";
 import { VOMIT_RECORD_MEDIA_TYPE } from "@/domain/vomit-records/media";
 import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
@@ -19,15 +24,10 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createVomitRecord,
-  deleteVomitRecord,
-  updateVomitRecord,
-} from "../application/mutations";
-import {
   countVomitRecords,
   getVomitRecordForCat,
   listVomitRecordPages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/vomit-records/queries";
 import { toVomitRecordFormValues } from "./formValues";
 
 /** 嘔吐の記録。猫を参照できることを確かめた記録だけを返す */

@@ -147,7 +147,7 @@ Cloudflare CLI（`cf`）の `cf zero-trust access applications`（`list`・`get`
   本番のデータには触れない。すべてのブランチのプレビューで同じ DB・バケットを共有する
 - `DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN = "true"`（`[previews.vars]`）で、Auth0 を
   通さない開発用のログイン（メールアドレスを入力するだけでログインする）を有効にする
-  （`src/features/auth/infrastructure/developmentLogin.ts`）
+  （`src/infrastructure/auth/developmentLogin.ts`）
   - **このフラグは `[previews.vars]` にだけ書き、トップレベルの `[vars]` やシークレットには決して設定しない。**
     本番のドメインは Access で保護していないため、本番で有効になると誰でも任意のメールアドレスで
     ログインできてしまう
@@ -219,7 +219,7 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 ## ログインと家（ユーザー・猫の紐付け）
 
 ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
-セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/features/auth/infrastructure/sessions.ts`）。
+セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/infrastructure/auth/sessions.ts`）。
 GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処理（`requireSession` など）が、Cookie
 （スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合し、有効なセッションがなければ 401 にする。
 画面の HTML は利用者のデータを含まないため、誰にでも返す。画面はデータを GraphQL で読み、ログインしていなければ
@@ -230,7 +230,7 @@ GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処�
 ### ログイン（Auth0）
 
 `/login` のボタンは `/login/start` から Auth0 の認可エンドポイントへリダイレクトし、Auth0 でログインすると
-`/login/callback` に戻る（認可コードフロー + PKCE、`src/features/auth/infrastructure/oidc.ts`）。誰でも登録できる
+`/login/callback` に戻る（認可コードフロー + PKCE、`src/infrastructure/auth/oidc.ts`）。誰でも登録できる
 （#646。以前は Cloudflare Access の SaaS OIDC アプリで、Access のポリシーで許可したメールアドレスだけがログインできた）。
 
 - 「ログイン・新規登録」は、`/authorize` に `connection=email` を付けて、Auth0 のパスワードレスの email 接続の画面を
@@ -251,7 +251,7 @@ GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処�
   （#646 で、`sub` で結びつける方式と比べて了承した）。Auth0 のユーザーを作り直しても、同じメールアドレスなら
   同じ CANSHI のユーザーになる
 - メールアドレスは正規化（前後の空白を除いて小文字に）して `users.email` に保存し、同じユーザーかどうかも
-  この値で判定する（`src/features/auth/infrastructure/users.ts`）。メールアドレスは画面に表示せず、
+  この値で判定する（`src/infrastructure/auth/users.ts`）。メールアドレスは画面に表示せず、
   本人も変えられない。変更はお問い合わせで受け、`pnpm user:link-email` で設定する（「メールアドレスの変更」節）
 - 以前はメールアドレスをハッシュにして `users.email_hash` に保存していた。#593 で `users.email` に移し、
   `email_hash` は削除した（「メールアドレスの保存への移行手順」節）
@@ -284,8 +284,8 @@ wrangler secret put AUTH0_CLIENT_SECRET
 
 #### アカウントの削除と Auth0 のユーザー
 
-アカウントを削除すると（#941、`src/features/account-deletion/application/deleteAccount.ts`）、Auth0 のユーザーも
-Management API で消す（`src/features/auth/infrastructure/auth0Users.ts`）。メールアドレスで探し、`email` 接続のユーザーだけを
+アカウントを削除すると（#941、`src/application/account-deletion/deleteAccount.ts`）、Auth0 のユーザーも
+Management API で消す（`src/infrastructure/auth/auth0Users.ts`）。メールアドレスで探し、`email` 接続のユーザーだけを
 消す。
 
 - 本番のアプリケーション `CANSHI` の Client Credentials で、`read:users`・`delete:users` だけのトークンを受け取る。権限は
@@ -374,7 +374,7 @@ Auth0 のアプリケーションの Callback URL は登録したホスト名で
 通さず、入力したメールアドレスでログインする）になる。画面は、開いてから `/api/login/options` を読んで切り替え、
 フォームは `/login/development` に送る。e2e・VRT もこれを使う。開発用のログインは
 本番では使えず、
-`/login/development` は 404 になる（`src/features/auth/infrastructure/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
+`/login/development` は 404 になる（`src/infrastructure/auth/developmentLogin.ts`）。Auth0 でのログイン画面の見た目は、開発用ページの
 `/dev/login-page` で確かめられる（VRT もこれを撮る）。
 
 ローカルで Auth0 でのログインを確かめるときは、`.dev.vars` に `CANSHI (development)` の値を `AUTH0_*` として入れ、
@@ -599,7 +599,7 @@ wrangler secret put VAPID_SUBJECT
 - ローカル（`wrangler dev`）では実際には送らず、内容がログとファイルに出る
 - 本文は、HTML とテキストの両方を送る（#917。HTML を表示しないメールアプリではテキストが出る）。HTML は
   `packages/email`（React Email のテンプレート）で、送るときに Workflow の中で作る
-  （`src/features/email-notifications/infrastructure/emailHtml.ts`）。作れなかったときは、エラー
+  （`src/infrastructure/email-notifications/emailHtml.ts`）。作れなかったときは、エラー
   「お知らせのメールの HTML を作れなかったため、テキストだけで送ります」を残してテキストだけで送る
 - メールのロゴは、メインアプリの `/icons/icon-192.png` を読み込む。このファイルを消したり、ログインしないと
   開けないようにしたりしない
@@ -617,7 +617,7 @@ wrangler secret put VAPID_SUBJECT
 | `/unsubscribe/<トークン>` | 本文の最後 | 止めるかを確かめるページ。リンクの検査や先読みで止まらないよう、ボタンを押したときに止める |
 
 - トークンは、ユーザーの ID を HS256 で署名した JWT
-  （`src/features/email-notifications/infrastructure/unsubscribeToken.ts`）。できるのはメールを止めることだけで、
+  （`src/infrastructure/email-notifications/unsubscribeToken.ts`）。できるのはメールを止めることだけで、
   古いメールからも止められるよう期限は付けない
 - 署名の鍵は `EMAIL_UNSUBSCRIBE_SECRET`（32 文字以上）。デプロイ環境ごとに 1 回、乱数で作って設定する
 
@@ -708,7 +708,7 @@ CANSHI のデータを参照できる MCP サーバーを、メインアプリ�
 - MCP のツールは、トークンに保存したユーザーの家の猫だけを返す
 - クライアント登録・認可・トークンは D1 の `oauth_kv_entries` テーブルに保存する。
   `@cloudflare/workers-oauth-provider` は Workers KV（`env.OAUTH_KV`）に保存する作りのため、
-  KV と同じ操作を D1 で実装したもの（`src/features/mcp/infrastructure/d1KvStore.ts`）を `OAUTH_KV` として渡している。
+  KV と同じ操作を D1 で実装したもの（`src/infrastructure/mcp/d1KvStore.ts`）を `OAUTH_KV` として渡している。
   期限切れの行は定期実行（15 分ごとの `scheduled`）で削除する
 - MCP サーバーは MCP の 2026-07-28 版の仕様に沿ってセッションを持たず、リクエストごとに
   作り直して応答する（`src/features/mcp/presentation/agent.ts`、MCP の SDK v2 と `agents` の

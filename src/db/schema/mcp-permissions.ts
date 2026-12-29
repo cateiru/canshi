@@ -14,7 +14,7 @@ import { users } from "./users";
  *
  * 接続は OAuth のクライアントの ID で見分ける。同じユーザーが同じクライアントに
  * もう一度同意すると、ライブラリが古い grant を解除するため、クライアントの ID ごとの
- * grant は 1 つになる（`src/features/mcp/infrastructure/permissions.ts` 参照）。クライアントは
+ * grant は 1 つになる（`src/infrastructure/mcp/permissions.ts` 参照）。クライアントは
  * `oauth_kv_entries` に保存されているため外部キーにはしない。
  *
  * 許可した範囲の列は API トークン（`api_tokens`）と共通（`accessPermissionColumns`）。行が無い接続は、

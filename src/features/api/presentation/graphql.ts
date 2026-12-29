@@ -1,4 +1,9 @@
 import {
+  createApiToken,
+  deleteApiToken,
+  updateApiTokenCanWrite,
+} from "@/application/api/mutations";
+import {
   type ApiTokenExpiration,
   isApiTokenExpired,
 } from "@/domain/api/apiToken";
@@ -23,18 +28,13 @@ import {
   rateLimitedError,
 } from "@/features/graphql/presentation/errors";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import {
-  createApiToken,
-  deleteApiToken,
-  updateApiTokenCanWrite,
-} from "../application/mutations";
 import {
   type ApiTokenSummary,
   getApiTokenForUser,
   listApiTokensForUser,
-} from "../infrastructure/queries";
+} from "@/infrastructure/api/queries";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 
 /** ログイン中のユーザーが発行した API トークン。トークンそのものは保存していないため、項目に持たない */
 const apiTokenRef = graphqlObjectRef<ApiTokenSummary>("ApiToken");

@@ -3,8 +3,8 @@ import type { MediaSyncPlan } from "./mediaSync";
 import type { MediaRecordType } from "./recordTypes";
 
 /**
- * 添付（`media_assets` の行）の保存先。R2 のオブジェクトの削除は `src/features/media/infrastructure/storage.ts` で行う。
- * 実装は `src/features/media/infrastructure/mediaAssetRepository.ts`
+ * 添付（`media_assets` の行）の保存先。R2 のオブジェクトの削除は `src/infrastructure/media/storage.ts` で行う。
+ * 実装は `src/infrastructure/media/mediaAssetRepository.ts`
  */
 export interface MediaAssetRepository {
   /** 指定した ID のうち、`userId` がアップロードした下書きだけを読む */

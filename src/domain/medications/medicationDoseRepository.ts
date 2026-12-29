@@ -3,7 +3,7 @@ import type { MedicationDoseContent } from "@/domain/entity/medicationDose";
 
 /**
  * 投薬実績の保存先。どの操作も猫（`catId`）と服薬予定（`medicationId`）で絞る。
- * 実装は `src/features/medications/infrastructure/medicationDoseRepository.ts`
+ * 実装は `src/infrastructure/medications/medicationDoseRepository.ts`
  */
 export interface MedicationDoseRepository {
   /**

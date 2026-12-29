@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { householdInvitationPath } from "@/domain/entity/household";
-import { householdNameFormSchema } from "@/domain/households/schema";
 import {
   createHouseholdInvitation,
   revokeHouseholdInvitation,
-} from "@/features/households/application/invitations";
+} from "@/application/households/invitations";
 import {
   removeHouseholdMember,
   renameHousehold,
-} from "@/features/households/application/management";
-import { transferHouseholdOwnership } from "@/features/households/application/ownership";
+} from "@/application/households/management";
+import { transferHouseholdOwnership } from "@/application/households/ownership";
+import { householdInvitationPath } from "@/domain/entity/household";
+import { householdNameFormSchema } from "@/domain/households/schema";
 import {
   getHouseholdForUser,
   listHouseholdMembers,
   listPendingHouseholdInvitations,
-} from "@/features/households/infrastructure/queries";
+} from "@/infrastructure/households/queries";
 import { type OperationContext, resolveHouseholdOperation } from "./context";
 import { parseFormValues } from "./formValues";
 import {

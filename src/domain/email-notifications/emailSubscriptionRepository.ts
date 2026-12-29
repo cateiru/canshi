@@ -4,7 +4,7 @@ export type RequestTestEmailResult =
 
 /**
  * お知らせをメールでも受け取るユーザーの保存先。実装は
- * `src/features/email-notifications/infrastructure/emailSubscriptionRepository.ts`
+ * `src/infrastructure/email-notifications/emailSubscriptionRepository.ts`
  */
 export interface EmailSubscriptionRepository {
   /** メールでも受け取るようにする。すでに受け取っているときは、始めた日時を変えない */

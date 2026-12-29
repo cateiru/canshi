@@ -4,16 +4,17 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import type { VapidKeys } from "@block65/webcrypto-web-push";
-import { getDb } from "@/db/client";
-import { buildPushAccessIndex, selectPushTargets } from "@/domain/push/targets";
 import {
   listEmailRecipients,
   type SendEmailOutcome,
   sendNotificationEmail,
   sendTestEmail,
-} from "@/features/email-notifications/application/sendEmails";
-import { getEmailConfig } from "@/features/email-notifications/infrastructure/emailSender";
-import { generateNotifications } from "@/features/notifications/application/generate";
+} from "@/application/email-notifications/sendEmails";
+import { generateNotifications } from "@/application/notifications/generate";
+import { getDb } from "@/db/client";
+import { buildPushAccessIndex, selectPushTargets } from "@/domain/push/targets";
+import { logError } from "@/features/shared/logError";
+import { getEmailConfig } from "@/infrastructure/email-notifications/emailSender";
 import {
   listCatAccessesOfSubscribers,
   listHouseholdAccessesOfSubscribers,
@@ -21,15 +22,14 @@ import {
   listPushSubscriptions,
   listUnpushedNotifications,
   markNotificationsPushed,
-} from "@/features/push/infrastructure/queries";
-import { sendPushToSubscription } from "@/features/push/infrastructure/sendPush";
+} from "@/infrastructure/push/queries";
+import { sendPushToSubscription } from "@/infrastructure/push/sendPush";
 import {
   listPushTestTargets,
   type PushTestTarget,
   sendTestPush,
-} from "@/features/push/infrastructure/sendTestPush";
-import { getVapidKeys } from "@/features/push/infrastructure/vapid";
-import { logError } from "@/features/shared/logError";
+} from "@/infrastructure/push/sendTestPush";
+import { getVapidKeys } from "@/infrastructure/push/vapid";
 
 function deliveryKey(notificationId: string, subscriptionId: string): string {
   return `${notificationId}:${subscriptionId}`;
@@ -222,7 +222,7 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
   }
 
   /**
-   * 予約されたテスト通知を送る（`src/features/push/infrastructure/sendTestPush.ts`）。テスト通知はステップの
+   * 予約されたテスト通知を送る（`src/infrastructure/push/sendTestPush.ts`）。テスト通知はステップの
    * リトライで待たず、送れなかった予約は残して次のスケジュール実行で送り直す。リトライで待つと、
    * 実行が次のスケジュール実行と重なって同じ予約を二重に送ることがあるため
    */
@@ -274,7 +274,7 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
 
   /**
    * まだ送っていない通知とテストメールを、メールでも受け取るユーザーに送る。1 回の実行につき、
-   * 通知はユーザーごとに 1 通にまとめる（`src/features/email-notifications/application/sendEmails.ts`）
+   * 通知はユーザーごとに 1 通にまとめる（`src/application/email-notifications/sendEmails.ts`）
    */
   private async sendEmails(step: WorkflowStep, now: Date): Promise<void> {
     const config = getEmailConfig(this.env);

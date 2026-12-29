@@ -6,15 +6,15 @@ interface Env {
   VAPID_SUBJECT?: string;
   NEXT_PUBLIC_VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
-  // ログインに使う Auth0 のテナントのドメインとアプリケーション（`src/features/auth/infrastructure/oidc.ts`）
+  // ログインに使う Auth0 のテナントのドメインとアプリケーション（`src/infrastructure/auth/oidc.ts`）
   AUTH0_DOMAIN?: string;
   AUTH0_CLIENT_ID?: string;
   AUTH0_CLIENT_SECRET?: string;
   // お知らせのメールの配信停止の URL（トークン）に署名する鍵
-  // （`src/features/email-notifications/infrastructure/unsubscribeToken.ts`）
+  // （`src/infrastructure/email-notifications/unsubscribeToken.ts`）
   EMAIL_UNSUBSCRIBE_SECRET?: string;
   // `"true"` のとき、Auth0 を通さない開発用のログインを有効にする
-  // （`src/features/auth/infrastructure/developmentLogin.ts`）。Worker Previews の
+  // （`src/infrastructure/auth/developmentLogin.ts`）。Worker Previews の
   // `[previews.vars]` だけで設定し、本番には決して設定しない
   DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN?: string;
 }

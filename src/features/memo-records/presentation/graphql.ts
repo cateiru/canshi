@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  createMemoRecord,
+  deleteMemoRecord,
+  updateMemoRecord,
+} from "@/application/memo-records/mutations";
 import type { RecordPageRequest } from "@/db/recordPages";
 import type { MemoRecord } from "@/db/schema";
 import type { MemoLabelView } from "@/domain/entity/memoLabel";
@@ -33,17 +38,12 @@ import {
   recordContributionsRef,
 } from "@/features/record-contributors/presentation/graphql";
 import { JST_OFFSET_MS, splitDateTimeUtc } from "@/features/shared/datetime";
-import {
-  createMemoRecord,
-  deleteMemoRecord,
-  updateMemoRecord,
-} from "../application/mutations";
-import { listMemoLabelsByRecordIds } from "../infrastructure/labelQueries";
+import { listMemoLabelsByRecordIds } from "@/infrastructure/memo-records/labelQueries";
 import {
   countMemoRecords,
   getMemoRecordForCat,
   listMemoRecordPages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/memo-records/queries";
 import { toMemoRecordFormValues } from "./formValues";
 import { memoLabelRef } from "./labelGraphql";
 

@@ -171,7 +171,7 @@ deleted_classes = ["CanshiMcp"]
 
 [previews.vars]
 # Auth0 を通さず、メールアドレスの入力だけでログインできるようにする
-# （`src/features/auth/infrastructure/developmentLogin.ts`）。プレビューの URL は Workers 全体の
+# （`src/infrastructure/auth/developmentLogin.ts`）。プレビューの URL は Workers 全体の
 # Access で保護し、D1・R2 は本番と分けているため、プレビューに限って有効にする。
 # 本番のドメインは Access で保護していないため、トップレベルの `[vars]` には決して書かない
 DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN = "true"

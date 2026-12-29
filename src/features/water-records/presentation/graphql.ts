@@ -1,3 +1,8 @@
+import {
+  createWaterRecord,
+  deleteWaterRecord,
+  updateWaterRecord,
+} from "@/application/water-records/mutations";
 import { type Cat, type WaterRecord, waterRecords } from "@/db/schema";
 import { waterRecordFormSchema } from "@/domain/water-records/schema";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
@@ -19,15 +24,10 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createWaterRecord,
-  deleteWaterRecord,
-  updateWaterRecord,
-} from "../application/mutations";
-import {
   countWaterRecords,
   getWaterRecordForCat,
   listWaterRecordPages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/water-records/queries";
 import { toWaterRecordFormValues } from "./formValues";
 
 /*

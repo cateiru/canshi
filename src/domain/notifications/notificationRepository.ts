@@ -4,7 +4,7 @@ import type { NotificationTarget } from "@/domain/entity/notification";
 /**
  * 通知の保存先。`userId` を受け取る操作は、ユーザーが参照できる通知（ユーザーの家の猫・
  * ユーザーの家・ユーザー本人宛ての通知）だけを対象にし、別の家の通知は存在しない通知と同じく扱う。
- * 実装は `src/features/notifications/infrastructure/notificationRepository.ts`
+ * 実装は `src/infrastructure/notifications/notificationRepository.ts`
  */
 export interface NotificationRepository {
   /** ユーザーが参照できる通知を読む。見つからなければ null */

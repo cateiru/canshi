@@ -1,3 +1,7 @@
+import {
+  requestTestEmail,
+  setEmailNotificationEnabled,
+} from "@/application/email-notifications/mutations";
 import type { User } from "@/db/schema";
 import { nextScheduledRunAt } from "@/domain/notifications/schedule";
 import {
@@ -10,14 +14,10 @@ import {
 } from "@/features/graphql/presentation/errors";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { testNotificationPayload } from "@/features/notifications/presentation/testNotificationGraphql";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import {
-  requestTestEmail,
-  setEmailNotificationEnabled,
-} from "../application/mutations";
-import { getEmailConfig } from "../infrastructure/emailSender";
-import { isSubscribedToEmail } from "../infrastructure/queries";
+import { getEmailConfig } from "@/infrastructure/email-notifications/emailSender";
+import { isSubscribedToEmail } from "@/infrastructure/email-notifications/queries";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import { EMAIL_NOT_SUBSCRIBED_MESSAGE } from "./messages";
 
 const settingsRef = graphqlObjectRef<User>("EmailNotificationSettings");

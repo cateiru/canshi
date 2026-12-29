@@ -57,7 +57,7 @@ import {
   listTimelineRecordDates,
   listTimelineRecordPages,
   type TimelineRecord,
-} from "../infrastructure/pageQueries";
+} from "@/infrastructure/timeline/pageQueries";
 
 /*
  * 猫のタイムライン。記録の種別ごとに 1 ページずつ読んで、新しい順の 1 ページにまとめる。

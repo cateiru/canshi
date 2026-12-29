@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  createMedicationDose,
+  deleteMedicationDose,
+  updateMedicationDose,
+} from "@/application/medications/doseMutations";
 import type { MedicationDose, RecordActor } from "@/db/schema";
 import { medicationDoseFormSchema } from "@/domain/medications/doseSchema";
 import {
@@ -17,15 +22,10 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createMedicationDose,
-  deleteMedicationDose,
-  updateMedicationDose,
-} from "../application/doseMutations";
-import {
   countMedicationDoses,
   getMedicationDoseForCat,
   listMedicationDosePages,
-} from "../infrastructure/doseQueries";
+} from "@/infrastructure/medications/doseQueries";
 import { toMedicationDoseFormValues } from "./formValues";
 import { loadMedication, medicationRef } from "./graphql";
 

@@ -1,7 +1,7 @@
 import { getUserIdFromProps, type McpProps } from "@/domain/mcp/props";
 import { RATE_LIMITED_MESSAGE } from "@/domain/rate-limits/rateLimitPolicy";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 
 /** JSON-RPC の、サーバーが決めるエラーの番号（-32000〜-32099）のうち、制限に使うもの */
 const RATE_LIMITED_JSON_RPC_CODE = -32000;

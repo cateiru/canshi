@@ -1,5 +1,52 @@
 import { type ZodRawShape, z } from "zod";
 import {
+  createBrushingRecord,
+  updateBrushingRecord,
+} from "@/application/brushing-records/mutations";
+import {
+  createCleaningRecord,
+  updateCleaningRecord,
+} from "@/application/cleaning/recordMutations";
+import { createExpense, updateExpense } from "@/application/expenses/mutations";
+import {
+  createFeedingRecord,
+  updateFeedingRecord,
+} from "@/application/feeding-records/mutations";
+import {
+  createHospitalVisit,
+  updateHospitalVisit,
+} from "@/application/hospital-visits/mutations";
+import { createThumbnails } from "@/application/media/thumbnails";
+import {
+  createMedicationDose,
+  updateMedicationDose,
+} from "@/application/medications/doseMutations";
+import {
+  createMemoRecord,
+  updateMemoRecord,
+} from "@/application/memo-records/mutations";
+import {
+  createPoopRecord,
+  updatePoopRecord,
+} from "@/application/poop-records/mutations";
+import {
+  createShampooRecord,
+  updateShampooRecord,
+} from "@/application/shampoo-records/mutations";
+import { createSymptom, updateSymptom } from "@/application/symptoms/mutations";
+import {
+  createVomitRecord,
+  updateVomitRecord,
+} from "@/application/vomit-records/mutations";
+import {
+  createWaterRecord,
+  updateWaterRecord,
+} from "@/application/water-records/mutations";
+import {
+  createWeightRecord,
+  updateWeightRecord,
+} from "@/application/weight-records/mutations";
+import {
   BRUSHING_SHED_AMOUNTS,
   EXPENSE_CATEGORIES,
   GIVEN_AMOUNT_LEVELS,
@@ -35,105 +82,52 @@ import { symptomFormSchema } from "@/domain/symptoms/schema";
 import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
 import { waterRecordFormSchema } from "@/domain/water-records/schema";
 import { weightRecordFormSchema } from "@/domain/weight-records/schema";
-import {
-  createBrushingRecord,
-  updateBrushingRecord,
-} from "@/features/brushing-records/application/mutations";
-import { getBrushingRecordForCat } from "@/features/brushing-records/infrastructure/queries";
 import { toBrushingRecordFormValues } from "@/features/brushing-records/presentation/formValues";
-import {
-  createCleaningRecord,
-  updateCleaningRecord,
-} from "@/features/cleaning/application/recordMutations";
-import { getCleaningRecordForCat } from "@/features/cleaning/infrastructure/recordQueries";
-import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
 import { toCleaningRecordFormValues } from "@/features/cleaning/presentation/formValues";
-import {
-  createExpense,
-  updateExpense,
-} from "@/features/expenses/application/mutations";
-import { getExpenseRecordForCat } from "@/features/expenses/infrastructure/queries";
 import { toExpenseFormValues } from "@/features/expenses/presentation/formValues";
-import {
-  createFeedingRecord,
-  updateFeedingRecord,
-} from "@/features/feeding-records/application/mutations";
-import {
-  getFeedingRecordRowForCat,
-  listFeedingRecordItemRows,
-} from "@/features/feeding-records/infrastructure/queries";
 import { toFeedingRecordFormValues } from "@/features/feeding-records/presentation/formValues";
-import {
-  createHospitalVisit,
-  updateHospitalVisit,
-} from "@/features/hospital-visits/application/mutations";
-import { getHospitalVisitWithExpenseAmountForCat } from "@/features/hospital-visits/infrastructure/queries";
 import { toHospitalVisitFormValues } from "@/features/hospital-visits/presentation/formValues";
-import {
-  getCatForUser,
-  listCatsForUser,
-} from "@/features/households/infrastructure/queries";
-import { createThumbnails } from "@/features/media/application/thumbnails";
-import { storeMediaAsset } from "@/features/media/infrastructure/storage";
-import {
-  createMedicationDose,
-  updateMedicationDose,
-} from "@/features/medications/application/doseMutations";
-import { getMedicationDoseForCat } from "@/features/medications/infrastructure/doseQueries";
-import { listMedications } from "@/features/medications/infrastructure/queries";
 import { toMedicationDoseFormValues } from "@/features/medications/presentation/formValues";
-import {
-  createMemoRecord,
-  updateMemoRecord,
-} from "@/features/memo-records/application/mutations";
-import { listMemoLabelsByRecordIds } from "@/features/memo-records/infrastructure/labelQueries";
-import {
-  getMemoRecordForCat,
-  listMemoRecords,
-} from "@/features/memo-records/infrastructure/queries";
 import { toMemoRecordFormValues } from "@/features/memo-records/presentation/formValues";
-import {
-  createPoopRecord,
-  updatePoopRecord,
-} from "@/features/poop-records/application/mutations";
-import { getPoopRecordForCat } from "@/features/poop-records/infrastructure/queries";
 import { toPoopRecordFormValues } from "@/features/poop-records/presentation/formValues";
-import {
-  listRecordContributors,
-  recordContributorKey,
-} from "@/features/record-contributors/infrastructure/queries";
-import {
-  createShampooRecord,
-  updateShampooRecord,
-} from "@/features/shampoo-records/application/mutations";
-import { getShampooRecordForCat } from "@/features/shampoo-records/infrastructure/queries";
 import { toShampooRecordFormValues } from "@/features/shampoo-records/presentation/formValues";
 import { logError } from "@/features/shared/logError";
 import { paginate } from "@/features/shared/pagination";
-import {
-  createSymptom,
-  updateSymptom,
-} from "@/features/symptoms/application/mutations";
-import { getSymptomForCat } from "@/features/symptoms/infrastructure/queries";
 import { toSymptomFormValues } from "@/features/symptoms/presentation/formValues";
-import {
-  createVomitRecord,
-  updateVomitRecord,
-} from "@/features/vomit-records/application/mutations";
-import { getVomitRecordForCat } from "@/features/vomit-records/infrastructure/queries";
 import { toVomitRecordFormValues } from "@/features/vomit-records/presentation/formValues";
-import {
-  createWaterRecord,
-  updateWaterRecord,
-} from "@/features/water-records/application/mutations";
-import { getWaterRecordForCat } from "@/features/water-records/infrastructure/queries";
 import { toWaterRecordFormValues } from "@/features/water-records/presentation/formValues";
-import {
-  createWeightRecord,
-  updateWeightRecord,
-} from "@/features/weight-records/application/mutations";
-import { getWeightRecordForCat } from "@/features/weight-records/infrastructure/queries";
 import { toWeightRecordFormValues } from "@/features/weight-records/presentation/formValues";
+import { getBrushingRecordForCat } from "@/infrastructure/brushing-records/queries";
+import { getCleaningRecordForCat } from "@/infrastructure/cleaning/recordQueries";
+import { listCleaningTargets } from "@/infrastructure/cleaning/targetQueries";
+import { getExpenseRecordForCat } from "@/infrastructure/expenses/queries";
+import {
+  getFeedingRecordRowForCat,
+  listFeedingRecordItemRows,
+} from "@/infrastructure/feeding-records/queries";
+import { getHospitalVisitWithExpenseAmountForCat } from "@/infrastructure/hospital-visits/queries";
+import {
+  getCatForUser,
+  listCatsForUser,
+} from "@/infrastructure/households/queries";
+import { storeMediaAsset } from "@/infrastructure/media/storage";
+import { getMedicationDoseForCat } from "@/infrastructure/medications/doseQueries";
+import { listMedications } from "@/infrastructure/medications/queries";
+import { listMemoLabelsByRecordIds } from "@/infrastructure/memo-records/labelQueries";
+import {
+  getMemoRecordForCat,
+  listMemoRecords,
+} from "@/infrastructure/memo-records/queries";
+import { getPoopRecordForCat } from "@/infrastructure/poop-records/queries";
+import {
+  listRecordContributors,
+  recordContributorKey,
+} from "@/infrastructure/record-contributors/queries";
+import { getShampooRecordForCat } from "@/infrastructure/shampoo-records/queries";
+import { getSymptomForCat } from "@/infrastructure/symptoms/queries";
+import { getVomitRecordForCat } from "@/infrastructure/vomit-records/queries";
+import { getWaterRecordForCat } from "@/infrastructure/water-records/queries";
+import { getWeightRecordForCat } from "@/infrastructure/weight-records/queries";
 import {
   APPROXIMATE_ESTIMATE_DESCRIPTION,
   approximateRateFields,

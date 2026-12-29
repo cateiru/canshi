@@ -6,7 +6,7 @@ import type {
 
 /**
  * 通院記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。
- * 実装は `src/features/hospital-visits/infrastructure/hospitalVisitRepository.ts`
+ * 実装は `src/infrastructure/hospital-visits/hospitalVisitRepository.ts`
  */
 export interface HospitalVisitRepository {
   /** 猫の通院記録があるか */

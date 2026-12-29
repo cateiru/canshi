@@ -5,7 +5,7 @@ import { users } from "./users";
 /**
  * スマホアプリのログインで、端末のブラウザからアプリへ渡す 1 回限りのコード（#965）。
  * アプリはコードを `POST /api/app/login/token` でセッションのトークンと交換する
- * （`src/features/auth/application/appLogin.ts`）。
+ * （`src/application/auth/appLogin.ts`）。
  *
  * コードそのものは保存せず、そのハッシュ（SHA-256）を持つ（`sessions` と同じ）。交換するときに行を消すため、
  * 2 回は使えない。使われないまま期限を過ぎた行は、次にコードを発行したときに消す

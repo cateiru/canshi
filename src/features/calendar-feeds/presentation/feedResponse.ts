@@ -1,3 +1,4 @@
+import { recordCalendarFeedAccess } from "@/application/calendar-feeds/mutations";
 import {
   hashCalendarFeedToken,
   readCalendarFeedToken,
@@ -9,18 +10,17 @@ import {
 } from "@/domain/calendar-feeds/feedEvents";
 import { serializeCalendar } from "@/domain/calendar-feeds/icalendar";
 import { RATE_LIMITED_MESSAGE } from "@/domain/rate-limits/rateLimitPolicy";
-import {
-  isRateLimited,
-  type RateLimitEnv,
-} from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
-import { recordCalendarFeedAccess } from "../application/mutations";
 import {
   findCalendarFeedByTokenHash,
   listCalendarFeedSources,
-} from "../infrastructure/queries";
+} from "@/infrastructure/calendar-feeds/queries";
+import {
+  isRateLimited,
+  type RateLimitEnv,
+} from "@/infrastructure/rate-limits/rateLimiter";
 
 type CalendarFeedEnv = Pick<Env, "DB"> & RateLimitEnv;
 

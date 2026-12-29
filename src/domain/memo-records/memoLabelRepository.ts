@@ -3,7 +3,7 @@ import type { MemoLabelContent } from "@/domain/entity/memoLabel";
 /**
  * メモのラベルの保存先。書き込みは、ユーザーがラベルの家のメンバーであることを
  * 同じ文の中で確かめる（確認から書き込みまでの間に家から外された場合に、書き込みが通らないようにするため）。
- * 実装は `src/features/memo-records/infrastructure/memoLabelRepository.ts`
+ * 実装は `src/infrastructure/memo-records/memoLabelRepository.ts`
  */
 export interface MemoLabelRepository {
   /** 家にラベルを追加し、その ID を返す。ユーザーが家のメンバーでない・同じ名前のラベルがあれば null */

@@ -1,3 +1,9 @@
+import {
+  createFeedingPreset,
+  deleteFeedingPreset,
+  type SaveFeedingPresetResult,
+  updateFeedingPreset,
+} from "@/application/feeding-presets/mutations";
 import type { FeedingPreset } from "@/db/schema";
 import {
   feedingPresetFormSchema,
@@ -34,17 +40,11 @@ import {
 } from "@/features/households/presentation/graphql";
 import { requireHousehold } from "@/features/households/presentation/graphqlAccess";
 import {
-  createFeedingPreset,
-  deleteFeedingPreset,
-  type SaveFeedingPresetResult,
-  updateFeedingPreset,
-} from "../application/mutations";
-import {
   type FeedingPresetItemSummary,
   getFeedingPresetRowForUser,
   listFeedingPresetItemSummaries,
   listFeedingPresetsByHouseholdIds,
-} from "../infrastructure/queries";
+} from "@/infrastructure/feeding-presets/queries";
 import { toFeedingPresetFormValues } from "./formValues";
 
 /** ごはんのプリセット。ログイン中のユーザーが所属する家のものだけを返す */

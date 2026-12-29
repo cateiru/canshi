@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emailSubscriptions } from "@/db/schema";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
+import { signUnsubscribeToken } from "@/infrastructure/email-notifications/unsubscribeToken";
 import { createTestServer } from "@/server/testing/testServer";
-import { signUnsubscribeToken } from "../infrastructure/unsubscribeToken";
 import { defineEmailNotificationRoutes } from "./routes";
 
 const SECRET = "test-email-unsubscribe-secret-0123456789";
@@ -15,7 +15,7 @@ vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 const mocks = vi.hoisted(() => ({
   setEmailNotificationEnabled: vi.fn(),
 }));
-vi.mock("../application/mutations", () => ({
+vi.mock("@/application/email-notifications/mutations", () => ({
   setEmailNotificationEnabled: mocks.setEmailNotificationEnabled,
 }));
 

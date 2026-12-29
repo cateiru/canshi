@@ -5,7 +5,7 @@ import type {
 } from "@/domain/entity/feedingRecord";
 
 /**
- * ごはん記録の保存先。実装は `src/features/feeding-records/infrastructure/feedingRecordRepository.ts`。
+ * ごはん記録の保存先。実装は `src/infrastructure/feeding-records/feedingRecordRepository.ts`。
  *
  * 明細の商品は保存前に猫の家の商品か確かめている。猫を飼う家は登録後は変えられないが、
  * 確認と保存の間に猫の家が変わっても別の家の商品が記録に入らないよう、念のため追加・更新は猫が

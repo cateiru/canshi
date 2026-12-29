@@ -19,7 +19,7 @@ export const SUPPORTED_IMAGE_MIME_TYPES = [
 
 /**
  * iPhone の写真の既定の形式。表示できないブラウザが多いため、受け付けたら JPEG に変換し、このままでは保存しない
- * （`src/features/media/infrastructure/processUpload.ts`）
+ * （`src/infrastructure/media/processUpload.ts`）
  */
 export const HEIC_MIME_TYPE = "image/heic";
 

@@ -6,17 +6,17 @@ import {
   sessionCookieOptions,
 } from "@/domain/auth/sessionToken";
 import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
-import {
-  getSession,
-  updateSessionUserAgent,
-} from "@/features/auth/infrastructure/sessions";
 import { readSessionToken } from "@/features/auth/presentation/sessionToken";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { userActor } from "@/features/shared/recordActor";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
+import {
+  getSession,
+  updateSessionUserAgent,
+} from "@/infrastructure/auth/sessions";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 import type { GraphqlEnv } from "./context";
 import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";

@@ -1,3 +1,8 @@
+import {
+  createPoopRecord,
+  deletePoopRecord,
+  updatePoopRecord,
+} from "@/application/poop-records/mutations";
 import { type PoopRecord, poopRecords } from "@/db/schema";
 import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
 import { poopRecordFormSchema } from "@/domain/poop-records/schema";
@@ -27,17 +32,12 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createPoopRecord,
-  deletePoopRecord,
-  updatePoopRecord,
-} from "../application/mutations";
-import {
   countPoopRecords,
   getPoopRecordForCat,
   listPoopChartRecords,
   listPoopRecordPages,
   type PoopChartRecord,
-} from "../infrastructure/queries";
+} from "@/infrastructure/poop-records/queries";
 import { toPoopRecordFormValues } from "./formValues";
 
 /*

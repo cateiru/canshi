@@ -1,6 +1,11 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
+  exchangeAppLoginCode,
+  issueAppLoginCode,
+} from "@/application/auth/appLogin";
+import { loginWithEmail } from "@/application/auth/login";
+import {
   APP_LOGIN_PATH,
   APP_LOGIN_TOKEN_PATH,
   type AppLoginRequest,
@@ -32,17 +37,11 @@ import {
 } from "@/domain/tour/tourCookie";
 import { isCrossSiteRequest } from "@/features/graphql/presentation/requestGuard";
 import { type LogDetail, logError } from "@/features/shared/logError";
-import type { ServerApp, ServerEnv } from "@/server/types";
-import {
-  exchangeAppLoginCode,
-  issueAppLoginCode,
-} from "../application/appLogin";
-import { loginWithEmail } from "../application/login";
-import { createAppLoginCode } from "../infrastructure/appLoginCodes";
+import { createAppLoginCode } from "@/infrastructure/auth/appLoginCodes";
 import {
   isDevelopmentLoginEnabled,
   isDevPagesEnabled,
-} from "../infrastructure/developmentLogin";
+} from "@/infrastructure/auth/developmentLogin";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   buildAuthorizationUrl,
@@ -59,7 +58,8 @@ import {
   requireOidcConfig,
   UnverifiedEmailError,
   verifyIdToken,
-} from "../infrastructure/oidc";
+} from "@/infrastructure/auth/oidc";
+import type { ServerApp, ServerEnv } from "@/server/types";
 import { getRequestUser } from "./sessionToken";
 
 type AuthContext = Context<ServerEnv>;

@@ -1,7 +1,7 @@
+import { renameUser } from "@/application/users/profile";
 import type { User } from "@/db/schema";
 import { toProfileImageChange } from "@/domain/cats/profileImageForm";
 import { userProfileFormSchema } from "@/domain/users/schema";
-import { getUserById } from "@/features/auth/infrastructure/users";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -12,8 +12,8 @@ import {
   loadMediaAsset,
   mediaAssetRef,
 } from "@/features/media/presentation/graphql";
-import { renameUser } from "../application/profile";
-import { applyUserIconChange } from "../infrastructure/applyUserIcon";
+import { getUserById } from "@/infrastructure/auth/users";
+import { applyUserIconChange } from "@/infrastructure/users/applyUserIcon";
 
 /** ログイン中のユーザー。ほかのユーザーには使わない（本人だけに見せる項目を足していくため） */
 export const viewerRef = graphqlObjectRef<User>("Viewer");

@@ -13,7 +13,7 @@ export type CloseInquiryResult =
   | { status: "not-found" };
 
 /**
- * お問い合わせの保存先。実装は `src/features/inquiries/infrastructure/inquiryRepository.ts`
+ * お問い合わせの保存先。実装は `src/infrastructure/inquiries/inquiryRepository.ts`
  */
 export interface InquiryRepository {
   /**

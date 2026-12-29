@@ -2,7 +2,7 @@ import type { HouseholdInvitationLookup } from "@/domain/entity/household";
 
 /**
  * 家への招待の保存先。トークンはハッシュ（`tokenHash`）だけを保存する。
- * 実装は `src/features/households/infrastructure/householdInvitationRepository.ts`
+ * 実装は `src/infrastructure/households/householdInvitationRepository.ts`
  */
 export interface HouseholdInvitationRepository {
   /** 家の、期限切れで未使用の招待を削除する */

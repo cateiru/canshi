@@ -1,20 +1,20 @@
+import { recordApiAccess } from "@/application/api/mutations";
 import { isApiTokenExpired, readBearerToken } from "@/domain/api/apiToken";
 import {
   RATE_LIMITED_MESSAGE,
   type RateLimitScope,
 } from "@/domain/rate-limits/rateLimitPolicy";
-import {
-  isRateLimited,
-  type RateLimitEnv,
-} from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
-import { recordApiAccess } from "../application/mutations";
 import {
   type ApiTokenAccess,
   findApiTokenAccess,
-} from "../infrastructure/queries";
+} from "@/infrastructure/api/queries";
+import {
+  isRateLimited,
+  type RateLimitEnv,
+} from "@/infrastructure/rate-limits/rateLimiter";
 
 const RATE_LIMIT_SCOPE: RateLimitScope = "api";
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createCatForUser } from "@/application/cats/mutations";
 import {
   type Cat,
   cats,
@@ -15,7 +16,6 @@ import {
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
-import { createCatForUser } from "../application/mutations";
 import { parseCatForm } from "./formValues";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

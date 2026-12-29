@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createExpense } from "@/application/expenses/mutations";
 import {
   cats,
   expenseRecordCats,
@@ -20,11 +21,10 @@ import {
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import { userActor } from "@/features/shared/recordActor";
-import { createExpense } from "../application/mutations";
 import {
   getExpenseRecordForUser,
   listCatIdsByExpenseRecords,
-} from "../infrastructure/queries";
+} from "@/infrastructure/expenses/queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

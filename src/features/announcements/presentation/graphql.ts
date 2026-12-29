@@ -4,7 +4,7 @@ import {
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
 import { notFoundError } from "@/features/graphql/presentation/errors";
-import { getAnnouncement } from "../infrastructure/queries";
+import { getAnnouncement } from "@/infrastructure/announcements/queries";
 
 const announcementRef = graphqlObjectRef<Announcement>("Announcement");
 

@@ -38,7 +38,7 @@ export type EmailHtmlContent =
 export type EmailLinkParams = {
   /** アプリのオリジン */
   origin: string;
-  /** 宛先のユーザーのメールを止めるトークン（`src/features/email-notifications/infrastructure/unsubscribeToken.ts`） */
+  /** 宛先のユーザーのメールを止めるトークン（`src/infrastructure/email-notifications/unsubscribeToken.ts`） */
   unsubscribeToken: string;
 };
 

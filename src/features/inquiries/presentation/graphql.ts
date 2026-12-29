@@ -1,3 +1,8 @@
+import {
+  addInquiryMessage,
+  closeInquiry,
+  createInquiry,
+} from "@/application/inquiries/mutations";
 import { pageOfRecords } from "@/db/recordPages";
 import { INQUIRY_CLOSED_STATUSES, INQUIRY_MESSAGE_SENDERS } from "@/db/schema";
 import { inquiryDisplayStatus } from "@/domain/entity/inquiry";
@@ -30,13 +35,7 @@ import {
   toRecordPageRequest,
 } from "@/features/graphql/presentation/pagination";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import {
-  addInquiryMessage,
-  closeInquiry,
-  createInquiry,
-} from "../application/mutations";
 import {
   getInquirySummaryForUser,
   INQUIRY_SUMMARY_LENGTH,
@@ -44,7 +43,8 @@ import {
   type InquirySummary,
   listInquiriesForUser,
   listInquiryMessages,
-} from "../infrastructure/queries";
+} from "@/infrastructure/inquiries/queries";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 
 /** ログイン中のユーザーのお問い合わせ。ほかのユーザーのものは返さない */
 const inquiryRef = graphqlObjectRef<InquirySummary>("Inquiry");

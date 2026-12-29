@@ -9,7 +9,7 @@ export type EmailClaim<T = unknown> =
 
 /**
  * メールで送ったお知らせと、テストメールの予約の保存先。実装は
- * `src/features/email-notifications/infrastructure/emailDeliveryRepository.ts`。
+ * `src/infrastructure/email-notifications/emailDeliveryRepository.ts`。
  *
  * 送る対象は、メールでも受け取るユーザーが参照できる未対応のお知らせのうち、メールをオンにした後、
  * `EMAIL_MAX_AGE_HOURS` 以内に未対応になったもの（延期したものは期日が来たとき）だけにする

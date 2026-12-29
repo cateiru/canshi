@@ -6,7 +6,7 @@ import {
 import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,
-} from "../../src/features/email-notifications/infrastructure/unsubscribeToken";
+} from "../../src/infrastructure/email-notifications/unsubscribeToken";
 import { deleteCat, openCatRegistration, pressUntilVisible } from "./helpers";
 
 test("通知設定（全体・猫ごと）を確認・変更できる", async ({ page }) => {

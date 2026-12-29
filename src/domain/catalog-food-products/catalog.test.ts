@@ -24,7 +24,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import type { MediaEnv } from "@/features/media/infrastructure/storage";
+import type { MediaEnv } from "@/infrastructure/media/storage";
 import { parseCatalogSearchParams } from "./search";
 
 /** R2 の読み書きは差し替えているため、D1 だけを持つ */
@@ -35,19 +35,19 @@ let db: ReturnType<typeof getDb>;
 let sqlite: Database;
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
 vi.mock("@/db/client", () => ({ getDb: () => db }));
-vi.mock("@/features/media/infrastructure/storage", async (importOriginal) => ({
+vi.mock("@/infrastructure/media/storage", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   readMediaObject: vi.fn(async () => new Blob(["image"])),
   storeMediaAsset: vi.fn(async () => ({})),
 }));
 
 const { listAddedCatalogFoodProducts, searchCatalogFoodProducts } =
-  await import("@/features/catalog-food-products/infrastructure/queries");
+  await import("@/infrastructure/catalog-food-products/queries");
 const { addCatalogFoodProductToHousehold } = await import(
-  "@/features/catalog-food-products/application/mutations"
+  "@/application/catalog-food-products/mutations"
 );
 const { readMediaObject, storeMediaAsset } = await import(
-  "@/features/media/infrastructure/storage"
+  "@/infrastructure/media/storage"
 );
 
 async function addCatalog(

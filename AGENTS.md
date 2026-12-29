@@ -104,16 +104,16 @@ PR のレビューコメント（インラインコメント・レビュー本�
 ## レイヤー構成
 
 DDD のレイヤードアーキテクチャにならって 4 つの層に分ける。依存してよいのは外側から内側への向きだけ。
-domain は `src/domain/` にまとめる。ほかの 3 つの層は `src/features/<機能>/` の中のディレクトリに分けていて、
-層ごとのディレクトリへ順に移している（#1137）。
+domain・application・infrastructure は、層ごとに `src` の直下のディレクトリへまとめ、その中を機能で分ける。
+presentation は `src/features/<機能>/presentation/` にあり、これから移す（#1137）。
 
 - `presentation/`：画面のコンポーネント（`*.tsx`・CSS Modules）、GraphQL（`graphql.ts`）、画面以外の応答（`routes.ts`）、
   外部接続（MCP のツール・API）の操作（`src/features/external-access/presentation/operations/**`）。ログイン・猫や家を参照できるかの確認、
   フォーム・操作の引数の解析、遷移やエラーの文言を受け持つ。`src/app/**`・`src/server/**`・`src/components/**` もこの層として扱う。
   application・infrastructure・domain を使ってよい。
-- `application/`：ユースケース（`mutations.ts` など）。見つからない・無効などの判断をし、domain で中身を作って
+- `src/application/<機能>/`：ユースケース（`mutations.ts` など）。見つからない・無効などの判断をし、domain で中身を作って
   infrastructure のリポジトリで保存する。domain・infrastructure を使ってよい。
-- `infrastructure/`：D1・R2 を読み書きする実装。リポジトリ（`<entity>Repository.ts`）と、画面・MCP 向けの
+- `src/infrastructure/<機能>/`：D1・R2 を読み書きする実装。リポジトリ（`<entity>Repository.ts`）と、画面・MCP 向けの
   読み取り（`queries.ts`・`*Queries.ts`）を置く。domain だけを使ってよい。
 - `src/domain/`：DB に触れない業務の規則。ほかの層・DB・React に依存しない。
   - `src/domain/entity/`：エンティティ。機能で分けずに、すべてここに置く
@@ -133,14 +133,14 @@ domain は `src/domain/` にまとめる。ほかの 3 つの層は `src/feature
   画面と GraphQL の間でそのまま受け渡しできるよう、エンティティ・値オブジェクトは class にしない。
   DB の列は平らなままにし、エンティティの関数の中で値オブジェクトを作って列に戻す。
 - リポジトリの interface は `src/domain/<機能>/<entity>Repository.ts` に、D1 の実装は
-  `infrastructure/<entity>Repository.ts` に置き、`createXxxRepository(d1)` で作る。
+  `src/infrastructure/<機能>/<entity>Repository.ts` に置き、`createXxxRepository(d1)` で作る。
 - 複数のテーブルを同時に書き換える処理（従属する行の削除・参照の解除・通知の完了など）は、D1 では batch でしか
   原子的にできないため、リポジトリのメソッドの中で 1 つの batch にする。家のメンバー・オーナーであることなど、
   書き込みの直前に変わりうる条件も、リポジトリの文の中で確かめる（`addForMember`・`renameAsOwner` など）。
 - 記録（`src/db/README.md` の 14 テーブル）を書き込むリポジトリのメソッドは、操作した人（`RecordActor`）を受け取り、
   `src/db/recordChangeLog.ts` の `insertRecordChangeLog` を同じ batch に並べて履歴を残す。presentation で GraphQL なら
   `ctx.actor` を、外部接続の操作なら `OperationAccess` の `actor` を渡す。
-- 読み取りはリポジトリに入れず、`infrastructure/queries.ts` に画面・MCP 向けの関数として置く。presentation は
+- 読み取りはリポジトリに入れず、`src/infrastructure/<機能>/queries.ts` に画面・MCP 向けの関数として置く。presentation は
   読み取りでは queries を直接使ってよい。リポジトリに分けた書き込みは、必ず application を通す。
 
 ### 守ること
@@ -159,11 +159,11 @@ domain は `src/domain/` にまとめる。ほかの 3 つの層は `src/feature
   ただし、確認から書き込みまでの間に家から外された場合に備えて、リポジトリの文の中でも所属を確かめる場合がある
   （`createFoodProduct` など）。
 - 次の処理は技術的な処理として infrastructure に置いたまま、リポジトリには分けていない。presentation から直接使ってよい。
-  - ログインとセッション（`auth/infrastructure/sessions.ts`・`users.ts`・`oidc.ts`）
-  - OAuth の KV・MCP の権限と利用状況（`mcp/infrastructure/**`）
-  - Push の送信（`push/infrastructure/sendPush.ts`・`sendTestPush.ts`）
-  - R2 への保存・配信（`media/infrastructure/storage.ts`・`serve.ts`）と、共通のごはん商品の画像の加工（`image.ts`）
-  - プロフィール画像の付け替え（`cats/infrastructure/applyProfileImage.ts`・`users/infrastructure/applyUserIcon.ts`）
+  - ログインとセッション（`src/infrastructure/auth/sessions.ts`・`users.ts`・`oidc.ts`）
+  - OAuth の KV・MCP の権限と利用状況（`src/infrastructure/mcp/**`）
+  - Push の送信（`src/infrastructure/push/sendPush.ts`・`sendTestPush.ts`）
+  - R2 への保存・配信（`src/infrastructure/media/storage.ts`・`serve.ts`）と、共通のごはん商品の画像の加工（`image.ts`）
+  - プロフィール画像の付け替え（`src/infrastructure/cats/applyProfileImage.ts`・`src/infrastructure/users/applyUserIcon.ts`）
 
 ## 画面（`src/app`）
 

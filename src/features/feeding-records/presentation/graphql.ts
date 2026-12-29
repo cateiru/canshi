@@ -1,4 +1,10 @@
 import {
+  createFeedingRecord,
+  deleteFeedingRecord,
+  type SaveFeedingRecordResult,
+  updateFeedingRecord,
+} from "@/application/feeding-records/mutations";
+import {
   type Cat,
   FEEDING_MODES,
   type FeedingRecord,
@@ -47,12 +53,6 @@ import {
 } from "@/features/record-contributors/presentation/graphql";
 import { splitDateTimeUtc } from "@/features/shared/datetime";
 import {
-  createFeedingRecord,
-  deleteFeedingRecord,
-  type SaveFeedingRecordResult,
-  updateFeedingRecord,
-} from "../application/mutations";
-import {
   countFeedingRecords,
   type FeedingEstimateRecord,
   type FeedingRecordItemWithProduct,
@@ -62,7 +62,7 @@ import {
   listFeedingRecordItemsByRecordIds,
   listFeedingRecordPages,
   listRecentlyUsedFoodProductIds,
-} from "../infrastructure/queries";
+} from "@/infrastructure/feeding-records/queries";
 import { type FeedingChartPoint, toFeedingChartPoints } from "./chart";
 import { toFeedingRecordFormValues } from "./formValues";
 

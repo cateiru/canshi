@@ -1,3 +1,9 @@
+import {
+  createMedication,
+  deleteMedication,
+  setMedicationArchived,
+  updateMedication,
+} from "@/application/medications/mutations";
 import type { Medication } from "@/db/schema";
 import {
   getMedicationToday,
@@ -35,16 +41,10 @@ import {
   symptomRef,
 } from "@/features/symptoms/presentation/graphql";
 import {
-  createMedication,
-  deleteMedication,
-  setMedicationArchived,
-  updateMedication,
-} from "../application/mutations";
-import {
   getMedicationForCat,
   listMedicationsByCatIds,
   listMedicationsByIds,
-} from "../infrastructure/queries";
+} from "@/infrastructure/medications/queries";
 import { toMedicationFormValues } from "./formValues";
 
 /** 服薬予定。猫を参照できることを確かめたものだけを返す */

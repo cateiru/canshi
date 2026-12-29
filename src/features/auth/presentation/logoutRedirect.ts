@@ -1,8 +1,8 @@
 import {
   type DevelopmentLoginEnv,
   isDevelopmentLoginEnabled,
-} from "../infrastructure/developmentLogin";
-import { buildAuth0LogoutUrl, getOidcConfig } from "../infrastructure/oidc";
+} from "@/infrastructure/auth/developmentLogin";
+import { buildAuth0LogoutUrl, getOidcConfig } from "@/infrastructure/auth/oidc";
 
 /**
  * この端末でログアウトしたあとの移動先（URL かパス）。Auth0 でログインする環境では、Auth0 のセッションも終わらせてから

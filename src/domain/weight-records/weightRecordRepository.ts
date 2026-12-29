@@ -3,7 +3,7 @@ import type { WeightRecordContent } from "@/domain/entity/weightRecord";
 
 /**
  * 体重の記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。
- * 実装は `src/features/weight-records/infrastructure/weightRecordRepository.ts`
+ * 実装は `src/infrastructure/weight-records/weightRecordRepository.ts`
  */
 export interface WeightRecordRepository {
   /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */

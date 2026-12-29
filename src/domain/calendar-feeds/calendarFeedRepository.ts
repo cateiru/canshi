@@ -1,6 +1,6 @@
 /**
  * カレンダーの購読 URL の保存先。トークンはハッシュだけを保存する。
- * 実装は `src/features/calendar-feeds/infrastructure/calendarFeedRepository.ts`
+ * 実装は `src/infrastructure/calendar-feeds/calendarFeedRepository.ts`
  */
 export interface CalendarFeedRepository {
   /**

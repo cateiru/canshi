@@ -5,7 +5,7 @@ import {
   memorialCatError,
   notFoundError,
 } from "@/features/graphql/presentation/errors";
-import { getCatForUser } from "@/features/households/infrastructure/queries";
+import { getCatForUser } from "@/infrastructure/households/queries";
 
 /**
  * ログイン中のユーザーが参照できる猫を返す。猫の ID を引数で受け取るリゾルバーは、必ずこれか

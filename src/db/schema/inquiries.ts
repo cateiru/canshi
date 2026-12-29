@@ -31,7 +31,7 @@ export type InquiryClosedStatus = (typeof INQUIRY_CLOSED_STATUSES)[number];
  *
  * 最後のメッセージを送った側（`last_message_sender`）と日時（`last_message_at`）は、一覧で
  * 「返信待ち」（最後がユーザー）を見分け、新しい順に並べるため、メッセージを追加するときに同じ
- * batch で更新する（`src/features/inquiries/infrastructure/inquiryRepository.ts`）
+ * batch で更新する（`src/infrastructure/inquiries/inquiryRepository.ts`）
  *
  * 状態（`status`）を解決済み・クローズにしたら、その日時（`closed_at`）と、終えた側（`closed_by`）を同じ
  * UPDATE で入れる。`open` のあいだはどちらも NULL で、終えた後はどちらも NULL でない

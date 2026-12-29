@@ -3,7 +3,7 @@
  *
  * OAuth のデータは、メインアプリの MCP の認可サーバー（`@cloudflare/workers-oauth-provider`）が
  * `oauth_kv_entries` に保存している。メインアプリの設定の「AIとの接続」
- * （`src/features/mcp/infrastructure/connections.ts`）と同じく、ライブラリのキー
+ * （`src/infrastructure/mcp/connections.ts`）と同じく、ライブラリのキー
  * （`grant:{userId}:{grantId}`・`client:{clientId}`）を直接読む（あちらは Next.js のパスエイリアスに
  * 依存するため import できない）。読み出すだけで書き込まない。grant・クライアントの情報のうち、
  * 画面にはプロバイダーごとの件数と、アプリが名乗った名前だけを返す

@@ -8,12 +8,12 @@ import {
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { D1KvStore } from "../infrastructure/d1KvStore";
+import { D1KvStore } from "@/infrastructure/mcp/d1KvStore";
 import {
   getMcpPermissions,
   saveMcpPermissions,
-} from "../infrastructure/permissions";
-import { recordMcpConnectionUsage } from "../infrastructure/usages";
+} from "@/infrastructure/mcp/permissions";
+import { recordMcpConnectionUsage } from "@/infrastructure/mcp/usages";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

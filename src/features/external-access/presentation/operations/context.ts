@@ -1,3 +1,4 @@
+import type { ThumbnailEnv } from "@/application/media/thumbnails";
 import type { Cat, RecordActor } from "@/db/schema";
 import { isMemorialCat } from "@/domain/cats/memorial";
 import {
@@ -13,9 +14,8 @@ import {
 import {
   getCatForUser,
   listHouseholdsForUser,
-} from "@/features/households/infrastructure/queries";
-import type { ThumbnailEnv } from "@/features/media/application/thumbnails";
-import type { RateLimitEnv } from "@/features/rate-limits/infrastructure/rateLimiter";
+} from "@/infrastructure/households/queries";
+import type { RateLimitEnv } from "@/infrastructure/rate-limits/rateLimiter";
 import {
   conflictError,
   forbiddenError,

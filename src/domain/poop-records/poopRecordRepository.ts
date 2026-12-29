@@ -3,7 +3,7 @@ import type { PoopRecordContent } from "@/domain/entity/poopRecord";
 
 /**
  * うんちの記録の保存先。どの操作も猫（`catId`）で絞り、別の猫の記録には触れない。
- * 実装は `src/features/poop-records/infrastructure/poopRecordRepository.ts`
+ * 実装は `src/infrastructure/poop-records/poopRecordRepository.ts`
  */
 export interface PoopRecordRepository {
   /** 記録を追加し、その ID を返す。猫がメモリーへ移されていれば追加せず null */

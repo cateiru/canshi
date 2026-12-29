@@ -1,16 +1,16 @@
+import {
+  deleteCalendarFeed,
+  issueCalendarFeed,
+} from "@/application/calendar-feeds/mutations";
 import { calendarFeedUrl } from "@/domain/calendar-feeds/calendarFeed";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
 import { rateLimitedError } from "@/features/graphql/presentation/errors";
-import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import {
-  deleteCalendarFeed,
-  issueCalendarFeed,
-} from "../application/mutations";
-import { getCalendarFeedForUser } from "../infrastructure/queries";
+import { getCalendarFeedForUser } from "@/infrastructure/calendar-feeds/queries";
+import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
 
 type CalendarFeed = NonNullable<
   Awaited<ReturnType<typeof getCalendarFeedForUser>>

@@ -8,8 +8,8 @@ export interface McpProps extends Record<string, unknown> {
   userId?: string;
   /**
    * アクセストークンの OAuth のクライアントの ID。接続ごとの読み取りの範囲
-   * （`src/features/mcp/infrastructure/permissions.ts`）を見分けるのに使う。トークンには保存せず、リクエストごとに
-   * grant から求めて入れる（`src/features/mcp/infrastructure/clientId.ts` の `withMcpClientId`）
+   * （`src/infrastructure/mcp/permissions.ts`）を見分けるのに使う。トークンには保存せず、リクエストごとに
+   * grant から求めて入れる（`src/infrastructure/mcp/clientId.ts` の `withMcpClientId`）
    */
   clientId?: string;
 }
