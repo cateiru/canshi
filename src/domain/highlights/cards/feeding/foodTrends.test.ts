@@ -190,6 +190,16 @@ describe("カロリーがいちばん多い商品", () => {
     expect(find(kind, [feeding(1, dry(100.5), wet(99.6))])).toBeDefined();
     expect(find(kind, [feeding(1, dry(100), wet(0.4))])).toBe(undefined);
   });
+
+  it("30 日分を足しても、丸める境目がずれない", () => {
+    const days = Array.from({ length: 30 }, (_, index) =>
+      feeding(index + 1, dry(100.5), wet(99.6)),
+    );
+
+    expect(find(kind, days)?.chart).toMatchObject({
+      items: [{ valueText: "101kcal" }, { valueText: "100kcal" }],
+    });
+  });
 });
 
 describe("よく食べている商品", () => {
@@ -233,6 +243,21 @@ describe("よく食べている商品", () => {
       "よく食べているのは「ウェットフード まぐろ味」です。",
     );
     expect(find("feedingTopCalorieProduct", unknown)).toBe(undefined);
+  });
+
+  it("すべて残した商品は、食べた回数に数えない", () => {
+    const leftDry = { ...dry(0), estimatedIntakeG: 0, leftoverAmount: 60 };
+
+    expect(find(kind, [...records, feeding(3, leftDry)])?.chart).toMatchObject({
+      items: [{ valueText: "3回" }, { valueText: "1回" }],
+    });
+    expect(
+      find(kind, [
+        feeding(1, wet(50)),
+        feeding(2, leftDry),
+        feeding(3, leftDry),
+      ]),
+    ).toBe(undefined);
   });
 
   it("回数が同じなら出さない", () => {

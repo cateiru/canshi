@@ -1,3 +1,4 @@
+import { trimFloatError } from "@/domain/feeding-records/approximateAmounts";
 import {
   hasFeedingEstimates,
   sumFeedingTotals,
@@ -92,7 +93,8 @@ export function averageOfWeek(
   if (days.length < MIN_RECORDED_DAYS) {
     return null;
   }
-  const average = (values: number[]) => Math.round(sum(values) / days.length);
+  const average = (values: number[]) =>
+    Math.round(trimFloatError(sum(values) / days.length));
   // g（ml）の商品を食べなかった日は 0 として数え、カロリーと同じ日数で割る
   const averageOf = (key: "intakeG" | "intakeMl" | "leftoverG") =>
     days.some((day) => day[key] !== null)
