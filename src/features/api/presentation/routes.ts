@@ -10,20 +10,35 @@ import { deferWith } from "@/features/shared/defer";
 import type { ServerApp, ServerEnv } from "@/server/types";
 import {
   API_GRAPHQL_PATH,
+  API_INTROSPECTION_PATH,
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
 } from "../domain/endpoint";
 import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
 import { API_CALLER } from "./caller";
-import { apiSchemaSdl, handleApiGraphqlRequest } from "./graphqlHandler";
+import { graphiqlPage } from "./graphiqlPage";
+import {
+  apiSchemaIntrospection,
+  apiSchemaSdl,
+  handleApiGraphqlRequest,
+} from "./graphqlHandler";
+
+/** スキーマは誰が読んでも同じため、残してよい */
+const PUBLIC_CACHE = { "Cache-Control": "public, max-age=3600" };
 
 /** 外部のプログラムから、API トークンで使う API（`/api/v2`） */
 export function defineApiRoutes(app: ServerApp) {
   app.all(API_GRAPHQL_PATH, (c) =>
-    handleApiGraphqlRequest(c.req.raw, c.env, deferWith(c.executionCtx)),
+    c.req.method === "GET" && c.req.header("Accept")?.includes("text/html")
+      ? graphiqlPage()
+      : handleApiGraphqlRequest(c.req.raw, c.env, deferWith(c.executionCtx)),
   );
-  app.get(API_SCHEMA_PATH, (c) =>
-    c.text(apiSchemaSdl(), 200, { "Cache-Control": "public, max-age=3600" }),
+  app.get(API_SCHEMA_PATH, (c) => c.text(apiSchemaSdl(), 200, PUBLIC_CACHE));
+  app.get(API_INTROSPECTION_PATH, (c) =>
+    c.body(apiSchemaIntrospection(), 200, {
+      ...PUBLIC_CACHE,
+      "Content-Type": "application/json",
+    }),
   );
   app.post(API_MEDIA_UPLOAD_PATH, requireUploadToken, (c) =>
     uploadPending(c, toUploadedView),

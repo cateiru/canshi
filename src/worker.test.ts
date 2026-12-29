@@ -76,7 +76,11 @@ const ROUTES = createServer(assets)
   }));
 
 /** 誰が読んでも同じため、キャッシュに残してよいもの */
-const PUBLIC_PATHS = ["/api/app/compatibility", "/api/v2/schema.graphql"];
+const PUBLIC_PATHS = [
+  "/api/app/compatibility",
+  "/api/v2/schema.graphql",
+  "/api/v2/schema.json",
+];
 
 describe("Worker", () => {
   it.each(ROUTES)(
