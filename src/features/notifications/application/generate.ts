@@ -1,14 +1,14 @@
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import { listAllCats } from "@/features/cats/infrastructure/queries";
-import { listCleaningTargetsWithStatus } from "@/features/cleaning/infrastructure/targetQueries";
-import { NOTIFY_TIMEZONE } from "../domain/defaults";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { NOTIFY_TIMEZONE } from "@/domain/notifications/defaults";
 import {
   buildHouseholdNotificationMessage,
   buildNotificationMessage,
-} from "../domain/messages";
-import type { NotificationGenerationRepository } from "../domain/notificationGenerationRepository";
-import { evaluateNotificationRules } from "../domain/rules";
-import { evaluateFeedingSchedule } from "../domain/rules/feedingSchedule";
+} from "@/domain/notifications/messages";
+import type { NotificationGenerationRepository } from "@/domain/notifications/notificationGenerationRepository";
+import { evaluateNotificationRules } from "@/domain/notifications/rules";
+import { evaluateFeedingSchedule } from "@/domain/notifications/rules/feedingSchedule";
+import { listAllCats } from "@/features/cats/infrastructure/queries";
+import { listCleaningTargetsWithStatus } from "@/features/cleaning/infrastructure/targetQueries";
 import { createNotificationGenerationRepository } from "../infrastructure/notificationGenerationRepository";
 import { getResolvedSettingsForCat } from "../infrastructure/queries";
 

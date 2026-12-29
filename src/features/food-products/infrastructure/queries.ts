@@ -9,7 +9,7 @@ import {
   foodProducts,
   householdMembers,
 } from "@/db/schema";
-import type { FoodProductUsage } from "../domain/labels";
+import type { FoodProductUsage } from "@/domain/food-products/labels";
 
 /**
  * 複数の家のごはん商品の一覧。新しく登録した順（ユーザーが家に所属していることは呼び出し元で確認する）。

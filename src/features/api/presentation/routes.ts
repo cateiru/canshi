@@ -1,14 +1,14 @@
 import { createMiddleware } from "hono/factory";
 import type { MediaAsset } from "@/db/schema";
-import { uploadPending } from "@/features/media/presentation/routes";
-import { deferWith } from "@/features/shared/defer";
-import type { ServerApp, ServerEnv } from "@/server/types";
 import {
   API_GRAPHQL_PATH,
   API_INTROSPECTION_PATH,
   API_MEDIA_UPLOAD_PATH,
   API_SCHEMA_PATH,
-} from "../domain/endpoint";
+} from "@/domain/api/endpoint";
+import { uploadPending } from "@/features/media/presentation/routes";
+import { deferWith } from "@/features/shared/defer";
+import type { ServerApp, ServerEnv } from "@/server/types";
 import { authenticateApiToken, deferApiAccessLog } from "./authenticate";
 import { graphiqlPage } from "./graphiqlPage";
 import {

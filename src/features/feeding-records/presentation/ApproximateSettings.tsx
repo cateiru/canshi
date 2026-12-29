@@ -3,7 +3,7 @@ import type { FoodAmountUnit } from "@/db/schema/food-amount-units";
 import {
   DEFAULT_APPROXIMATE_RATE,
   trimFloatError,
-} from "../domain/approximateAmounts";
+} from "@/domain/feeding-records/approximateAmounts";
 import styles from "./ApproximateSettings.module.css";
 import { type ApproximateRateValues, parseRate } from "./approximateValues";
 

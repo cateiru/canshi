@@ -1,3 +1,8 @@
+import {
+  type PoopRecordFormFieldErrors,
+  type PoopRecordFormInput,
+  poopRecordFormSchema,
+} from "@/domain/poop-records/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import {
@@ -5,11 +10,6 @@ import {
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type PoopRecordFormFieldErrors,
-  type PoopRecordFormInput,
-  poopRecordFormSchema,
-} from "../domain/schema";
 import type { CreatePoopRecordMutation } from "./poopRecords.generated";
 
 export type PoopRecordFormState = MediaFormState &

@@ -1,12 +1,12 @@
 import {
   generateSessionToken,
   hashSessionToken,
-} from "@/features/auth/domain/sessionToken";
+} from "@/domain/auth/sessionToken";
 import {
   type HouseholdInvitationPreview,
   householdInvitationExpiresAt,
   toHouseholdInvitationPreview,
-} from "../domain/household";
+} from "@/domain/entity/household";
 import { createHouseholdInvitationRepository } from "../infrastructure/householdInvitationRepository";
 
 /*

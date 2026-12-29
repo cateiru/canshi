@@ -1,5 +1,12 @@
 import { z } from "zod";
 import {
+  ALWAYS_ALLOWED_TIMELINE_TYPES,
+  allowedRecordTypes,
+  HOUSEHOLD_OPERATIONS,
+  isCatAllowed,
+} from "@/domain/external-access/permissionRules";
+import { getTimelineRecordChangeLogType } from "@/domain/timeline/timelineEntry";
+import {
   getCatForUser,
   listCatsForUser,
 } from "@/features/households/infrastructure/queries";
@@ -7,14 +14,7 @@ import {
   listRecordContributors,
   recordContributorKey,
 } from "@/features/record-contributors/infrastructure/queries";
-import { getTimelineRecordChangeLogType } from "@/features/timeline/domain/timelineEntry";
 import { listTimelineForMonth } from "@/features/timeline/infrastructure/queries";
-import {
-  ALWAYS_ALLOWED_TIMELINE_TYPES,
-  allowedRecordTypes,
-  HOUSEHOLD_OPERATIONS,
-  isCatAllowed,
-} from "../../domain/permissionRules";
 import {
   catNotFoundError,
   listAllowedHouseholds,

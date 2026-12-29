@@ -5,20 +5,21 @@ import {
   type FoodProduct,
   type MediaAsset,
 } from "@/db/schema";
+import { isHouseholdAllowed } from "@/domain/external-access/permissionRules";
+import { FOOD_PRODUCT_ARCHIVED_MESSAGE } from "@/domain/food-products/labels";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import { foodProductFormSchema } from "@/domain/food-products/schema";
+import { MediaUploadError } from "@/domain/media/uploadError";
 import {
   createFoodProduct,
   updateFoodProduct,
 } from "@/features/food-products/application/mutations";
-import { FOOD_PRODUCT_ARCHIVED_MESSAGE } from "@/features/food-products/domain/labels";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
-import { foodProductFormSchema } from "@/features/food-products/domain/schema";
 import {
   getFoodProductForUser,
   listFoodProductsByHouseholdIds,
 } from "@/features/food-products/infrastructure/queries";
 import { toFoodProductFormValues } from "@/features/food-products/presentation/formValues";
 import { createThumbnails } from "@/features/media/application/thumbnails";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
 import {
   listMediaAssetsByRecord,
   listRecordIdsWithMedia,
@@ -27,7 +28,6 @@ import {
   deleteMediaAssetRows,
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
-import { isHouseholdAllowed } from "../../domain/permissionRules";
 import {
   checkHouseholdOperation,
   householdNotFoundError,

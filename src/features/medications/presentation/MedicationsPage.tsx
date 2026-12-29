@@ -8,12 +8,12 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { hospitalVisitOptionLabel } from "@/domain/hospital-visits/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlDelete } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
-import { hospitalVisitOptionLabel } from "@/features/hospital-visits/domain/labels";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaGallery } from "@/features/media/presentation/MediaGallery";
 import { notFound } from "@/features/navigation/router";

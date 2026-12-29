@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addToast } from "@/components/ui";
-import { RECORD_EXPORT_TYPES } from "../domain/recordExport";
+import { RECORD_EXPORT_TYPES } from "@/domain/record-exports/recordExport";
 import { RecordExportForm } from "./RecordExportForm";
 import type { RecordExportFormState } from "./submitRecordExport";
 

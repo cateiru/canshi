@@ -1,6 +1,6 @@
 import { BroomIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlDeleteAndLeave } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

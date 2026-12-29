@@ -1,3 +1,8 @@
+import {
+  type FoodProductFormFieldErrors,
+  type FoodProductFormInput,
+  foodProductFormSchema,
+} from "@/domain/food-products/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import {
@@ -5,11 +10,6 @@ import {
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type FoodProductFormFieldErrors,
-  type FoodProductFormInput,
-  foodProductFormSchema,
-} from "../domain/schema";
 import type { CreateFoodProductMutation } from "./foodProducts.generated";
 
 export type FoodProductFormState = MediaFormState &

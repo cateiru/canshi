@@ -1,7 +1,6 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbArrowRight, TbCheck, TbChevronRight, TbX } from "react-icons/tb";
 import { addToast, Button, ButtonLink, IconButton } from "@/components/ui";
-import { usePathname, useRouter } from "@/features/navigation/router";
 import {
   canLeaveTourStep,
   isTourHiddenPath,
@@ -14,7 +13,8 @@ import {
   tourPresetHref,
   tourScheduleHref,
   tourStepHref,
-} from "../domain/tour";
+} from "@/domain/tour/tour";
+import { usePathname, useRouter } from "@/features/navigation/router";
 import styles from "./TourGuide.module.css";
 import { writeTourState } from "./tourState";
 

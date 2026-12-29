@@ -1,9 +1,12 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TourCookieState } from "@/domain/tour/tour";
+import {
+  encodeTourCookie,
+  serializeTourCookie,
+} from "@/domain/tour/tourCookie";
 import { useViewer } from "@/features/auth/presentation/ViewerProvider";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import type { TourCookieState } from "../domain/tour";
-import { encodeTourCookie, serializeTourCookie } from "../domain/tourCookie";
 import { TourGuideLoader } from "./TourGuideLoader";
 import { TourStartCard } from "./TourStartCard";
 import type { TourProgressQuery } from "./tour.generated";

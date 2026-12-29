@@ -1,12 +1,12 @@
 import {
+  type InquiryMessageFormFieldErrors,
+  inquiryMessageFormSchema,
+} from "@/domain/inquiries/schema";
+import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import type { SubmitRedirect } from "@/features/navigation/types";
-import {
-  type InquiryMessageFormFieldErrors,
-  inquiryMessageFormSchema,
-} from "../domain/schema";
 
 export type InquiryFormState = GraphqlFormState<InquiryMessageFormFieldErrors>;
 

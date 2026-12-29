@@ -1,5 +1,5 @@
+import { INQUIRIES_PATH } from "@/domain/inquiries/inquiryNotification";
 import { helpHref } from "@/features/help/topics";
-import { INQUIRIES_PATH } from "@/features/inquiries/domain/inquiryNotification";
 import {
   CONTACT_EMAIL,
   PRIVACY_PATH,

@@ -1,8 +1,8 @@
 import { type FormEvent, startTransition, useActionState } from "react";
 import { TbCheck } from "react-icons/tb";
 import { Alert, addToast, Button } from "@/components/ui";
+import type { PermissionTree } from "@/domain/external-access/permissionRules";
 import { toGraphqlFormErrors } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import type { PermissionTree } from "../domain/permissionRules";
 import styles from "./PermissionsForm.module.css";
 import { PermissionTreeField } from "./PermissionTreeField";
 import {

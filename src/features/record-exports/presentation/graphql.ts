@@ -1,5 +1,11 @@
 import { RECORD_EXPORT_FAILURE_REASONS } from "@/db/schema";
 import {
+  normalizeRecordExportTypes,
+  RECORD_EXPORT_TYPES,
+  recordExportDisplayStatus,
+} from "@/domain/record-exports/recordExport";
+import { recordExportFormSchema } from "@/domain/record-exports/schema";
+import {
   type GraphqlBuilder,
   graphqlObjectRef,
 } from "@/features/graphql/presentation/builder";
@@ -22,12 +28,6 @@ import {
   deleteRecordExport,
   requestRecordExport,
 } from "../application/mutations";
-import {
-  normalizeRecordExportTypes,
-  RECORD_EXPORT_TYPES,
-  recordExportDisplayStatus,
-} from "../domain/recordExport";
-import { recordExportFormSchema } from "../domain/schema";
 import {
   getRecordExportListItem,
   listRecordExportsByHouseholds,

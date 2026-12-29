@@ -15,8 +15,8 @@ import {
   memoRecordLabels,
   memoRecords,
 } from "@/db/schema";
+import type { MemoLabelRepository } from "@/domain/memo-records/memoLabelRepository";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
-import type { MemoLabelRepository } from "../domain/memoLabelRepository";
 
 /** D1 に保存する `MemoLabelRepository` */
 export function createMemoLabelRepository(d1: D1Database): MemoLabelRepository {

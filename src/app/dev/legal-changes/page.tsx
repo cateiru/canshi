@@ -1,5 +1,5 @@
 import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
-import { DEFAULT_CALLBACK_URL } from "@/features/auth/domain/callbackUrl";
+import { DEFAULT_CALLBACK_URL } from "@/domain/auth/callbackUrl";
 import { type LegalAmendment, revised } from "@/features/legal/document";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 

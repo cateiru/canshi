@@ -7,7 +7,7 @@ import {
 import { TbDeviceFloppy, TbPlus } from "react-icons/tb";
 import { Alert, addToast, Button, Checkbox, Select } from "@/components/ui";
 import type { FeedingSchedule } from "@/db/schema";
-import { NOTIFY_TIME_OPTIONS } from "@/features/cleaning/domain/targetSchema";
+import { NOTIFY_TIME_OPTIONS } from "@/domain/cleaning/targetSchema";
 import styles from "./FeedingScheduleForm.module.css";
 import type { FeedingScheduleFormState } from "./saveFeedingSchedule";
 

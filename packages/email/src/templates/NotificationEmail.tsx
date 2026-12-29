@@ -29,7 +29,7 @@ function headingOf(count: number): string {
 
 /**
  * お知らせを 1 通にまとめたメール。お知らせごとに、見出し・本文・アプリで開くボタンを並べる。
- * テキストの本文（src/features/email-notifications/domain/emailMessage.ts の `buildNotificationEmail`）と
+ * テキストの本文（src/domain/email-notifications/emailMessage.ts の `buildNotificationEmail`）と
  * 同じ内容を載せる
  */
 export function NotificationEmail({

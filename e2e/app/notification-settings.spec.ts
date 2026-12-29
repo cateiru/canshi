@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   oneClickUnsubscribePath,
   unsubscribePagePath,
-} from "../../src/features/email-notifications/domain/unsubscribe";
+} from "../../src/domain/email-notifications/unsubscribe";
 import {
   DEVELOPMENT_UNSUBSCRIBE_SECRET,
   signUnsubscribeToken,

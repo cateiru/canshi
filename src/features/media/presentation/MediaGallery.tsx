@@ -7,7 +7,7 @@ import {
   ImageStage,
   Modal,
 } from "@/components/ui";
-import type { MediaAssetView } from "../domain/view";
+import type { MediaAssetView } from "@/domain/media/view";
 import styles from "./MediaGallery.module.css";
 
 export type MediaGalleryVariant = "grid" | "strip";

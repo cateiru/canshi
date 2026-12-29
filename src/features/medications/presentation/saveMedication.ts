@@ -1,14 +1,14 @@
+import {
+  type MedicationFormFieldErrors,
+  type MedicationFormInput,
+  medicationFormSchema,
+} from "@/domain/medications/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import {
   submitGraphqlMediaForm,
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type MedicationFormFieldErrors,
-  type MedicationFormInput,
-  medicationFormSchema,
-} from "../domain/schema";
 import type { CreateMedicationMutation } from "./medications.generated";
 
 export type MedicationFormState = MediaFormState &

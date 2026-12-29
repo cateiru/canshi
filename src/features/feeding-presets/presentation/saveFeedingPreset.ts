@@ -1,3 +1,7 @@
+import {
+  type FeedingPresetFormInput,
+  feedingPresetScreenFormSchema,
+} from "@/domain/feeding-presets/schema";
 import { readFormItems } from "@/features/feeding-records/presentation/formItems";
 import {
   type GraphqlFormState,
@@ -5,10 +9,6 @@ import {
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { splitZodErrors } from "@/features/graphql/presentation/zodFieldErrors";
-import {
-  type FeedingPresetFormInput,
-  feedingPresetScreenFormSchema,
-} from "../domain/schema";
 
 /** フォームの値を確かめて保存し、プリセットの一覧へ移る。商品の行のエラーは `items.0.givenAmountG` のような名前にする */
 export async function saveFeedingPreset(

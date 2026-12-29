@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TbBell } from "react-icons/tb";
 import { Breadcrumb, ButtonLink } from "@/components/ui";
+import { formatMemorialDate } from "@/domain/cats/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlDeleteAndLeave } from "@/features/graphql/presentation/client/useGraphqlDelete";
 import {
@@ -13,7 +14,6 @@ import { getNaiveUtcNow, splitDateTimeUtc } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { formatMemorialDate } from "../domain/memorial";
 import { CatForm } from "./CatForm";
 import { CatIcon } from "./CatIcon";
 import styles from "./CatsPage.module.css";

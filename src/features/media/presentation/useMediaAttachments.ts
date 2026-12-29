@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from "../domain/limits";
-import type { MediaAssetView } from "../domain/view";
+import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from "@/domain/media/limits";
+import type { MediaAssetView } from "@/domain/media/view";
 import {
   isVideoFile,
   uploadPendingMedia,

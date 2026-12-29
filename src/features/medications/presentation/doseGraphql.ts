@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MedicationDose, RecordActor } from "@/db/schema";
+import { medicationDoseFormSchema } from "@/domain/medications/doseSchema";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -20,7 +21,6 @@ import {
   deleteMedicationDose,
   updateMedicationDose,
 } from "../application/doseMutations";
-import { medicationDoseFormSchema } from "../domain/doseSchema";
 import {
   countMedicationDoses,
   getMedicationDoseForCat,

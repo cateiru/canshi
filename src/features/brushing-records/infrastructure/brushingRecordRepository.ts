@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { brushingRecords } from "@/db/schema";
-import type { BrushingRecordRepository } from "../domain/brushingRecordRepository";
+import type { BrushingRecordRepository } from "@/domain/brushing-records/brushingRecordRepository";
 
 /** D1 に保存する `BrushingRecordRepository` */
 export function createBrushingRecordRepository(

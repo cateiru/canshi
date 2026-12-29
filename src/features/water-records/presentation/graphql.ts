@@ -1,4 +1,5 @@
 import { type Cat, type WaterRecord, waterRecords } from "@/db/schema";
+import { waterRecordFormSchema } from "@/domain/water-records/schema";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
   type GraphqlBuilder,
@@ -22,7 +23,6 @@ import {
   deleteWaterRecord,
   updateWaterRecord,
 } from "../application/mutations";
-import { waterRecordFormSchema } from "../domain/schema";
 import {
   countWaterRecords,
   getWaterRecordForCat,

@@ -14,8 +14,8 @@ import {
   recordChangeLogs,
   symptoms,
 } from "@/db/schema";
-import type { MedicationContent } from "../domain/medication";
-import type { MedicationRepository } from "../domain/medicationRepository";
+import type { MedicationContent } from "@/domain/entity/medication";
+import type { MedicationRepository } from "@/domain/medications/medicationRepository";
 
 /** D1 に保存する `MedicationRepository` */
 export function createMedicationRepository(

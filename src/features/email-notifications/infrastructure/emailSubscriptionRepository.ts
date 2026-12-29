@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { emailSubscriptions } from "@/db/schema";
-import type { EmailSubscriptionRepository } from "../domain/emailSubscriptionRepository";
+import type { EmailSubscriptionRepository } from "@/domain/email-notifications/emailSubscriptionRepository";
 
 /** D1 に保存する `EmailSubscriptionRepository` */
 export function createEmailSubscriptionRepository(

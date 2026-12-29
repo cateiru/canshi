@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Modal, Radio, RadioGroup } from "@/components/ui";
-import { formatYen } from "@/features/expenses/domain/labels";
+import { formatYen } from "@/domain/expenses/labels";
 import styles from "./HospitalVisitForm.module.css";
 import type { LinkableExpenseFragment } from "./hospitalVisits.generated";
 

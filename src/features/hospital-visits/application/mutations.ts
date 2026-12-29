@@ -1,9 +1,9 @@
 import type { RecordActor } from "@/db/schema";
-import { isLinkableToHospitalVisit } from "@/features/expenses/domain/expenseRecord";
+import { isLinkableToHospitalVisit } from "@/domain/entity/expenseRecord";
+import { toHospitalVisitContent } from "@/domain/entity/hospitalVisit";
+import type { HospitalVisitFormInput } from "@/domain/hospital-visits/schema";
 import { createExpenseRecordRepository } from "@/features/expenses/infrastructure/expenseRecordRepository";
 import { createSymptomRepository } from "@/features/symptoms/infrastructure/symptomRepository";
-import { toHospitalVisitContent } from "../domain/hospitalVisit";
-import type { HospitalVisitFormInput } from "../domain/schema";
 import { createHospitalVisitRepository } from "../infrastructure/hospitalVisitRepository";
 
 /*

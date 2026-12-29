@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { cats, householdMembers, households } from "@/db/schema";
-import type { HouseholdRepository } from "../domain/householdRepository";
+import type { HouseholdRepository } from "@/domain/households/householdRepository";
 import { deleteHouseholdRows } from "./householdDeletion";
 
 /**

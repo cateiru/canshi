@@ -1,4 +1,7 @@
 import type { MediaAsset } from "@/db/schema";
+import type { MediaRecordType } from "@/domain/media/recordTypes";
+import type { MediaSaveError } from "@/domain/media/saveError";
+import { toMediaAssetView } from "@/domain/media/view";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -8,9 +11,6 @@ import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { notFoundError } from "@/features/graphql/presentation/errors";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { deleteMediaAssetForUser } from "../application/remove";
-import type { MediaRecordType } from "../domain/recordTypes";
-import type { MediaSaveError } from "../domain/saveError";
-import { toMediaAssetView } from "../domain/view";
 import {
   listMediaAssetsByIds,
   listMediaAssetsByRecords,

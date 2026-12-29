@@ -1,4 +1,7 @@
-import { API_GRAPHQL_PATH, API_INTROSPECTION_PATH } from "../domain/endpoint";
+import {
+  API_GRAPHQL_PATH,
+  API_INTROSPECTION_PATH,
+} from "@/domain/api/endpoint";
 
 /** GraphiQL のファイルを配信している URL（`scripts/viteGraphiql.mts`） */
 const ASSETS = "/graphiql";

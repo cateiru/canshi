@@ -3,7 +3,7 @@ import {
   DEFAULT_APPROXIMATE_RATE,
   MAX_GIVEN_AMOUNT_RATE,
   MAX_LEFTOVER_RATE,
-} from "../domain/approximateAmounts";
+} from "@/domain/feeding-records/approximateAmounts";
 
 /** フォームで入力中の増減率（%） */
 export type ApproximateRateValues = Record<keyof ApproximateRates, string>;

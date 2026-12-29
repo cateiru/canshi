@@ -5,6 +5,14 @@ import {
   GIVEN_AMOUNT_LEVELS,
   LEFTOVER_LEVELS,
 } from "@/db/schema";
+import {
+  hasFeedingEstimates,
+  sumFeedingTotals,
+} from "@/domain/feeding-records/calculations";
+import {
+  feedingRecordFormSchema,
+  feedingRecordScreenFormSchema,
+} from "@/domain/feeding-records/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
@@ -44,11 +52,6 @@ import {
   type SaveFeedingRecordResult,
   updateFeedingRecord,
 } from "../application/mutations";
-import { hasFeedingEstimates, sumFeedingTotals } from "../domain/calculations";
-import {
-  feedingRecordFormSchema,
-  feedingRecordScreenFormSchema,
-} from "../domain/schema";
 import {
   countFeedingRecords,
   type FeedingEstimateRecord,

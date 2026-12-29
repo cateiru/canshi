@@ -2,7 +2,7 @@ import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbClock, TbDeviceMobile, TbMail, TbPaw } from "react-icons/tb";
 import { Alert, Breadcrumb, ButtonLink, NavCard } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import { CatAvatar } from "@/features/cats/presentation/CatAvatar";
 import { CatIcon } from "@/features/cats/presentation/CatIcon";
 import { EmailNotificationToggle } from "@/features/email-notifications/presentation/EmailNotificationToggle";

@@ -8,7 +8,7 @@ import {
   MAX_PROFILE_CROP_ZOOM,
   minZoomForRotation,
   snapRotation,
-} from "../domain/profileCrop";
+} from "@/domain/cats/profileCrop";
 import styles from "./ProfileCropEditor.module.css";
 
 export type ProfileCropSelection = {

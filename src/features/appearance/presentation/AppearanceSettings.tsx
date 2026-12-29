@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 import { SegmentedControl } from "@/components/ui";
-import { Surface } from "@/features/shared/Surface";
 import {
   ACCENT_LABEL,
   ACCENTS,
@@ -16,7 +15,8 @@ import {
   THEME_LABEL,
   THEMES,
   type Theme,
-} from "../domain/preferences";
+} from "@/domain/appearance/preferences";
+import { Surface } from "@/features/shared/Surface";
 import styles from "./AppearanceSettings.module.css";
 import { saveAppearance } from "./saveAppearance";
 import { useAppearance } from "./useAppearance";

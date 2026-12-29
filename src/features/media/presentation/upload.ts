@@ -1,5 +1,5 @@
-import { formatBytes, type MediaLimits } from "../domain/limits";
-import type { MediaAssetView } from "../domain/view";
+import { formatBytes, type MediaLimits } from "@/domain/media/limits";
+import type { MediaAssetView } from "@/domain/media/view";
 import { isImageFile } from "./imageFile";
 import { createVideoThumbnail } from "./videoThumbnail";
 

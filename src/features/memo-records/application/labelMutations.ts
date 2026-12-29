@@ -1,5 +1,5 @@
-import type { MemoLabelFormInput } from "../domain/labelSchema";
-import { toMemoLabelContent } from "../domain/memoLabel";
+import { toMemoLabelContent } from "@/domain/entity/memoLabel";
+import type { MemoLabelFormInput } from "@/domain/memo-records/labelSchema";
 import {
   getMemoLabelByNameForUser,
   getMemoLabelForUser,

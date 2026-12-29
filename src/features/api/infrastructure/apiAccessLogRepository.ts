@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { insertWhere } from "@/db/conditionalInsert";
 import { apiAccessLogs, apiTokens } from "@/db/schema";
-import type { ApiAccessLogRepository } from "../domain/apiAccessLogRepository";
+import type { ApiAccessLogRepository } from "@/domain/api/apiAccessLogRepository";
 
 /** D1 に保存する `ApiAccessLogRepository` */
 export function createApiAccessLogRepository(

@@ -14,11 +14,11 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { D1KvStore } from "@/features/mcp/infrastructure/d1KvStore";
 import {
   formatRecordContributorLabel,
   type RecordContributions,
-} from "../domain/contributor";
+} from "@/domain/record-contributors/contributor";
+import { D1KvStore } from "@/features/mcp/infrastructure/d1KvStore";
 import { listRecordContributors, recordContributorKey } from "./queries";
 
 let db: ReturnType<typeof getDb>;

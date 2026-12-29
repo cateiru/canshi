@@ -1,4 +1,12 @@
 import type { Medication } from "@/db/schema";
+import {
+  getMedicationToday,
+  isMedicationEnded,
+  isMedicationInHistory,
+  partitionMedications,
+} from "@/domain/medications/history";
+import { MEDICATION_MEDIA_TYPE } from "@/domain/medications/media";
+import { medicationFormSchema } from "@/domain/medications/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import { requireWritableCat } from "@/features/cats/presentation/graphqlAccess";
 import {
@@ -32,14 +40,6 @@ import {
   setMedicationArchived,
   updateMedication,
 } from "../application/mutations";
-import {
-  getMedicationToday,
-  isMedicationEnded,
-  isMedicationInHistory,
-  partitionMedications,
-} from "../domain/history";
-import { MEDICATION_MEDIA_TYPE } from "../domain/media";
-import { medicationFormSchema } from "../domain/schema";
 import {
   getMedicationForCat,
   listMedicationsByCatIds,

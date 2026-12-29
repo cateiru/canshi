@@ -3,12 +3,12 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { brushingRecords, type User } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { brushingRecordFormSchema } from "@/domain/brushing-records/schema";
 import { testCatRecordGraphql } from "@/features/graphql/testing/catRecord";
 import { executeGraphql } from "@/features/graphql/testing/executeGraphql";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createBrushingRecord } from "../application/mutations";
-import { brushingRecordFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

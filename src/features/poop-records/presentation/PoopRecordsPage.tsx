@@ -9,7 +9,8 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { CONSISTENCY_LABEL } from "@/domain/poop-records/labels";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -24,7 +25,6 @@ import { RecordContributors } from "@/features/record-contributors/presentation/
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { CONSISTENCY_LABEL } from "../domain/labels";
 import { CatPoopRecordChart } from "./CatPoopRecordChart";
 import styles from "./PoopRecordsPage.module.css";
 import {

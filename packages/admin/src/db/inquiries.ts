@@ -14,7 +14,7 @@ import { inquiries, inquiryMessages, notifications, users } from "./schema";
  * お問い合わせ（`inquiries`・`inquiry_messages`）の一覧・詳細と、運営の返信。
  * `queries.ts` と同じく、メインアプリの Drizzle スキーマで読み書きする。
  * 返信の通知の文言・URL・重複を防ぐキーは、メインアプリの
- * `src/features/inquiries/domain/inquiryNotification.ts` と揃えること（テストで一致を確かめる）
+ * `src/domain/inquiries/inquiryNotification.ts` と揃えること（テストで一致を確かめる）
  */
 
 export type { InquiryDetail, InquirySummary } from "../models";
@@ -128,7 +128,7 @@ export async function getInquiry(
 
 /**
  * 返信の通知の文言と URL。メインアプリの `inquiryRepliedNotificationMessage`
- * （`src/features/inquiries/domain/inquiryNotification.ts`）と同じにする
+ * （`src/domain/inquiries/inquiryNotification.ts`）と同じにする
  */
 export function inquiryRepliedNotificationMessage(
   inquiryId: string,

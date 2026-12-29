@@ -1,13 +1,13 @@
-import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
+import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import type { RemovedHousehold } from "@/domain/households/householdRepository";
+import { HOUSEHOLD_HAS_CATS_MESSAGE } from "@/domain/households/labels";
 import {
   deleteMediaAssetsByRecords,
   type MediaEnv,
 } from "@/features/media/infrastructure/storage";
 import { deleteRecordExportObjects } from "@/features/record-exports/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
-import type { RemovedHousehold } from "../domain/householdRepository";
-import { HOUSEHOLD_HAS_CATS_MESSAGE } from "../domain/labels";
 import { createHouseholdRepository } from "../infrastructure/householdRepository";
 import { countHouseholdCats } from "../infrastructure/queries";
 

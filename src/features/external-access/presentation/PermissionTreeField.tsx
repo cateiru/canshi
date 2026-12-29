@@ -4,12 +4,6 @@ import { useState } from "react";
 import { Button, Disclosure, DisclosurePanel } from "react-aria-components";
 import { TbTriangleFilled } from "react-icons/tb";
 import { Alert, Checkbox } from "@/components/ui";
-import { CatIcon } from "@/features/cats/presentation/CatIcon";
-import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
-import {
-  TIMELINE_TYPE_ICON,
-  TIMELINE_TYPE_LABEL,
-} from "@/features/timeline/domain/labels";
 import {
   type AccessPermissions,
   CATALOG_OPERATION_GROUPS,
@@ -23,7 +17,13 @@ import {
   PERMISSIONS_FIELD_NAME,
   type PermissionRecordType,
   type PermissionTreeHousehold,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import {
+  TIMELINE_TYPE_ICON,
+  TIMELINE_TYPE_LABEL,
+} from "@/domain/timeline/labels";
+import { CatIcon } from "@/features/cats/presentation/CatIcon";
+import { MemorialBadge } from "@/features/cats/presentation/MemorialBadge";
 import styles from "./PermissionTreeField.module.css";
 
 type PermissionTreeFieldProps = {

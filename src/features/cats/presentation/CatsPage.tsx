@@ -7,20 +7,20 @@ import {
   Collapsible,
   IconButtonLink,
 } from "@/components/ui";
-import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
-import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
-import { Link } from "@/features/navigation/Link";
-import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { Surface } from "@/features/shared/Surface";
 import {
   calculateAge,
   calculateTimeSinceAdoption,
   formatAge,
   formatTimeSinceAdoption,
-} from "../domain/age";
-import { toBirthdayCelebrationCat } from "../domain/birthday";
-import { SEX_LABEL } from "../domain/labels";
-import { getAgeReferenceDate, isMemorialCat } from "../domain/memorial";
+} from "@/domain/cats/age";
+import { toBirthdayCelebrationCat } from "@/domain/cats/birthday";
+import { SEX_LABEL } from "@/domain/cats/labels";
+import { getAgeReferenceDate, isMemorialCat } from "@/domain/cats/memorial";
+import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
+import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
+import { Link } from "@/features/navigation/Link";
+import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
+import { Surface } from "@/features/shared/Surface";
 import { BirthdayCelebration } from "./BirthdayCelebration";
 import { CatAvatar } from "./CatAvatar";
 import { CatIcon } from "./CatIcon";

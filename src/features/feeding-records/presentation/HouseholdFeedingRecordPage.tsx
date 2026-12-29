@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import { resolveHouseholdFeedingRecordPath } from "@/features/feeding-schedules/domain/feedingRecordPath";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { resolveHouseholdFeedingRecordPath } from "@/domain/feeding-schedules/feedingRecordPath";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { useRouter } from "@/features/navigation/router";

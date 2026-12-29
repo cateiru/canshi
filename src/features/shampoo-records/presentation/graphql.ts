@@ -1,4 +1,5 @@
 import type { ShampooRecord } from "@/db/schema";
+import { shampooRecordFormSchema } from "@/domain/shampoo-records/schema";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -17,7 +18,6 @@ import {
   deleteShampooRecord,
   updateShampooRecord,
 } from "../application/mutations";
-import { shampooRecordFormSchema } from "../domain/schema";
 import {
   countShampooRecords,
   getShampooRecordForCat,

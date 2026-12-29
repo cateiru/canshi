@@ -1,4 +1,6 @@
 import { type PoopRecord, poopRecords } from "@/db/schema";
+import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
+import { poopRecordFormSchema } from "@/domain/poop-records/schema";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -29,8 +31,6 @@ import {
   deletePoopRecord,
   updatePoopRecord,
 } from "../application/mutations";
-import { POOP_RECORD_MEDIA_TYPE } from "../domain/media";
-import { poopRecordFormSchema } from "../domain/schema";
 import {
   countPoopRecords,
   getPoopRecordForCat,

@@ -3,7 +3,7 @@ import { text } from "drizzle-orm/sqlite-core";
 
 /**
  * 外部接続（AI との接続・API トークン）に許可した範囲の列（`AccessPermissions`、
- * `src/features/external-access/domain/permissionRules.ts`）。
+ * `src/domain/external-access/permissionRules.ts`）。
  * `mcp_permissions`・`api_tokens` で同じ列を持つ。
  *
  * 読み取り・記録の書き込み（追加・編集）・家ごとの操作（ごはん商品・プリセット・家・猫など）・

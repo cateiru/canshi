@@ -1,5 +1,5 @@
 import { parse } from "hono/utils/cookie";
-import { SESSION_COOKIE_NAME } from "../domain/sessionToken";
+import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import { getSessionUser } from "../infrastructure/sessions";
 
 /**

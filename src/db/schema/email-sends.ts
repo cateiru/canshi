@@ -3,7 +3,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * 送ったメール 1 通ごとの記録（#717）。1 日に送った数を数えるためだけに使い、24 時間を過ぎたら消す
- * （`src/features/email-notifications/domain/defaults.ts` の `MAX_EMAILS_PER_DAY`）。
+ * （`src/domain/email-notifications/defaults.ts` の `MAX_EMAILS_PER_DAY`）。
  * テストメールも数え、通知の延期や削除で数が変わらないよう、`email_deliveries` とは別に持つ
  */
 export const emailSends = sqliteTable(

@@ -1,14 +1,18 @@
 import type { CatalogPackageSize } from "@/db/schema";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
-import { createFoodProductRepository } from "@/features/food-products/infrastructure/foodProductRepository";
-import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
+import type { CatalogFoodProductImageFile } from "@/domain/catalog-food-products/catalogFoodProductRepository";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
+import type { CatalogFoodProductInput } from "@/domain/catalog-food-products/schema";
+import { toCatalogFoodProductContent } from "@/domain/entity/catalogFoodProduct";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
 import {
   formatBytes,
   hasStorageCapacity,
   resolveMediaLimits,
-} from "@/features/media/domain/limits";
-import type { MediaSaveError } from "@/features/media/domain/saveError";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
+} from "@/domain/media/limits";
+import type { MediaSaveError } from "@/domain/media/saveError";
+import { MediaUploadError } from "@/domain/media/uploadError";
+import { createFoodProductRepository } from "@/features/food-products/infrastructure/foodProductRepository";
+import { getHouseholdForUser } from "@/features/households/infrastructure/queries";
 import {
   listMediaAssetsByRecord,
   sumMediaStorageBytes,
@@ -19,10 +23,6 @@ import {
   storeMediaAsset,
 } from "@/features/media/infrastructure/storage";
 import { logError } from "@/features/shared/logError";
-import { toCatalogFoodProductContent } from "../domain/catalogFoodProduct";
-import type { CatalogFoodProductImageFile } from "../domain/catalogFoodProductRepository";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "../domain/media";
-import type { CatalogFoodProductInput } from "../domain/schema";
 import {
   type CatalogFoodProductEnv,
   createCatalogFoodProductRepository,

@@ -1,5 +1,5 @@
 import { CatEarFrame, ImagePreview } from "@/components/ui";
-import { mediaThumbnailUrl } from "@/features/media/domain/view";
+import { mediaThumbnailUrl } from "@/domain/media/view";
 import styles from "./CatAvatar.module.css";
 import { CatIcon } from "./CatIcon";
 

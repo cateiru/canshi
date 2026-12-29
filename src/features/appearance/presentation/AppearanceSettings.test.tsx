@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Appearance } from "../domain/preferences";
+import type { Appearance } from "@/domain/appearance/preferences";
 import { AppearanceSettings } from "./AppearanceSettings";
 
 const COOKIE_NAMES = [

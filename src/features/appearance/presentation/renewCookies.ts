@@ -1,10 +1,10 @@
-import { keepTourWrites } from "@/features/tour/presentation/tourState";
 import {
   COOKIE_RENEWAL_PATH,
   needsCookieRenewal,
   readSavedAppearance,
-} from "../domain/cookies";
-import type { Appearance } from "../domain/preferences";
+} from "@/domain/appearance/cookies";
+import type { Appearance } from "@/domain/appearance/preferences";
+import { keepTourWrites } from "@/features/tour/presentation/tourState";
 import { appearanceChangeCount, saveAppearance } from "./saveAppearance";
 
 const KEYS = ["theme", "accent", "contrast", "fontSize"] as const;
@@ -21,7 +21,7 @@ let renewal: Promise<boolean> | null = null;
 
 /**
  * 見た目の設定とガイドの Cookie を、必要なときだけサーバーに付け直してもらう。前の版の、ブラウザから読めない Cookie を
- * 読めるようにするのと、Safari が 7 日で消さないようにするため（`../domain/cookies.ts` の印の説明を参照）。
+ * 読めるようにするのと、Safari が 7 日で消さないようにするため（`src/domain/appearance/cookies.ts` の印の説明を参照）。
  * 付け直したら true を返す。
  * 進行中のものがあれば、その結果を返す。重ねて頼むと、応答の届く順によって、待つあいだに変えた設定が失われるため
  */

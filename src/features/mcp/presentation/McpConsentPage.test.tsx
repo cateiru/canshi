@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildPermissionTree,
   DEFAULT_PERMISSIONS,
-} from "@/features/external-access/domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import type { McpConsent } from "./consent";
 import { McpConsentPage } from "./McpConsentPage";
 

@@ -2,7 +2,7 @@
 //
 // メールアドレスは画面に表示せず、本人も変えられない。メールアドレスの変更はお問い合わせで受け、
 // このスクリプトで設定する（docs/deploy.md 参照）。メールアドレスは、アプリと同じ方法
-// （`src/features/auth/domain/email.ts`）で正規化して保存する。
+// （`src/domain/auth/email.ts`）で正規化して保存する。
 //
 // 使い方:
 //   pnpm user:link-email --remote --user-id <id> --email <メールアドレス> [--yes]
@@ -12,7 +12,7 @@
 // - `--remote` では実行前に確認する。`--yes` で確認を省略できる
 import { parseArgs } from "node:util";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { normalizeEmail } from "../src/features/auth/domain/email.ts";
+import { normalizeEmail } from "../src/domain/auth/email.ts";
 import {
   confirm,
   fail,

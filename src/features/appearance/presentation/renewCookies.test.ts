@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { migratedTourCookies } from "@/features/tour/domain/tourCookie";
-import { writeTourState } from "@/features/tour/presentation/tourState";
 import {
   changedAppearanceCookies,
   reissuedAppearanceCookies,
-} from "../domain/cookies";
+} from "@/domain/appearance/cookies";
+import { migratedTourCookies } from "@/domain/tour/tourCookie";
+import { writeTourState } from "@/features/tour/presentation/tourState";
 import { renewCookies } from "./renewCookies";
 import { saveAppearance } from "./saveAppearance";
 

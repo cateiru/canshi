@@ -1,4 +1,10 @@
 import type { RecordChangeLogRecordType } from "@/db/schema";
+import { MCP_CLIENT_APPS } from "@/domain/mcp/clientApp";
+import type {
+  RecordChangeHistoryEntry,
+  RecordContributions,
+  RecordContributor,
+} from "@/domain/record-contributors/contributor";
 import {
   type GraphqlBuilder,
   graphqlDefinition,
@@ -7,12 +13,6 @@ import {
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import { graphqlEnumValues } from "@/features/graphql/presentation/enumValues";
 import { graphqlLoader } from "@/features/graphql/presentation/loader";
-import { MCP_CLIENT_APPS } from "@/features/mcp/domain/clientApp";
-import type {
-  RecordChangeHistoryEntry,
-  RecordContributions,
-  RecordContributor,
-} from "../domain/contributor";
 import {
   listRecordContributors,
   recordContributorKey,

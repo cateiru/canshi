@@ -7,7 +7,7 @@ import {
   estimateGivenAmount,
   estimateLeftoverAmount,
   roundEstimatedAmount,
-} from "../domain/approximateAmounts";
+} from "@/domain/feeding-records/approximateAmounts";
 import styles from "./ApproximateEstimate.module.css";
 import {
   type ApproximateRateValues,

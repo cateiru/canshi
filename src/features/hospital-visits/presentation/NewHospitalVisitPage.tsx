@@ -1,6 +1,6 @@
 import { HospitalIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { relatedRecordOptions } from "@/features/graphql/presentation/client/relatedRecords";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

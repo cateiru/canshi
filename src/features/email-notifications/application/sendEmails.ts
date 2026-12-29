@@ -1,13 +1,13 @@
-import { logError, logWarning } from "@/features/shared/logError";
-import { MAX_EMAILS_PER_DAY } from "../domain/defaults";
-import type { EmailClaim } from "../domain/emailDeliveryRepository";
+import { MAX_EMAILS_PER_DAY } from "@/domain/email-notifications/defaults";
+import type { EmailClaim } from "@/domain/email-notifications/emailDeliveryRepository";
 import {
   buildNotificationEmail,
   buildTestEmail,
   type EmailLinkParams,
   type EmailMessageContent,
   type EmailNotification,
-} from "../domain/emailMessage";
+} from "@/domain/email-notifications/emailMessage";
+import { logError, logWarning } from "@/features/shared/logError";
 import { createEmailDeliveryRepository } from "../infrastructure/emailDeliveryRepository";
 import { renderEmailHtml } from "../infrastructure/emailHtml";
 import { type EmailConfig, sendEmail } from "../infrastructure/emailSender";

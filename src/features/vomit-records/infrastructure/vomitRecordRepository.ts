@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { vomitRecords } from "@/db/schema";
-import type { VomitRecordRepository } from "../domain/vomitRecordRepository";
+import type { VomitRecordRepository } from "@/domain/vomit-records/vomitRecordRepository";
 
 /** D1 に保存する `VomitRecordRepository` */
 export function createVomitRecordRepository(

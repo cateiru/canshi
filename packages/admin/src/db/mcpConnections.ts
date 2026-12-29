@@ -14,7 +14,7 @@ import {
   detectMcpClientApp,
   MCP_CLIENT_APPS,
   type McpClientApp,
-} from "../../../../src/features/mcp/domain/clientApp";
+} from "../../../../src/domain/mcp/clientApp";
 import type { McpProvider } from "../models";
 import type { AdminDb } from "./client";
 import { oauthKvEntries } from "./schema";

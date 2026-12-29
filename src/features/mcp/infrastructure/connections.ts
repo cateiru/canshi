@@ -1,4 +1,4 @@
-import { detectMcpClientApp, type McpClientApp } from "../domain/clientApp";
+import { detectMcpClientApp, type McpClientApp } from "@/domain/mcp/clientApp";
 import { D1KvStore, revokedGrantMarkerKey } from "./d1KvStore";
 import { deleteMcpPermissions } from "./permissions";
 import {

@@ -1,19 +1,5 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { isCrossSiteRequest } from "@/features/graphql/presentation/requestGuard";
-import { type LogDetail, logError } from "@/features/shared/logError";
-import { welcomeOnLogin } from "@/features/tour/domain/tour";
-import {
-  encodeTourCookie,
-  TOUR_COOKIE_NAME,
-  TOUR_COOKIE_OPTIONS,
-} from "@/features/tour/domain/tourCookie";
-import type { ServerApp, ServerEnv } from "@/server/types";
-import {
-  exchangeAppLoginCode,
-  issueAppLoginCode,
-} from "../application/appLogin";
-import { loginWithEmail } from "../application/login";
 import {
   APP_LOGIN_PATH,
   APP_LOGIN_TOKEN_PATH,
@@ -22,19 +8,36 @@ import {
   appLoginRedirectUrl,
   parseAppLoginRequest,
   parseAppLoginTokenRequest,
-} from "../domain/appLogin";
-import { MINIMUM_APP_VERSIONS } from "../domain/appVersion";
-import { sanitizeCallbackUrl, withCallbackUrl } from "../domain/callbackUrl";
-import { LOGIN_ERROR, type LoginErrorCode } from "../domain/loginError";
+} from "@/domain/auth/appLogin";
+import { MINIMUM_APP_VERSIONS } from "@/domain/auth/appVersion";
+import {
+  sanitizeCallbackUrl,
+  withCallbackUrl,
+} from "@/domain/auth/callbackUrl";
+import { LOGIN_ERROR, type LoginErrorCode } from "@/domain/auth/loginError";
 import {
   DEVELOPMENT_LOGIN_PATH,
   LOGIN_OPTIONS_PATH,
   type LoginOptions,
-} from "../domain/loginOptions";
+} from "@/domain/auth/loginOptions";
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
-} from "../domain/sessionToken";
+} from "@/domain/auth/sessionToken";
+import { welcomeOnLogin } from "@/domain/tour/tour";
+import {
+  encodeTourCookie,
+  TOUR_COOKIE_NAME,
+  TOUR_COOKIE_OPTIONS,
+} from "@/domain/tour/tourCookie";
+import { isCrossSiteRequest } from "@/features/graphql/presentation/requestGuard";
+import { type LogDetail, logError } from "@/features/shared/logError";
+import type { ServerApp, ServerEnv } from "@/server/types";
+import {
+  exchangeAppLoginCode,
+  issueAppLoginCode,
+} from "../application/appLogin";
+import { loginWithEmail } from "../application/login";
 import { createAppLoginCode } from "../infrastructure/appLoginCodes";
 import {
   isDevelopmentLoginEnabled,
@@ -103,7 +106,7 @@ function redirectToApp(
 
 /**
  * スマホアプリが端末のブラウザで開く、ログインの入り口。Auth0 でログインすると `/login/callback` が、
- * アプリの戻り先に 1 回限りのコードを渡す。引数は `../domain/appLogin.ts` を参照
+ * アプリの戻り先に 1 回限りのコードを渡す。引数は `src/domain/auth/appLogin.ts` を参照
  */
 async function startAppLogin(c: AuthContext) {
   const { pathname, search, searchParams, origin } = new URL(c.req.url);

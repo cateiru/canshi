@@ -7,7 +7,7 @@ import {
   SignJWT,
 } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { APP_LOGIN_REDIRECT_URIS } from "../domain/appLogin";
+import { APP_LOGIN_REDIRECT_URIS } from "@/domain/auth/appLogin";
 import {
   buildAuth0LogoutUrl,
   buildAuthorizationUrl,

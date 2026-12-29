@@ -1,7 +1,8 @@
+import { APP_LOGIN_PATH, APP_LOGIN_TOKEN_PATH } from "@/domain/auth/appLogin";
 import {
-  APP_LOGIN_PATH,
-  APP_LOGIN_TOKEN_PATH,
-} from "@/features/auth/domain/appLogin";
+  RATE_LIMITED_MESSAGE,
+  type RateLimitScope,
+} from "@/domain/rate-limits/rateLimitPolicy";
 import { OIDC_CALLBACK_PATH } from "@/features/auth/infrastructure/oidc";
 import {
   OAUTH_AUTHORIZE_PATH,
@@ -9,10 +10,6 @@ import {
   OAUTH_REGISTER_PATH,
   OAUTH_TOKEN_PATH,
 } from "@/features/mcp/presentation/paths";
-import {
-  RATE_LIMITED_MESSAGE,
-  type RateLimitScope,
-} from "../domain/rateLimitPolicy";
 import {
   isRateLimited,
   type RateLimitEnv,

@@ -5,6 +5,7 @@ import {
 } from "cloudflare:workers";
 import type { VapidKeys } from "@block65/webcrypto-web-push";
 import { getDb } from "@/db/client";
+import { buildPushAccessIndex, selectPushTargets } from "@/domain/push/targets";
 import {
   listEmailRecipients,
   type SendEmailOutcome,
@@ -13,10 +14,6 @@ import {
 } from "@/features/email-notifications/application/sendEmails";
 import { getEmailConfig } from "@/features/email-notifications/infrastructure/emailSender";
 import { generateNotifications } from "@/features/notifications/application/generate";
-import {
-  buildPushAccessIndex,
-  selectPushTargets,
-} from "@/features/push/domain/targets";
 import {
   listCatAccessesOfSubscribers,
   listHouseholdAccessesOfSubscribers,

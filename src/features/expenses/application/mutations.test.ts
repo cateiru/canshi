@@ -26,8 +26,8 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { hospitalVisitFormSchema } from "@/features/hospital-visits/domain/schema";
-import { expenseFormSchema } from "../domain/schema";
+import { expenseFormSchema } from "@/domain/expenses/schema";
+import { hospitalVisitFormSchema } from "@/domain/hospital-visits/schema";
 
 /** 記録を操作した人（履歴の確認以外では中身を問わない） */
 const actor = { userId: "user-1", mcpClientId: null, apiTokenId: null };

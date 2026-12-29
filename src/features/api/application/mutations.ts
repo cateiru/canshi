@@ -1,13 +1,13 @@
 import {
   type ApiAccessLogContent,
   toApiAccessLogContent,
-} from "../domain/apiAccessLog";
+} from "@/domain/api/apiAccessLog";
 import {
   apiTokenExpiresAt,
   generateApiToken,
   hashApiToken,
-} from "../domain/apiToken";
-import type { ApiTokenFormInput } from "../domain/schema";
+} from "@/domain/api/apiToken";
+import type { ApiTokenFormInput } from "@/domain/api/schema";
 import { createApiAccessLogRepository } from "../infrastructure/apiAccessLogRepository";
 import { createApiTokenRepository } from "../infrastructure/apiTokenRepository";
 

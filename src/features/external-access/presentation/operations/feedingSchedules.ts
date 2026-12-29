@@ -1,23 +1,23 @@
 import { z } from "zod";
 import type { FeedingSchedule } from "@/db/schema";
 import {
+  type HouseholdOperation,
+  isHouseholdOperationAllowed,
+} from "@/domain/external-access/permissionRules";
+import {
+  feedingScheduleFormSchema,
+  feedingScheduleNotifyFormSchema,
+} from "@/domain/feeding-schedules/schema";
+import {
   createFeedingSchedule,
   deleteFeedingSchedule,
   updateFeedingScheduleNotify,
 } from "@/features/feeding-schedules/application/mutations";
 import {
-  feedingScheduleFormSchema,
-  feedingScheduleNotifyFormSchema,
-} from "@/features/feeding-schedules/domain/schema";
-import {
   getFeedingSchedule,
   getFeedingScheduleByTime,
   listFeedingSchedulesByHouseholdIds,
 } from "@/features/feeding-schedules/infrastructure/queries";
-import {
-  type HouseholdOperation,
-  isHouseholdOperationAllowed,
-} from "../../domain/permissionRules";
 import {
   listAllowedHouseholds,
   type OperationContext,

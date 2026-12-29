@@ -1,6 +1,6 @@
 import { FeedingIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb, ButtonLink, RecordEmptyState } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import { withHouseholdId } from "@/features/food-products/presentation/paths";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

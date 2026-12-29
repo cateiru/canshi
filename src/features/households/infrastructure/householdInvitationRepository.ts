@@ -6,7 +6,7 @@ import {
   households,
   users,
 } from "@/db/schema";
-import type { HouseholdInvitationRepository } from "../domain/householdInvitationRepository";
+import type { HouseholdInvitationRepository } from "@/domain/households/householdInvitationRepository";
 import { isOwnerCondition } from "./householdRepository";
 
 function toUnixSeconds(date: Date) {

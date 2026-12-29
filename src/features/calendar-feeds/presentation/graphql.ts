@@ -1,3 +1,4 @@
+import { calendarFeedUrl } from "@/domain/calendar-feeds/calendarFeed";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -9,7 +10,6 @@ import {
   deleteCalendarFeed,
   issueCalendarFeed,
 } from "../application/mutations";
-import { calendarFeedUrl } from "../domain/calendarFeed";
 import { getCalendarFeedForUser } from "../infrastructure/queries";
 
 type CalendarFeed = NonNullable<

@@ -7,14 +7,14 @@ import {
 } from "react";
 import { TbLock, TbPlus } from "react-icons/tb";
 import { Alert, Button, FormField, Select } from "@/components/ui";
-import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
-import { Surface } from "@/features/shared/Surface";
 import {
   API_TOKEN_EXPIRATIONS,
   type ApiTokenExpiration,
   DEFAULT_API_TOKEN_EXPIRATION,
-} from "../domain/apiToken";
-import { API_TOKEN_EXPIRATION_LABEL } from "../domain/labels";
+} from "@/domain/api/apiToken";
+import { API_TOKEN_EXPIRATION_LABEL } from "@/domain/api/labels";
+import { useNavigateAfterSubmit } from "@/features/navigation/useNavigateAfterSubmit";
+import { Surface } from "@/features/shared/Surface";
 import styles from "./ApiTokenForm.module.css";
 import { ApiTokenPermissionField } from "./ApiTokenPermissionField";
 import { IssuedApiTokenModal } from "./IssuedApiTokenModal";

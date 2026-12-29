@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { apiAccessLogs, apiTokens } from "@/db/schema";
-import type { ApiTokenRepository } from "../domain/apiTokenRepository";
+import type { ApiTokenRepository } from "@/domain/api/apiTokenRepository";
 
 /** D1 に保存する `ApiTokenRepository` */
 export function createApiTokenRepository(d1: D1Database): ApiTokenRepository {

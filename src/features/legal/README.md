@@ -1,7 +1,7 @@
 # 利用規約・プライバシーポリシー
 
 利用規約（`/terms`）とプライバシーポリシー（`/privacy`）のページ。新規登録の前にも読めるよう、ログインしていなくても見られる
-（`src/features/auth/domain/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
+（`src/domain/auth/publicPaths.ts`）。業務の規則を持たないため、層に分けずに置く。
 
 ## 構成
 

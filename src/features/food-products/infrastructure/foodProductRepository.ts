@@ -17,8 +17,8 @@ import {
   foodProducts,
   householdMembers,
 } from "@/db/schema";
+import type { FoodProductRepository } from "@/domain/food-products/foodProductRepository";
 import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
-import type { FoodProductRepository } from "../domain/foodProductRepository";
 
 /** D1 に保存する `FoodProductRepository` */
 export function createFoodProductRepository(

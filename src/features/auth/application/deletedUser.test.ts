@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiTokens, householdMembers, sessions, users } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { hashApiToken } from "@/features/api/domain/apiToken";
+import { hashApiToken } from "@/domain/api/apiToken";
 import { findApiTokenAccess } from "@/features/api/infrastructure/queries";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import {

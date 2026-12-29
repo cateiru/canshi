@@ -80,7 +80,7 @@ Go の HTTP サーバー。`GET /healthz` は準備ができていれば 200 を
 
 - 本文に画像（JPEG・PNG・WebP・GIF・HEIC）をそのまま入れる。動く画像は 1 枚目を使う。小さい画像は拡大しない
 - `orientation` は EXIF の Orientation。画像の中の EXIF は読まない。メインアプリが写真を保存するときに読んでいて
-  （`src/features/media/domain/exif.ts`）、同じ処理を 2 つの言語で持たないため。省略すると 1（そのままの向き）
+  （`src/domain/media/exif.ts`）、同じ処理を 2 つの言語で持たないため。省略すると 1（そのままの向き）
 - HEIC は、ファイルが持つ向き（`irot`・`imir`）をコンテナで直すため、`orientation` を渡さない。`/jpeg` の結果には、撮影した場所などの
   情報は残らず、色の決まり（ICC プロファイル）だけを引き継ぐ
 - 応答の `X-Image-Width`・`X-Image-Height` に、返した画像の寸法を入れる。`Server-Timing` に、段階ごとにかかった時間を入れる

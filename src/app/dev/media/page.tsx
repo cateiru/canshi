@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Alert, Button, Card, FormField } from "@/components/ui";
+import { DEV_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import type { MediaAssetView } from "@/domain/media/view";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import { DEV_MEDIA_RECORD_TYPE } from "@/features/media/domain/recordTypes";
-import type { MediaAssetView } from "@/features/media/domain/view";
 import { DeleteMediaAssetDocument } from "@/features/media/presentation/mediaAsset.generated";
 import { uploadMedia } from "@/features/media/presentation/upload";
 import styles from "./page.module.css";

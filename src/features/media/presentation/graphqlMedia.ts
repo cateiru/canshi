@@ -1,10 +1,10 @@
+import { parseMediaAssetIds } from "@/domain/media/formFields";
+import type { MediaAssetView } from "@/domain/media/view";
 import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import { parseMediaAssetIds } from "../domain/formFields";
-import type { MediaAssetView } from "../domain/view";
 import type { MediaAssetFieldsFragment } from "./mediaAsset.generated";
 import type { MediaFormState } from "./useMediaFormAction";
 

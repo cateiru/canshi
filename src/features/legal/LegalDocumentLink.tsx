@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
-} from "@/features/auth/domain/callbackUrl";
+} from "@/domain/auth/callbackUrl";
 import { Link } from "@/features/navigation/Link";
 import { useSearchParams } from "@/features/navigation/router";
 import styles from "./LegalDocumentView.module.css";

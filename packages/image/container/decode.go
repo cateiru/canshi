@@ -35,7 +35,7 @@ const (
 	maxDeepHEICPixels = maxPixels / 2
 )
 
-// format は受け付ける画像の形式。メインアプリが受け付ける形式（src/features/media/domain/mimeSniff.ts）と揃える
+// format は受け付ける画像の形式。メインアプリが受け付ける形式（src/domain/media/mimeSniff.ts）と揃える
 type format struct {
 	name         string
 	matches      func(head []byte) bool

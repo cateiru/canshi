@@ -1,7 +1,8 @@
 import {
   type AccessPermissions,
   DEFAULT_PERMISSIONS,
-} from "@/features/external-access/domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import { detectMcpClientApp } from "@/domain/mcp/clientApp";
 import {
   accessPermissionsInput,
   accessPermissionsRef,
@@ -17,7 +18,6 @@ import { graphqlLoader } from "@/features/graphql/presentation/loader";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
 import { recordContributorAppEnum } from "@/features/record-contributors/presentation/graphql";
 import { viewerRef } from "@/features/users/presentation/graphql";
-import { detectMcpClientApp } from "../domain/clientApp";
 import {
   getUserMcpConnection,
   listUserMcpConnections,

@@ -1,10 +1,11 @@
 import { serialize } from "hono/utils/cookie";
-import { isAppUserAgent } from "@/features/auth/domain/appVersion";
-import { normalizeUserAgent } from "@/features/auth/domain/deviceName";
+import { isAppUserAgent } from "@/domain/auth/appVersion";
+import { normalizeUserAgent } from "@/domain/auth/deviceName";
 import {
   SESSION_COOKIE_NAME,
   sessionCookieOptions,
-} from "@/features/auth/domain/sessionToken";
+} from "@/domain/auth/sessionToken";
+import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
 import {
   getSession,
   updateSessionUserAgent,
@@ -16,7 +17,6 @@ import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { userActor } from "@/features/shared/recordActor";
 import { originFromHeaders } from "@/features/shared/requestOrigin";
-import { TOUR_COOKIE_NAME } from "@/features/tour/domain/tourCookie";
 import type { GraphqlEnv } from "./context";
 import { graphqlErrorResponse } from "./errors";
 import { isCrossSiteRequest, isJsonRequest } from "./requestGuard";

@@ -5,7 +5,7 @@ import initSqlJs from "sql.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { catalogFoodProducts, mediaAssets } from "@/db/schema";
-import { MEDIA_LIMIT_ENV_KEYS } from "@/features/media/domain/limits";
+import { MEDIA_LIMIT_ENV_KEYS } from "@/domain/media/limits";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
 
 // 共通のごはん商品の画像の差し替えを、実際のマイグレーションを適用した DB と、R2 の代わりの

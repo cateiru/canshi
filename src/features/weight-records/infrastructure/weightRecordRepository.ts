@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { weightRecords } from "@/db/schema";
-import type { WeightRecordRepository } from "../domain/weightRecordRepository";
+import type { WeightRecordRepository } from "@/domain/weight-records/weightRecordRepository";
 
 /** D1 に保存する `WeightRecordRepository` */
 export function createWeightRecordRepository(

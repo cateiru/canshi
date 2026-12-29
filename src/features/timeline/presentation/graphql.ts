@@ -6,6 +6,20 @@ import {
   type RecordPageRequest,
 } from "@/db/recordPages";
 import type { Cat } from "@/db/schema";
+import {
+  listAnniversaries,
+  type TimelineAdoptionRecord,
+  type TimelineAnniversary,
+  type TimelineBirthdayRecord,
+  type TimelineMemorialRecord,
+} from "@/domain/timeline/anniversaries";
+import {
+  isTimelineAnniversaryType,
+  TIMELINE_RECORD_TYPES,
+  type TimelineAnniversaryType,
+  type TimelineRecordType,
+  type TimelineSourceType,
+} from "@/domain/timeline/timelineEntry";
 import { brushingRecordRef } from "@/features/brushing-records/presentation/graphql";
 import { catRef } from "@/features/cats/presentation/graphql";
 import { cleaningRecordRef } from "@/features/cleaning/presentation/recordGraphql";
@@ -38,20 +52,6 @@ import { symptomRef } from "@/features/symptoms/presentation/graphql";
 import { vomitRecordRef } from "@/features/vomit-records/presentation/graphql";
 import { waterRecordRef } from "@/features/water-records/presentation/graphql";
 import { weightRecordRef } from "@/features/weight-records/presentation/graphql";
-import {
-  listAnniversaries,
-  type TimelineAdoptionRecord,
-  type TimelineAnniversary,
-  type TimelineBirthdayRecord,
-  type TimelineMemorialRecord,
-} from "../domain/anniversaries";
-import {
-  isTimelineAnniversaryType,
-  TIMELINE_RECORD_TYPES,
-  type TimelineAnniversaryType,
-  type TimelineRecordType,
-  type TimelineSourceType,
-} from "../domain/timelineEntry";
 import {
   countTimelineRecords,
   listTimelineRecordDates,

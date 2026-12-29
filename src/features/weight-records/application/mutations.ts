@@ -1,6 +1,6 @@
 import type { RecordActor } from "@/db/schema";
-import type { WeightRecordFormInput } from "../domain/schema";
-import { toWeightRecordContent } from "../domain/weightRecord";
+import { toWeightRecordContent } from "@/domain/entity/weightRecord";
+import type { WeightRecordFormInput } from "@/domain/weight-records/schema";
 import { createWeightRecordRepository } from "../infrastructure/weightRecordRepository";
 
 /*

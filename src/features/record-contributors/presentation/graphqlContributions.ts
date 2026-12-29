@@ -1,5 +1,5 @@
+import type { RecordContributions } from "@/domain/record-contributors/contributor";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import type { RecordContributions } from "../domain/contributor";
 import type { RecordContributionsFieldsFragment } from "./recordContributions.generated";
 
 /** GraphQL で読んだ値を、画面の部品が受け取る形にする */

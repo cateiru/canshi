@@ -6,7 +6,7 @@ import {
   NUTRITION_TYPE_LABEL,
   packageAmountParts,
   TEXTURE_TYPE_LABEL,
-} from "../domain/labels";
+} from "@/domain/food-products/labels";
 import styles from "./FoodProductCard.module.css";
 import { FoodProductImage } from "./FoodProductImage";
 

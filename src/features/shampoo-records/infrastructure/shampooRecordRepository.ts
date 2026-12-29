@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { shampooRecords } from "@/db/schema";
-import type { ShampooRecordRepository } from "../domain/shampooRecordRepository";
+import type { ShampooRecordRepository } from "@/domain/shampoo-records/shampooRecordRepository";
 
 /** D1 に保存する `ShampooRecordRepository` */
 export function createShampooRecordRepository(

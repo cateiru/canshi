@@ -8,7 +8,8 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { calculateElapsedDays } from "@/domain/shampoo-records/calculations";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -21,7 +22,6 @@ import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { combineDateTimeUtc, getNaiveUtcNow } from "@/features/shared/datetime";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import { calculateElapsedDays } from "../domain/calculations";
 import styles from "./ShampooRecordsPage.module.css";
 import {
   DeleteShampooRecordDocument,

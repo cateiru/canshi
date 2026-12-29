@@ -4,11 +4,21 @@ import { TbChevronRight } from "react-icons/tb";
 import { addToast, Badge, Breadcrumb, ButtonLink } from "@/components/ui";
 import type { CatalogPackageSize } from "@/db/schema";
 import {
+  catalogRequestContactHref,
+  hasCatalogSearchCriteria,
+} from "@/domain/catalog-food-products/catalogRequest";
+import { formatPackageSize } from "@/domain/catalog-food-products/packageSizes";
+import {
+  CATALOG_SEARCH_LIMIT,
+  type CatalogSearchCriteria,
+  hasAdvancedCriteria,
+} from "@/domain/catalog-food-products/search";
+import {
   formatFoodProductTarget,
   kcalPer100Unit,
   NUTRITION_TYPE_LABEL,
   TEXTURE_TYPE_LABEL,
-} from "@/features/food-products/domain/labels";
+} from "@/domain/food-products/labels";
 import { FoodProductImage } from "@/features/food-products/presentation/FoodProductImage";
 import listStyles from "@/features/food-products/presentation/FoodProductsPage.module.css";
 import { RestoreFoodProductDocument } from "@/features/food-products/presentation/foodProducts.generated";
@@ -34,16 +44,6 @@ import { findFilterHousehold } from "@/features/households/presentation/househol
 import { ReplaceNavigation } from "@/features/navigation/ReplaceNavigation";
 import type { SubmitRedirect } from "@/features/navigation/types";
 import { Surface } from "@/features/shared/Surface";
-import {
-  catalogRequestContactHref,
-  hasCatalogSearchCriteria,
-} from "../domain/catalogRequest";
-import { formatPackageSize } from "../domain/packageSizes";
-import {
-  CATALOG_SEARCH_LIMIT,
-  type CatalogSearchCriteria,
-  hasAdvancedCriteria,
-} from "../domain/search";
 import { AddCatalogFoodProductButton } from "./AddCatalogFoodProductButton";
 import { CatalogSearchForm } from "./CatalogSearchForm";
 import styles from "./SearchFoodProductsPage.module.css";

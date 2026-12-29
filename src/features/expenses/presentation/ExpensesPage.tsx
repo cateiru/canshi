@@ -8,7 +8,8 @@ import {
   MonthNav,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { EXPENSE_CATEGORY_LABEL, formatYen } from "@/domain/expenses/labels";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -26,7 +27,6 @@ import {
   shiftYm,
   toMonthDateRange,
 } from "@/features/shared/yearMonth";
-import { EXPENSE_CATEGORY_LABEL, formatYen } from "../domain/labels";
 import { CatExpenseChart } from "./CatExpenseChart";
 import { ExpenseList } from "./ExpenseList";
 import styles from "./ExpensesPage.module.css";

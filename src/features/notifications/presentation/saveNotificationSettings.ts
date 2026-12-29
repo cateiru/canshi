@@ -1,11 +1,11 @@
 import {
+  type CatNotificationSettingsFormFieldErrors,
+  catNotificationSettingsFormSchema,
+} from "@/domain/notifications/settingsSchema";
+import {
   type GraphqlFormState,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
-import {
-  type CatNotificationSettingsFormFieldErrors,
-  catNotificationSettingsFormSchema,
-} from "../domain/settingsSchema";
 import type { UpdateCatNotificationSettingsInput } from "./notificationSettings.generated";
 
 export type NotificationSettingsFormState =

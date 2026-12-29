@@ -1,8 +1,8 @@
 import type { RecordActor } from "@/db/schema";
+import { toSymptomContent } from "@/domain/entity/symptom";
+import type { SymptomFormInput } from "@/domain/symptoms/schema";
 import { createHospitalVisitRepository } from "@/features/hospital-visits/infrastructure/hospitalVisitRepository";
 import { createNotificationRepository } from "@/features/notifications/infrastructure/notificationRepository";
-import type { SymptomFormInput } from "../domain/schema";
-import { toSymptomContent } from "../domain/symptom";
 import { createSymptomRepository } from "../infrastructure/symptomRepository";
 
 /*

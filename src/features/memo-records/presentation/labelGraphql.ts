@@ -1,3 +1,9 @@
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
+import { memoLabelFormSchema } from "@/domain/memo-records/labelSchema";
+import {
+  MEMO_LABEL_DUPLICATE_NAME_ERROR,
+  memoLabelInUseMessage,
+} from "@/domain/memo-records/labels";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -20,12 +26,6 @@ import {
   type SaveMemoLabelResult,
   updateMemoLabel,
 } from "../application/labelMutations";
-import { memoLabelFormSchema } from "../domain/labelSchema";
-import {
-  MEMO_LABEL_DUPLICATE_NAME_ERROR,
-  memoLabelInUseMessage,
-} from "../domain/labels";
-import type { MemoLabelView } from "../domain/memoLabel";
 import {
   countMemoRecordsByLabelIds,
   getMemoLabelForUser,

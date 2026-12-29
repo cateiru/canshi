@@ -1,7 +1,7 @@
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { calendarFeeds } from "@/db/schema";
-import type { CalendarFeedRepository } from "../domain/calendarFeedRepository";
+import type { CalendarFeedRepository } from "@/domain/calendar-feeds/calendarFeedRepository";
 
 /** D1 に保存する `CalendarFeedRepository` */
 export function createCalendarFeedRepository(

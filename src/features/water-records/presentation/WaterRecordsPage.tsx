@@ -8,7 +8,11 @@ import {
   RecordCard,
   RecordEmptyState,
 } from "@/components/ui";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import {
+  MEASUREMENT_METHOD_LABEL,
+  SUBJECTIVE_AMOUNT_LABEL,
+} from "@/domain/water-records/labels";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -21,10 +25,6 @@ import { RecordContributors } from "@/features/record-contributors/presentation/
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
 import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
-import {
-  MEASUREMENT_METHOD_LABEL,
-  SUBJECTIVE_AMOUNT_LABEL,
-} from "../domain/labels";
 import styles from "./WaterRecordsPage.module.css";
 import {
   DeleteWaterRecordDocument,

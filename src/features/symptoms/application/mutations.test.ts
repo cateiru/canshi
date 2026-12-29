@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { cats, notifications, recordChangeLogs, symptoms } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import type { SymptomFormInput } from "../domain/schema";
+import type { SymptomFormInput } from "@/domain/symptoms/schema";
 
 // `getDb` をテスト用の sql.js に差し替え、D1 専用の `db.batch` は順番に実行するだけの簡易実装で補う
 let db: ReturnType<typeof getDb>;

@@ -1,11 +1,11 @@
 import {
   type InquiryClosedStatus,
   MAX_AWAITING_INQUIRIES,
-} from "../domain/inquiry";
+} from "@/domain/entity/inquiry";
 import type {
   AddUserMessageResult,
   CloseInquiryResult,
-} from "../domain/inquiryRepository";
+} from "@/domain/inquiries/inquiryRepository";
 import { createInquiryRepository } from "../infrastructure/inquiryRepository";
 
 /*
@@ -18,7 +18,7 @@ export type CreateInquiryResult =
 
 /**
  * お問い合わせを送る。返信を待っているお問い合わせが上限（`MAX_AWAITING_INQUIRIES`）に
- * 達していれば作らない。`body` は入力の規則（`../domain/schema.ts`）で確かめたもの
+ * 達していれば作らない。`body` は入力の規則（`src/domain/inquiries/schema.ts`）で確かめたもの
  */
 export async function createInquiry(
   userId: string,

@@ -1,18 +1,18 @@
 import { Alert, Button, FormField } from "@/components/ui";
-import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
-import { Link } from "@/features/navigation/Link";
-import { withCallbackUrl } from "../domain/callbackUrl";
-import { LOGIN_ERROR } from "../domain/loginError";
+import { withCallbackUrl } from "@/domain/auth/callbackUrl";
+import { LOGIN_ERROR } from "@/domain/auth/loginError";
 import {
   DEVELOPMENT_LOGIN_EMAIL,
   DEVELOPMENT_LOGIN_PATH,
-} from "../domain/loginOptions";
+} from "@/domain/auth/loginOptions";
+import { PRIVACY_PATH, TERMS_PATH } from "@/features/legal/constants";
+import { Link } from "@/features/navigation/Link";
 import styles from "./LoginView.module.css";
 
 type LoginViewProps = {
   /** ログイン後に戻るアプリ内のパス（`sanitizeCallbackUrl` 済み） */
   callbackUrl: string;
-  /** `/login?error=` の値（`../domain/loginError.ts`） */
+  /** `/login?error=` の値（`src/domain/auth/loginError.ts`） */
   error?: string | string[];
   /** 開発用のログイン（メールアドレスの入力だけ）を出すか。false なら Auth0 でのログインのボタンを出す */
   developmentLogin: boolean;

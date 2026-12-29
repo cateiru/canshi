@@ -1,3 +1,8 @@
+import {
+  type SymptomFormFieldErrors,
+  type SymptomFormInput,
+  symptomFormSchema,
+} from "@/domain/symptoms/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import {
@@ -5,11 +10,6 @@ import {
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type SymptomFormFieldErrors,
-  type SymptomFormInput,
-  symptomFormSchema,
-} from "../domain/schema";
 import type { CreateSymptomMutation } from "./symptoms.generated";
 
 export type SymptomFormState = MediaFormState &

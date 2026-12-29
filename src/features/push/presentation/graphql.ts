@@ -1,3 +1,5 @@
+import { nextScheduledRunAt } from "@/domain/notifications/schedule";
+import { pushSubscribeSchema } from "@/domain/push/subscriptionSchema";
 import type { GraphqlBuilder } from "@/features/graphql/presentation/builder";
 import {
   AppGraphqlError,
@@ -5,7 +7,6 @@ import {
   rateLimitedError,
 } from "@/features/graphql/presentation/errors";
 import { defineSavePayload } from "@/features/graphql/presentation/savePayload";
-import { nextScheduledRunAt } from "@/features/notifications/domain/schedule";
 import { testNotificationPayload } from "@/features/notifications/presentation/testNotificationGraphql";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { viewerRef } from "@/features/users/presentation/graphql";
@@ -14,7 +15,6 @@ import {
   subscribeToPush,
   unsubscribeFromPush,
 } from "../application/mutations";
-import { pushSubscribeSchema } from "../domain/subscriptionSchema";
 import {
   INVALID_PUSH_SUBSCRIPTION_MESSAGE,
   PUSH_NOT_SUBSCRIBED_MESSAGE,

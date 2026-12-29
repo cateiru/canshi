@@ -1,11 +1,14 @@
 import { MonthNav } from "@/components/ui";
-import { Link } from "@/features/navigation/Link";
-import { shiftYm } from "@/features/shared/yearMonth";
-import { TIMELINE_TYPE_ICON, TIMELINE_TYPE_LABEL } from "../domain/labels";
+import {
+  TIMELINE_TYPE_ICON,
+  TIMELINE_TYPE_LABEL,
+} from "@/domain/timeline/labels";
 import {
   TIMELINE_RECORD_TYPES,
   type TimelineRecordType,
-} from "../domain/timelineEntry";
+} from "@/domain/timeline/timelineEntry";
+import { Link } from "@/features/navigation/Link";
+import { shiftYm } from "@/features/shared/yearMonth";
 import { CalendarSwipeArea } from "./CalendarSwipeArea";
 import { CALENDAR_TRANSITION_TYPE } from "./calendarTransition";
 import { buildTimelineHref } from "./href";

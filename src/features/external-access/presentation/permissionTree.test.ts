@@ -5,7 +5,7 @@ import {
   HOUSEHOLD_OPERATIONS,
   PERMISSION_RECORD_TYPES,
   PERMISSIONS_FIELD_NAME,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import type {
   AccessPermissionFieldsFragment,
   PermissionSubjectFieldsFragment,

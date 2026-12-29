@@ -1,4 +1,6 @@
 import { type Symptom, symptoms } from "@/db/schema";
+import { SYMPTOM_MEDIA_TYPE } from "@/domain/symptoms/media";
+import { symptomFormSchema } from "@/domain/symptoms/schema";
 import {
   type GraphqlBuilder,
   graphqlObjectRef,
@@ -25,8 +27,6 @@ import {
   deleteSymptom,
   updateSymptom,
 } from "../application/mutations";
-import { SYMPTOM_MEDIA_TYPE } from "../domain/media";
-import { symptomFormSchema } from "../domain/schema";
 import {
   countSymptoms,
   getSymptomForCat,

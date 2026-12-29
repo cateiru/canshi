@@ -10,7 +10,7 @@ import { pushDeliveries, pushSubscriptions } from "@/db/schema";
 import {
   MAX_PUSH_FAILURE_COUNT,
   PUSH_MESSAGE_TTL_SECONDS,
-} from "../domain/defaults";
+} from "@/domain/push/defaults";
 
 /**
  * `sendPushToSubscription` の結果。呼び出し側（`src/workflows/notification.ts`）は

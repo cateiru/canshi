@@ -7,12 +7,12 @@ import {
   hospitalVisits,
   medications,
 } from "@/db/schema";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
+import type { CalendarFeedSources } from "@/domain/calendar-feeds/feedEvents";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import {
   accessibleCatIdsQuery,
   listCatsForUser,
 } from "@/features/households/infrastructure/queries";
-import type { CalendarFeedSources } from "../domain/feedEvents";
 
 /** ユーザーの購読 URL。発行していなければ null。トークンのハッシュは返さない */
 export async function getCalendarFeedForUser(userId: string, d1: D1Database) {

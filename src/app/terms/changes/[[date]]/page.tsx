@@ -2,7 +2,7 @@ import { TermsIcon } from "@canshi/shared/ui/RecordIcons";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
-} from "@/features/auth/domain/callbackUrl";
+} from "@/domain/auth/callbackUrl";
 import { TERMS_CHANGES_PATH, TERMS_PATH } from "@/features/legal/constants";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { TERMS_AMENDMENTS } from "@/features/legal/termsAmendments";

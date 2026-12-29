@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/db/schema";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
 import {
+  hashCalendarFeedToken,
+  readCalendarFeedToken,
+} from "@/domain/calendar-feeds/calendarFeed";
+import {
   errorCodeOf,
   executeGraphql,
 } from "@/features/graphql/testing/executeGraphql";
@@ -11,10 +15,6 @@ import {
   issueCalendarFeed,
   recordCalendarFeedAccess,
 } from "../application/mutations";
-import {
-  hashCalendarFeedToken,
-  readCalendarFeedToken,
-} from "../domain/calendarFeed";
 import { findCalendarFeedByTokenHash } from "../infrastructure/queries";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));

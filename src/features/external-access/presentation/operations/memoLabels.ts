@@ -1,26 +1,26 @@
 import { z } from "zod";
 import type { MemoLabel } from "@/db/schema";
 import {
+  type HouseholdOperation,
+  isHouseholdAllowed,
+} from "@/domain/external-access/permissionRules";
+import {
+  MEMO_LABEL_NAME_MAX_LENGTH,
+  memoLabelFormSchema,
+} from "@/domain/memo-records/labelSchema";
+import {
+  MEMO_LABEL_DUPLICATE_NAME_ERROR,
+  memoLabelInUseMessage,
+} from "@/domain/memo-records/labels";
+import {
   createMemoLabel,
   deleteMemoLabel,
   updateMemoLabel,
 } from "@/features/memo-records/application/labelMutations";
 import {
-  MEMO_LABEL_NAME_MAX_LENGTH,
-  memoLabelFormSchema,
-} from "@/features/memo-records/domain/labelSchema";
-import {
-  MEMO_LABEL_DUPLICATE_NAME_ERROR,
-  memoLabelInUseMessage,
-} from "@/features/memo-records/domain/labels";
-import {
   getMemoLabelForUser,
   listMemoLabelsWithCount,
 } from "@/features/memo-records/infrastructure/labelQueries";
-import {
-  type HouseholdOperation,
-  isHouseholdAllowed,
-} from "../../domain/permissionRules";
 import {
   checkHouseholdOperation,
   householdNotFoundError,

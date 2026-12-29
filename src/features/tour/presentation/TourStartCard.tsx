@@ -1,14 +1,14 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbFlag } from "react-icons/tb";
 import { Button } from "@/components/ui";
-import { useViewer } from "@/features/auth/presentation/ViewerProvider";
-import { useRouter } from "@/features/navigation/router";
-import { Surface } from "@/features/shared/Surface";
 import {
   isTourComplete,
   resumeTourPosition,
   tourStepHref,
-} from "../domain/tour";
+} from "@/domain/tour/tour";
+import { useViewer } from "@/features/auth/presentation/ViewerProvider";
+import { useRouter } from "@/features/navigation/router";
+import { Surface } from "@/features/shared/Surface";
 import styles from "./TourStartCard.module.css";
 import { useTourRegistrations, writeTourState } from "./tourState";
 

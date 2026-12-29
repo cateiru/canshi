@@ -1,26 +1,26 @@
+import type { SubmittedBirthDate } from "@/domain/cats/birthDate";
+import {
+  type AnniversaryDates,
+  type MemorialFormFieldErrors,
+  memorialFormSchema,
+} from "@/domain/cats/memorial";
+import { readProfileImageId } from "@/domain/cats/profileImageForm";
+import {
+  BIRTH_DATE_PRECISIONS,
+  type CatFormFieldErrors,
+  newCatFormSchema,
+} from "@/domain/cats/schema";
+import {
+  readSubmittedCatChoices,
+  type SubmittedCatChoices,
+} from "@/domain/cats/submittedChoices";
+import type { CatValues } from "@/domain/entity/cat";
 import {
   type GraphqlFormState,
   submitGraphqlForm,
   toGraphqlFormErrors,
 } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import type { SubmittedBirthDate } from "../domain/birthDate";
-import type { CatValues } from "../domain/cat";
-import {
-  type AnniversaryDates,
-  type MemorialFormFieldErrors,
-  memorialFormSchema,
-} from "../domain/memorial";
-import { readProfileImageId } from "../domain/profileImageForm";
-import {
-  BIRTH_DATE_PRECISIONS,
-  type CatFormFieldErrors,
-  newCatFormSchema,
-} from "../domain/schema";
-import {
-  readSubmittedCatChoices,
-  type SubmittedCatChoices,
-} from "../domain/submittedChoices";
 import { parseCatForm } from "./formValues";
 
 export type CatFormState = GraphqlFormState<CatFormFieldErrors> & {

@@ -1,4 +1,4 @@
-import type { BodyConditionScore } from "../domain/labels";
+import type { BodyConditionScore } from "@/domain/weight-records/labels";
 import type { BcsIllustrationName } from "./bcsIllustrationLayers";
 
 /**

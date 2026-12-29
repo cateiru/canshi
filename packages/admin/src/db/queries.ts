@@ -27,7 +27,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { insertWhere } from "../../../../src/db/conditionalInsert";
-import { formatDeviceName } from "../../../../src/features/auth/domain/deviceName";
+import { formatDeviceName } from "../../../../src/domain/auth/deviceName";
 import {
   type AdminHousehold,
   type AdminHouseholdDetail,

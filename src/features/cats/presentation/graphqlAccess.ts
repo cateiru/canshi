@@ -1,11 +1,11 @@
 import type { Cat } from "@/db/schema";
+import { isMemorialCat } from "@/domain/cats/memorial";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import {
   memorialCatError,
   notFoundError,
 } from "@/features/graphql/presentation/errors";
 import { getCatForUser } from "@/features/households/infrastructure/queries";
-import { isMemorialCat } from "../domain/memorial";
 
 /**
  * ログイン中のユーザーが参照できる猫を返す。猫の ID を引数で受け取るリゾルバーは、必ずこれか

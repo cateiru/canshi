@@ -13,7 +13,7 @@ import {
   GIVEN_AMOUNT_LEVELS,
   type GivenAmountLevel,
 } from "@/db/schema/feeding-modes";
-import { GIVEN_AMOUNT_LEVEL_LABEL } from "@/features/feeding-records/domain/labels";
+import { GIVEN_AMOUNT_LEVEL_LABEL } from "@/domain/feeding-records/labels";
 import { ApproximateEstimate } from "@/features/feeding-records/presentation/ApproximateEstimate";
 import { ApproximateSettings } from "@/features/feeding-records/presentation/ApproximateSettings";
 import { toRateValues } from "@/features/feeding-records/presentation/approximateValues";

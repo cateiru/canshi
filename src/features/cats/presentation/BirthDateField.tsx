@@ -5,8 +5,11 @@ import {
   type SubmittedBirthDate,
   toBirthDateFormDefaults,
   withSubmittedBirthDate,
-} from "../domain/birthDate";
-import type { BirthDatePrecision, CatFormFieldErrors } from "../domain/schema";
+} from "@/domain/cats/birthDate";
+import type {
+  BirthDatePrecision,
+  CatFormFieldErrors,
+} from "@/domain/cats/schema";
 import styles from "./BirthDateField.module.css";
 
 type BirthDateFieldProps = {

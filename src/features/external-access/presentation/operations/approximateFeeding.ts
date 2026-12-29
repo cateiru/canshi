@@ -3,7 +3,7 @@ import {
   DEFAULT_APPROXIMATE_RATE,
   MAX_GIVEN_AMOUNT_RATE,
   MAX_LEFTOVER_RATE,
-} from "@/features/feeding-records/domain/approximateAmounts";
+} from "@/domain/feeding-records/approximateAmounts";
 
 /*
  * ごはんの記録とプリセットの操作で共通の、あいまいモードの基準量・増減率の引数。

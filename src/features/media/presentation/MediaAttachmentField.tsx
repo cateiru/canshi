@@ -15,7 +15,7 @@ import {
   TbX,
 } from "react-icons/tb";
 import { Alert } from "@/components/ui";
-import type { MediaAssetView } from "../domain/view";
+import type { MediaAssetView } from "@/domain/media/view";
 import { IMAGE_FILE_TYPES, isImageFile } from "./imageFile";
 import styles from "./MediaAttachmentField.module.css";
 import { SquareImageCropModal } from "./SquareImageCropModal";

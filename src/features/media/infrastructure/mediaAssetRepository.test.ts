@@ -17,7 +17,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
 import { createMediaAssetRepository } from "./mediaAssetRepository";
 import { liveMediaRecordCondition } from "./recordOwner";
 

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   PERMISSION_RECORD_TYPES,
   type PermissionTree,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import { PermissionsForm } from "./PermissionsForm";
 import type { AccessPermissionsInput } from "./permissionTree";
 

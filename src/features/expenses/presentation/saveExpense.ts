@@ -1,3 +1,8 @@
+import {
+  type ExpenseFormFieldErrors,
+  type ExpenseFormInput,
+  expenseFormSchema,
+} from "@/domain/expenses/schema";
 import type { GraphqlFormState } from "@/features/graphql/presentation/client/useGraphqlMutation";
 import { toGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import {
@@ -5,11 +10,6 @@ import {
   toMediaAssetIdsInput,
 } from "@/features/media/presentation/graphqlMedia";
 import type { MediaFormState } from "@/features/media/presentation/useMediaFormAction";
-import {
-  type ExpenseFormFieldErrors,
-  type ExpenseFormInput,
-  expenseFormSchema,
-} from "../domain/schema";
 import type { CreateExpenseMutation } from "./expenses.generated";
 
 export type ExpenseFormState = MediaFormState &

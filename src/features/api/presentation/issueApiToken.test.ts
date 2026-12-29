@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { API_TOKEN_EXPIRATIONS } from "@/domain/api/apiToken";
 import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
-import { API_TOKEN_EXPIRATIONS } from "../domain/apiToken";
 import { issueApiToken } from "./issueApiToken";
 
 const ISSUED = { token: "canshi_token", expiresAt: null };

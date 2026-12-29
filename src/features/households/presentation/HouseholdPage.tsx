@@ -15,6 +15,11 @@ import {
   TableActionCell,
   TableActionHeader,
 } from "@/components/ui";
+import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "@/domain/entity/household";
+import {
+  HOUSEHOLD_HAS_CATS_MESSAGE,
+  HOUSEHOLD_ROLE_LABEL,
+} from "@/domain/households/labels";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlAction } from "@/features/graphql/presentation/client/useGraphqlAction";
 import { useGraphqlDeleteAndLeave } from "@/features/graphql/presentation/client/useGraphqlDelete";
@@ -29,11 +34,6 @@ import { PageTitle } from "@/features/shared/PageTitle";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
 import { UserAvatar } from "@/features/users/presentation/UserAvatar";
-import { HOUSEHOLD_INVITATION_MAX_AGE_SECONDS } from "../domain/household";
-import {
-  HOUSEHOLD_HAS_CATS_MESSAGE,
-  HOUSEHOLD_ROLE_LABEL,
-} from "../domain/labels";
 import { DeleteHouseholdButton } from "./DeleteHouseholdButton";
 import { HouseholdInvitationIssueButton } from "./HouseholdInvitationIssueButton";
 import { HouseholdMemberActionButton } from "./HouseholdMemberActionButton";

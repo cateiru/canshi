@@ -1,4 +1,7 @@
 import type { HospitalVisit, Medication } from "@/db/schema";
+import { HOSPITAL_VISIT_MEDIA_TYPE } from "@/domain/hospital-visits/media";
+import { isNeuterVisitReason } from "@/domain/hospital-visits/neuterVisit";
+import { hospitalVisitFormSchema } from "@/domain/hospital-visits/schema";
 import { catRef, loadCats } from "@/features/cats/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -37,9 +40,6 @@ import {
   deleteHospitalVisit,
   updateHospitalVisit,
 } from "../application/mutations";
-import { HOSPITAL_VISIT_MEDIA_TYPE } from "../domain/media";
-import { isNeuterVisitReason } from "../domain/neuterVisit";
-import { hospitalVisitFormSchema } from "../domain/schema";
 import {
   countHospitalVisits,
   getHospitalVisitForCat,

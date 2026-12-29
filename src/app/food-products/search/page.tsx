@@ -1,4 +1,4 @@
-import { parseCatalogSearchParams } from "@/features/catalog-food-products/domain/search";
+import { parseCatalogSearchParams } from "@/domain/catalog-food-products/search";
 import { SearchFoodProductsPage } from "@/features/catalog-food-products/presentation/SearchFoodProductsPage";
 import { useSearchParamsRecord } from "@/features/navigation/router";
 import { pageMeta } from "@/features/shared/pageMeta";

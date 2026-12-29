@@ -34,13 +34,13 @@ import {
   vomitRecords,
   weightRecords,
 } from "@/db/schema";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
-import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import {
   type HouseholdOperation,
   PERMISSION_RECORD_TYPES,
   type PermissionRecordType,
-} from "../../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import { MediaUploadError } from "@/domain/media/uploadError";
+import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
 import type { OperationContext } from "./context";
 import { MAX_IMAGE_BASE64_LENGTH } from "./imageArgs";
 import type { OperationRegistry, OperationResult } from "./registry";

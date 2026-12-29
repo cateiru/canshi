@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import initSqlJs, { type Database } from "sql.js";
 import { describe, expect, it } from "vitest";
-import { PERMISSION_RECORD_TYPES } from "@/features/external-access/domain/permissionRules";
+import { PERMISSION_RECORD_TYPES } from "@/domain/external-access/permissionRules";
 
 const MIGRATIONS_DIR = path.resolve("drizzle");
 const TARGET_TAG = "0074_permission_allowlist";

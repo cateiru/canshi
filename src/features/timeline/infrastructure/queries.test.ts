@@ -22,8 +22,8 @@ import {
   weightRecords,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { POOP_RECORD_MEDIA_TYPE } from "@/features/poop-records/domain/media";
-import type { TimelineEntry } from "../domain/timelineEntry";
+import { POOP_RECORD_MEDIA_TYPE } from "@/domain/poop-records/media";
+import type { TimelineEntry } from "@/domain/timeline/timelineEntry";
 import { listTimelineForMonth } from "./queries";
 
 function expectWeightRecord(entry: TimelineEntry) {

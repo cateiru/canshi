@@ -197,11 +197,7 @@
       }
     },
     {
-      "includes": [
-        "src/features/*/domain/**",
-        "!**/*.test.ts",
-        "!**/*.test.tsx"
-      ],
+      "includes": ["src/domain/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {

@@ -11,12 +11,12 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
+import { CAT_BREEDS, matchesBreed } from "@/domain/cats/breeds";
+import { NEUTER_STATUS_LABEL, NEUTER_TERM } from "@/domain/cats/labels";
+import type { CatFormFieldErrors } from "@/domain/cats/schema";
+import type { SubmittedCatChoices } from "@/domain/cats/submittedChoices";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { Surface } from "@/features/shared/Surface";
-import { CAT_BREEDS, matchesBreed } from "../domain/breeds";
-import { NEUTER_STATUS_LABEL, NEUTER_TERM } from "../domain/labels";
-import type { CatFormFieldErrors } from "../domain/schema";
-import type { SubmittedCatChoices } from "../domain/submittedChoices";
 import { BirthDateField } from "./BirthDateField";
 import { CatAvatar } from "./CatAvatar";
 import styles from "./CatForm.module.css";

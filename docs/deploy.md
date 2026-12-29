@@ -300,7 +300,7 @@ Management API で消す（`src/features/auth/infrastructure/auth0Users.ts`）�
 #### スマホアプリのログイン
 
 スマホアプリは、アプリの中の画面ではなく端末のブラウザ（iOS の `ASWebAuthenticationSession`・Android の Custom Tabs）で
-Auth0 にログインし、セッションのトークンを受け取る（#965、`src/features/auth/domain/appLogin.ts`）。アプリの側で OAuth の
+Auth0 にログインし、セッションのトークンを受け取る（#965、`src/domain/auth/appLogin.ts`）。アプリの側で OAuth の
 ライブラリを使えるよう、引数・応答の名前は OAuth 2.0 の認可コードフロー（RFC 6749）と PKCE（RFC 7636）に合わせている。
 
 1. アプリが `code_verifier` と `state` を作り、端末のブラウザで
@@ -327,7 +327,7 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 #### スマホアプリの版
 
 公開したアプリは後から直せないため、GraphQL の互換性をどうしても保てない変更をするときに、古い版のアプリに更新を促せるように
-している（#967、`src/features/auth/domain/appVersion.ts`）。
+している（#967、`src/domain/auth/appVersion.ts`）。
 
 - `GET /api/app/compatibility` が、対応する最低の版を `{"minimumVersion":{"ios":"0.0.0","android":"0.0.0"}}` の形で返す。
   ログインは要らない。アプリは起動したときに読み、自分の版のほうが古ければ更新を促す。上げるときは `MINIMUM_APP_VERSIONS` を
@@ -484,7 +484,7 @@ MEDIA_MAX_VIDEO_BYTES = "104857600"
 MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 ```
 
-- 1 ファイルの上限は、画面でもファイルを選んだときに確かめている。画面は既定値（`src/features/media/domain/limits.ts` の
+- 1 ファイルの上限は、画面でもファイルを選んだときに確かめている。画面は既定値（`src/domain/media/limits.ts` の
   `DEFAULT_MEDIA_LIMITS`）を使い、環境変数を読めないため、1 ファイルの上限を既定より上げるときは既定値も変える
 - 合計容量は `media_assets.size_bytes` と `thumbnail_size_bytes` の合計で判定する。R2 の実使用量とは独立した値のため、R2 側のオブジェクトを直接操作した場合はずれる
 - Workers のメモリ上限（128 MB）の都合上、動画の上限を 100 MB より大きくすることは推奨しない。アップロード時にリクエスト本体をメモリに展開するため、大きすぎる値はメモリ不足で失敗する
@@ -500,7 +500,7 @@ MEDIA_STORAGE_LIMIT_BYTES = "10737418240"
 共有の資源（D1・R2・保存容量・外部への送信）を短い時間に使い切られないよう、
 [Workers Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 で主な経路を制限している（#704）。バインディングは `wrangler.toml` の `[[ratelimits]]` に、何ごとに数えるかは
-`src/features/rate-limits/domain/rateLimitPolicy.ts` にまとめている。
+`src/domain/rate-limits/rateLimitPolicy.ts` にまとめている。
 
 - 未ログインで呼べる経路（DCR・OAuth のトークン・同意画面・ログイン・スマホアプリのログインのコードの交換）は、送信元の IP アドレス
   （`CF-Connecting-IP`。IPv6 は /64）ごとに、`src/worker.ts` で D1 を読み書きする前に数える。開発サーバー（`pnpm dev`）は
@@ -523,7 +523,7 @@ Cloudflare ダッシュボードの Workers & Pages で、Workers 全体を保�
 
 メインアプリ（Worker 名 `canshi`）は、Worker 単位の Access の対象をプレビューだけ（**Previews only**。Zero Trust では `canshi - Cloudflare Workers`、destination が `preview_worker`）にして、本番のカスタムドメイン（`canshi.app`）を Access の対象から外している（2026-11 に確認）。本番ドメインでは、アプリのログイン（Auth0。「ログインと家」節を参照）で利用者を確かめる。
 
-- 画面の HTML・JavaScript は、利用者のデータを含まない静的なファイルで、ログインしていなくても取得できる。データを返す GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとに D1 のログインセッションを確認する。ログインしていない人が画面を開くと、`src/features/auth/domain/publicPaths.ts` に挙げた画面（`/login`・ヘルプなど）のほかは、ブラウザがログイン画面へ移す
+- 画面の HTML・JavaScript は、利用者のデータを含まない静的なファイルで、ログインしていなくても取得できる。データを返す GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとに D1 のログインセッションを確認する。ログインしていない人が画面を開くと、`src/domain/auth/publicPaths.ts` に挙げた画面（`/login`・ヘルプなど）のほかは、ブラウザがログイン画面へ移す
 - 本番は誰でも登録できる（Auth0 で確認したメールアドレスがあればユーザーが作られる）。以前は Access の SaaS OIDC アプリのポリシー（`canshi-access-policy`）で利用者を絞っていた
 - プレビュー URL は、引き続き Workers 全体の Access で保護する。プレビューは本番とは別の D1・R2 を使うが、開発用のログイン（`DANGEROUSLY_ENABLE_DEVELOPMENT_LOGIN`）で誰としてでもログインできるため、Access で利用者を絞る必要がある（「プレビュー（Worker Previews）」節）
 - `workers.dev` は無効にしている
@@ -637,7 +637,7 @@ wrangler secret put VAPID_SUBJECT
 
 送信の上限は Cloudflare のアカウントごとで、2026-12 時点で 1 日 200 通。**ログインのコードのメールと分け合うため、
 お知らせで使い切ると誰もログインできなくなる。** お知らせはテストメールを含めて直近 24 時間に 100 通まで
-（`src/features/email-notifications/domain/defaults.ts` の `MAX_EMAILS_PER_DAY`）にしている。
+（`src/domain/email-notifications/defaults.ts` の `MAX_EMAILS_PER_DAY`）にしている。
 
 - 上限に達すると「お知らせのメールが 1 日の上限に達しています」の警告がログに残り、送れなかったお知らせは、24 時間
   以内に空きができれば送る。この警告が出るようになったら、Cloudflare のダッシュボードの Limits から上限の引き上げを
@@ -922,12 +922,12 @@ GitHub Actions からはデプロイしない。`canshi-admin` の Worker を同
      ビルドコマンドに足す必要はない
      `run` を省くと `pnpm deploy` が pnpm 組み込みのコマンドとして扱われて失敗するため、必ず付ける
    - Build watch paths の Include：`packages/admin/*`・`packages/shared/*`・`src/db/schema/*`・
-     `src/db/conditionalInsert.ts`・`src/features/auth/domain/deviceName.ts`・
-     `src/features/mcp/domain/clientApp.ts`・`src/features/mcp/domain/labels.ts`・
+     `src/db/conditionalInsert.ts`・`src/domain/auth/deviceName.ts`・
+     `src/domain/mcp/clientApp.ts`・`src/domain/mcp/labels.ts`・
      `src/features/mcp/presentation/clientIcons.ts`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`。
      `packages/shared/*` はメインアプリと共通のパッケージ（デザイントークンなど）、`src/db/schema/*`・
-     `src/db/conditionalInsert.ts`・`src/features/auth/domain/deviceName.ts`・`src/features/mcp/domain/clientApp.ts`・
-     `src/features/mcp/domain/labels.ts`・`src/features/mcp/presentation/clientIcons.ts` は
+     `src/db/conditionalInsert.ts`・`src/domain/auth/deviceName.ts`・`src/domain/mcp/clientApp.ts`・
+     `src/domain/mcp/labels.ts`・`src/features/mcp/presentation/clientIcons.ts` は
      管理画面が import するメインアプリのファイル。ルートの `package.json` は PR ごとにバージョンを上げるため含めない
    - ダッシュボードの Previews Base には本番の設定をインポートしない（「プレビュー（Worker Previews）」節と同じ理由）
 3. この変更を `main` にマージし、`canshi-admin` のビルドが成功して本番にデプロイされたことを確かめる。

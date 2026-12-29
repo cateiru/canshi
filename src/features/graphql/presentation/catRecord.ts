@@ -3,13 +3,13 @@ import type { z } from "zod";
 import type { DateRange } from "@/db/dateRange";
 import type { RecordPage, RecordPageRequest } from "@/db/recordPages";
 import type { Cat, RecordActor } from "@/db/schema";
+import type { MediaRecordType } from "@/domain/media/recordTypes";
 import { catRef } from "@/features/cats/presentation/graphql";
 import {
   requireCat,
   requireWritableCat,
 } from "@/features/cats/presentation/graphqlAccess";
 import type { FormValues } from "@/features/external-access/presentation/operations/formValues";
-import type { MediaRecordType } from "@/features/media/domain/recordTypes";
 import { saveInputMedia } from "@/features/media/presentation/graphql";
 import type { GraphqlBuilder } from "./builder";
 import type { GraphqlContext } from "./context";

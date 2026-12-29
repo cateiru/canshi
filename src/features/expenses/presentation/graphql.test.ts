@@ -12,6 +12,7 @@ import {
   type User,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { expenseFormSchema } from "@/domain/expenses/schema";
 import {
   errorCodeOf,
   executeGraphql,
@@ -20,7 +21,6 @@ import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { createFakeBucket } from "@/features/media/testing/fakeBucket";
 import { userActor } from "@/features/shared/recordActor";
 import { createExpense } from "../application/mutations";
-import { expenseFormSchema } from "../domain/schema";
 import {
   getExpenseRecordForUser,
   listCatIdsByExpenseRecords,

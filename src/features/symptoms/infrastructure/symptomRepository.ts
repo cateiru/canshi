@@ -13,7 +13,7 @@ import {
   notifications,
   symptoms,
 } from "@/db/schema";
-import type { SymptomRepository } from "../domain/symptomRepository";
+import type { SymptomRepository } from "@/domain/symptoms/symptomRepository";
 
 /** D1 に保存する `SymptomRepository` */
 export function createSymptomRepository(d1: D1Database): SymptomRepository {

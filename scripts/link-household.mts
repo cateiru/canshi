@@ -20,7 +20,7 @@
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { normalizeEmail } from "../src/features/auth/domain/email.ts";
+import { normalizeEmail } from "../src/domain/auth/email.ts";
 import {
   confirm,
   fail,

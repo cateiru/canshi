@@ -8,7 +8,7 @@ import {
   notificationSettings,
   notifications,
 } from "@/db/schema";
-import type { CleaningTargetRepository } from "../domain/cleaningTargetRepository";
+import type { CleaningTargetRepository } from "@/domain/cleaning/cleaningTargetRepository";
 
 /** D1 に保存する `CleaningTargetRepository` */
 export function createCleaningTargetRepository(

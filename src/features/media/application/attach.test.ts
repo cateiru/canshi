@@ -15,8 +15,8 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
 import type { MediaEnv } from "@/features/media/infrastructure/storage";
-import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
 import { deleteMediaAssetRows } from "../infrastructure/storage";
 import { syncRecordMedia } from "./attach";

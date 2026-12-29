@@ -2,12 +2,12 @@ import { type BarTooltipProps, ResponsiveBar } from "@nivo/bar";
 import { useEffect, useState } from "react";
 import type { ExpenseCategory } from "@/db/schema";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
-import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
 import {
   EXPENSE_CATEGORY_COLOR,
   EXPENSE_CATEGORY_LABEL,
   formatYen,
-} from "../domain/labels";
+} from "@/domain/expenses/labels";
+import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
 import { type ExpenseChartMonth, formatChartYearMonth } from "./chart";
 
 type ExpenseChartCanvasProps = {

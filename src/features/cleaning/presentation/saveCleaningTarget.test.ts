@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { NOTIFY_TIME_NONE } from "../domain/targetSchema";
+import { NOTIFY_TIME_NONE } from "@/domain/cleaning/targetSchema";
 import { saveCleaningTarget } from "./saveCleaningTarget";
 
 function targetForm(values: Record<string, string>): FormData {

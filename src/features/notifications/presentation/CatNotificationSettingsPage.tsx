@@ -1,6 +1,6 @@
 import { NotificationSettingsIcon } from "@canshi/shared/ui/RecordIcons";
 import { Breadcrumb } from "@/components/ui";
-import { formatMemorialDate } from "@/features/cats/domain/memorial";
+import { formatMemorialDate } from "@/domain/cats/memorial";
 import { MemorialNotice } from "@/features/cats/presentation/MemorialNotice";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
 import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGraphqlMutation";

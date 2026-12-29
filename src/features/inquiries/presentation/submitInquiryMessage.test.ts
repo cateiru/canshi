@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
 import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
-import { INQUIRY_MESSAGE_MAX_LENGTH } from "../domain/schema";
 import { submitInquiryMessage } from "./submitInquiryMessage";
 
 function formDataOf(body: string) {

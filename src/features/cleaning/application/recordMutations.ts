@@ -1,11 +1,11 @@
 import type { RecordActor } from "@/db/schema";
-import { getNaiveUtcNow } from "@/features/shared/datetime";
+import type { CleaningRecordFormInput } from "@/domain/cleaning/recordSchema";
 import {
   type CleaningRecordContent,
   cleaningNotificationsDueBefore,
   toCleaningRecordContent,
-} from "../domain/cleaningRecord";
-import type { CleaningRecordFormInput } from "../domain/recordSchema";
+} from "@/domain/entity/cleaningRecord";
+import { getNaiveUtcNow } from "@/features/shared/datetime";
 import { createCleaningRecordRepository } from "../infrastructure/cleaningRecordRepository";
 import { createCleaningTargetRepository } from "../infrastructure/cleaningTargetRepository";
 

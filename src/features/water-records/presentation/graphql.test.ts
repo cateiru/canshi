@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cats, recordChangeLogs, type User, waterRecords } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { waterRecordFormSchema } from "@/domain/water-records/schema";
 import {
   errorCodeOf,
   executeGraphql,
@@ -10,7 +11,6 @@ import {
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
 import { userActor } from "@/features/shared/recordActor";
 import { createWaterRecord } from "../application/mutations";
-import { waterRecordFormSchema } from "../domain/schema";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 

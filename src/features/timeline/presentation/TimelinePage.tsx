@@ -1,6 +1,6 @@
 import { TbTimeline } from "react-icons/tb";
 import { Breadcrumb } from "@/components/ui";
-import { formatMemorialDate } from "@/features/cats/domain/memorial";
+import { formatMemorialDate } from "@/domain/cats/memorial";
 import { CatPageScopeDocument } from "@/features/cats/presentation/cats.generated";
 import { MemorialNotice } from "@/features/cats/presentation/MemorialNotice";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";

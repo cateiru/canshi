@@ -19,8 +19,8 @@ import {
   pushDeliveries,
   pushSubscriptions,
 } from "@/db/schema";
+import type { UserCatAccess, UserHouseholdAccess } from "@/domain/push/targets";
 import { sendableOnChannel } from "@/features/announcements/infrastructure/channels";
-import type { UserCatAccess, UserHouseholdAccess } from "../domain/targets";
 
 /** 通知を送りうる購読（ユーザーに紐付いたもの）の一覧 */
 export async function listPushSubscriptions(d1: D1Database) {

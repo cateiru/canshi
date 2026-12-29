@@ -6,7 +6,7 @@ import {
 } from "react";
 import { TbSend } from "react-icons/tb";
 import { Alert, addToast, Button, Textarea } from "@/components/ui";
-import { INQUIRY_MESSAGE_MAX_LENGTH } from "../domain/schema";
+import { INQUIRY_MESSAGE_MAX_LENGTH } from "@/domain/inquiries/schema";
 import styles from "./InquiryForm.module.css";
 import type { InquiryFormState } from "./submitInquiryMessage";
 

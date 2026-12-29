@@ -8,7 +8,7 @@ import (
 	"github.com/gen2brain/h265/heic"
 )
 
-// isHEIC は、iPhone などの写真の HEIC かを見分ける。判定はメインアプリ（src/features/media/domain/mimeSniff.ts）と揃える。
+// isHEIC は、iPhone などの写真の HEIC かを見分ける。判定はメインアプリ（src/domain/media/mimeSniff.ts）と揃える。
 // 同じ入れ物を使う AVIF や、写真でない HEIF（連写など）は対象にしない
 func isHEIC(head []byte) bool {
 	if len(head) < 16 || string(head[4:8]) != "ftyp" {

@@ -6,7 +6,11 @@ import {
   catalogRequestInquiryBody,
   parseCatalogRequestContactParam,
   toCatalogSearchQuery,
-} from "@/features/catalog-food-products/domain/catalogRequest";
+} from "@/domain/catalog-food-products/catalogRequest";
+import {
+  INQUIRIES_PATH,
+  inquiryPath,
+} from "@/domain/inquiries/inquiryNotification";
 import type { CursorPage } from "@/features/graphql/presentation/client/cursorPage";
 import { GraphqlPagination } from "@/features/graphql/presentation/client/GraphqlPagination";
 import { GraphqlQueryFallback } from "@/features/graphql/presentation/client/GraphqlQueryFallback";
@@ -14,7 +18,6 @@ import { useGraphqlMutation } from "@/features/graphql/presentation/client/useGr
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { RecordPageHeading } from "@/features/shared/RecordPageHeading";
 import { Surface } from "@/features/shared/Surface";
-import { INQUIRIES_PATH, inquiryPath } from "../domain/inquiryNotification";
 import styles from "./InquiriesPage.module.css";
 import { InquiryCreateForm } from "./InquiryCreateForm";
 import { InquiryList } from "./InquiryList";

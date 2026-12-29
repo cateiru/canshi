@@ -1,10 +1,16 @@
 import type { Context } from "hono";
-import { isDevPagesEnabled } from "@/features/auth/infrastructure/developmentLogin";
-import { requireSession } from "@/features/auth/presentation/requireSession";
+import {
+  DEV_MEDIA_RECORD_TYPE,
+  isMediaRecordType,
+} from "@/domain/media/recordTypes";
+import { MediaUploadError } from "@/domain/media/uploadError";
+import { toMediaAssetView } from "@/domain/media/view";
 import {
   mediaUploadCost,
   RATE_LIMITED_MESSAGE,
-} from "@/features/rate-limits/domain/rateLimitPolicy";
+} from "@/domain/rate-limits/rateLimitPolicy";
+import { isDevPagesEnabled } from "@/features/auth/infrastructure/developmentLogin";
+import { requireSession } from "@/features/auth/presentation/requireSession";
 import { isRateLimited } from "@/features/rate-limits/infrastructure/rateLimiter";
 import { rateLimitedHeaders } from "@/features/rate-limits/presentation/responses";
 import { deferWith } from "@/features/shared/defer";
@@ -15,12 +21,6 @@ import {
   canAttachToMediaRecordOwner,
 } from "../application/access";
 import { createThumbnails } from "../application/thumbnails";
-import {
-  DEV_MEDIA_RECORD_TYPE,
-  isMediaRecordType,
-} from "../domain/recordTypes";
-import { MediaUploadError } from "../domain/uploadError";
-import { toMediaAssetView } from "../domain/view";
 import { getMediaAssetById } from "../infrastructure/queries";
 import { resolveMediaRecordOwner } from "../infrastructure/recordOwner";
 import { serveR2Object, serveThumbnail } from "../infrastructure/serve";

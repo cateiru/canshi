@@ -5,10 +5,10 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { isPublicPath } from "@/domain/auth/publicPaths";
 import { goToLogin } from "@/features/graphql/presentation/client/login";
 import { useGraphqlQuery } from "@/features/graphql/presentation/client/useGraphqlQuery";
 import { usePathname } from "@/features/navigation/router";
-import { isPublicPath } from "../domain/publicPaths";
 import {
   LayoutViewerDocument,
   type LayoutViewerQuery,

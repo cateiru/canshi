@@ -11,13 +11,13 @@ import {
 } from "@/components/ui";
 import type { ExpenseCategory } from "@/db/schema";
 import { EXPENSE_CATEGORIES } from "@/db/schema";
+import { EXPENSE_CATEGORY_LABEL } from "@/domain/expenses/labels";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
 import { getLocalNowParts } from "@/features/shared/datetime";
-import { EXPENSE_CATEGORY_LABEL } from "../domain/labels";
 import styles from "./ExpenseForm.module.css";
 import type { ExpenseFormValuesFragment } from "./expenses.generated";
 import {

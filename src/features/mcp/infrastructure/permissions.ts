@@ -5,7 +5,7 @@ import {
   type AccessPermissions,
   DEFAULT_PERMISSIONS,
   type PermissionTree,
-} from "@/features/external-access/domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
 import {
   getPermissionTree,
   parsePermissionsFromForm,

@@ -2,8 +2,8 @@ import type { RecordActor } from "@/db/schema";
 import {
   type MemoRecordContent,
   toMemoRecordContent,
-} from "../domain/memoRecord";
-import type { MemoRecordFormInput } from "../domain/schema";
+} from "@/domain/entity/memoRecord";
+import type { MemoRecordFormInput } from "@/domain/memo-records/schema";
 import { listMemoLabels } from "../infrastructure/labelQueries";
 import { createMemoRecordRepository } from "../infrastructure/memoRecordRepository";
 

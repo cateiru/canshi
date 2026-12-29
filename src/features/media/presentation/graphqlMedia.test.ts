@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
 import {
   MEDIA_ASSET_IDS_FIELD,
   MEDIA_FIELD_MARKER,
-} from "../domain/formFields";
+} from "@/domain/media/formFields";
+import { GraphqlRequestError } from "@/features/graphql/presentation/client/request";
 import {
   submitGraphqlMediaForm,
   toMediaAssetIdsInput,

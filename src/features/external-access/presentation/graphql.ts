@@ -1,14 +1,4 @@
 import {
-  type GraphqlBuilder,
-  graphqlDefinition,
-  graphqlObjectRef,
-} from "@/features/graphql/presentation/builder";
-import type { GraphqlContext } from "@/features/graphql/presentation/context";
-import { graphqlNameEnumValues } from "@/features/graphql/presentation/enumValues";
-import { invalidInputError } from "@/features/graphql/presentation/errors";
-import { graphqlLoader } from "@/features/graphql/presentation/loader";
-import { viewerRef } from "@/features/users/presentation/graphql";
-import {
   type AccessPermissions,
   buildPermissionTree,
   CATALOG_OPERATION_GROUPS,
@@ -21,7 +11,17 @@ import {
   type PermissionRecordType,
   type PermissionTreeCat,
   type PermissionTreeHousehold,
-} from "../domain/permissionRules";
+} from "@/domain/external-access/permissionRules";
+import {
+  type GraphqlBuilder,
+  graphqlDefinition,
+  graphqlObjectRef,
+} from "@/features/graphql/presentation/builder";
+import type { GraphqlContext } from "@/features/graphql/presentation/context";
+import { graphqlNameEnumValues } from "@/features/graphql/presentation/enumValues";
+import { invalidInputError } from "@/features/graphql/presentation/errors";
+import { graphqlLoader } from "@/features/graphql/presentation/loader";
+import { viewerRef } from "@/features/users/presentation/graphql";
 import {
   getPermissionSubjects,
   type PermissionSubjects,

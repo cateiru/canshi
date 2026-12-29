@@ -1,9 +1,9 @@
-import { DEFAULT_APPROXIMATE_RATE } from "@/features/feeding-records/domain/approximateAmounts";
+import { DEFAULT_APPROXIMATE_RATE } from "@/domain/feeding-records/approximateAmounts";
 import {
   FEEDING_MODE_LABEL,
   GIVEN_AMOUNT_LEVEL_LABEL,
   LEFTOVER_LEVEL_LABEL,
-} from "@/features/feeding-records/domain/labels";
+} from "@/domain/feeding-records/labels";
 import { HelpArticle } from "@/features/help/HelpArticle";
 import {
   type HelpComparisonRow,

@@ -1,7 +1,7 @@
+import type { MediaRecordType } from "@/domain/media/recordTypes";
+import type { MediaSaveError } from "@/domain/media/saveError";
 import { logError } from "@/features/shared/logError";
 import { syncRecordMedia } from "../application/attach";
-import type { MediaRecordType } from "../domain/recordTypes";
-import type { MediaSaveError } from "../domain/saveError";
 import type { MediaEnv } from "../infrastructure/storage";
 
 /**

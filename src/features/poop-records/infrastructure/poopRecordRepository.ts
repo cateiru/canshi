@@ -7,7 +7,7 @@ import {
 } from "@/db/conditionalInsert";
 import { insertRecordChangeLog } from "@/db/recordChangeLog";
 import { poopRecords } from "@/db/schema";
-import type { PoopRecordRepository } from "../domain/poopRecordRepository";
+import type { PoopRecordRepository } from "@/domain/poop-records/poopRecordRepository";
 
 /** D1 に保存する `PoopRecordRepository` */
 export function createPoopRecordRepository(

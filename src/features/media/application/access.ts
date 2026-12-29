@@ -1,15 +1,15 @@
 import type { MediaAsset } from "@/db/schema";
-import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/features/catalog-food-products/domain/media";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
-import { EXPENSE_MEDIA_TYPE } from "@/features/expenses/domain/media";
-import { FOOD_PRODUCT_MEDIA_TYPE } from "@/features/food-products/domain/media";
+import { CATALOG_FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/catalog-food-products/media";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { EXPENSE_MEDIA_TYPE } from "@/domain/expenses/media";
+import { FOOD_PRODUCT_MEDIA_TYPE } from "@/domain/food-products/media";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import { USER_ICON_MEDIA_TYPE } from "@/domain/users/media";
 import {
   getCatForUser,
   getHouseholdForUser,
   sharesHousehold,
 } from "@/features/households/infrastructure/queries";
-import { USER_ICON_MEDIA_TYPE } from "@/features/users/domain/media";
-import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
 import {
   type MediaRecordOwner,
   resolveMediaRecordOwner,

@@ -14,7 +14,7 @@ import {
   type CalendarFeedSettingsPageQuery,
 } from "./calendarFeed.generated";
 
-/** カレンダーアプリに表示する予定の種類と、表示する日・条件（`../domain/feedEvents.ts` の組み立てに合わせる） */
+/** カレンダーアプリに表示する予定の種類と、表示する日・条件（`src/domain/calendar-feeds/feedEvents.ts` の組み立てに合わせる） */
 const FEED_CONTENTS = [
   {
     title: "掃除",

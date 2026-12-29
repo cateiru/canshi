@@ -1,12 +1,12 @@
 import { and, desc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
-import { normalizeUserAgent } from "../domain/deviceName";
+import { normalizeUserAgent } from "@/domain/auth/deviceName";
 import {
   generateSessionToken,
   hashSessionToken,
   SESSION_MAX_AGE_SECONDS,
-} from "../domain/sessionToken";
+} from "@/domain/auth/sessionToken";
 
 /**
  * ユーザーのログインセッションを作り、Cookie に保存するトークンと有効期限を返す。

@@ -12,7 +12,7 @@ import {
   pushDeliveries,
   symptoms,
 } from "@/db/schema";
-import type { NotificationRepository } from "../domain/notificationRepository";
+import type { NotificationRepository } from "@/domain/notifications/notificationRepository";
 import {
   ACCESSIBLE_NOTIFICATIONS_CONDITION_PARAMETERS,
   accessibleNotificationsCondition,

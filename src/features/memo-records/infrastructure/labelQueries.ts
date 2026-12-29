@@ -8,7 +8,7 @@ import {
   memoRecordLabels,
   memoRecords,
 } from "@/db/schema";
-import type { MemoLabelView } from "../domain/memoLabel";
+import type { MemoLabelView } from "@/domain/entity/memoLabel";
 
 /** 家のメモのラベルの一覧。作った順（ユーザーが家に所属していることは呼び出し元で確認する） */
 export async function listMemoLabels(

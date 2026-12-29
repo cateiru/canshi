@@ -8,10 +8,10 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
+import { SHED_AMOUNT_LABEL } from "@/domain/brushing-records/labels";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
 import { getLocalNowParts } from "@/features/shared/datetime";
-import { SHED_AMOUNT_LABEL } from "../domain/labels";
 import styles from "./BrushingRecordForm.module.css";
 import type { BrushingRecordFormValuesFragment } from "./brushingRecords.generated";
 import type { BrushingRecordFormState } from "./saveBrushingRecord";

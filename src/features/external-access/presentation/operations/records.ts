@@ -7,21 +7,44 @@ import {
   type RecordChangeLogRecordType,
 } from "@/db/schema";
 import {
+  BRUSHING_DURATION_MAX_MINUTES,
+  brushingRecordFormSchema,
+} from "@/domain/brushing-records/schema";
+import { isMemorialCat } from "@/domain/cats/memorial";
+import { cleaningRecordFormSchema } from "@/domain/cleaning/recordSchema";
+import { expenseFormSchema } from "@/domain/expenses/schema";
+import {
+  allowedRecordTypes,
+  allowedWriteRecordTypes,
+  isCatAllowed,
+  type PermissionRecordType,
+} from "@/domain/external-access/permissionRules";
+import { feedingRecordFormSchema } from "@/domain/feeding-records/schema";
+import { hospitalVisitFormSchema } from "@/domain/hospital-visits/schema";
+import type { MediaRecordType } from "@/domain/media/recordTypes";
+import { MediaUploadError } from "@/domain/media/uploadError";
+import { medicationDoseFormSchema } from "@/domain/medications/doseSchema";
+import {
+  MEMO_CONTENT_MAX_LENGTH,
+  MEMO_LABELS_MAX,
+  memoRecordFormSchema,
+} from "@/domain/memo-records/schema";
+import { poopRecordFormSchema } from "@/domain/poop-records/schema";
+import { shampooRecordFormSchema } from "@/domain/shampoo-records/schema";
+import { symptomFormSchema } from "@/domain/symptoms/schema";
+import { vomitRecordFormSchema } from "@/domain/vomit-records/schema";
+import { waterRecordFormSchema } from "@/domain/water-records/schema";
+import { weightRecordFormSchema } from "@/domain/weight-records/schema";
+import {
   createBrushingRecord,
   updateBrushingRecord,
 } from "@/features/brushing-records/application/mutations";
-import {
-  BRUSHING_DURATION_MAX_MINUTES,
-  brushingRecordFormSchema,
-} from "@/features/brushing-records/domain/schema";
 import { getBrushingRecordForCat } from "@/features/brushing-records/infrastructure/queries";
 import { toBrushingRecordFormValues } from "@/features/brushing-records/presentation/formValues";
-import { isMemorialCat } from "@/features/cats/domain/memorial";
 import {
   createCleaningRecord,
   updateCleaningRecord,
 } from "@/features/cleaning/application/recordMutations";
-import { cleaningRecordFormSchema } from "@/features/cleaning/domain/recordSchema";
 import { getCleaningRecordForCat } from "@/features/cleaning/infrastructure/recordQueries";
 import { listCleaningTargets } from "@/features/cleaning/infrastructure/targetQueries";
 import { toCleaningRecordFormValues } from "@/features/cleaning/presentation/formValues";
@@ -29,14 +52,12 @@ import {
   createExpense,
   updateExpense,
 } from "@/features/expenses/application/mutations";
-import { expenseFormSchema } from "@/features/expenses/domain/schema";
 import { getExpenseRecordForCat } from "@/features/expenses/infrastructure/queries";
 import { toExpenseFormValues } from "@/features/expenses/presentation/formValues";
 import {
   createFeedingRecord,
   updateFeedingRecord,
 } from "@/features/feeding-records/application/mutations";
-import { feedingRecordFormSchema } from "@/features/feeding-records/domain/schema";
 import {
   getFeedingRecordRowForCat,
   listFeedingRecordItemRows,
@@ -46,7 +67,6 @@ import {
   createHospitalVisit,
   updateHospitalVisit,
 } from "@/features/hospital-visits/application/mutations";
-import { hospitalVisitFormSchema } from "@/features/hospital-visits/domain/schema";
 import { getHospitalVisitWithExpenseAmountForCat } from "@/features/hospital-visits/infrastructure/queries";
 import { toHospitalVisitFormValues } from "@/features/hospital-visits/presentation/formValues";
 import {
@@ -54,14 +74,11 @@ import {
   listCatsForUser,
 } from "@/features/households/infrastructure/queries";
 import { createThumbnails } from "@/features/media/application/thumbnails";
-import type { MediaRecordType } from "@/features/media/domain/recordTypes";
-import { MediaUploadError } from "@/features/media/domain/uploadError";
 import { storeMediaAsset } from "@/features/media/infrastructure/storage";
 import {
   createMedicationDose,
   updateMedicationDose,
 } from "@/features/medications/application/doseMutations";
-import { medicationDoseFormSchema } from "@/features/medications/domain/doseSchema";
 import { getMedicationDoseForCat } from "@/features/medications/infrastructure/doseQueries";
 import { listMedications } from "@/features/medications/infrastructure/queries";
 import { toMedicationDoseFormValues } from "@/features/medications/presentation/formValues";
@@ -69,11 +86,6 @@ import {
   createMemoRecord,
   updateMemoRecord,
 } from "@/features/memo-records/application/mutations";
-import {
-  MEMO_CONTENT_MAX_LENGTH,
-  MEMO_LABELS_MAX,
-  memoRecordFormSchema,
-} from "@/features/memo-records/domain/schema";
 import { listMemoLabelsByRecordIds } from "@/features/memo-records/infrastructure/labelQueries";
 import {
   getMemoRecordForCat,
@@ -84,7 +96,6 @@ import {
   createPoopRecord,
   updatePoopRecord,
 } from "@/features/poop-records/application/mutations";
-import { poopRecordFormSchema } from "@/features/poop-records/domain/schema";
 import { getPoopRecordForCat } from "@/features/poop-records/infrastructure/queries";
 import { toPoopRecordFormValues } from "@/features/poop-records/presentation/formValues";
 import {
@@ -95,7 +106,6 @@ import {
   createShampooRecord,
   updateShampooRecord,
 } from "@/features/shampoo-records/application/mutations";
-import { shampooRecordFormSchema } from "@/features/shampoo-records/domain/schema";
 import { getShampooRecordForCat } from "@/features/shampoo-records/infrastructure/queries";
 import { toShampooRecordFormValues } from "@/features/shampoo-records/presentation/formValues";
 import { logError } from "@/features/shared/logError";
@@ -104,36 +114,26 @@ import {
   createSymptom,
   updateSymptom,
 } from "@/features/symptoms/application/mutations";
-import { symptomFormSchema } from "@/features/symptoms/domain/schema";
 import { getSymptomForCat } from "@/features/symptoms/infrastructure/queries";
 import { toSymptomFormValues } from "@/features/symptoms/presentation/formValues";
 import {
   createVomitRecord,
   updateVomitRecord,
 } from "@/features/vomit-records/application/mutations";
-import { vomitRecordFormSchema } from "@/features/vomit-records/domain/schema";
 import { getVomitRecordForCat } from "@/features/vomit-records/infrastructure/queries";
 import { toVomitRecordFormValues } from "@/features/vomit-records/presentation/formValues";
 import {
   createWaterRecord,
   updateWaterRecord,
 } from "@/features/water-records/application/mutations";
-import { waterRecordFormSchema } from "@/features/water-records/domain/schema";
 import { getWaterRecordForCat } from "@/features/water-records/infrastructure/queries";
 import { toWaterRecordFormValues } from "@/features/water-records/presentation/formValues";
 import {
   createWeightRecord,
   updateWeightRecord,
 } from "@/features/weight-records/application/mutations";
-import { weightRecordFormSchema } from "@/features/weight-records/domain/schema";
 import { getWeightRecordForCat } from "@/features/weight-records/infrastructure/queries";
 import { toWeightRecordFormValues } from "@/features/weight-records/presentation/formValues";
-import {
-  allowedRecordTypes,
-  allowedWriteRecordTypes,
-  isCatAllowed,
-  type PermissionRecordType,
-} from "../../domain/permissionRules";
 import {
   APPROXIMATE_ESTIMATE_DESCRIPTION,
   approximateRateFields,

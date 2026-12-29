@@ -4,9 +4,9 @@ import {
 } from "@nivo/scatterplot";
 import { useEffect, useState } from "react";
 import type { PoopRecord } from "@/db/schema";
+import { CONSISTENCY_LABEL } from "@/domain/poop-records/labels";
 import { formatDateTimeUtc } from "@/features/shared/datetime";
 import { usePrefersReducedMotion } from "@/features/shared/usePrefersReducedMotion";
-import { CONSISTENCY_LABEL } from "../domain/labels";
 import type { PoopChartPeriod, PoopChartPlacedPoint } from "./chart";
 
 type PoopRecordChartCanvasProps = {

@@ -2,9 +2,9 @@ import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { chunkForBoundParameters } from "@/db/batch";
 import { getDb } from "@/db/client";
 import { type MediaAsset, mediaAssets } from "@/db/schema";
-import type { MediaAssetRepository } from "../domain/mediaAssetRepository";
-import { PENDING_MEDIA_RECORD_TYPE } from "../domain/recordTypes";
-import { MAX_THUMBNAIL_ATTEMPTS } from "../domain/thumbnailQueue";
+import type { MediaAssetRepository } from "@/domain/media/mediaAssetRepository";
+import { PENDING_MEDIA_RECORD_TYPE } from "@/domain/media/recordTypes";
+import { MAX_THUMBNAIL_ATTEMPTS } from "@/domain/media/thumbnailQueue";
 import { liveMediaRecordCondition } from "./recordOwner";
 
 /** D1 に保存する `MediaAssetRepository` */

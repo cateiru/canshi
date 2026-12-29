@@ -4,7 +4,7 @@ import type { GraphqlContext } from "./context";
 import { maskGraphqlError } from "./errors";
 import { MAX_REQUEST_BODY_BYTES, PARSE_OPTIONS } from "./limits";
 
-/** 画面・スマホアプリ用の GraphQL のパス。外部接続の API は `src/features/api/domain/endpoint.ts` にある */
+/** 画面・スマホアプリ用の GraphQL のパス。外部接続の API は `src/domain/api/endpoint.ts` にある */
 export const GRAPHQL_PATH = "/api/app/graphql";
 
 /** 開発用の画面（GraphiQL）を出すか。開発環境（開発サーバー・`wrangler dev`）だけで出す */

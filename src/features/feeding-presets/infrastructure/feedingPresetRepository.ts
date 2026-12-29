@@ -5,13 +5,13 @@ import {
   feedingPresets,
   householdMembers,
 } from "@/db/schema";
-import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
-import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 import {
   type FeedingPresetContent,
   feedingPresetFoodProductIds,
-} from "../domain/feedingPreset";
-import type { FeedingPresetRepository } from "../domain/feedingPresetRepository";
+} from "@/domain/entity/feedingPreset";
+import type { FeedingPresetRepository } from "@/domain/feeding-presets/feedingPresetRepository";
+import { noArchivedFoodProductCondition } from "@/features/food-products/infrastructure/conditions";
+import { isHouseholdMemberCondition } from "@/features/households/infrastructure/queries";
 
 /** `userId` が家のメンバーであるときだけ 1 行を返す、INSERT ... SELECT の取得元 */
 function memberRow(householdId: string, userId: string) {

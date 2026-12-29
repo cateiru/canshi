@@ -7,9 +7,12 @@ import {
   RadioGroup,
   Select,
 } from "@/components/ui";
+import {
+  NOTIFY_TIME_NONE,
+  NOTIFY_TIME_OPTIONS,
+} from "@/domain/cleaning/targetSchema";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
 import { useSubmitActionState } from "@/features/navigation/useSubmitActionState";
-import { NOTIFY_TIME_NONE, NOTIFY_TIME_OPTIONS } from "../domain/targetSchema";
 import styles from "./CleaningTargetForm.module.css";
 import type { CleaningTargetFormValuesFragment } from "./cleaningTargets.generated";
 import type { CleaningTargetFormState } from "./saveCleaningTarget";

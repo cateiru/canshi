@@ -1,8 +1,8 @@
 import { and, asc, eq, isNotNull, min } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { emailSubscriptions, notifications, users } from "@/db/schema";
-import { MAX_NOTIFICATIONS_PER_EMAIL } from "../domain/defaults";
-import type { EmailNotification } from "../domain/emailMessage";
+import { MAX_NOTIFICATIONS_PER_EMAIL } from "@/domain/email-notifications/defaults";
+import type { EmailNotification } from "@/domain/email-notifications/emailMessage";
 import {
   activeTestRequestCondition,
   pendingSince,

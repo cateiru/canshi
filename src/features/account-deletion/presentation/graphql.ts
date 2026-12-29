@@ -1,4 +1,10 @@
 import type { User } from "@/db/schema";
+import {
+  ACCOUNT_DELETION_ACTIONS,
+  type AccountDeletionHousehold,
+  type AccountDeletionPlan,
+} from "@/domain/account-deletion/accountDeletion";
+import { canDeleteAccount } from "@/domain/account-deletion/availability";
 import { endCurrentSession } from "@/features/auth/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -16,12 +22,6 @@ import {
   type DeleteAccountResult,
   deleteAccount,
 } from "../application/deleteAccount";
-import {
-  ACCOUNT_DELETION_ACTIONS,
-  type AccountDeletionHousehold,
-  type AccountDeletionPlan,
-} from "../domain/accountDeletion";
-import { canDeleteAccount } from "../domain/availability";
 import { getAccountDeletionPlan } from "../infrastructure/queries";
 
 const planRef = graphqlObjectRef<AccountDeletionPlan>("AccountDeletionPlan");

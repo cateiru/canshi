@@ -1,7 +1,8 @@
+import { isApiTokenExpired, readBearerToken } from "@/domain/api/apiToken";
 import {
   RATE_LIMITED_MESSAGE,
   type RateLimitScope,
-} from "@/features/rate-limits/domain/rateLimitPolicy";
+} from "@/domain/rate-limits/rateLimitPolicy";
 import {
   isRateLimited,
   type RateLimitEnv,
@@ -10,7 +11,6 @@ import { rateLimitedHeaders } from "@/features/rate-limits/presentation/response
 import type { Defer } from "@/features/shared/defer";
 import { logError } from "@/features/shared/logError";
 import { recordApiAccess } from "../application/mutations";
-import { isApiTokenExpired, readBearerToken } from "../domain/apiToken";
 import {
   type ApiTokenAccess,
   findApiTokenAccess,

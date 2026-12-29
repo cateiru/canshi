@@ -5,7 +5,7 @@ import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   APP_LOGIN_CODE_MAX_AGE_SECONDS,
   APP_LOGIN_REDIRECT_URIS,
-} from "../domain/appLogin";
+} from "@/domain/auth/appLogin";
 import { createCodeChallenge } from "../infrastructure/oidc";
 import {
   deleteUserSession,

@@ -4,6 +4,10 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { Button as AriaButton, FileTrigger } from "react-aria-components";
 import { TbPhotoPlus, TbTrash } from "react-icons/tb";
 import { Button, Modal } from "@/components/ui";
+import {
+  PROFILE_IMAGE_ACTION_FIELD,
+  PROFILE_IMAGE_ASSET_ID_FIELD,
+} from "@/domain/cats/profileImageForm";
 import { CropSourceStatus } from "@/features/media/presentation/CropSourceStatus";
 import {
   IMAGE_FILE_TYPES,
@@ -12,10 +16,6 @@ import {
 import { uploadPendingMedia } from "@/features/media/presentation/upload";
 import { useCropSource } from "@/features/media/presentation/useCropSource";
 import { useDiscardPendingMedia } from "@/features/media/presentation/useDiscardPendingMedia";
-import {
-  PROFILE_IMAGE_ACTION_FIELD,
-  PROFILE_IMAGE_ASSET_ID_FIELD,
-} from "../domain/profileImageForm";
 import { cropProfileImage } from "./cropProfileImage";
 import {
   ProfileCropEditor,

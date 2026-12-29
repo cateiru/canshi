@@ -8,8 +8,8 @@ import {
   householdMembers,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
+import { feedingPresetScreenFormSchema } from "@/domain/feeding-presets/schema";
 import { insertHouseholds } from "@/features/graphql/testing/fixtures";
-import { feedingPresetScreenFormSchema } from "../domain/schema";
 import {
   createFeedingPreset,
   deleteFeedingPreset,

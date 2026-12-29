@@ -3,7 +3,7 @@ import { Outlet } from "react-router";
 import {
   LOGIN_OPTIONS_PATH,
   type LoginOptions,
-} from "@/features/auth/domain/loginOptions";
+} from "@/domain/auth/loginOptions";
 import { notFound } from "@/features/navigation/router";
 
 /** 手元の開発サーバーでは、読むのを待たずに出す */

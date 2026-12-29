@@ -2,7 +2,7 @@ import { PrivacyIcon } from "@canshi/shared/ui/RecordIcons";
 import {
   sanitizeCallbackUrl,
   withCallbackUrl,
-} from "@/features/auth/domain/callbackUrl";
+} from "@/domain/auth/callbackUrl";
 import { PRIVACY_CHANGES_PATH, PRIVACY_PATH } from "@/features/legal/constants";
 import { LegalChangesView } from "@/features/legal/LegalChangesView";
 import { PRIVACY_AMENDMENTS } from "@/features/legal/privacyAmendments";

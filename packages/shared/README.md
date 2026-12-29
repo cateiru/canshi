@@ -9,7 +9,7 @@
 
 - 置く：CSS、React のコンポーネント（React Aria・CSS Modules を使ってよい）、純粋な関数・定数
 - 置かない：React Router・Hono に依存するもの、D1・R2 を読み書きするもの、
-  アプリの実装（`@/*`）を import するもの、業務の規則（各機能の `domain/` に置く）
+  アプリの実装（`@/*`）を import するもの、業務の規則（`src/domain/` に置く）
 
 React Router などへの依存は Biome の `noRestrictedImports`（`biome.json` の `packages/shared/**` の overrides）で禁止している。
 

@@ -1,14 +1,14 @@
 import { ScaledIcon } from "@canshi/shared/ui/ScaledIcon";
 import { TbCalendar, TbPencil } from "react-icons/tb";
 import { Badge, IconButtonLink, RecordCard } from "@/components/ui";
+import { EXPENSE_CATEGORY_LABEL, formatYen } from "@/domain/expenses/labels";
+import { hospitalVisitOptionLabel } from "@/domain/hospital-visits/labels";
 import { fromGraphqlEnum } from "@/features/graphql/presentation/enumValues";
-import { hospitalVisitOptionLabel } from "@/features/hospital-visits/domain/labels";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaGallery } from "@/features/media/presentation/MediaGallery";
 import { toRecordContributions } from "@/features/record-contributors/presentation/graphqlContributions";
 import { RecordContributors } from "@/features/record-contributors/presentation/RecordContributors";
 import { DeleteRecordButton } from "@/features/shared/DeleteRecordButton";
-import { EXPENSE_CATEGORY_LABEL, formatYen } from "../domain/labels";
 import styles from "./ExpenseList.module.css";
 import type {
   DeleteExpenseMutationVariables,

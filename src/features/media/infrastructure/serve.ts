@@ -1,10 +1,10 @@
 import type { MediaAsset } from "@/db/schema";
-import { logError } from "@/features/shared/logError";
-import { mediaKindOf, THUMBNAIL_MIME_TYPE } from "../domain/mimeSniff";
+import { mediaKindOf, THUMBNAIL_MIME_TYPE } from "@/domain/media/mimeSniff";
 import {
   thumbnailObjectKeyOf,
   videoFrameObjectKeyOf,
-} from "../domain/objectKey";
+} from "@/domain/media/objectKey";
+import { logError } from "@/features/shared/logError";
 
 /** 同じ URL の中身が変わらないもの */
 const IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";

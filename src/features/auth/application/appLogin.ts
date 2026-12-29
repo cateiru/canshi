@@ -1,4 +1,7 @@
-import type { AppLoginRequest, AppLoginTokenRequest } from "../domain/appLogin";
+import type {
+  AppLoginRequest,
+  AppLoginTokenRequest,
+} from "@/domain/auth/appLogin";
 import {
   createAppLoginCode,
   takeAppLoginCode,
@@ -8,7 +11,7 @@ import { createSession } from "../infrastructure/sessions";
 import { findOrCreateLoginUser } from "./login";
 
 /*
- * スマホアプリのログイン（ユースケース）。決まりは `../domain/appLogin.ts` を参照
+ * スマホアプリのログイン（ユースケース）。決まりは `src/domain/auth/appLogin.ts` を参照
  */
 
 /**

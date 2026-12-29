@@ -8,13 +8,13 @@ import {
   type SelectOption,
   Textarea,
 } from "@/components/ui";
+import { isNeuterVisitReason } from "@/domain/hospital-visits/neuterVisit";
 import { useGraphqlFetch } from "@/features/graphql/presentation/client/useGraphqlFetch";
 import { toMediaAssetViews } from "@/features/media/presentation/graphqlMedia";
 import { MediaAttachmentField } from "@/features/media/presentation/MediaAttachmentField";
 import { useMediaAttachments } from "@/features/media/presentation/useMediaAttachments";
 import { useMediaFormAction } from "@/features/media/presentation/useMediaFormAction";
 import { getLocalNowParts } from "@/features/shared/datetime";
-import { isNeuterVisitReason } from "../domain/neuterVisit";
 import { ExpenseLinkConfirmModal } from "./ExpenseLinkConfirmModal";
 import styles from "./HospitalVisitForm.module.css";
 import {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { readSubmittedCatChoices } from "@/domain/cats/submittedChoices";
 import { renderWithRouter } from "@/features/navigation/testing/renderWithRouter";
-import { readSubmittedCatChoices } from "../domain/submittedChoices";
 import { CatForm } from "./CatForm";
 import type { CatView } from "./catView";
 import type { CatFormState } from "./saveCat";

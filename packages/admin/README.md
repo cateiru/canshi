@@ -252,8 +252,8 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 アプリが名乗った名前（自己申告）を添えて接続の多い順に並べる。見分けられないプロバイダーとの接続があるときは、
 メインアプリの次の 3 か所にアプリを足すよう促す。
 
-- `src/features/mcp/domain/clientApp.ts`：`MCP_CLIENT_APPS` と、接続先のドメイン（`CLIENT_APP_DOMAINS`）
-- `src/features/mcp/domain/labels.ts`：表示名（`MCP_CLIENT_APP_LABEL`）
+- `src/domain/mcp/clientApp.ts`：`MCP_CLIENT_APPS` と、接続先のドメイン（`CLIENT_APP_DOMAINS`）
+- `src/domain/mcp/labels.ts`：表示名（`MCP_CLIENT_APP_LABEL`）
 - `src/features/mcp/presentation/clientIcons.ts`：アイコン（`MCP_CLIENT_APP_ICON`）
 
 ## D1・R2 の参照
@@ -274,8 +274,8 @@ D1 の読み書きは、メインアプリの Drizzle スキーマ（リポジ�
 `src/db/schema.ts` から再 export する）を使って Drizzle で行い、SQL を文字列で組み立てない
 （値はすべてバインドパラメーターで渡す）。条件付きの INSERT はメインアプリの
 `src/db/conditionalInsert.ts` の `insertWhere` を使う。セッション・通知の購読の User-Agent は、
-メインアプリの端末一覧と同じ `src/features/auth/domain/deviceName.ts` の `formatDeviceName` で端末名にする。
-AI のアプリの見分け方・表示名・アイコンは、メインアプリの `src/features/mcp/domain/clientApp.ts`・
+メインアプリの端末一覧と同じ `src/domain/auth/deviceName.ts` の `formatDeviceName` で端末名にする。
+AI のアプリの見分け方・表示名・アイコンは、メインアプリの `src/domain/mcp/clientApp.ts`・
 `labels.ts`・`src/features/mcp/presentation/clientIcons.ts` を使う（上の「AIとの接続」）。
 どれも `drizzle-orm`・`react-icons` と相対パスだけを import する（または何も import しない）ため、メインアプリ向けの
 tsconfig・パスエイリアスには依存しない。

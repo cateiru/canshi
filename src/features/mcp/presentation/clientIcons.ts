@@ -7,7 +7,10 @@ import {
   RiPerplexityFill,
 } from "react-icons/ri";
 import { TbPlugConnected } from "react-icons/tb";
-import { detectMcpClientApp, type McpClientApp } from "../domain/clientApp";
+import {
+  detectMcpClientApp,
+  type McpClientApp,
+} from "../../../domain/mcp/clientApp";
 
 /**
  * アプリごとのアイコン。管理画面（`packages/admin`）の「AIとの接続」でも使うため、

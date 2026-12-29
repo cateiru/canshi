@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import type { UserRepository } from "../domain/userRepository";
+import type { UserRepository } from "@/domain/users/userRepository";
 
 /** D1 に保存する `UserRepository` */
 export function createUserRepository(d1: D1Database): UserRepository {

@@ -1,11 +1,11 @@
-import { logError } from "@/features/shared/logError";
 import {
   RATE_LIMIT_BINDINGS,
   type RateLimitBindingName,
   type RateLimitScope,
   type RateLimitSubject,
   rateLimitKey,
-} from "../domain/rateLimitPolicy";
+} from "@/domain/rate-limits/rateLimitPolicy";
+import { logError } from "@/features/shared/logError";
 
 /**
  * レート制限のバインディング。テストなど、バインディングのない環境では制限しない

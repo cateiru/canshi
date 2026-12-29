@@ -24,7 +24,7 @@ import {
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { RECORD_EXPORT_STALE_AFTER_MS } from "../domain/recordExport";
+import { RECORD_EXPORT_STALE_AFTER_MS } from "@/domain/record-exports/recordExport";
 import { listRecordExportsByHouseholds } from "../infrastructure/queries";
 import type { RecordExportEnv } from "../infrastructure/storage";
 import { csvText, readZip } from "../testing/readZip";

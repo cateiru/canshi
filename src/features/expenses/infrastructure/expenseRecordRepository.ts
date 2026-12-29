@@ -9,9 +9,9 @@ import {
   expenseRecords,
   hospitalVisits,
 } from "@/db/schema";
+import type { HospitalVisitLinkCandidate } from "@/domain/entity/expenseRecord";
+import type { ExpenseRecordRepository } from "@/domain/expenses/expenseRecordRepository";
 import { householdCatIdsQuery } from "@/features/households/infrastructure/queries";
-import type { HospitalVisitLinkCandidate } from "../domain/expenseRecord";
-import type { ExpenseRecordRepository } from "../domain/expenseRecordRepository";
 import {
   deleteExpenseStatements,
   insertExpenseCats,

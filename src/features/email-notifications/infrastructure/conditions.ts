@@ -5,9 +5,9 @@ import {
   emailSubscriptions,
   notifications,
 } from "@/db/schema";
+import { EMAIL_MAX_AGE_HOURS } from "@/domain/email-notifications/defaults";
 import { sendableOnChannel } from "@/features/announcements/infrastructure/channels";
 import { accessibleNotificationsCondition } from "@/features/notifications/infrastructure/access";
-import { EMAIL_MAX_AGE_HOURS } from "../domain/defaults";
 
 /*
  * メールで送る対象の条件。送る相手・中身の読み取り（`queries.ts`）と、送る前の確保

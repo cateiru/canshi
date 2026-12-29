@@ -6,8 +6,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MEDIA_LIMITS } from "../domain/limits";
-import type { MediaAssetView } from "../domain/view";
+import { DEFAULT_MEDIA_LIMITS } from "@/domain/media/limits";
+import type { MediaAssetView } from "@/domain/media/view";
 import { MediaAttachmentField } from "./MediaAttachmentField";
 import type { UploadPendingMediaOptions } from "./upload";
 import {
