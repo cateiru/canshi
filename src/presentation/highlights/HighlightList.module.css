@@ -1,0 +1,12 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+}
+
+@media (max-width: 600px) {
+  .list {
+    gap: var(--space-3);
+  }
+}

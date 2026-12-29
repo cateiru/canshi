@@ -4,8 +4,14 @@ import { cacheExchange } from "@urql/exchange-graphcache";
 import {
   buildSchema,
   type DocumentNode,
+  type GraphQLOutputType,
   getNamedType,
+  isAbstractType,
+  isEnumType,
+  isListType,
+  isNonNullType,
   isObjectType,
+  isUnionType,
   parse,
   type SelectionSetNode,
   TypeInfo,
@@ -14,6 +20,7 @@ import {
 } from "graphql";
 import { Client, fetchExchange } from "urql";
 import { describe, expect, it, vi } from "vitest";
+import { HighlightsPageDocument } from "@/presentation/highlights/highlights.generated";
 import {
   CreateWaterRecordDocument,
   DeleteWaterRecordDocument,
@@ -38,6 +45,19 @@ describe("キャッシュの設定の書き忘れがない", () => {
       .filter((name) => !/(Connection|Edge)$/.test(name));
 
     expect(Object.keys(cacheOptions.keys).sort()).toEqual(names.sort());
+  });
+
+  it("union・interface に入る型が、possibleTypes にすべてある", () => {
+    const possibleTypes = Object.values(schema.getTypeMap())
+      .filter((type) => isAbstractType(type))
+      .map((type) => [
+        type.name,
+        schema.getPossibleTypes(type).map(({ name }) => name),
+      ]);
+
+    expect(cacheOptions.possibleTypes).toEqual(
+      Object.fromEntries(possibleTypes),
+    );
   });
 
   it("書き込みが、updates にすべてある", () => {
@@ -97,6 +117,61 @@ function selectionsWithoutId(document: DocumentNode): string[] {
   );
   return missing;
 }
+
+/** 型に合う応答の値を作る。オブジェクトは、すべての項目と `__typename` を入れる */
+function sampleOf(type: GraphQLOutputType): unknown {
+  if (isNonNullType(type)) {
+    return sampleOf(type.ofType);
+  }
+  if (isListType(type)) {
+    return [sampleOf(type.ofType)];
+  }
+  if (isEnumType(type)) {
+    return type.getValues()[0].name;
+  }
+  if (isObjectType(type)) {
+    const fields = Object.values(type.getFields()).map((field) => [
+      field.name,
+      sampleOf(field.type),
+    ]);
+    return { __typename: type.name, ...Object.fromEntries(fields) };
+  }
+  return { Boolean: true, Int: 1, Float: 1 }[type.name] ?? "文字";
+}
+
+it("ハイライトのグラフは、似た項目を持つ種類があっても、どの種類も読める", async () => {
+  const union = schema.getType("HighlightChart");
+  const chartTypes = isUnionType(union) ? union.getTypes() : [];
+  expect(chartTypes).toHaveLength(13);
+  const cat = {
+    __typename: "Cat",
+    id: "cat-1",
+    name: "ねこ",
+    highlights: chartTypes.map((type) => ({
+      __typename: "Highlight",
+      kind: type.name,
+      group: "HABIT",
+      recordTypes: ["SHAMPOO"],
+      text: "文",
+      chart: sampleOf(type),
+    })),
+  };
+  const client = new Client({
+    url: "http://localhost/graphql",
+    preferGetMethod: false,
+    fetch: async () => Response.json({ data: { cat } }),
+    exchanges: [cacheExchange(cacheOptions), fetchExchange],
+  });
+
+  const { query, variables } = toUrqlRequest(HighlightsPageDocument, {
+    catId: "cat-1",
+  });
+  const { data } = await client.query(query, variables).toPromise();
+
+  expect(data?.cat?.highlights).toHaveLength(chartTypes.length);
+  // キャッシュは、クエリに書いていない `__typename` を除いて返す
+  expect({ cat }).toMatchObject(data ?? {});
+});
 
 describe("ねこ・家を書き込むと", () => {
   /** ねこ一覧とねこ 1 匹をサーバーから読んだ状態にし、書き込んだ後にキャッシュから読めるものを返す */
