@@ -7,6 +7,9 @@ const expect = baseExpect.configure({ timeout: 30_000 });
 
 const TOKEN_NAME = "E2EのAPIトークン";
 
+// 後片付けが、ほかのテストで使っているトークンまで消さないよう、このファイルのテストは並べて実行しない
+test.describe.configure({ mode: "default" });
+
 // 発行したトークンが後続のテスト（VRT など）に残らないよう、途中で失敗したときも消す。
 // dev サーバーと書き込みが重なると SQLITE_BUSY で失敗することがあるため、少し待ってやり直す
 test.afterEach(async () => {
@@ -111,13 +114,18 @@ test("API トークンを発行して API を呼び、書き込みの許可を�
 
   // API を試す画面で、トークンを入れて実行する
   const graphiql = await page.context().newPage();
-  // エディターを描き終わる前に選ぶと、見本のトークンを置き換えられないため、入るまで開き直す
+  const headers = JSON.stringify({ Authorization: `Bearer ${token}` });
+  // エディターを描き終わる前に入れると、見本のトークンが残ることがあるため、置き換わるまで開き直す
   await expect(async () => {
     await graphiql.goto("/api/v2/graphql");
-    await graphiql.getByText('"Bearer canshi_xxxx"').dblclick();
-    await graphiql.keyboard.insertText(token);
+    await graphiql.getByText('"Bearer canshi_xxxx"').click();
+    await graphiql.keyboard.press("ControlOrMeta+A");
+    await graphiql.keyboard.insertText(headers);
+    // エディターが補った閉じ括弧を消す
+    await graphiql.keyboard.press("ControlOrMeta+Shift+End");
+    await graphiql.keyboard.press("Delete");
     await expect(
-      graphiql.getByText(`"Bearer ${token.slice(0, 16)}`),
+      graphiql.getByText(headers, { exact: true }).first(),
     ).toBeVisible({ timeout: 2_000 });
   }).toPass();
   await graphiql.getByRole("button", { name: /^Execute query/ }).click();
