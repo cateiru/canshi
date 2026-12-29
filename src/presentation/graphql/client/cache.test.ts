@@ -489,6 +489,73 @@ it("記録・ねこのプロフィールを書き込むと、そのねこのタ�
   }
 });
 
+it("ハイライトの条件に使うものを書き込むと、先頭だけを読んだものも含めて、ハイライトを読み直す", async () => {
+  const names = Object.keys(cacheOptions.updates.Mutation);
+  // 記録・掃除対象・服薬予定・通知の設定・プロフィールは、書き込んだねこだけ
+  const ofCat = names.filter((name) =>
+    /^(create|update|delete)(Brushing|Cleaning|Feeding|Memo|Poop|Shampoo|Vomit|Water|Weight)Record$|^(create|update|delete)(CleaningTarget|Medication|MedicationDose|Symptom)$|^(createCleaningRecordNow|archiveMedication|restoreMedication|updateCatNotificationSettings|updateCat|memorializeCat|restoreCatFromMemorial)$/.test(
+      name,
+    ),
+  );
+  expect(ofCat).toHaveLength(3 * 13 + 7);
+  // どのねこが変わるか、書き込みの引数からわからないもの
+  const ofHousehold = names.filter((name) =>
+    /^(create|update|delete)(Expense|FeedingSchedule|HospitalVisit)$/.test(
+      name,
+    ),
+  );
+  expect(ofHousehold).toHaveLength(3 * 3);
+
+  const catOf = (id: string) => {
+    const highlights = [{ __typename: "Highlight", text: "文" }];
+    return { __typename: "Cat", id, highlights, first: highlights };
+  };
+  const readHighlights = (id: string, args = "") =>
+    `{ cat(id: "${id}") { id highlights${args} { text } } }`;
+  for (const name of [...ofCat, ...ofHousehold, "createFoodProduct"]) {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Client({
+      url: "http://localhost/graphql",
+      preferGetMethod: false,
+      fetch: fetchMock,
+      exchanges: [cacheExchange(cacheOptions), fetchExchange],
+    });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ data: { cats: [catOf("a"), catOf("b")] } }),
+    );
+    await client
+      .query(
+        "{ cats { id highlights { text } first: highlights(first: 3) { text } } }",
+        {},
+      )
+      .toPromise();
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { [name]: "r" } }));
+    const { error } = await client
+      .mutation(
+        `mutation { ${name}(catId: "a", id: "a", input: { householdId: "h" }) }`,
+        {},
+      )
+      .toPromise();
+    expect(error).toBeUndefined();
+
+    const isCached = async (query: string) =>
+      Boolean(
+        (
+          await client
+            .query(query, {}, { requestPolicy: "cache-only" })
+            .toPromise()
+        ).data?.cat?.highlights,
+      );
+    const isUnrelated = name === "createFoodProduct";
+    expect([
+      name,
+      await isCached(readHighlights("a")),
+      await isCached(readHighlights("a", "(first: 3)")),
+      await isCached(readHighlights("b")),
+    ]).toEqual([name, isUnrelated, isUnrelated, !ofHousehold.includes(name)]);
+  }
+});
+
 it("通知を操作したときと、通知が完了になる書き込みをしたとき、通知の一覧と未読の件数を読み直す", async () => {
   const list = "pendingNotifications { edges { node { id status } } }";
   const query = `{ viewer { id ${list} ofCat: pendingNotifications(catId: "a") { edges { node { id status } } } } }`;
