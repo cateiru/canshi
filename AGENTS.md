@@ -135,8 +135,8 @@ PR のレビューコメント（インラインコメント・レビュー本�
   原子的にできないため、リポジトリのメソッドの中で 1 つの batch にする。家のメンバー・オーナーであることなど、
   書き込みの直前に変わりうる条件も、リポジトリの文の中で確かめる（`addForMember`・`renameAsOwner` など）。
 - 記録（`src/db/README.md` の 14 テーブル）を書き込むリポジトリのメソッドは、操作した人（`RecordActor`）を受け取り、
-  `src/db/recordChangeLog.ts` の `insertRecordChangeLog` を同じ batch に並べて履歴を残す。presentation で画面なら
-  `userActor(user)` を、外部接続の操作なら `OperationAccess` の `actor` を渡す。
+  `src/db/recordChangeLog.ts` の `insertRecordChangeLog` を同じ batch に並べて履歴を残す。presentation で GraphQL なら
+  `ctx.actor` を、外部接続の操作なら `OperationAccess` の `actor` を渡す。
 - 読み取りはリポジトリに入れず、`infrastructure/queries.ts` に画面・MCP 向けの関数として置く。presentation は
   読み取りでは queries を直接使ってよい。リポジトリに分けた書き込みは、必ず application を通す。
 
@@ -208,7 +208,8 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 
 1. `src/features/<機能>/presentation/graphql.ts` に `defineXxxGraphql(builder)` を書き、
    `src/features/graphql/presentation/schema.ts` の `DEFINITIONS` に足す
-2. `pnpm graphql:schema` で `schema.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）
+2. `pnpm graphql:schema` で `schema.graphql`・`schema.external.graphql` を書き出してコミットする（忘れると `pnpm test` が落ちる）。
+   `schema.external.graphql`（外部接続の API に公開するもの）に差分が出たら、下の「外部接続に公開する項目」を確かめる
 3. `src/features/graphql/presentation/client/cache.ts` に、足した型・書き込みを書く（下の「GraphQL で作る画面」を参照。
    画面をまだ作らなくても要る。忘れると `cache.test.ts` が落ちる）
 4. `graphql.test.ts` を、`executeGraphql`（`src/features/graphql/testing/`）で実行して書く。画面から保存したときと同じ値・
@@ -227,7 +228,7 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
   （`src/features/graphql/presentation/catRecord.ts`）で足す。猫の確認・入力の確認・添付の反映は、この中で行う
   薬ごとの投薬実績のように、一覧が猫ではないものに属するときは、`defineRecordConnection` と `defineCatRecordItem` に分けて使う
 - 読み取りは queries、書き込みは application の関数を呼ぶ。最後の引数に `ctx.env.DB` を、操作した人に
-  `userActor(ctx.user)` を渡す
+  `ctx.actor` を渡す
 - 入力は `parseGraphqlInput` で、画面のフォームと同じ zod スキーマで確かめる。編集の入力は、省略した項目を変えず、
   null で空にする
 - 作成・編集は、保存したものを直接返さず、`defineSavePayload`（`src/features/graphql/presentation/savePayload.ts`）で作る
@@ -257,6 +258,19 @@ MCP のツールと API（`/api/v1`）のエンドポイントは、同じ操作
 - 公開した型・項目・引数を、互換性のない形で変えない。古い版のスマホアプリが使い続けるため、新しい項目を足す。
   CI の `graphql-schema` が PR のベースと比べて落とす。わざと壊すときは、PR に `graphql-breaking-change` の
   ラベルを付けて再実行する
+
+### 外部接続に公開する項目
+
+外部接続の API には、同じ定義・同じリゾルバーのうち、`src/features/external-access/presentation/graphql/restriction.ts` の表に
+書いた型・項目だけを公開する（しくみは `src/features/graphql/presentation/restriction.ts`）。
+
+- 表にないものは公開されない。ただし、`fields` を並べていない型（記録の型など）に足した項目と、公開している入力に足した項目は、
+  そのまま公開される。`schema.external.graphql` に差分が出たら、トークンに許可した範囲で守られているか、画面だけのものが
+  混ざっていないかを確かめ、公開しないものは `hiddenFields`・`hiddenInputFields` に書く
+- 公開するときは、項目の `check`（読む・書く前の確認）か、型の `isVisible`（返す値ごとの確認）のどちらかで、必ず範囲を確かめる。
+  書き込みは、入力で受け取る ID のすべてを `check` で確かめる（`mutationRules.ts`）
+- リゾルバーの中で、記録を操作した人には `ctx.actor` を渡す。`userActor(ctx.user)` にすると、トークンの操作が
+  画面からの操作として残る
 
 ### GraphQL で作る画面
 
