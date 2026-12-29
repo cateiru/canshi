@@ -6,7 +6,10 @@ import {
   writableCatCondition,
   writableRowCondition,
 } from "@/db/conditionalInsert";
-import { insertRecordChangeLog } from "@/db/recordChangeLog";
+import {
+  changedSymptomStatus,
+  insertRecordChangeLog,
+} from "@/db/recordChangeLog";
 import {
   hospitalVisits,
   medications,
@@ -52,14 +55,35 @@ export function createSymptomRepository(d1: D1Database): SymptomRepository {
         // 挿入が断られたときは履歴も追加しない
         insertRecordChangeLog(
           db,
-          { recordType: "symptom", recordId: id, action: "create", actor },
+          {
+            recordType: "symptom",
+            recordId: id,
+            action: "create",
+            actor,
+            symptomStatus: content.status,
+          },
           writableRowCondition(symptoms, catId, id),
         ),
       ]);
       return created.length > 0 ? id : null;
     },
     async update(catId, id, content, actor) {
-      const [updated] = await db.batch([
+      // 状態が変わるかを更新の前の値と比べるため、履歴を先に追加する。更新が断られたときは履歴も追加しない
+      const [, updated] = await db.batch([
+        insertRecordChangeLog(
+          db,
+          {
+            recordType: "symptom",
+            recordId: id,
+            action: "update",
+            actor,
+            symptomStatus: changedSymptomStatus(id, content.status),
+          },
+          and(
+            writableRowCondition(symptoms, catId, id),
+            liveRowCondition(hospitalVisits, catId, content.hospitalVisitId),
+          ),
+        ),
         db
           .update(symptoms)
           .set({ ...content, updatedAt: new Date() })
@@ -70,14 +94,6 @@ export function createSymptomRepository(d1: D1Database): SymptomRepository {
             ),
           )
           .returning({ id: symptoms.id }),
-        insertRecordChangeLog(
-          db,
-          { recordType: "symptom", recordId: id, action: "update", actor },
-          and(
-            writableRowCondition(symptoms, catId, id),
-            liveRowCondition(hospitalVisits, catId, content.hospitalVisitId),
-          ),
-        ),
       ]);
       return updated.length > 0;
     },
@@ -93,7 +109,13 @@ export function createSymptomRepository(d1: D1Database): SymptomRepository {
       const [, , , , deleted] = await db.batch([
         insertRecordChangeLog(
           db,
-          { recordType: "symptom", recordId: id, action: "delete", actor },
+          {
+            recordType: "symptom",
+            recordId: id,
+            action: "delete",
+            actor,
+            symptomStatus: null,
+          },
           removable,
         ),
         db

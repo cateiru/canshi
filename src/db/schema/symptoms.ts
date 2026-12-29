@@ -9,6 +9,11 @@ import {
 import { cats } from "./cats";
 import { hospitalVisits } from "./hospital-visits";
 
+/** 症状の状態。ongoing=継続中、improving=改善、resolved=解消 */
+export const SYMPTOM_STATUSES = ["ongoing", "improving", "resolved"] as const;
+
+export type SymptomStatus = (typeof SYMPTOM_STATUSES)[number];
+
 export const symptoms = sqliteTable(
   "symptoms",
   {
@@ -24,9 +29,7 @@ export const symptoms = sqliteTable(
     frequencyOrSeverity: text("frequency_or_severity"),
     appetiteNote: text("appetite_note"),
     energyNote: text("energy_note"),
-    status: text("status", {
-      enum: ["ongoing", "improving", "resolved"],
-    }).notNull(),
+    status: text("status", { enum: SYMPTOM_STATUSES }).notNull(),
     memo: text("memo"),
     // 13（通院記録）で後付けした、紐付く通院記録への外部キー
     hospitalVisitId: text("hospital_visit_id").references(

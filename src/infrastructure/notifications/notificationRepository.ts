@@ -148,6 +148,8 @@ export function createNotificationRepository(
             recordId: symptomId,
             action: "update",
             actor,
+            // 未解消のときだけ追加するため、必ず状態が変わる
+            symptomStatus: "resolved",
           },
           exists(
             db.select({ id: symptoms.id }).from(symptoms).where(isUnresolved),
