@@ -4,6 +4,7 @@ import type {
   FeedingSchedule,
   FoodProduct,
 } from "@/db/schema";
+import { API_MEDIA_UPLOAD_PATH } from "@/features/api/domain/endpoint";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import type {
   FieldRequest,
@@ -490,4 +491,12 @@ export const EXTERNAL_RESTRICTION: SchemaRestriction = {
     // 猫のプロフィールの画像は、トークンに許可できる操作にない
     UpdateCatInput: ["profileImageId"],
   },
+  // 下書きのアップロード先が画面と違う。もう付いている写真・動画を外す編集は断る（`./mutationRules.ts`）
+  describeInput: (description) =>
+    description
+      .replace("/api/media/uploads", API_MEDIA_UPLOAD_PATH)
+      .replace(
+        "省略すると変えず、含めなかったもの（null なら全部）は削除する",
+        "省略すると変えない。もう付いているものを外すことはできない",
+      ),
 };

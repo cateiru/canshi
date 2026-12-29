@@ -57,6 +57,8 @@ export type SchemaRestriction = {
   types: Readonly<Record<string, TypeRestriction>>;
   /** 公開しない、入力の項目 */
   hiddenInputFields: Readonly<Record<string, readonly string[]>>;
+  /** 入力の項目の説明のうち、公開するほうでは当てはまらないところを書き換える */
+  describeInput?: (description: string) => string;
 };
 
 declare global {
@@ -103,9 +105,15 @@ export class RestrictionPlugin<
     config: PothosInputFieldConfig<Types>,
   ): PothosInputFieldConfig<Types> | null {
     this.unseen.delete(`${config.parentType}.${config.name}`);
-    const hidden = this.restriction.hiddenInputFields[config.parentType];
-    return config.kind === "InputObject" && hidden?.includes(config.name)
-      ? null
+    const { hiddenInputFields, describeInput } = this.restriction;
+    if (
+      config.kind === "InputObject" &&
+      hiddenInputFields[config.parentType]?.includes(config.name)
+    ) {
+      return null;
+    }
+    return describeInput && config.description
+      ? { ...config, description: describeInput(config.description) }
       : config;
   }
 
