@@ -4,12 +4,25 @@ import anchoredStyles from "./AnchoredText.module.css";
 import styles from "./ColumnChart.module.css";
 import chartStyles from "./chart.module.css";
 import { toPercent } from "./scale";
-import type { ChartOf } from "./types";
 
-type Column = ChartOf<"Column">["columns"][number];
+type Column = ColumnChartProps["columns"][number];
+
+export type ColumnChartProps = {
+  /** 記録のない `null` は、0 と見分けられるよう何も描かない */
+  columns: {
+    label: string;
+    value: number | null;
+    valueText: string | null;
+    isEmphasized: boolean;
+  }[];
+  /** 点線で重ねる平均 */
+  average: number | null;
+  /** 下に添える補足 */
+  note: string | null;
+};
 
 /** 縦棒。値は強調した棒にだけ付け、ほかの棒のラベルは値のない目盛りとして、読み上げの対象から外す */
-export function ColumnChart({ columns, average, note }: ChartOf<"Column">) {
+export function ColumnChart({ columns, average, note }: ColumnChartProps) {
   const max = Math.max(...columns.map(({ value }) => value ?? 0), average ?? 0);
   const isLabelShown = labelFilter(columns);
   return (

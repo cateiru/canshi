@@ -1,10 +1,21 @@
 import styles from "./ComparisonChart.module.css";
 import chartStyles from "./chart.module.css";
 import { toPercent } from "./scale";
-import type { ChartOf } from "./types";
+import type { HighlightChartValue } from "./types";
+
+export type ComparisonChartProps = {
+  /** 「カロリー」「食べた量」のように、2 組を並べることもある */
+  groups: {
+    /** 組の名前。1 組だけのときは null */
+    title: string | null;
+    bars: HighlightChartValue[];
+  }[];
+  /** 下に添える補足 */
+  note: string | null;
+};
 
 /** 比較の横棒。長さは組ごとに、いちばん大きい値に合わせる（組が違うと単位も違うため） */
-export function ComparisonChart({ groups, note }: ChartOf<"Comparison">) {
+export function ComparisonChart({ groups, note }: ComparisonChartProps) {
   return (
     <div>
       <div className={styles.groups}>

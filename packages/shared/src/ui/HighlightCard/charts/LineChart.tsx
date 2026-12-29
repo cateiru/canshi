@@ -4,12 +4,25 @@ import anchoredStyles from "./AnchoredText.module.css";
 import chartStyles from "./chart.module.css";
 import styles from "./LineChart.module.css";
 import { smoothPath } from "./smoothPath";
-import type { ChartOf } from "./types";
 
-type Line = ChartOf<"Line">["lines"][number];
+type Line = LineChartProps["lines"][number];
+
+export type LineChartProps = {
+  /** 「カロリー」「体重」のように、2 本を縦に並べることもある */
+  lines: {
+    /** 線の名前。1 本だけのときは null */
+    title: string | null;
+    /** 古い順に並べて渡す */
+    points: { date: string; value: number; valueText: string }[];
+    startLabel: string | null;
+    endLabel: string | null;
+    /** 値の収まる範囲。線の後ろに帯で描く */
+    band: { min: number; max: number } | null;
+  }[];
+};
 
 /** 折れ線。点のあいだはなだらかにつなぐ。値の文字は、始めと終わりの点にだけ付ける */
-export function LineChart({ lines }: ChartOf<"Line">) {
+export function LineChart({ lines }: LineChartProps) {
   return (
     <div className={styles.lines}>
       {lines.map((line) => (

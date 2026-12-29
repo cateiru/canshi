@@ -1,17 +1,20 @@
-import type { HighlightChartFieldsFragment } from "../highlights.generated";
-import { BcsChart } from "./BcsChart";
-import { ColumnChart } from "./ColumnChart";
-import { ComparisonChart } from "./ComparisonChart";
-import { CountChart } from "./CountChart";
-import { DayChart } from "./DayChart";
-import { LineChart } from "./LineChart";
-import { ListChart } from "./ListChart";
-import { MemoChart } from "./MemoChart";
-import { ProgressChart } from "./ProgressChart";
-import { RankingChart } from "./RankingChart";
-import { ShareChart } from "./ShareChart";
-import { TimeChart } from "./TimeChart";
-import { WeekdayChart } from "./WeekdayChart";
+import {
+  BcsChart,
+  ColumnChart,
+  ComparisonChart,
+  CountChart,
+  DayChart,
+  LineChart,
+  ListChart,
+  MemoChart,
+  ProgressChart,
+  RankingChart,
+  ShareChart,
+  TimeChart,
+  WeekdayChart,
+} from "@canshi/shared/ui/HighlightCard";
+import { fromGraphqlEnum } from "@/presentation/graphql/enumValues";
+import type { HighlightChartFieldsFragment } from "./highlights.generated";
 
 /**
  * ハイライトのグラフ。種類ごとの部品に振り分ける。
@@ -33,7 +36,7 @@ export function HighlightChart({
     case "HighlightShareChart":
       return <ShareChart {...chart} />;
     case "HighlightWeekdayChart":
-      return <WeekdayChart {...chart} />;
+      return <WeekdayChart {...chart} mark={fromGraphqlEnum(chart.mark)} />;
     case "HighlightCountChart":
       return <CountChart {...chart} />;
     case "HighlightProgressChart":
@@ -51,7 +54,9 @@ export function HighlightChart({
     case "HighlightMemoChart":
       return <MemoChart {...chart} />;
     default:
-      // 開いたままの古い画面が、後から増えた種類を受け取ったときは、カードの文だけを出す
+      // 開いたままの古い画面が、後から増えた種類を受け取ったときは、カードの文だけを出す。
+      // 種類を足したのにここへ書き忘れたときは、型のエラーになる
+      chart satisfies never;
       return null;
   }
 }

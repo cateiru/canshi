@@ -22,7 +22,6 @@ describe("ShareChart", () => {
   it("値の割合で帯を分け、0 のものは内訳にだけ出す", () => {
     const { container } = render(
       <ShareChart
-        __typename="HighlightShareChart"
         segments={[
           { ...value("ふつう", 6, "6回"), isEmphasized: true },
           value("柔らかい", 2, "2回"),
@@ -50,7 +49,6 @@ describe("RankingChart", () => {
   it("名前と値を並べ、いちばん大きい値に合わせた長さで描く", () => {
     const { container } = render(
       <RankingChart
-        __typename="HighlightRankingChart"
         items={[
           value("病院", 8000, "8,000円"),
           value("ごはん", 2000, "2,000円"),
@@ -71,7 +69,6 @@ describe("ListChart", () => {
   it("名前と値を組にして並べる", () => {
     render(
       <ListChart
-        __typename="HighlightListChart"
         items={[
           { label: "給水器", valueText: "3日前", isEmphasized: true },
           { label: "猫砂", valueText: "あと1日", isEmphasized: false },
@@ -92,7 +89,6 @@ describe("CountChart", () => {
   it("1 回を 1 つの四角にし、塗りの後に枠を並べる", () => {
     const { container } = render(
       <CountChart
-        __typename="HighlightCountChart"
         filledCount={2}
         outlinedCount={1}
         note="塗りは時間どおり 2回、枠はそれ以外 1回"
@@ -110,7 +106,6 @@ describe("BcsChart", () => {
   it("今回と前回の段階に印を付ける", () => {
     render(
       <BcsChart
-        __typename="HighlightBcsChart"
         score={4}
         previousScore={3}
         note="点線が前回（3）、塗りが今回（4）"
@@ -127,11 +122,7 @@ describe("BcsChart", () => {
 describe("MemoChart", () => {
   it("本文を引用にし、日付とラベルを添える", () => {
     render(
-      <MemoChart
-        __typename="HighlightMemoChart"
-        body="こたつから出てこない"
-        caption="2025年12月22日・日常"
-      />,
+      <MemoChart body="こたつから出てこない" caption="2025年12月22日・日常" />,
     );
 
     expect(screen.getByRole("blockquote")).toHaveTextContent(

@@ -3,7 +3,7 @@
  * グラフ（./charts）の色もここで決める
  */
 .card {
-  composes: card from "@canshi/shared/ui/RecordCard.module.css";
+  composes: card from "../RecordCard/RecordCard.module.css";
   position: relative;
   /* 下の .link::after の重なり順を、カードの中に閉じる */
   isolation: isolate;

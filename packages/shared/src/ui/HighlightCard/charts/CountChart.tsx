@@ -1,13 +1,19 @@
 import styles from "./CountChart.module.css";
 import chartStyles from "./chart.module.css";
-import type { ChartOf } from "./types";
+
+export type CountChartProps = {
+  filledCount: number;
+  outlinedCount: number;
+  /** 塗りと枠の意味 */
+  note: string | null;
+};
 
 /** 回数の四角。塗りの後に枠を並べる */
 export function CountChart({
   filledCount,
   outlinedCount,
   note,
-}: ChartOf<"Count">) {
+}: CountChartProps) {
   const squares = Array.from(
     { length: filledCount + outlinedCount },
     (_, index) => ({ position: index + 1, isFilled: index < filledCount }),

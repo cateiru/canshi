@@ -2,10 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ColumnChart } from "./ColumnChart";
 import { DayChart } from "./DayChart";
-import { LineChart } from "./LineChart";
+import { LineChart, type LineChartProps } from "./LineChart";
 import { ProgressChart } from "./ProgressChart";
 import { TimeChart } from "./TimeChart";
-import type { ChartOf } from "./types";
 import { WeekdayChart } from "./WeekdayChart";
 
 const column = (label: string, value: number | null, isEmphasized = false) => ({
@@ -28,14 +27,8 @@ describe("ColumnChart", () => {
     columns: ReturnType<typeof column>[],
     average: number | null = null,
   ) =>
-    render(
-      <ColumnChart
-        __typename="HighlightColumnChart"
-        columns={columns}
-        average={average}
-        note={null}
-      />,
-    ).container;
+    render(<ColumnChart columns={columns} average={average} note={null} />)
+      .container;
 
   const heights = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>("[data-emphasized]")].map(
@@ -94,7 +87,6 @@ describe("DayChart", () => {
   const renderDays = (days: ReturnType<typeof day>[], markedLabel = "印") =>
     render(
       <DayChart
-        __typename="HighlightDayChart"
         days={days}
         startLabel="12月1日"
         endLabel="きょう"
@@ -168,9 +160,8 @@ describe("WeekdayChart", () => {
   it("日付から曜日を求め、印のある日に印を付ける", () => {
     const { container } = render(
       <WeekdayChart
-        __typename="HighlightWeekdayChart"
         days={[day("2026-12-20"), day("2026-12-21", true)]}
-        mark="CHECK"
+        mark="check"
       />,
     );
 
@@ -197,7 +188,6 @@ describe("ProgressChart", () => {
   ])("進み具合が %s のとき、今の位置を %s%% にする", (progress, expected) => {
     render(
       <ProgressChart
-        __typename="HighlightProgressChart"
         startLabel="3歳"
         currentLabel="きょう"
         endLabel="4歳"
@@ -214,10 +204,7 @@ describe("ProgressChart", () => {
 describe("TimeChart", () => {
   it("時刻を 1 日の中の位置に置き、同じ時刻は 1 つにまとめる", () => {
     const { container } = render(
-      <TimeChart
-        __typename="HighlightTimeChart"
-        times={["00:00", "07:30", "07:30", "18:00"]}
-      />,
+      <TimeChart times={["00:00", "07:30", "07:30", "18:00"]} />,
     );
 
     expect(
@@ -229,7 +216,7 @@ describe("TimeChart", () => {
 });
 
 describe("LineChart", () => {
-  type Line = ChartOf<"Line">["lines"][number];
+  type Line = LineChartProps["lines"][number];
   const line = (
     values: Record<string, number>,
     props: Partial<Line> = {},
@@ -246,8 +233,7 @@ describe("LineChart", () => {
     ...props,
   });
   const renderLines = (...lines: Line[]) =>
-    render(<LineChart __typename="HighlightLineChart" lines={lines} />)
-      .container;
+    render(<LineChart lines={lines} />).container;
   /** 線が通る点。横・縦とも 0〜1 で、縦は下が 0 */
   const plotted = (container: HTMLElement) =>
     (container.querySelector("path")?.getAttribute("d") ?? "")

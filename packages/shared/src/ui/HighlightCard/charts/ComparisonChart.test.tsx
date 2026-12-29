@@ -17,7 +17,6 @@ const widthOf = (label: string) => {
 it("名前と値を並べ、組ごとに、いちばん大きい値に合わせた長さで描く", () => {
   render(
     <ComparisonChart
-      __typename="HighlightComparisonChart"
       groups={[
         {
           title: "カロリー（1日）",
@@ -44,7 +43,6 @@ it("名前と値を並べ、組ごとに、いちばん大きい値に合わせ�
 it("すべて 0 でも描ける", () => {
   render(
     <ComparisonChart
-      __typename="HighlightComparisonChart"
       groups={[{ title: null, bars: [bar("始める前", 0, "0回")] }]}
       note={null}
     />,

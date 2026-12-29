@@ -1,10 +1,15 @@
 import chartStyles from "./chart.module.css";
 import styles from "./RankingChart.module.css";
 import { toPercent } from "./scale";
-import type { ChartOf } from "./types";
+import type { HighlightChartValue } from "./types";
+
+export type RankingChartProps = {
+  /** 多い順に並べて渡す */
+  items: HighlightChartValue[];
+};
 
 /** 順位の横棒。名前が長いため、棒は名前と値の下に置く */
-export function RankingChart({ items }: ChartOf<"Ranking">) {
+export function RankingChart({ items }: RankingChartProps) {
   const max = Math.max(...items.map(({ value }) => value));
   return (
     <ol className={styles.items}>

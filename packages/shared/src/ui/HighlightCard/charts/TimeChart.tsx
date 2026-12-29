@@ -1,13 +1,17 @@
 import { AnchoredText } from "./AnchoredText";
 import anchoredStyles from "./AnchoredText.module.css";
 import styles from "./TimeChart.module.css";
-import type { ChartOf } from "./types";
 
 const HOURS_PER_DAY = 24;
 const TICK_HOURS = [0, 6, 12, 18, 24];
 
+export type TimeChartProps = {
+  /** HH:MM */
+  times: string[];
+};
+
 /** 時刻の線。何時ごろかはカードの文で読めるため、点も目盛りも読み上げの対象から外す */
-export function TimeChart({ times }: ChartOf<"Time">) {
+export function TimeChart({ times }: TimeChartProps) {
   return (
     <div aria-hidden="true">
       <div className={styles.line}>

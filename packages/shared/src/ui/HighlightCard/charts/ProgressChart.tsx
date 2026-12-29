@@ -1,6 +1,14 @@
 import { AxisLabels } from "./AxisLabels";
 import styles from "./ProgressChart.module.css";
-import type { ChartOf } from "./types";
+
+export type ProgressChartProps = {
+  startLabel: string;
+  /** 今の位置に添える文字 */
+  currentLabel: string;
+  endLabel: string;
+  /** 始まりが 0、終わりが 1 */
+  progress: number;
+};
 
 /** 進み具合の線。今の位置の文字は、両端の文字と重なるときは出さない（カードの文で読めるため） */
 export function ProgressChart({
@@ -8,7 +16,7 @@ export function ProgressChart({
   currentLabel,
   endLabel,
   progress,
-}: ChartOf<"Progress">) {
+}: ProgressChartProps) {
   const position = Math.min(Math.max(progress, 0), 1);
   const percent = `${position * 100}%`;
   return (

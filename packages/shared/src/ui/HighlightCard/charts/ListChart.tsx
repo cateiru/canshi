@@ -1,9 +1,13 @@
 import chartStyles from "./chart.module.css";
 import styles from "./ListChart.module.css";
-import type { ChartOf } from "./types";
+import type { HighlightChartValue } from "./types";
+
+export type ListChartProps = {
+  items: Omit<HighlightChartValue, "value">[];
+};
 
 /** 項目の一覧。印・名前・値を 1 行に並べる */
-export function ListChart({ items }: ChartOf<"List">) {
+export function ListChart({ items }: ListChartProps) {
   return (
     <dl className={styles.items}>
       {items.map(({ label, valueText, isEmphasized }) => (

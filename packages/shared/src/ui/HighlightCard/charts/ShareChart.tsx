@@ -1,9 +1,13 @@
 import chartStyles from "./chart.module.css";
 import styles from "./ShareChart.module.css";
-import type { ChartOf } from "./types";
+import type { HighlightChartValue } from "./types";
+
+export type ShareChartProps = {
+  segments: HighlightChartValue[];
+};
 
 /** 割合の帯。1 本を分け、下に同じ順で内訳を並べる */
-export function ShareChart({ segments }: ChartOf<"Share">) {
+export function ShareChart({ segments }: ShareChartProps) {
   return (
     <div className={styles.chart}>
       <div className={styles.band} aria-hidden="true">
