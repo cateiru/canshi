@@ -248,12 +248,13 @@ describe("LineChart", () => {
   const renderLines = (...lines: Line[]) =>
     render(<LineChart __typename="HighlightLineChart" lines={lines} />)
       .container;
-  /** 折れ線の点。横・縦とも 0〜1 で、縦は下が 0 */
+  /** 線が通る点。横・縦とも 0〜1 で、縦は下が 0 */
   const plotted = (container: HTMLElement) =>
-    (container.querySelector("polyline")?.getAttribute("points") ?? "")
-      .split(" ")
-      .map((point) => {
-        const [x, y] = point.split(",").map(Number);
+    (container.querySelector("path")?.getAttribute("d") ?? "")
+      .slice(1)
+      .split("C")
+      .map((curve) => {
+        const [x, y] = curve.split(/[ ,]/).map(Number).slice(-2);
         return [x, 1 - y].map((value) => Number(value.toFixed(3)));
       });
 

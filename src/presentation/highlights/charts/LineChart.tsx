@@ -3,11 +3,12 @@ import { AnchoredText } from "./AnchoredText";
 import anchoredStyles from "./AnchoredText.module.css";
 import chartStyles from "./chart.module.css";
 import styles from "./LineChart.module.css";
+import { smoothPath } from "./smoothPath";
 import type { ChartOf } from "./types";
 
 type Line = ChartOf<"Line">["lines"][number];
 
-/** 折れ線。値の文字は、始めと終わりの点にだけ付ける */
+/** 折れ線。点のあいだはなだらかにつなぐ。値の文字は、始めと終わりの点にだけ付ける */
 export function LineChart({ lines }: ChartOf<"Line">) {
   return (
     <div className={styles.lines}>
@@ -53,10 +54,13 @@ function LinePlot({ points, startLabel, endLabel, band }: Omit<Line, "title">) {
           viewBox="0 0 1 1"
           preserveAspectRatio="none"
         >
-          <polyline
-            points={points
-              .map(({ date, value }) => `${toX(date)},${1 - toY(value)}`)
-              .join(" ")}
+          <path
+            d={smoothPath(
+              points.map(({ date, value }) => ({
+                x: toX(date),
+                y: 1 - toY(value),
+              })),
+            )}
             vectorEffect="non-scaling-stroke"
           />
         </svg>
