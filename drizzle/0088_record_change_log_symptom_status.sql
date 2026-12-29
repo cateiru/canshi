@@ -1,0 +1,1 @@
+ALTER TABLE `record_change_logs` ADD `symptom_status` text;
