@@ -1876,6 +1876,13 @@ async function expectChartDrawn(page: Page) {
   ).toBeVisible();
 }
 
+/** 直近365日のカレンダーグラフのマス目が描かれるまで待つ（`expectChartDrawn` と同じ理由） */
+async function expectCalendarChartDrawn(page: Page) {
+  await expect(
+    page.locator('[class*="calendarCanvas"] svg rect').first(),
+  ).toBeVisible();
+}
+
 // うんち記録の一覧のグラフは今日までの期間だけを描き、VRT の固定データ（2024-06）が
 // どの期間にも入らないため、固定の今日・記録で描く開発用ページ（src/app/dev/poop-chart）を撮る
 for (const period of ["1週間", "半年"]) {
@@ -2351,9 +2358,7 @@ test.describe("通院記録一覧（データがあるケース）", () => {
     ).toBeVisible();
     // グラフはデフォルトで折りたたまれているため、開いた状態を撮る
     await page.getByRole("button", { name: "通院日カレンダー" }).click();
-    await expect(
-      page.getByRole("region", { name: "通院日カレンダーグラフ" }),
-    ).toBeVisible();
+    await expectCalendarChartDrawn(page);
     await takeSnapshot(page, testInfo);
   });
 });
@@ -2394,9 +2399,7 @@ test.describe("掃除の実施記録（対象ごと・データがあるケー�
     ).toBeVisible();
     // グラフはデフォルトで折りたたまれているため、開いた状態を撮る
     await page.getByRole("button", { name: "実施日カレンダー" }).click();
-    await expect(
-      page.getByRole("region", { name: "実施日カレンダーグラフ" }),
-    ).toBeVisible();
+    await expectCalendarChartDrawn(page);
     await takeSnapshot(page, testInfo);
   });
 });
