@@ -87,6 +87,14 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 記録を書き込むクエリを追加するときは、`src/db/recordChangeLog.ts` の `insertRecordChangeLog` を同じ `db.batch` に
     並べ、書き込みと同じ条件を渡す。書き込みが断られたときに履歴だけが残らないようにするため。論理削除の後は
     `deleted_at IS NULL` が偽になるため、履歴の文を先に並べる
+  - 症状の行は、状態（`symptoms.status`）が変わった保存でだけ、変わった後の状態を `symptom_status`（`0088`）に持つ
+    （#1148）。作成したときの状態も入れ、状態の変わらない編集・削除・ほかの記録では NULL にする。変わったかは、更新の前の
+    値と文の中で比べるため、履歴の文を先に並べる（`changedSymptomStatus`）。状態を書き換えるクエリを追加するときも同じにする
+    - 読むときは `src/infrastructure/symptoms/queries.ts` の `listSymptomStatusChanges` を使う。`0088` より前の変化は
+      わからないため、後から埋めない
+    - 症状がある限り、状態の変化も要る。履歴を古い順に消すような整理をするときは、`symptom_status` のある行を残す
+  - `record_change_logs` に列を足すときは、列を手で並べている文（`src/infrastructure/medications/medicationRepository.ts` の、
+    投薬実績の履歴をまとめて残す文）にも足す
   - 服薬予定を削除したときは、同時に論理削除した投薬実績の分も行を残す。通院記録の保存に伴う病院代の支出の作成・更新・
     論理削除も、通院記録を保存した人の操作として残す
   - ほかの記録の削除に伴う紐付けの解除（症状・投薬・通院記録の相互の参照など）と、記録の写真の付け替えは行を残さない。

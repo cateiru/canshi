@@ -62,6 +62,9 @@
   `cats.id` と `shampoo_records.id` のように同じ名前の列を両方読むと、片方が消えて後ろの値が 1 つずつずれる。
   D1 ではエラーにならないため、テスト用の DB（`src/db/testing/testDb.ts`）が代わりに失敗させる。両方要るときは別名を付ける
 - 先の日付で入力された記録は数えない
+- 症状の状態の変化は、`symptomStatusChangesQuery`（`src/infrastructure/symptoms/queries.ts`）を `highlightSource` に渡して読む
+  （#1148）。変わった日時は実際の日時で、記録の日時（naive UTC）とは 9 時間ずれるため、`getNaiveUtcNow` でそろえてから日数を
+  数える。最初の変化が作成（`action` が `create`）でない症状は、残し始める前からあるもので、その前の状態と変わった日はわからない
 - 補足の情報なので、読めなかったときは `highlights` だけが null になり、ねこのほかの項目は返る
 
 ## 画面
