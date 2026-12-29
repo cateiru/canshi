@@ -205,7 +205,8 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([YEAR_COUNT_TEXT, USUAL_INTERVAL_TEXT]);
   });
 
-  it("ごはんの記録は、きのうまでの 4 週間を読む。削除したもの・別のねこのものは数えない", async () => {
+  it("ごはんの記録は、きのうまでの分を読む。削除したもの・別のねこのものは数えない", async () => {
+    const USUAL_TIME_TEXT = "夜7時ごろに食べています。";
     const daily = (from: string, kcal: number): [string, number][] =>
       Array.from({ length: 7 }, (_, index) => [
         new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000)
@@ -232,6 +233,7 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([
       "カロリーが、3週続けて減っています。",
       "カロリーが、先週より1日28kcal少なめです。",
+      USUAL_TIME_TEXT,
     ]);
 
     // 量のわからない記録がある日は、日ごと除く
@@ -239,9 +241,10 @@ describe("Cat.highlights", () => {
       ["2026-12-21", null],
       ["2026-12-20", null],
     ]);
-    expect(await readTexts()).toHaveLength(2);
+    expect(await readTexts()).toHaveLength(3);
     await insertFeedings("cat-1", [["2026-12-19", null]]);
-    expect(await readTexts()).toEqual([]);
+    // 時刻だけを使うカードでは、除かない
+    expect(await readTexts()).toEqual([USUAL_TIME_TEXT]);
   });
 
   it("ごはんの残した量は、あいまいモードでは推定して読む", async () => {
