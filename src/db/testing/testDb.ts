@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
-import initSqlJs from "sql.js";
+import initSqlJs, { type Database } from "sql.js";
 import { D1_MAX_BOUND_PARAMETERS } from "@/db/batch";
 import type { getDb as getRealDb } from "@/db/client";
 
@@ -38,6 +38,22 @@ async function createMigratedFile(): Promise<Uint8Array> {
   return sqlite.export();
 }
 
+/**
+ * D1 の batch の結果は、列の名前をキーにしたオブジェクトで返る。名前の同じ列があると、片方が消えて後ろの値が
+ * 1 つずつずれる（エラーにはならない）ため、テストで気づけるように失敗させる
+ */
+function assertUniqueColumnNames(sqlite: Database, statement: unknown): void {
+  const { sql } = (statement as { toSQL: () => { sql: string } }).toSQL();
+  const prepared = sqlite.prepare(sql);
+  const names = prepared.getColumnNames();
+  prepared.free();
+  if (new Set(names).size < names.length) {
+    throw new Error(
+      `batch で読む列の名前が重なっています（${names.join(", ")}）。片方に別名を付けてください: ${sql}`,
+    );
+  }
+}
+
 /** 空の DB を作り、`getDb` が返すものにする。`queries` には、実行した SQL を順に足していく */
 export async function createTestDb(): Promise<{
   db: TestDb;
@@ -69,6 +85,7 @@ export async function createTestDb(): Promise<{
       try {
         const results: unknown[] = [];
         for (const statement of statements) {
+          assertUniqueColumnNames(sqlite, statement);
           results.push(await statement);
         }
         sqlite.run("RELEASE batch");
