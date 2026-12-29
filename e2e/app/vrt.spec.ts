@@ -745,13 +745,19 @@ test.describe("APIトークン", () => {
     await takeSnapshot(page, testInfo, { fullPage: false });
   });
 
-  test("APIトークンの許可する範囲ページの見た目", async ({
-    page,
-  }, testInfo) => {
+  test("APIトークンの権限ページの見た目", async ({ page }, testInfo) => {
     await page.goto("/settings/api-tokens/vrt-api-token-active");
     await expect(
       page.getByRole("heading", { level: 1, name: "体重計との連携" }),
     ).toBeVisible();
+    await takeSnapshot(page, testInfo);
+  });
+
+  test("APIトークンの権限ページ（前の版の API のトークンのケース）の見た目", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/settings/api-tokens/vrt-api-token-expired");
+    await expect(page.getByText(/前の版の API（.+）のものです/)).toBeVisible();
     await takeSnapshot(page, testInfo);
   });
 

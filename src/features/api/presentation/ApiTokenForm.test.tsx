@@ -6,7 +6,6 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PermissionTree } from "@/features/external-access/domain/permissionRules";
 import { ApiTokenForm } from "./ApiTokenForm";
 import type { ApiTokenFormState } from "./issueApiToken";
 
@@ -15,11 +14,9 @@ vi.mock("@/features/navigation/useNavigateAfterSubmit", () => ({
   useNavigateAfterSubmit: () => navigate,
 }));
 
-const tree: PermissionTree = { households: [], catalogOperations: [] };
-
-function renderForm(result: ApiTokenFormState = {}, permissionTree = tree) {
+function renderForm(result: ApiTokenFormState = {}) {
   const action = vi.fn(async (_formData: FormData) => result);
-  render(<ApiTokenForm action={action} tree={permissionTree} />);
+  render(<ApiTokenForm action={action} />);
   return action;
 }
 
@@ -42,7 +39,7 @@ beforeEach(() => {
 });
 
 describe("ApiTokenForm", () => {
-  it("名前・有効期限・許可する範囲を送る", async () => {
+  it("名前・有効期限を送り、書き込みは選ばなければ許可しない", async () => {
     const action = renderForm();
     await submit();
 
@@ -50,9 +47,7 @@ describe("ApiTokenForm", () => {
     const formData = action.mock.calls[0][0];
     expect(formData.get("name")).toBe("体重計との連携");
     expect(formData.get("expiration")).toBe("30d");
-    expect(JSON.parse(String(formData.get("mcpPermissions")))).toMatchObject({
-      catalogOperations: [],
-    });
+    expect(formData.get("canWrite")).toBeNull();
   });
 
   it("期限なしを選ぶと、警告を表示する", async () => {
@@ -86,12 +81,17 @@ describe("ApiTokenForm", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("家に所属していなければ、案内を表示して発行できないようにする", () => {
-    renderForm({}, { households: [], catalogOperations: null });
-    expect(screen.getByText(/所属している家がありません/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "トークンを発行する" }),
-    ).toBeDisabled();
+  it("「読む」は外せず、「書く」を選んで許可できる", async () => {
+    const action = renderForm();
+    const read = screen.getByRole("checkbox", { name: "読む" });
+    expect(read).toBeChecked();
+    expect(read).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "書く" }));
+    await submit();
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    expect(action.mock.calls[0][0].get("canWrite")).toBe("on");
+    // 入力の間違いを直して送り直すときに、選び直さずに済む
+    expect(screen.getByRole("checkbox", { name: "書く" })).toBeChecked();
   });
 
   it("入力の間違いを表示する", async () => {

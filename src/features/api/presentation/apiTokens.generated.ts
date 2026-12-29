@@ -53,10 +53,16 @@ export type CatalogAccessOperation =
   | 'CATALOG_FOOD_PRODUCT_UPDATE';
 
 export type CreateApiTokenInput = {
+  /** 書き込みを許可するか。省略すると、読み取りだけができるトークンになる */
+  canWrite?: boolean | null | undefined;
   expiration: ApiTokenExpiration;
   /** 50 文字以内 */
   name: string;
-  permissions: AccessPermissionsInput;
+  /**
+   * 指定すると BAD_USER_INPUT になる
+   * @deprecated 権限は「読む」「書く」の 2 つになった。canWrite を使う
+   */
+  permissions?: AccessPermissionsInput | null | undefined;
 };
 
 /** 外部接続に、家ごとに許可できる操作 */
@@ -120,24 +126,24 @@ export type HouseholdAccessPermissionsInput = {
   operations?: Array<HouseholdAccessOperation> | null | undefined;
 };
 
+export type UpdateApiTokenInput = {
+  /** 書き込みを許可するか */
+  canWrite?: boolean | null | undefined;
+};
+
 export type ApiTokensPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ApiTokensPageQuery = { viewer: { id: string, apiTokens: Array<{ id: string, name: string, expiresAt: string | null, isExpired: boolean, lastUsedAt: string | null, createdAt: string }> } };
+export type ApiTokensPageQuery = { viewer: { id: string, apiTokens: Array<{ id: string, name: string, expiresAt: string | null, isExpired: boolean, canWrite: boolean | null, lastUsedAt: string | null, createdAt: string }> } };
 
 export type ApiTokenPageQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type ApiTokenPageQuery = { apiToken: { id: string, name: string, expiresAt: string | null, isExpired: boolean, lastUsedAt: string | null, createdAt: string, permissions: { catalogOperations: Array<CatalogAccessOperation>, households: Array<{ householdId: string, operations: Array<HouseholdAccessOperation>, cats: Array<{ catId: string, readableRecordTypes: Array<AccessRecordType>, writableRecordTypes: Array<AccessRecordType> }> }> } }, viewer: { id: string, canAllowCatalogOperations: boolean }, households: Array<{ id: string, name: string, cats: Array<{ id: string, name: string, memorialDate: string | null }> }> };
+export type ApiTokenPageQuery = { apiToken: { id: string, name: string, expiresAt: string | null, isExpired: boolean, canWrite: boolean | null, lastUsedAt: string | null, createdAt: string } };
 
-export type NewApiTokenPageQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type NewApiTokenPageQuery = { viewer: { id: string, canAllowCatalogOperations: boolean }, households: Array<{ id: string, name: string, cats: Array<{ id: string, name: string, memorialDate: string | null }> }> };
-
-export type ApiTokenFieldsFragment = { id: string, name: string, expiresAt: string | null, isExpired: boolean, lastUsedAt: string | null, createdAt: string };
+export type ApiTokenFieldsFragment = { id: string, name: string, expiresAt: string | null, isExpired: boolean, canWrite: boolean | null, lastUsedAt: string | null, createdAt: string };
 
 export type CreateApiTokenMutationVariables = Exact<{
   input: CreateApiTokenInput;
@@ -146,13 +152,13 @@ export type CreateApiTokenMutationVariables = Exact<{
 
 export type CreateApiTokenMutation = { createApiToken: { token: string, apiToken: { id: string, expiresAt: string | null } } };
 
-export type UpdateApiTokenPermissionsMutationVariables = Exact<{
+export type UpdateApiTokenMutationVariables = Exact<{
   id: string;
-  permissions: AccessPermissionsInput;
+  input: UpdateApiTokenInput;
 }>;
 
 
-export type UpdateApiTokenPermissionsMutation = { updateApiTokenPermissions: { apiToken: { id: string } } };
+export type UpdateApiTokenMutation = { updateApiToken: { apiToken: { id: string, canWrite: boolean | null } } };
 
 export type DeleteApiTokenMutationVariables = Exact<{
   id: string;
@@ -185,6 +191,7 @@ export const ApiTokenFieldsFragmentDoc = new TypedDocumentString(`
   name
   expiresAt
   isExpired
+  canWrite
   lastUsedAt
   createdAt
 }
@@ -203,6 +210,7 @@ export const ApiTokensPageDocument = new TypedDocumentString(`
   name
   expiresAt
   isExpired
+  canWrite
   lastUsedAt
   createdAt
 }`) as unknown as TypedDocumentString<ApiTokensPageQuery, ApiTokensPageQueryVariables>;
@@ -210,66 +218,17 @@ export const ApiTokenPageDocument = new TypedDocumentString(`
     query ApiTokenPage($id: ID!) {
   apiToken(id: $id) {
     ...ApiTokenFields
-    permissions {
-      ...AccessPermissionFields
-    }
   }
-  ...PermissionSubjectFields
 }
     fragment ApiTokenFields on ApiToken {
   id
   name
   expiresAt
   isExpired
+  canWrite
   lastUsedAt
   createdAt
-}
-fragment AccessPermissionFields on AccessPermissions {
-  households {
-    householdId
-    operations
-    cats {
-      catId
-      readableRecordTypes
-      writableRecordTypes
-    }
-  }
-  catalogOperations
-}
-fragment PermissionSubjectFields on Query {
-  viewer {
-    id
-    canAllowCatalogOperations
-  }
-  households {
-    id
-    name
-    cats {
-      id
-      name
-      memorialDate
-    }
-  }
 }`) as unknown as TypedDocumentString<ApiTokenPageQuery, ApiTokenPageQueryVariables>;
-export const NewApiTokenPageDocument = new TypedDocumentString(`
-    query NewApiTokenPage {
-  ...PermissionSubjectFields
-}
-    fragment PermissionSubjectFields on Query {
-  viewer {
-    id
-    canAllowCatalogOperations
-  }
-  households {
-    id
-    name
-    cats {
-      id
-      name
-      memorialDate
-    }
-  }
-}`) as unknown as TypedDocumentString<NewApiTokenPageQuery, NewApiTokenPageQueryVariables>;
 export const CreateApiTokenDocument = new TypedDocumentString(`
     mutation CreateApiToken($input: CreateApiTokenInput!) {
   createApiToken(input: $input) {
@@ -281,15 +240,16 @@ export const CreateApiTokenDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CreateApiTokenMutation, CreateApiTokenMutationVariables>;
-export const UpdateApiTokenPermissionsDocument = new TypedDocumentString(`
-    mutation UpdateApiTokenPermissions($id: ID!, $permissions: AccessPermissionsInput!) {
-  updateApiTokenPermissions(id: $id, permissions: $permissions) {
+export const UpdateApiTokenDocument = new TypedDocumentString(`
+    mutation UpdateApiToken($id: ID!, $input: UpdateApiTokenInput!) {
+  updateApiToken(id: $id, input: $input) {
     apiToken {
       id
+      canWrite
     }
   }
 }
-    `) as unknown as TypedDocumentString<UpdateApiTokenPermissionsMutation, UpdateApiTokenPermissionsMutationVariables>;
+    `) as unknown as TypedDocumentString<UpdateApiTokenMutation, UpdateApiTokenMutationVariables>;
 export const DeleteApiTokenDocument = new TypedDocumentString(`
     mutation DeleteApiToken($id: ID!) {
   deleteApiToken(id: $id)

@@ -22,8 +22,12 @@ import {
   PERMISSION_RECORD_TYPES,
 } from "@/features/external-access/domain/permissionRules";
 import { createFakeRateLimiter } from "@/features/rate-limits/testing/fakeRateLimiter";
-import { createApiToken } from "../application/mutations";
-import type { ApiTokenExpiration } from "../domain/apiToken";
+import {
+  type ApiTokenExpiration,
+  apiTokenExpiresAt,
+  generateApiToken,
+  hashApiToken,
+} from "../domain/apiToken";
 import { type ApiBindings, handleApiRequest } from "./app";
 
 let db: ReturnType<typeof getDb>;
@@ -91,16 +95,24 @@ const READ_ALL: Partial<AccessPermissions> = {
  * ユーザー1 のトークンを発行する。読み取りは、指定しなければユーザー1 の家・猫・記録の種類をすべて許可する。
  * 書き込み・操作は指定したものだけを許可する
  */
+/** 「読む」「書く」に分ける前に発行した、`/api/v1` のトークン */
 async function issue(
   permissions: Partial<AccessPermissions> = {},
   expiration: ApiTokenExpiration = "30d",
 ) {
-  return createApiToken(
-    "user-1",
-    { name: "トークン", expiration },
-    { ...DEFAULT_PERMISSIONS, ...READ_ALL, ...permissions },
-    TEST_D1,
-  );
+  const id = crypto.randomUUID();
+  const token = generateApiToken();
+  await db.insert(apiTokens).values({
+    id,
+    userId: "user-1",
+    name: "トークン",
+    tokenHash: await hashApiToken(token),
+    expiresAt: apiTokenExpiresAt(expiration, new Date()),
+    ...DEFAULT_PERMISSIONS,
+    ...READ_ALL,
+    ...permissions,
+  });
+  return { id, token };
 }
 
 type CallOptions = {
@@ -221,12 +233,7 @@ describe("読み取り", () => {
   });
 
   it("何も許可していないトークンは、家・猫・記録のどれも読み取れない", async () => {
-    const { token } = await createApiToken(
-      "user-1",
-      { name: "トークン", expiration: "30d" },
-      DEFAULT_PERMISSIONS,
-      TEST_D1,
-    );
+    const { token } = await issue(DEFAULT_PERMISSIONS);
 
     expect((await call("/households", { token })).json).toEqual({
       households: [],

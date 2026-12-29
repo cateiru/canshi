@@ -4,14 +4,26 @@ import { API_TOKEN_EXPIRATION_LABEL } from "../domain/labels";
 import type { ApiTokenFieldsFragment } from "./apiTokens.generated";
 import styles from "./describeApiToken.module.css";
 
-/** API トークンの、有効期限・使った日時・発行した日時の表示。期限が切れていれば、そのことも表示する */
+/**
+ * API トークンの、権限・有効期限・使った日時・発行した日時の表示。期限が切れたもの・前の版の API のものは、
+ * 発行し直しが要るとわかるようにする
+ */
 export function describeApiToken({
   expiresAt,
   isExpired,
+  canWrite,
   lastUsedAt,
   createdAt,
 }: ApiTokenFieldsFragment) {
   return {
+    permission:
+      canWrite === null ? (
+        <Badge color="warning">前の版の API 用（発行し直しが必要）</Badge>
+      ) : canWrite ? (
+        "読む・書く"
+      ) : (
+        "読む"
+      ),
     expiry: expiresAt ? (
       <span className={styles.expiry}>
         {formatDateTime(expiresAt)}

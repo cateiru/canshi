@@ -1,7 +1,6 @@
 import {
   accessPermissionsInput,
   accessPermissionsRef,
-  parsePermissionsArg,
 } from "@/features/external-access/presentation/graphql";
 import {
   type GraphqlBuilder,
@@ -9,6 +8,7 @@ import {
 } from "@/features/graphql/presentation/builder";
 import type { GraphqlContext } from "@/features/graphql/presentation/context";
 import {
+  invalidInputError,
   notFoundError,
   parseGraphqlInput,
   rateLimitedError,
@@ -19,9 +19,10 @@ import { viewerRef } from "@/features/users/presentation/graphql";
 import {
   createApiToken,
   deleteApiToken,
-  updateApiTokenPermissions,
+  updateApiTokenCanWrite,
 } from "../application/mutations";
 import { type ApiTokenExpiration, isApiTokenExpired } from "../domain/apiToken";
+import { LEGACY_API_TOKEN_MESSAGE } from "../domain/labels";
 import {
   API_TOKEN_NAME_MAX_LENGTH,
   apiTokenFormSchema,
@@ -52,6 +53,20 @@ const EXPIRATION_VALUES = {
   { value: ApiTokenExpiration; description?: string }
 >;
 
+const PERMISSIONS_DEPRECATION =
+  "権限は「読む」「書く」の 2 つになった。canWrite を使う";
+
+/**
+ * 細かい範囲を選ぶ、前の画面からの保存を断る。範囲を捨てて保存すると、狭い範囲のつもりのトークンが、
+ * すべての家・猫を読めるものになってしまうため
+ */
+const outdatedPermissionsError = () =>
+  invalidInputError({
+    permissions: [
+      "トークンの権限の選び方が変わりました。ページを読み込み直してください",
+    ],
+  });
+
 async function requireApiToken(
   { user, env }: GraphqlContext,
   id: string,
@@ -70,7 +85,7 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
   });
 
   builder.objectType(apiTokenRef(builder), {
-    description: "API（/api/v1）を使うためのトークン",
+    description: "外部接続の API（/api/v2）を使うためのトークン",
     fields: (t) => ({
       id: t.exposeID("id"),
       name: t.exposeString("name"),
@@ -88,8 +103,15 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
         nullable: true,
         description: "最後に使った日時。まだ使っていなければ null",
       }),
+      canWrite: t.exposeBoolean("canWrite", {
+        nullable: true,
+        description:
+          "書き込みを許可しているか。読み取りはいつでもできる。null は、前の版の API（/api/v1）のトークンで、発行し直す必要がある",
+      }),
       permissions: t.expose("permissions", {
         type: accessPermissionsRef(builder),
+        description: "前の版の API（/api/v1）のトークンに許可した範囲",
+        deprecationReason: PERMISSIONS_DEPRECATION,
       }),
       createdAt: t.expose("createdAt", { type: "DateTime" }),
     }),
@@ -128,9 +150,14 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
         description: `${API_TOKEN_NAME_MAX_LENGTH} 文字以内`,
       }),
       expiration: t.field({ type: ApiTokenExpirationEnum, required: true }),
+      canWrite: t.boolean({
+        description:
+          "書き込みを許可するか。省略すると、読み取りだけができるトークンになる",
+      }),
       permissions: t.field({
         type: accessPermissionsInput(builder),
-        required: true,
+        description: "指定すると BAD_USER_INPUT になる",
+        deprecationReason: PERMISSIONS_DEPRECATION,
       }),
     }),
   });
@@ -141,33 +168,60 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
       args: { input: t.arg({ type: CreateApiTokenInput, required: true }) },
       resolve: async (_root, { input }, ctx) => {
         const { user, env } = ctx;
-        const { permissions: permissionsInput, ...values } = input;
+        const { permissions, ...values } = input;
         const parsed = parseGraphqlInput(apiTokenFormSchema, values);
-        const permissions = await parsePermissionsArg(ctx, permissionsInput);
+        if (permissions) {
+          throw outdatedPermissionsError();
+        }
         // 短い時間に大量に発行されないよう、画面と合わせてユーザーごとに数える
         if (
           await isRateLimited("api-token-issue", { userId: user.id }, { env })
         ) {
           throw rateLimitedError();
         }
-        const { id, token } = await createApiToken(
-          user.id,
-          parsed,
-          permissions,
-          env.DB,
-        );
+        const { id, token } = await createApiToken(user.id, parsed, env.DB);
         return { apiToken: await requireApiToken(ctx, id), token };
       },
     }),
   );
 
+  const SavePayload = defineSavePayload(
+    builder,
+    "ApiToken",
+    apiTokenRef(builder),
+    { field: "apiToken" },
+  );
+  const UpdateApiTokenInput = builder.inputType("UpdateApiTokenInput", {
+    fields: (t) => ({
+      canWrite: t.boolean({ description: "書き込みを許可するか" }),
+    }),
+  });
+  builder.mutationField("updateApiToken", (t) =>
+    t.field({
+      type: SavePayload,
+      description:
+        "API トークンの権限を変える。次のリクエストから反映される。前の版の API（/api/v1）のトークンは変えられない",
+      args: {
+        id: t.arg.id({ required: true }),
+        input: t.arg({ type: UpdateApiTokenInput, required: true }),
+      },
+      resolve: async (_root, { id, input: { canWrite } }, ctx) => {
+        const token = await requireApiToken(ctx, id);
+        if (token.canWrite === null) {
+          throw invalidInputError({}, LEGACY_API_TOKEN_MESSAGE);
+        }
+        if (typeof canWrite === "boolean") {
+          await updateApiTokenCanWrite(ctx.user.id, id, canWrite, ctx.env.DB);
+        }
+        return { item: await requireApiToken(ctx, id) };
+      },
+    }),
+  );
   builder.mutationField("updateApiTokenPermissions", (t) =>
     t.field({
-      type: defineSavePayload(builder, "ApiToken", apiTokenRef(builder), {
-        field: "apiToken",
-      }),
-      description:
-        "API トークンに許可する範囲を変える。次のリクエストから反映される",
+      type: SavePayload,
+      description: "使えない。いつも BAD_USER_INPUT になる",
+      deprecationReason: `${PERMISSIONS_DEPRECATION}（updateApiToken）`,
       args: {
         id: t.arg.id({ required: true }),
         permissions: t.arg({
@@ -175,15 +229,8 @@ export function defineApiTokenGraphql(builder: GraphqlBuilder) {
           required: true,
         }),
       },
-      resolve: async (_root, args, ctx) => {
-        const { id } = await requireApiToken(ctx, args.id);
-        await updateApiTokenPermissions(
-          ctx.user.id,
-          id,
-          await parsePermissionsArg(ctx, args.permissions),
-          ctx.env.DB,
-        );
-        return { item: await requireApiToken(ctx, id) };
+      resolve: () => {
+        throw outdatedPermissionsError();
       },
     }),
   );

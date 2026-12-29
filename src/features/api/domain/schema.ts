@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkboxBooleanSchema } from "@/features/shared/checkbox";
 import { API_TOKEN_EXPIRATIONS } from "./apiToken";
 
 export const API_TOKEN_NAME_MAX_LENGTH = 50;
@@ -15,6 +16,7 @@ export const apiTokenFormSchema = z.object({
   expiration: z.enum(API_TOKEN_EXPIRATIONS, {
     error: "有効期限を選択してください",
   }),
+  canWrite: checkboxBooleanSchema,
 });
 
 export type ApiTokenFormInput = z.infer<typeof apiTokenFormSchema>;
