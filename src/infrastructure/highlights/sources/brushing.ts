@@ -26,7 +26,13 @@ export function brushingRecords({
       brushingRecordsTable,
       catIds,
       { from: localDateToUtcMidnight(firstMonth), until },
-      ["performedAt", "shedAmount", "hasMats", "hasSkinIssue"],
+      [
+        "performedAt",
+        "shedAmount",
+        "durationMinutes",
+        "hasMats",
+        "hasSkinIssue",
+      ],
       { owner: ({ catId }) => catId, at: ({ performedAt }) => performedAt },
     ),
     (rows) => {

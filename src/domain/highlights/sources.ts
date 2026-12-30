@@ -148,10 +148,10 @@ export type HighlightHospitalVisit = Pick<
   expense: Pick<ExpenseRecord, "id" | "amountYen"> | null;
 };
 
-/** 1 回のブラッシング。`shedAmount` は、入力していなければ null */
+/** 1 回のブラッシング。`shedAmount`・`durationMinutes` は、入力していなければ null */
 export type HighlightBrushingRecord = Pick<
   BrushingRecord,
-  "performedAt" | "shedAmount" | "hasMats" | "hasSkinIssue"
+  "performedAt" | "shedAmount" | "durationMinutes" | "hasMats" | "hasSkinIssue"
 >;
 
 /**
