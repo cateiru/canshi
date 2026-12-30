@@ -1,6 +1,8 @@
 import type {
+  ExpenseRecord,
   FeedingSchedule,
   FoodProduct,
+  HospitalVisit,
   Medication,
   MedicationDose,
   PoopRecord,
@@ -134,6 +136,17 @@ export type EndedMedicationDay = {
   latestAt: Date;
 };
 
+/** 1 回の通院の記録 */
+export type HighlightHospitalVisit = Pick<
+  HospitalVisit,
+  "visitedAt" | "reason"
+> & {
+  /** ひもづく症状の名前。なければ null */
+  symptomType: string | null;
+  /** 病院代としてひもづく支出。なければ null。いくつもの通院で、1 件の支出を分け合うことがある */
+  expense: Pick<ExpenseRecord, "id" | "amountYen"> | null;
+};
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -184,6 +197,8 @@ export type HighlightSources = {
    * あげた記録のない日は含まない。順番は決まっていない
    */
   endedMedicationDays: readonly EndedMedicationDay[];
+  /** 通院の記録。古い順で、きょうまでのもの */
+  hospitalVisits: readonly HighlightHospitalVisit[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };

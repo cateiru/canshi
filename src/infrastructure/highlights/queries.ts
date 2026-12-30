@@ -8,6 +8,7 @@ import {
   feedingSchedules,
   newFoodProducts,
 } from "./sources/feeding";
+import { hospitalVisits } from "./sources/hospitalVisit";
 import {
   endedMedicationDays,
   medicationDoses,
@@ -44,6 +45,7 @@ const SOURCES: {
   medications,
   medicationDoses,
   endedMedicationDays,
+  hospitalVisits,
   shampooPerformedAts,
 };
 

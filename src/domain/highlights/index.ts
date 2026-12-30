@@ -7,6 +7,7 @@ import { FEEDING_FOOD_TREND_HIGHLIGHTS } from "./cards/feeding/foodTrends";
 import { FEEDING_MEAL_TIME_HIGHLIGHTS } from "./cards/feeding/mealTimes";
 import { FEEDING_MONTH_HIGHLIGHTS } from "./cards/feeding/months";
 import { FEEDING_SCHEDULE_HIGHLIGHTS } from "./cards/feeding/schedules";
+import { HOSPITAL_VISIT_TREND_HIGHLIGHTS } from "./cards/hospitalVisit/trends";
 import { MEDICATION_DOSE_HIGHLIGHTS } from "./cards/medication/doses";
 import { MEDICATION_PERIOD_HIGHLIGHTS } from "./cards/medication/periods";
 import { POOP_ALERT_HIGHLIGHTS } from "./cards/poop/alerts";
@@ -55,6 +56,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   SYMPTOM_CHANGE_HIGHLIGHTS,
   MEDICATION_DOSE_HIGHLIGHTS,
   MEDICATION_PERIOD_HIGHLIGHTS,
+  HOSPITAL_VISIT_TREND_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 
