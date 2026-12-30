@@ -4,6 +4,7 @@ import {
   CONSISTENCY_LABEL,
   CONSISTENCY_ORDER,
 } from "@/domain/poop-records/labels";
+import { countBar } from "../../bars";
 import {
   findSingleTop,
   isInPeriod,
@@ -15,7 +16,6 @@ import type { HighlightChartValue } from "../../charts";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount, formatTenths } from "../../labels";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
-import { countBar } from "./countBar";
 
 const DAYS_PER_WEEK = 7;
 

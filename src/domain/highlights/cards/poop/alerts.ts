@@ -1,15 +1,10 @@
-import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
-import { markDays, recentPeriod, usualInterval } from "../../calculations";
+import { countBar } from "../../bars";
+import { usualInterval } from "../../calculations";
 import type { HighlightChartValue } from "../../charts";
-import {
-  defineHighlightSet,
-  type HighlightCard,
-  type HighlightContent,
-  type HighlightContext,
-} from "../../definition";
-import { formatCount, formatMonthDay } from "../../labels";
+import { defineHighlightSet, type HighlightCard } from "../../definition";
+import { formatCount } from "../../labels";
+import { recordedDaysContent } from "../../recordedDays";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
-import { countBar } from "./countBar";
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
@@ -26,7 +21,7 @@ const elapsed: HighlightCard<PoopRecords> = {
   group: "attention",
   recordTypes: ["poop"],
   evaluate(records, { now }) {
-    const ats = records.map(({ occurredAt }) => occurredAt);
+    const ats = occurredAtsOf(records);
     const latestAt = ats[ats.length - 1];
     // 1 日に何度も記録した日だけで「ふだん」が決まらないよう、直近の数回ではなく 30 日のすべてで平均する
     const usualMs = usualInterval(ats, ats.length);
@@ -65,11 +60,12 @@ const blood: HighlightCard<PoopRecords> = {
   kind: "poopBlood",
   group: "attention",
   recordTypes: ["poop"],
-  evaluate: (records, context) =>
-    evaluateMixed(
-      "血",
-      records.filter(({ hasBlood }) => hasBlood),
-      context,
+  evaluate: (records, { today }) =>
+    recordedDaysContent(
+      "血が混じったうんち",
+      occurredAtsOf(records.filter(({ hasBlood }) => hasBlood)),
+      today,
+      POOP_RECORD_DAYS,
     ),
 };
 
@@ -78,11 +74,12 @@ const foreignObject: HighlightCard<PoopRecords> = {
   kind: "poopForeignObject",
   group: "attention",
   recordTypes: ["poop"],
-  evaluate: (records, context) =>
-    evaluateMixed(
-      "異物",
-      records.filter(({ hasForeignObject }) => hasForeignObject),
-      context,
+  evaluate: (records, { today }) =>
+    recordedDaysContent(
+      "異物が混じったうんち",
+      occurredAtsOf(records.filter(({ hasForeignObject }) => hasForeignObject)),
+      today,
+      POOP_RECORD_DAYS,
     ),
 };
 
@@ -125,36 +122,8 @@ export const POOP_ALERT_HIGHLIGHTS = defineHighlightSet<PoopRecords>(
   [elapsed, blood, foreignObject, unusualColor],
 );
 
-/** `name` が混じっていた記録（古い順）を、30 日のどの日にあったかと一緒に伝える */
-function evaluateMixed(
-  name: string,
-  mixed: PoopRecords,
-  { today }: HighlightContext,
-): HighlightContent | null {
-  const latest = mixed.at(-1);
-  if (!latest) {
-    return null;
-  }
-  const period = recentPeriod(today, POOP_RECORD_DAYS);
-  const days = markDays(
-    period,
-    mixed.map(({ occurredAt }) => occurredAt),
-  );
-  return {
-    recordedAt: latest.occurredAt,
-    text: `${name}が混じったうんちが、この${formatCount(POOP_RECORD_DAYS, "日")}で${formatCount(mixed.length, "回")}ありました。`,
-    chart: {
-      type: "day",
-      days,
-      startLabel: formatMonthDay(period.from),
-      endLabel: "きょう",
-      // 2 日以上あるときは、どの印の日付かわからなくなるため付けない
-      markedLabel:
-        days.filter(({ isMarked }) => isMarked).length === 1
-          ? formatMonthDay(getNaiveLocalDateParts(latest.occurredAt))
-          : null,
-    },
-  };
+function occurredAtsOf(records: PoopRecords): Date[] {
+  return records.map(({ occurredAt }) => occurredAt);
 }
 
 function hoursBar(
