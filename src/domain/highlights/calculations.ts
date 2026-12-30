@@ -126,8 +126,6 @@ export type TimeCluster = {
   toMinutes: number;
   /** この時間帯の記録が、すべての記録に占める割合（0〜1） */
   share: number;
-  /** この時間帯に記録のある日の数。日付をまたぐ時間帯は、始まりの日の 1 日と数える */
-  dayCount: number;
 };
 
 /** 時間帯の長さの上限（分） */
@@ -135,25 +133,30 @@ const TIME_CLUSTER_MINUTES = 2 * 60;
 
 /**
  * 記録の時刻が 2 時間以内にまとまっている時間帯を、記録の多い順に返す。
- * 朝と夜のように 2 つ以上あるときは、割合が `minShare` 以上のものをすべて返す
+ * 朝と夜のように 2 つ以上あるときは、割合が `minShare` 以上のものをすべて返す。
+ * `minDays` を渡すと、記録のある日がその数に満たない時間帯を除く（日付をまたぐ時間帯は、始まりの日の 1 日と数える）
  */
 export function findTimeClusters(
   ats: readonly Date[],
   minShare: number,
+  minDays = 1,
 ): TimeCluster[] {
   const clusters: TimeCluster[] = [];
   let rest = ats;
   while (rest.length > 0) {
-    const densest = bestWindow(rest, ({ records }) => [records.length]);
+    // 選んだ後に日数で除くと、重なっていて日数の足りる時間帯も一緒に失うため、選ぶときに見る
+    const densest = bestWindow(rest, ({ records, dayCount }) => [
+      Number(dayCount >= minDays),
+      records.length,
+    ]);
     const share = densest.records.length / ats.length;
-    if (share < minShare) {
+    if (densest.dayCount < minDays || share < minShare) {
       break;
     }
     clusters.push({
       fromMinutes: densest.from,
       toMinutes: (densest.from + densest.span) % MINUTES_PER_DAY,
       share,
-      dayCount: densest.dayCount,
     });
     rest = rest.filter((at) => !densest.records.includes(at));
   }

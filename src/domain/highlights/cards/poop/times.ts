@@ -17,9 +17,11 @@ const usualTime: HighlightCard<readonly Date[]> = {
   group: "habit",
   recordTypes: ["poop"],
   evaluate(ats) {
-    const clusters = findTimeClusters(ats, MIN_CLUSTER_SHARE)
-      .filter(({ dayCount }) => dayCount >= MIN_CLUSTER_DAYS)
-      .sort((a, b) => a.fromMinutes - b.fromMinutes);
+    const clusters = findTimeClusters(
+      ats,
+      MIN_CLUSTER_SHARE,
+      MIN_CLUSTER_DAYS,
+    ).sort((a, b) => a.fromMinutes - b.fromMinutes);
     if (ats.length < MIN_TIMED_RECORDS || clusters.length === 0) {
       return null;
     }

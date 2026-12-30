@@ -175,14 +175,14 @@ describe("findTimeClusters", () => {
     ]);
   });
 
-  it("時間帯に記録のある日を数える。日付をまたぐときは、またいだ先も同じ日と数える", () => {
-    const dayCountOf = (...dateTimes: string[]) =>
-      findTimeClusters(dateTimes.map(at), 1)[0].dayCount;
+  it("記録のある日が足りない時間帯は除く。日付をまたぐときは、またいだ先も同じ日と数える", () => {
+    const countOf = (minDays: number, ...dateTimes: string[]) =>
+      findTimeClusters(dateTimes.map(at), 1, minDays).length;
+    const days = ["2026-12-20T09:00", "2026-12-20T09:30", "2026-12-22T10:00"];
 
-    expect(
-      dayCountOf("2026-12-20T09:00", "2026-12-20T09:30", "2026-12-22T10:00"),
-    ).toBe(2);
-    expect(dayCountOf("2026-12-20T23:30", "2026-12-21T00:30")).toBe(1);
+    expect(countOf(2, ...days)).toBe(1);
+    expect(countOf(3, ...days)).toBe(0);
+    expect(countOf(2, "2026-12-20T23:30", "2026-12-21T00:30")).toBe(0);
   });
 
   it("記録がなければ空になる", () => {
