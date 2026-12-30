@@ -2,6 +2,7 @@ import type {
   FeedingSchedule,
   FoodProduct,
   PoopRecord,
+  VomitRecord,
   WaterRecord,
   WeightRecord,
 } from "@/db/schema";
@@ -84,6 +85,12 @@ export type HighlightWeightRecord = Pick<
   "occurredAt" | "catWeightKg" | "bcs"
 >;
 
+/** 1 回の嘔吐 */
+export type HighlightVomitRecord = Pick<
+  VomitRecord,
+  "occurredAt" | "hasBlood" | "hasForeignObject"
+>;
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -116,6 +123,8 @@ export type HighlightSources = {
   waterMonths: readonly MonthlyAverage[];
   /** 体重の記録。古い順で、きょうまでのもの */
   weightRecords: readonly HighlightWeightRecord[];
+  /** 嘔吐の記録。古い順で、きょうまでのもの */
+  vomitRecords: readonly HighlightVomitRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };

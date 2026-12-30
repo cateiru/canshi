@@ -3,12 +3,11 @@ import {
   diffDays,
   getNaiveLocalDateParts,
   type LocalDate,
-  localDateKey,
   localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
 import { shampooDueDate } from "@/domain/notifications/rules/shampooElapsed";
-import { toDays, usualInterval } from "../calculations";
-import type { HighlightChartValue } from "../charts";
+import { daysBar } from "../bars";
+import { distinctDays, toDays, usualInterval } from "../calculations";
 import { defineHighlightSet, type HighlightCard } from "../definition";
 import { formatCount, formatMonthDay } from "../labels";
 import type { HighlightSources } from "../sources";
@@ -177,27 +176,6 @@ export const SHAMPOO_HIGHLIGHTS = defineHighlightSet<ShampooInput>(
   },
   [intervalExceeded, yearCount, usualIntervalDays, elapsed],
 );
-
-/** 記録のある日を、重複なしで古い順に並べる */
-function distinctDays(ats: readonly Date[]): LocalDate[] {
-  const days = ats.map(getNaiveLocalDateParts);
-  return [
-    ...new Map(days.map((day) => [localDateKey(day), day] as const)).values(),
-  ];
-}
-
-function daysBar(
-  label: string,
-  days: number,
-  isEmphasized: boolean,
-): HighlightChartValue {
-  return {
-    label,
-    value: days,
-    valueText: formatCount(days, "日"),
-    isEmphasized,
-  };
-}
 
 /** 続けて行った 2 回の間隔 */
 function intervalBar(from: LocalDate, to: LocalDate, isEmphasized: boolean) {

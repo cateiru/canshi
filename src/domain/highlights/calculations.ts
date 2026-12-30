@@ -61,6 +61,14 @@ export function markDays(
   });
 }
 
+/** 記録のある日を、重複なしで並べる。`ats` を古い順に渡せば、古い順になる */
+export function distinctDays(ats: readonly Date[]): LocalDate[] {
+  const days = ats.map(getNaiveLocalDateParts);
+  return [
+    ...new Map(days.map((day) => [localDateKey(day), day] as const)).values(),
+  ];
+}
+
 /** `lastDay` の月までの `count` か月を、古い順に並べる。どれも、月のはじめの日 */
 export function recentMonths(lastDay: LocalDate, count: number): LocalDate[] {
   const lastMonth = { ...lastDay, day: 1 };

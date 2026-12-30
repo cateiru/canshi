@@ -11,6 +11,7 @@ import {
 import { notificationSettings } from "./sources/notificationSettings";
 import { poopRecords } from "./sources/poop";
 import { shampooPerformedAts } from "./sources/shampoo";
+import { vomitRecords } from "./sources/vomit";
 import { waterMonths, waterRecords } from "./sources/water";
 import { weightRecords } from "./sources/weight";
 
@@ -31,6 +32,7 @@ const SOURCES: {
   waterRecords,
   waterMonths,
   weightRecords,
+  vomitRecords,
   shampooPerformedAts,
 };
 

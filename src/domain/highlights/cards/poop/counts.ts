@@ -4,6 +4,7 @@ import {
   getNaiveLocalDateParts,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
+import { countBar } from "../../bars";
 import {
   daysInPeriod,
   isInPeriod,
@@ -13,7 +14,6 @@ import {
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount, formatWeekday } from "../../labels";
 import type { HighlightPoopRecord } from "../../sources";
-import { countBar } from "./countBar";
 
 const DAYS_PER_WEEK = 7;
 

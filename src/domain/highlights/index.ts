@@ -12,6 +12,8 @@ import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
 import { POOP_TIME_HIGHLIGHTS } from "./cards/poop/times";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
+import { VOMIT_RECENT_HIGHLIGHTS } from "./cards/vomit/recent";
+import { VOMIT_TREND_HIGHLIGHTS } from "./cards/vomit/trends";
 import { WATER_CARE_HIGHLIGHTS } from "./cards/water/care";
 import { WATER_INTAKE_HIGHLIGHTS } from "./cards/water/intake";
 import { WATER_MONTH_HIGHLIGHTS } from "./cards/water/months";
@@ -43,6 +45,8 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   WEIGHT_BCS_HIGHLIGHTS,
   WEIGHT_STABLE_HIGHLIGHTS,
   WEIGHT_MILESTONE_HIGHLIGHTS,
+  VOMIT_RECENT_HIGHLIGHTS,
+  VOMIT_TREND_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 
