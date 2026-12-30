@@ -774,6 +774,25 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual(["継続中の症状が2件あります。"]);
   });
 
+  it("症状の状態の変化は、日本時間の日付で数える", async () => {
+    await insertSymptom("下痢", "2026-12-04", [
+      ["2026-12-04T01:00:00Z", "ongoing"],
+      // 日本時間では 12 月 10 日の 0 時
+      ["2026-12-09T15:00:00Z", "resolved"],
+    ]);
+    await insertSymptom("涙目", "2026-12-10", [
+      ["2026-12-10T01:00:00Z", "ongoing"],
+      // 日本時間では 12 月 16 日の 0 時。きょうまで 7 日
+      ["2026-12-15T15:00:00Z", "improving"],
+    ]);
+
+    expect(await readTexts()).toEqual([
+      "「涙目」が始まってから、12日たちました。いまは「改善」です。",
+      "「涙目」が、「改善」になりました。",
+      "「下痢」は、6日で解消しました。",
+    ]);
+  });
+
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
     await insertShampoos("cat-1", DATES);
     const error = new Error("不具合");
