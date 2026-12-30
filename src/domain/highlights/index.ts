@@ -8,6 +8,7 @@ import { FEEDING_MEAL_TIME_HIGHLIGHTS } from "./cards/feeding/mealTimes";
 import { FEEDING_MONTH_HIGHLIGHTS } from "./cards/feeding/months";
 import { FEEDING_SCHEDULE_HIGHLIGHTS } from "./cards/feeding/schedules";
 import { POOP_ALERT_HIGHLIGHTS } from "./cards/poop/alerts";
+import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
 import { type Highlight, sortHighlights } from "./highlight";
@@ -23,6 +24,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   FEEDING_AMOUNT_HIGHLIGHTS,
   FEEDING_MONTH_HIGHLIGHTS,
   POOP_ALERT_HIGHLIGHTS,
+  POOP_CONSISTENCY_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 

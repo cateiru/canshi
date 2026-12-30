@@ -15,7 +15,7 @@ export function poopRecords(context: HighlightSourceContext) {
       poopRecordsTable,
       context.catIds,
       recentDays(POOP_RECORD_DAYS, context),
-      ["occurredAt", "color", "hasBlood", "hasForeignObject"],
+      ["occurredAt", "consistency", "color", "hasBlood", "hasForeignObject"],
       { owner: ({ catId }) => catId, at: ({ occurredAt }) => occurredAt },
     ),
     (rows) => {

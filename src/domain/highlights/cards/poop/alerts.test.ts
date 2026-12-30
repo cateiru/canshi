@@ -8,6 +8,7 @@ type PoopValues = Partial<Omit<HighlightPoopRecord, "occurredAt">>;
 /** `at`（`2026-12-22T09:00`）のうんち */
 const poop = (at: string, values: PoopValues = {}): HighlightPoopRecord => ({
   occurredAt: new Date(`${at}:00Z`),
+  consistency: "normal",
   color: null,
   hasBlood: false,
   hasForeignObject: false,

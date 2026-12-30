@@ -445,6 +445,7 @@ describe("Cat.highlights", () => {
     await insertPoops(["2026-11-23T00:00:00", "2026-12-22T23:59:59"], {
       hasBlood: true,
       color: "赤",
+      consistency: "liquid",
     });
     await insertPoops(["2026-11-22T23:59:59", "2026-12-23T00:00:00"], {
       hasBlood: true,
@@ -463,11 +464,12 @@ describe("Cat.highlights", () => {
 
     await insertPoops(
       ["2026-12-09T08:00:00", "2026-12-08T08:00:00", "2026-12-07T08:00:00"],
-      { color: "茶色", hasForeignObject: true },
+      { color: "茶色", hasForeignObject: true, consistency: "soft" },
     );
     expect(await readTexts()).toEqual([
       "血が混じったうんちが、この30日で2回ありました。",
       "いつもと違う色の記録が、2回ありました。",
+      "「柔らかい」「液体」が、5回続きました。",
       "異物が混じったうんちが、この30日で3回ありました。",
     ]);
   });
