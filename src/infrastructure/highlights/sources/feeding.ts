@@ -1,15 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  isNull,
-  max,
-  min,
-  notExists,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, isNull, min, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { withinDateRange } from "@/db/dateRange";
 import { catIdsTable, groupByOwner } from "@/db/recordPages";
@@ -21,28 +10,27 @@ import {
   foodProducts,
 } from "@/db/schema";
 import { leftoverAmountOf } from "@/domain/feeding-records/approximateAmounts";
-import { recentMonths } from "@/domain/highlights/calculations";
 import {
-  FEEDING_MONTHS,
   FEEDING_RECORD_DAYS,
   NEW_FOOD_PRODUCT_DAYS,
 } from "@/domain/highlights/sources";
-import {
-  getNaiveLocalDateParts,
-  localDateToUtcMidnight,
-} from "@/domain/notifications/rules/localDate";
 import {
   FEEDING_ESTIMATE_COLUMNS,
   feedingItemsQuery,
   groupFeedingItems,
 } from "@/infrastructure/feeding-records/queries";
 import {
+  dayColumns,
+  dayGroup,
+  isKnownDay,
+  monthlyAverages,
+  recentMonthsRange,
+} from "../monthlyAverages";
+import {
   type HighlightSourceContext,
   highlightSource,
   recentDays,
 } from "../source";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** きょうまでの、最近のごはんの記録。毎日増えるため、カードに要る日数だけを読む */
 export function feedingRecords(context: HighlightSourceContext) {
@@ -80,28 +68,13 @@ export function feedingRecords(context: HighlightSourceContext) {
   );
 }
 
-/**
- * きのうまでの 1 年の、月ごとのカロリー。1 年分の明細を読み込まずに済むよう、日ごとの合計と月ごとの平均を
- * SQL で求める。合計が小さく見えないよう、推定値のない明細がある日は、日ごと除く（`toDailyTotals` と同じ）
- */
-export function feedingMonths({ db, catIds, until }: HighlightSourceContext) {
-  const today = new Date(until.getTime() - MS_PER_DAY);
-  const yesterday = new Date(today.getTime() - MS_PER_DAY);
-  const [firstMonth] = recentMonths(
-    getNaiveLocalDateParts(yesterday),
-    FEEDING_MONTHS,
-  );
+/** きのうまでの 1 年の、月ごとのカロリー。推定値のない明細がある日は、日ごと除く（`toDailyTotals` と同じ） */
+export function feedingMonths(context: HighlightSourceContext) {
   const { occurredAt } = feedingRecordsTable;
-  const days = db
-    .select({
-      catId: sql<string>`cat_ids.value`.as("cat_id"),
-      month: sql<string>`strftime('%Y-%m', ${occurredAt}, 'unixepoch')`.as(
-        "month",
-      ),
-      kcal: sql<number>`sum(${feedingRecordItems.estimatedKcal})`.as("kcal"),
-      latestAt: sql<number>`max(${occurredAt})`.as("latest_at"),
-    })
-    .from(catIdsTable(catIds))
+  const { estimatedIntakeG, estimatedKcal } = feedingRecordItems;
+  const days = context.db
+    .select(dayColumns(occurredAt, estimatedKcal))
+    .from(catIdsTable(context.catIds))
     .innerJoin(
       feedingRecordsTable,
       sql`${feedingRecordsTable.catId} = cat_ids.value`,
@@ -113,41 +86,13 @@ export function feedingMonths({ db, catIds, until }: HighlightSourceContext) {
     .where(
       and(
         isNull(feedingRecordsTable.deletedAt),
-        withinDateRange(occurredAt, {
-          from: localDateToUtcMidnight(firstMonth),
-          until: today,
-        }),
+        withinDateRange(occurredAt, recentMonthsRange(context)),
       ),
     )
-    // 日時は naive UTC の秒なので、割り算で日ごとに分けられる
-    .groupBy(sql`cat_ids.value`, sql`${occurredAt} / ${sql.raw("86400")}`)
-    .having(
-      and(
-        eq(count(), count(feedingRecordItems.estimatedIntakeG)),
-        eq(count(), count(feedingRecordItems.estimatedKcal)),
-      ),
-    )
+    .groupBy(...dayGroup(occurredAt))
+    .having(and(isKnownDay(estimatedIntakeG), isKnownDay(estimatedKcal)))
     .as("days");
-  return highlightSource(
-    db
-      .select({
-        ownerId: days.catId,
-        record: {
-          month: days.month,
-          averageKcal: sql<number>`avg(${days.kcal})`.as("average_kcal"),
-          dayCount: count().as("day_count"),
-          latestAt: sql<Date>`${max(days.latestAt)}`
-            .mapWith(occurredAt)
-            .as("latest_record_at"),
-        },
-      })
-      .from(days)
-      .groupBy(sql`${days.catId}`, sql`${days.month}`),
-    (rows) => {
-      const monthsByCat = groupByOwner(rows);
-      return (catId) => monthsByCat.get(catId) ?? [];
-    },
-  );
+  return monthlyAverages(context, days);
 }
 
 /** 猫のいる家の「ごはんの時間」 */

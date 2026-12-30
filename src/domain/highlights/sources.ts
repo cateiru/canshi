@@ -10,8 +10,19 @@ import type { ResolvedNotificationSettings } from "@/domain/notifications/rules"
 /** ごはんの記録を読む日数。きょうと、きのうまでの 30 日 */
 export const FEEDING_RECORD_DAYS = 1 + 30;
 
-/** ごはんの月ごとのカロリーを読む月の数。きのうの月を含む */
-export const FEEDING_MONTHS = 12;
+/** 月ごとの平均を読む月の数。きのうの月を含む */
+export const HIGHLIGHT_MONTHS = 12;
+
+/** 1 か月の、1 日あたりの平均。1 日の合計がわからない日と、記録のない日は数えない */
+export type MonthlyAverage = {
+  /** YYYY-MM */
+  month: string;
+  average: number;
+  /** 平均に入れた日の数 */
+  dayCount: number;
+  /** 平均に入れた記録のうち、いちばん新しいものの日時 */
+  latestAt: Date;
+};
 
 /** 1 回のごはん */
 export type HighlightFeedingRecord = {
@@ -26,18 +37,6 @@ export type HighlightFeedingItem = FeedingEstimateRecord["items"][number] &
     /** 残した量（商品の単位）。あいまいモードでは推定した量で、推定できなければ null */
     leftoverAmount: number | null;
   };
-
-/** ごはんの 1 か月。1 日の合計がわからない日（基準量のない記録がある日）と、記録のない日は数えない */
-export type FeedingMonth = {
-  /** YYYY-MM */
-  month: string;
-  /** 1 日あたりの平均 */
-  averageKcal: number;
-  /** 平均に入れた日の数 */
-  dayCount: number;
-  /** 平均に入れた記録のうち、いちばん新しいものの日時 */
-  latestAt: Date;
-};
 
 /** はじめて記録したごはん商品を伝える日数 */
 export const NEW_FOOD_PRODUCT_DAYS = 14;
@@ -83,8 +82,11 @@ export type HighlightSources = {
   notificationSettings: ResolvedNotificationSettings;
   /** きょうまでの `FEEDING_RECORD_DAYS` 日間の、ごはんの記録。順番は決まっていない */
   feedingRecords: readonly HighlightFeedingRecord[];
-  /** きのうまでの `FEEDING_MONTHS` か月の、月ごとのカロリー。合計のわかる日がない月は含まない。順番は決まっていない */
-  feedingMonths: readonly FeedingMonth[];
+  /**
+   * きのうまでの `HIGHLIGHT_MONTHS` か月の、月ごとのカロリー。基準量のない記録がある日は数えず、数える日のない月は
+   * 含まない。順番は決まっていない
+   */
+  feedingMonths: readonly MonthlyAverage[];
   /** 猫のいる家の「ごはんの時間」。順番は決まっていない */
   feedingSchedules: readonly Pick<
     FeedingSchedule,
