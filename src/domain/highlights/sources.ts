@@ -1,6 +1,8 @@
 import type {
   FeedingSchedule,
   FoodProduct,
+  Medication,
+  MedicationDose,
   PoopRecord,
   Symptom,
   VomitRecord,
@@ -104,6 +106,21 @@ export type HighlightSymptomStatusChange = SymptomStatusChange & {
   symptomId: string;
 };
 
+/** 1 つの服薬予定 */
+export type HighlightMedication = Pick<
+  Medication,
+  "id" | "dosesPerDay" | "startDate" | "endDate" | "archivedAt"
+>;
+
+/** 投薬の記録を読む日数。きょうと、きのうまでの 14 日 */
+export const MEDICATION_DOSE_DAYS = 1 + 14;
+
+/** 1 回の投薬 */
+export type HighlightMedicationDose = Pick<
+  MedicationDose,
+  "medicationId" | "occurredAt" | "wasAdministered"
+>;
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -145,6 +162,10 @@ export type HighlightSources = {
    * 状態が変わっていても、ここにない症状がある
    */
   symptomStatusChanges: readonly HighlightSymptomStatusChange[];
+  /** 服薬予定。始める日の古い順で、これから始めるものと、服薬歴に入ったものも含む */
+  medications: readonly HighlightMedication[];
+  /** きょうまでの `MEDICATION_DOSE_DAYS` 日間の、投薬の記録。古い順で、あげられなかった記録も含む */
+  medicationDoses: readonly HighlightMedicationDose[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
