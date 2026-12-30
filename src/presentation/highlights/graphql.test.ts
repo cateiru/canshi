@@ -653,6 +653,34 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toContain("前回より0.25kg増えました。");
   });
 
+  it("BCS・体重の幅と、お迎えからの成長・測定の時期を読む", async () => {
+    await insertWeights([
+      ["2026-10-10", 4.12],
+      ["2026-11-10", 4.15],
+    ]);
+    await insertWeights([["2026-12-01", 4.2]], { bcs: 3 });
+    // 通知の設定がなければ、14 日で「体重測定のお願い」の期間がたつ
+    expect(await readTexts()).toEqual([
+      "前回より0.05kg増えました。",
+      "前回の測定から、21日たちました。",
+      "この3ヶ月は、4.1〜4.2kgのあいだです。",
+    ]);
+
+    await insertWeights([["2026-12-20", 4.18]], { bcs: 4 });
+    await insertWeights([["2026-07-10", 1.4]]);
+    await db
+      .update(cats)
+      .set({ birthDate: "2026-05-01", adoptedAt: "2026-07-01" })
+      .where(eq(cats.id, "cat-1"));
+    expect(await readTexts()).toEqual([
+      "BCSが、3（理想体重）から4（やや肥満）になりました。",
+      "前回より0.02kg減りました。",
+      "この5ヶ月で2.78kg増えました。",
+      "お迎えのときから、2.9倍の体重になりました。",
+      "この3ヶ月は、4.1〜4.2kgのあいだです。",
+    ]);
+  });
+
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {
     await insertShampoos("memorial", DATES);
 
