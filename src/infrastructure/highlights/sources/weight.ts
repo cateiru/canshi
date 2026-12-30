@@ -5,13 +5,13 @@ import { type HighlightSourceContext, highlightSource } from "../source";
 /** 体重の記録。古い順 */
 export function weightRecords({ db, catIds, until }: HighlightSourceContext) {
   return highlightSource(
-    // 「これまででいちばん重い」を決めるのに、すべての記録が要る（ふつうは月に数回で、長く使っても多くない）
+    // 「これまででいちばん重い」や「前回のBCS」を決めるのに、すべての記録が要る（ふつうは月に数回で、長く使っても多くない）
     recordsInRangeQuery(
       db,
       weightRecordsTable,
       catIds,
       { from: null, until },
-      ["occurredAt", "catWeightKg"],
+      ["occurredAt", "catWeightKg", "bcs"],
       { owner: ({ catId }) => catId, at: ({ occurredAt }) => occurredAt },
     ),
     (rows) => {

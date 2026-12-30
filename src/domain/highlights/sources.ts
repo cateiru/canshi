@@ -81,7 +81,7 @@ export type HighlightWaterRecord = Pick<
 /** 1 回の体重測定 */
 export type HighlightWeightRecord = Pick<
   WeightRecord,
-  "occurredAt" | "catWeightKg"
+  "occurredAt" | "catWeightKg" | "bcs"
 >;
 
 /**
