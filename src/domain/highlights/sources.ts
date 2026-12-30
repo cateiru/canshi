@@ -1,4 +1,9 @@
-import type { FeedingSchedule, FoodProduct, PoopRecord } from "@/db/schema";
+import type {
+  FeedingSchedule,
+  FoodProduct,
+  PoopRecord,
+  WaterRecord,
+} from "@/db/schema";
 import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
 import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
 
@@ -60,6 +65,15 @@ export type HighlightPoopRecord = Pick<
   | "hasForeignObject"
 >;
 
+/** 水の記録を読む日数。きょうと、きのうまでの 4 週間 */
+export const WATER_RECORD_DAYS = 1 + 28;
+
+/** 1 回の水 */
+export type HighlightWaterRecord = Pick<
+  WaterRecord,
+  "occurredAt" | "estimatedIntakeMl" | "hasSpill"
+>;
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -80,6 +94,8 @@ export type HighlightSources = {
   newFoodProducts: readonly NewFoodProduct[];
   /** きょうまでの `POOP_RECORD_DAYS` 日間の、うんちの記録。古い順 */
   poopRecords: readonly HighlightPoopRecord[];
+  /** きょうまでの `WATER_RECORD_DAYS` 日間の、水の記録。古い順 */
+  waterRecords: readonly HighlightWaterRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
