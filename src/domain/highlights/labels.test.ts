@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { formatAroundTime } from "./labels";
+import { formatAroundTime, formatAroundTimeRange } from "./labels";
 
 it.each([
   ["00:00", "夜中0時ごろ"],
@@ -16,7 +16,20 @@ it.each([
   ["23:30", "夜11時半ごろ"],
   ["23:45", "夜中0時ごろ"],
 ])("%s を「%s」と表す", (time, text) => {
-  const [hours, minutes] = time.split(":").map(Number);
-
-  expect(formatAroundTime(hours * 60 + minutes)).toBe(text);
+  expect(formatAroundTime(toMinutes(time))).toBe(text);
 });
+
+it.each([
+  ["09:05", "10:10", "朝9時から10時ごろ"],
+  ["09:15", "09:45", "朝9時半から10時ごろ"],
+  ["09:00", "09:14", "朝9時ごろ"],
+  ["10:00", "12:00", "朝10時から昼12時ごろ"],
+  ["23:10", "00:50", "夜11時から夜中1時ごろ"],
+])("%s から %s までを「%s」と表す", (from, to, text) => {
+  expect(formatAroundTimeRange(toMinutes(from), toMinutes(to))).toBe(text);
+});
+
+function toMinutes(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}

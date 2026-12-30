@@ -133,18 +133,24 @@ const TIME_CLUSTER_MINUTES = 2 * 60;
 
 /**
  * 記録の時刻が 2 時間以内にまとまっている時間帯を、記録の多い順に返す。
- * 朝と夜のように 2 つ以上あるときは、割合が `minShare` 以上のものをすべて返す
+ * 朝と夜のように 2 つ以上あるときは、割合が `minShare` 以上のものをすべて返す。
+ * `minDays` を渡すと、記録のある日がその数に満たない時間帯を除く（日付をまたぐ時間帯は、始まりの日の 1 日と数える）
  */
 export function findTimeClusters(
   ats: readonly Date[],
   minShare: number,
+  minDays = 1,
 ): TimeCluster[] {
   const clusters: TimeCluster[] = [];
   let rest = ats;
   while (rest.length > 0) {
-    const densest = bestWindow(rest, ({ records }) => [records.length]);
+    // 選んだ後に日数で除くと、重なっていて日数の足りる時間帯も一緒に失うため、選ぶときに見る
+    const densest = bestWindow(rest, ({ records, dayCount }) => [
+      Number(dayCount >= minDays),
+      records.length,
+    ]);
     const share = densest.records.length / ats.length;
-    if (share < minShare) {
+    if (densest.dayCount < minDays || share < minShare) {
       break;
     }
     clusters.push({

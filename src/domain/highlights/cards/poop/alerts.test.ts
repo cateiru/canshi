@@ -9,6 +9,7 @@ type PoopValues = Partial<Omit<HighlightPoopRecord, "occurredAt">>;
 const poop = (at: string, values: PoopValues = {}): HighlightPoopRecord => ({
   occurredAt: new Date(`${at}:00Z`),
   consistency: "normal",
+  amount: null,
   color: null,
   hasBlood: false,
   hasForeignObject: false,

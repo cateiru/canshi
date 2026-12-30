@@ -33,10 +33,35 @@ const TIMES_OF_DAY = [
 
 /** 時刻（0 時からの分数）を 30 分刻みに丸めて、「朝7時ごろ」「夜7時半ごろ」と表す */
 export function formatAroundTime(minutes: number): string {
+  const { name, time } = roundTime(minutes);
+  return `${name}${time}ごろ`;
+}
+
+/**
+ * 時間帯を 30 分刻みに丸めて、「朝9時から10時ごろ」と表す。終わりの呼び方は、始まりと違うときだけ付ける
+ * （「朝10時から昼12時ごろ」）。丸めて同じ時刻になれば「朝9時ごろ」にする
+ */
+export function formatAroundTimeRange(from: number, to: number): string {
+  const start = roundTime(from);
+  const end = roundTime(to);
+  if (start.name === end.name && start.time === end.time) {
+    return formatAroundTime(from);
+  }
+  return `${start.name}${start.time}から${start.name === end.name ? "" : end.name}${end.time}ごろ`;
+}
+
+function roundTime(minutes: number) {
   const rounded = (Math.round(minutes / 30) * 30) % MINUTES_PER_DAY;
   const hour = Math.floor(rounded / 60);
-  const name = TIMES_OF_DAY.findLast(({ from }) => hour >= from)?.name;
-  return `${name}${hour > 12 ? hour - 12 : hour}時${rounded % 60 === 0 ? "" : "半"}ごろ`;
+  return {
+    name: TIMES_OF_DAY.findLast(({ from }) => hour >= from)?.name,
+    time: `${hour > 12 ? hour - 12 : hour}時${rounded % 60 === 0 ? "" : "半"}`,
+  };
+}
+
+/** 記録の時刻を、早い順に重複なしで並べる（HH:MM）。時刻の線に使う */
+export function formatClockTimes(ats: readonly Date[]): string[] {
+  return [...new Set(ats.map((at) => at.toISOString().slice(11, 16)))].sort();
 }
 
 /** 「11月8日」 */

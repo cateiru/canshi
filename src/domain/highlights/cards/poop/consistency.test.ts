@@ -19,6 +19,7 @@ const poop = (
 ): HighlightPoopRecord => ({
   occurredAt: localDateToUtcMidnight(addDays(parseDateOnly(TODAY), -daysAgo)),
   consistency,
+  amount: null,
   color: null,
   hasBlood: false,
   hasForeignObject: false,

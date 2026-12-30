@@ -18,7 +18,7 @@ import {
   recentPeriod,
 } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatAroundTime, formatCount } from "../../labels";
+import { formatAroundTime, formatClockTimes, formatCount } from "../../labels";
 import type { HighlightFeedingRecord } from "../../sources";
 import {
   calorieShareChart,
@@ -128,9 +128,7 @@ const usualTimes: HighlightCard<MealTimeInput> = {
       text: `${times.join("と、")}に食べています。`,
       chart: {
         type: "time",
-        times: [
-          ...new Set(ats.map((at) => at.toISOString().slice(11, 16))),
-        ].sort(),
+        times: formatClockTimes(ats),
       },
     };
   },
