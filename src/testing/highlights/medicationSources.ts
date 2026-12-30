@@ -7,6 +7,7 @@ import {
 import { combineDateTimeUtc } from "@/shared/datetime";
 
 type MedicationFixture = {
+  name?: string;
   dosesPerDay?: number;
   /** 服用を始めた日（YYYY-MM-DD） */
   start: string;
@@ -20,15 +21,22 @@ type MedicationFixture = {
   failed?: string[];
 };
 
-/** テスト用の、服薬予定と投薬の記録。省略すると、終了予定日のない、1 日 2 回の薬になる */
+/** テスト用の、服薬予定と投薬の記録。省略すると、終了予定日のない、1 日 2 回の「目薬」になる */
 export function medicationSources(
   ...fixtures: MedicationFixture[]
-): Pick<HighlightSources, "medications" | "medicationDoses"> {
+): Pick<
+  HighlightSources,
+  "medications" | "medicationDoses" | "endedMedicationDays"
+> {
   const idOf = (index: number) => `medication-${index}`;
   return {
     medications: fixtures.map(
-      ({ dosesPerDay = 2, start, end = null, archived }, index) => ({
+      (
+        { name = "目薬", dosesPerDay = 2, start, end = null, archived },
+        index,
+      ) => ({
         id: idOf(index),
+        name,
         dosesPerDay,
         startDate: start,
         endDate: end,
@@ -41,6 +49,19 @@ export function medicationSources(
         ...failed.map((at) => doseOf(idOf(index), at, false)),
       ])
       .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime()),
+    endedMedicationDays: fixtures.flatMap(
+      ({ start, end, given = [] }, index) => {
+        const byDay = Map.groupBy(given.toSorted(), (at) => at.split(" ")[0]);
+        return [...byDay]
+          .filter(([date]) => end && start <= date && date <= end)
+          .map(([date, ats]) => ({
+            medicationId: idOf(index),
+            date,
+            count: ats.length,
+            latestAt: doseOf(idOf(index), ats[ats.length - 1], true).occurredAt,
+          }));
+      },
+    ),
   };
 }
 
