@@ -2,12 +2,14 @@ import {
   addMonths,
   compareLocalDate,
   getNaiveLocalDateParts,
-  type LocalDate,
 } from "@/domain/notifications/rules/localDate";
-import { findSingleTop, recentMonths } from "../../calculations";
+import { findSingleTop } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatCount } from "../../labels";
-import { HIGHLIGHT_MONTHS } from "../../sources";
+import {
+  countByMonth,
+  monthlyCountChart,
+  sumCounts,
+} from "../../monthlyCounts";
 import { usualTimeContent } from "../../usualTimes";
 
 /** 月ごとの回数を比べるのに要る、記録を始めてからの月の数 */
@@ -37,31 +39,15 @@ const topMonth: HighlightCard<readonly Date[]> = {
     ) {
       return null;
     }
-    const months = recentMonths(today, HIGHLIGHT_MONTHS).map((month) => ({
-      month,
-      count: days.filter((day) => isSameMonth(day, month)).length,
-      // 記録を始める前の月は、0 回とは言えない
-      isRecorded: compareLocalDate({ ...firstDay, day: 1 }, month) <= 0,
-    }));
-    const total = months.reduce((sum, { count }) => sum + count, 0);
+    const months = countByMonth(days, firstDay, today);
     const top = findSingleTop(months, ({ count }) => count);
-    if (total < MIN_YEAR_COUNT || !top) {
+    if (sumCounts(months) < MIN_YEAR_COUNT || !top) {
       return null;
     }
     return {
       recordedAt: ats[ats.length - 1],
       text: `この1年は、${top.month.month}月がいちばん多めでした。`,
-      chart: {
-        type: "column",
-        columns: months.map((item) => ({
-          label: `${item.month.month}月`,
-          value: item.isRecorded ? item.count : null,
-          valueText: item.isRecorded ? formatCount(item.count, "回") : null,
-          isEmphasized: item === top,
-        })),
-        average: null,
-        note: null,
-      },
+      chart: monthlyCountChart(months, (month) => month === top),
     };
   },
 };
@@ -74,7 +60,3 @@ export const VOMIT_TREND_HIGHLIGHTS = defineHighlightSet<readonly Date[]>(
       : null,
   [usualTime, topMonth],
 );
-
-function isSameMonth(a: LocalDate, b: LocalDate): boolean {
-  return a.year === b.year && a.month === b.month;
-}

@@ -77,6 +77,10 @@ export function recentMonths(lastDay: LocalDate, count: number): LocalDate[] {
   );
 }
 
+export function isSameMonth(a: LocalDate, b: LocalDate): boolean {
+  return a.year === b.year && a.month === b.month;
+}
+
 /** 「ふだんの間隔」に使う、直近の間隔の数。古い習慣に引っ張られないよう、すべての記録は使わない */
 export const USUAL_INTERVAL_COUNT = 5;
 

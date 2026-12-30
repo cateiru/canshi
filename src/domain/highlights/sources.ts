@@ -2,12 +2,14 @@ import type {
   FeedingSchedule,
   FoodProduct,
   PoopRecord,
+  Symptom,
   VomitRecord,
   WaterRecord,
   WeightRecord,
 } from "@/db/schema";
 import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
 import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
+import type { SymptomStatusChange } from "@/domain/symptoms/statusChange";
 
 /** ごはんの記録を読む日数。きょうと、きのうまでの 30 日 */
 export const FEEDING_RECORD_DAYS = 1 + 30;
@@ -91,6 +93,17 @@ export type HighlightVomitRecord = Pick<
   "occurredAt" | "hasBlood" | "hasForeignObject"
 >;
 
+/** 1 つの症状。`status` は今の状態 */
+export type HighlightSymptom = Pick<
+  Symptom,
+  "id" | "symptomType" | "onsetAt" | "status"
+>;
+
+/** 症状の状態が変わったこと。`changedAt` は、発症日時と比べられるよう naive UTC にそろえてある */
+export type HighlightSymptomStatusChange = SymptomStatusChange & {
+  symptomId: string;
+};
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -125,6 +138,13 @@ export type HighlightSources = {
   weightRecords: readonly HighlightWeightRecord[];
   /** 嘔吐の記録。古い順で、きょうまでのもの */
   vomitRecords: readonly HighlightVomitRecord[];
+  /** 症状の記録。発症の古い順で、きょうまでに発症したもの */
+  symptoms: readonly HighlightSymptom[];
+  /**
+   * 症状の状態の変化。古い順。`symptoms` にない症状のものを含むことがある。残し始める前に変わったものは含まないため、
+   * 状態が変わっていても、ここにない症状がある
+   */
+  symptomStatusChanges: readonly HighlightSymptomStatusChange[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
