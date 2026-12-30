@@ -3,7 +3,7 @@ import {
   compareLocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
-import { daysInPeriod, differenceRatio, type Period } from "./calculations";
+import { daysInPeriod, isChangedBy, type Period } from "./calculations";
 import type { HighlightChartValue, HighlightColumnChart } from "./charts";
 import { formatWeekday } from "./labels";
 
@@ -38,15 +38,6 @@ export function recordedDaysOfWeek<Amounts>(
 export function averageAmount(values: readonly number[]): number {
   const total = values.reduce((sum, value) => sum + value, 0);
   return Math.round(trimFloatError(total / values.length));
-}
-
-/** `base` から `ratio` 以上の割合で増えた・減ったか。`base` が 0 なら、割合にできないため false */
-export function isChangedBy(
-  ratio: number,
-  value: number,
-  base: number,
-): boolean {
-  return Math.abs(differenceRatio(value, base) ?? 0) >= ratio;
 }
 
 /** 「16kcal少なめ」 */

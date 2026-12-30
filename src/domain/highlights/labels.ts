@@ -19,6 +19,11 @@ export function formatMilliliters(milliliters: number): string {
   return formatCount(Math.round(milliliters), "ml");
 }
 
+/** 体重を「4.20kg」と表す。体重の記録の一覧と同じく、小数は 2 桁にそろえる */
+export function formatKilograms(grams: number): string {
+  return `${(grams / 1000).toFixed(2)}kg`;
+}
+
 /** 割合（%）を「9割」と表す。95% 以上は「10割」になるため「ほとんど」にする */
 export function formatTenths(percent: number): string {
   const tenths = Math.round(percent / 10);

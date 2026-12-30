@@ -9,6 +9,7 @@ import {
   findDailyTimes,
   findSingleTop,
   findTimeClusters,
+  isChangedBy,
   isInPeriod,
   recentMonths,
   recentPeriod,
@@ -112,6 +113,13 @@ it("differenceRatio は、比べるもとが 0 なら割合を求めない", () 
   expect(differenceRatio(150, 200)).toBe(-0.25);
   expect(differenceRatio(3, 2)).toBe(0.5);
   expect(differenceRatio(3, 0)).toBe(null);
+});
+
+it("isChangedBy は、増えたときも減ったときも割合の大きさで比べる", () => {
+  expect(isChangedBy(0.05, 420, 400)).toBe(true);
+  expect(isChangedBy(0.05, 380, 400)).toBe(true);
+  expect(isChangedBy(0.05, 419, 400)).toBe(false);
+  expect(isChangedBy(0.05, 3, 0)).toBe(false);
 });
 
 describe("toPercents", () => {
