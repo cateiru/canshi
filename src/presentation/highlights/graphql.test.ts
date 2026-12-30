@@ -86,6 +86,19 @@ async function insertFeedings(
   }
 }
 
+const insertPoops = (
+  dates: string[],
+  { catId = "cat-1", ...values }: Partial<typeof poopRecords.$inferInsert>,
+) =>
+  db.insert(poopRecords).values(
+    dates.map((date) => ({
+      catId,
+      occurredAt: new Date(`${date}Z`),
+      consistency: "normal" as const,
+      ...values,
+    })),
+  );
+
 /** 73 日・67 日あいているため、ふだんの間隔は 70 日。きょうは、最後のシャンプーから 44 日 */
 const DATES = ["2026-06-21", "2026-09-02", "2026-11-08"];
 
@@ -429,18 +442,6 @@ describe("Cat.highlights", () => {
   });
 
   it("うんちの記録は、きょうまでの 30 日の分を読む。削除したもの・別のねこのものは数えない", async () => {
-    const insertPoops = (
-      dates: string[],
-      { catId = "cat-1", ...values }: Partial<typeof poopRecords.$inferInsert>,
-    ) =>
-      db.insert(poopRecords).values(
-        dates.map((date) => ({
-          catId,
-          occurredAt: new Date(`${date}Z`),
-          consistency: "normal" as const,
-          ...values,
-        })),
-      );
     // きょうの 0 時までの 30 日間と、その前後
     await insertPoops(["2026-11-23T00:00:00", "2026-12-22T23:59:59"], {
       hasBlood: true,
@@ -471,6 +472,20 @@ describe("Cat.highlights", () => {
       "いつもと違う色の記録が、2回ありました。",
       "「柔らかい」「液体」が、5回続きました。",
       "異物が混じったうんちが、この30日で3回ありました。",
+    ]);
+  });
+
+  it("うんちの量と、回数・時刻の傾向を読む", async () => {
+    const days = Array.from({ length: 7 }, (_, index) => 15 + index);
+    await insertPoops(
+      days.map((day) => `2026-12-${day}T08:00:00`),
+      { amount: "少なめ" },
+    );
+
+    expect(await readTexts()).toEqual([
+      "「少なめ」のうんちが、この7日で7回ありました。",
+      "1日平均1回です。",
+      "朝8時ごろが多めです。",
     ]);
   });
 
