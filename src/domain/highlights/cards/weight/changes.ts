@@ -1,11 +1,8 @@
-import { calculateAge } from "@/domain/cats/age";
 import {
   addDays,
   addMonths,
   compareLocalDate,
   diffDays,
-  type LocalDate,
-  localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
 import { isChangedBy } from "../../calculations";
 import type { HighlightComparisonChart } from "../../charts";
@@ -19,6 +16,7 @@ import {
   describeMonths,
   findClosest,
   isRecent,
+  isUnderOneYear,
   toWeightInput,
   type Weight,
   type WeightInput,
@@ -196,14 +194,6 @@ function findMonthAgo(
     return null;
   }
   return monthAgo;
-}
-
-/** その日に、まだ 1 歳になっていないか。生年月日がなければ、子ねことはみなさない */
-function isUnderOneYear(birthDate: string | null, day: LocalDate): boolean {
-  return (
-    birthDate !== null &&
-    calculateAge(birthDate, localDateToUtcMidnight(day)).years < 1
-  );
 }
 
 /** 「0.25kg減りました」 */

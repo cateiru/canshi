@@ -3,10 +3,19 @@ import {
   compareLocalDate,
   getLocalDateParts,
   getNaiveLocalDateParts,
+  type LocalDate,
   localDateKey,
   localDateToUtcMidnight,
 } from "./localDate";
 import type { WeightMeasurementCandidate } from "./types";
+
+/** 前回の体重の記録から、設定した日数がたつ日。この日から「体重測定のお願い」を出す */
+export function weightMeasurementDueDate(
+  latestWeightAt: Date,
+  days: number,
+): LocalDate {
+  return addDays(getNaiveLocalDateParts(latestWeightAt), days);
+}
 
 /**
  * 前回の体重記録から設定した日数が経過した節目。一度も記録していない
@@ -25,7 +34,7 @@ export function evaluateWeightMeasurement(
   }
 
   const lastLocal = getNaiveLocalDateParts(latestWeightAt);
-  const dueLocal = addDays(lastLocal, days);
+  const dueLocal = weightMeasurementDueDate(latestWeightAt, days);
   const today = getLocalDateParts(now, timezone);
 
   if (compareLocalDate(today, dueLocal) < 0) {

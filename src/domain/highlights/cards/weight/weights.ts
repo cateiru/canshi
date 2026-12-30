@@ -1,3 +1,4 @@
+import { calculateAge } from "@/domain/cats/age";
 import {
   addMonths,
   compareLocalDate,
@@ -5,6 +6,7 @@ import {
   getNaiveLocalDateParts,
   type LocalDate,
   localDateKey,
+  localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
 import { isInPeriod, type Period } from "../../calculations";
 import type { HighlightLineChart } from "../../charts";
@@ -95,11 +97,23 @@ export function describeMonths(from: LocalDate, to: LocalDate): string {
   return months >= 6 ? "半年" : `${months}ヶ月`;
 }
 
-/** 体重の折れ線。両端の名前は、付けないときに null を渡す */
+/** その日に、まだ 1 歳になっていないか。生年月日がなければ、子ねことはみなさない */
+export function isUnderOneYear(
+  birthDate: string | null,
+  day: LocalDate,
+): boolean {
+  return (
+    birthDate !== null &&
+    calculateAge(birthDate, localDateToUtcMidnight(day)).years < 1
+  );
+}
+
+/** 体重の折れ線。両端の名前は、付けないときに null を渡す。`band` は背景に付ける幅（kg） */
 export function weightLineChart(
   days: readonly Weight[],
   startLabel: string | null,
   endLabel: string | null,
+  band: HighlightLineChart["lines"][number]["band"] = null,
 ): HighlightLineChart {
   return {
     type: "line",
@@ -114,7 +128,7 @@ export function weightLineChart(
         })),
         startLabel,
         endLabel,
-        band: null,
+        band,
       },
     ],
   };
