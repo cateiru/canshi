@@ -2,6 +2,7 @@ import {
   type LocalDate,
   localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
+import { isSameMonth } from "./calculations";
 
 /*
  * ハイライトの文とグラフで使う、数と日付の表し方
@@ -77,6 +78,12 @@ export function formatClockTimes(ats: readonly Date[]): string[] {
 /** 「11月8日」 */
 export function formatMonthDay({ month, day }: LocalDate): string {
   return `${month}月${day}日`;
+}
+
+/** 違う 2 つの日を「10月4日から10日」と表す。月をまたぐときは「9月28日から10月4日」にする */
+export function formatMonthDayRange(from: LocalDate, to: LocalDate): string {
+  const end = isSameMonth(from, to) ? `${to.day}日` : formatMonthDay(to);
+  return `${formatMonthDay(from)}から${end}`;
 }
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];

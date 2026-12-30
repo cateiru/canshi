@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { formatAroundTime, formatAroundTimeRange } from "./labels";
+import { parseDateOnly } from "@/domain/notifications/rules/localDate";
+import {
+  formatAroundTime,
+  formatAroundTimeRange,
+  formatMonthDayRange,
+} from "./labels";
 
 it.each([
   ["00:00", "夜中0時ごろ"],
@@ -27,6 +32,16 @@ it.each([
   ["23:10", "00:50", "夜11時から夜中1時ごろ"],
 ])("%s から %s までを「%s」と表す", (from, to, text) => {
   expect(formatAroundTimeRange(toMinutes(from), toMinutes(to))).toBe(text);
+});
+
+it.each([
+  ["2026-10-04", "2026-10-10", "10月4日から10日"],
+  ["2026-09-28", "2026-10-04", "9月28日から10月4日"],
+  ["2025-12-25", "2026-12-10", "12月25日から12月10日"],
+])("%s から %s までを「%s」と表す", (from, to, text) => {
+  expect(formatMonthDayRange(parseDateOnly(from), parseDateOnly(to))).toBe(
+    text,
+  );
 });
 
 function toMinutes(time: string): number {

@@ -2,7 +2,7 @@ import {
   compareLocalDate,
   type LocalDate,
 } from "@/domain/notifications/rules/localDate";
-import { recentMonths } from "./calculations";
+import { isSameMonth, recentMonths } from "./calculations";
 import type { HighlightColumnChart } from "./charts";
 import { formatCount } from "./labels";
 import { HIGHLIGHT_MONTHS } from "./sources";
@@ -49,8 +49,4 @@ export function monthlyCountChart(
     average: null,
     note: null,
   };
-}
-
-export function isSameMonth(a: LocalDate, b: LocalDate): boolean {
-  return a.year === b.year && a.month === b.month;
 }
