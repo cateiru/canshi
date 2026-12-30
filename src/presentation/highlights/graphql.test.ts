@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   brushingRecords,
   cats,
+  cleaningRecords,
+  cleaningTargets,
   expenseRecordHospitalVisits,
   expenseRecords,
   feedingRecordItems,
@@ -225,6 +227,36 @@ const insertBrushings = (
 ) =>
   db.insert(brushingRecords).values(
     dates.map((date) => ({
+      catId: "cat-1",
+      performedAt: new Date(`${date}T20:00:00Z`),
+      ...values,
+    })),
+  );
+
+/** 7 日ごとの掃除対象。`dates` の 20 時に掃除した */
+async function insertCleaningTarget(
+  name: string,
+  dates: string[],
+  values: Partial<typeof cleaningTargets.$inferInsert> = {},
+) {
+  const id = values.id ?? name;
+  const catId = values.catId ?? "cat-1";
+  await db
+    .insert(cleaningTargets)
+    .values({ id, catId, name, frequencyValue: 7, ...values });
+  if (dates.length > 0) {
+    await insertCleanings(id, dates, { catId });
+  }
+}
+
+const insertCleanings = (
+  cleaningTargetId: string,
+  dates: string[],
+  values: Partial<typeof cleaningRecords.$inferInsert> = {},
+) =>
+  db.insert(cleaningRecords).values(
+    dates.map((date) => ({
+      cleaningTargetId,
       catId: "cat-1",
       performedAt: new Date(`${date}T20:00:00Z`),
       ...values,
@@ -1053,6 +1085,113 @@ describe("Cat.highlights", () => {
       "3週続けて、週に1回以上できています。",
       "抜け毛は、11月に多めです。",
       "1回の長さは、平均12分です。",
+    ]);
+  });
+
+  it("掃除の予定日は、掃除の画面と同じになる。無効な対象・別のねこの対象・削除した記録は使わない", async () => {
+    await insertCleaningTarget("給水器", ["2026-12-05", "2026-12-12"]);
+    await insertCleanings("給水器", ["2026-12-20"], { deletedAt: new Date() });
+    await insertCleaningTarget("猫砂", ["2026-11-23"], {
+      frequencyValue: 1,
+      frequencyUnit: "months",
+    });
+    await insertCleaningTarget("無効な対象", ["2026-12-01"], {
+      isActive: false,
+    });
+    await insertCleaningTarget("別のねこの対象", ["2026-12-01"], {
+      catId: "memorial",
+    });
+    const read = async () => {
+      const { data, errors } = await executeGraphql(
+        user,
+        `{ cat(id: "cat-1") {
+          highlights {
+            text
+            chart { ... on HighlightListChart { items { label valueText } } }
+          }
+          cleaningTargets { name nextDueDate isActive }
+        } }`,
+      );
+      expect(errors).toBe(undefined);
+      return data.cat;
+    };
+
+    expect(await read()).toEqual({
+      highlights: [
+        {
+          text: "「給水器」の掃除が、予定日を3日過ぎています。",
+          chart: {
+            items: [
+              { label: "給水器", valueText: "3日前" },
+              { label: "猫砂", valueText: "あと1日" },
+            ],
+          },
+        },
+        {
+          text: "「猫砂」は、あしたが掃除の予定日です。",
+          chart: { items: [{ label: "猫砂", valueText: "あした" }] },
+        },
+      ],
+      cleaningTargets: expect.arrayContaining([
+        { name: "給水器", nextDueDate: "2026-12-19", isActive: true },
+        { name: "猫砂", nextDueDate: "2026-12-23", isActive: true },
+      ]),
+    });
+
+    // 先の日付の記録も、掃除の画面では前回の実施日になる
+    await insertCleanings("給水器", ["2026-12-24"]);
+    expect(await read()).toEqual({
+      highlights: [
+        {
+          text: "「猫砂」は、あしたが掃除の予定日です。",
+          chart: {
+            items: [
+              { label: "猫砂", valueText: "あした" },
+              { label: "給水器", valueText: "12月31日" },
+            ],
+          },
+        },
+      ],
+      cleaningTargets: expect.arrayContaining([
+        { name: "給水器", nextDueDate: "2026-12-31", isActive: true },
+      ]),
+    });
+  });
+
+  it("掃除の通知のオン・オフは、掃除対象ごとに見る", async () => {
+    await insertCleaningTarget("給水器", ["2026-12-05"]);
+    await insertCleaningTarget("猫砂", ["2026-12-12"]);
+    const setEnabled = (referenceId: string, isEnabled: boolean) =>
+      db.insert(notificationSettings).values({
+        catId: "cat-1",
+        kind: "cleaning_due",
+        referenceId,
+        isEnabled,
+      });
+
+    await setEnabled("猫砂", true);
+    expect(await readTexts()).toEqual([
+      "「給水器」の掃除が、予定日を10日過ぎています。",
+    ]);
+
+    await setEnabled("給水器", false);
+    expect(await readTexts()).toEqual([
+      "「猫砂」の掃除が、予定日を3日過ぎています。",
+    ]);
+  });
+
+  it("掃除対象を追加した日は、日本時間で数える", async () => {
+    await insertCleaningTarget("おしっこシート", [], {
+      // 日本時間の 12 月 15 日 0 時
+      createdAt: new Date("2026-12-14T15:00:00Z"),
+    });
+    await insertCleaningTarget("猫砂", [], {
+      // 日本時間の 12 月 16 日 0 時
+      createdAt: new Date("2026-12-15T15:00:00Z"),
+    });
+
+    expect(await readTexts()).toEqual([
+      "「おしっこシート」は、まだ掃除の記録がありません。",
     ]);
   });
 
