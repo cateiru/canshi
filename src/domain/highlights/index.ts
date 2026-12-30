@@ -12,6 +12,7 @@ import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
 import { POOP_TIME_HIGHLIGHTS } from "./cards/poop/times";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
+import { SYMPTOM_CHANGE_HIGHLIGHTS } from "./cards/symptom/changes";
 import { SYMPTOM_CURRENT_HIGHLIGHTS } from "./cards/symptom/current";
 import { VOMIT_RECENT_HIGHLIGHTS } from "./cards/vomit/recent";
 import { VOMIT_TREND_HIGHLIGHTS } from "./cards/vomit/trends";
@@ -49,6 +50,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   VOMIT_RECENT_HIGHLIGHTS,
   VOMIT_TREND_HIGHLIGHTS,
   SYMPTOM_CURRENT_HIGHLIGHTS,
+  SYMPTOM_CHANGE_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 
