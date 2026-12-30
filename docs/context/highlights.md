@@ -17,6 +17,7 @@
 | `src/domain/highlights/highlight.ts`・`charts.ts` | カードの形と並び順・グラフ 13 種類の形 |
 | `src/domain/highlights/calculations.ts`・`labels.ts` | どの記録でも使う計算と、数・日付の表し方 |
 | `src/domain/highlights/weeklyAmounts.ts` | 毎日のように量を記録するもの（ごはん・水）の、7 日の平均・先週との比較と、そのグラフ |
+| `src/domain/highlights/monthlyAmounts.ts` | 同じく、1 年の月ごとの平均から、いちばん多い月を伝えるカードの中身。SQL は `src/infrastructure/highlights/monthlyAverages.ts` |
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
 | `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
 | `src/presentation/highlights/HighlightCard.tsx`・`HighlightChart.tsx` | GraphQL で読んだカードを、共通の部品につなぐ |
@@ -197,6 +198,16 @@
 - **要確認** こぼれた記録の量も、平均や比較に入れる。こぼれた分だけ多めに出るが、「こぼれた記録が2回あり、飲んだ量が多めに
   出ています」のカードで断る前提のデザインのため。ただし、きのうにこぼれた記録があるときは、「きのう飲んだ量は、いつもの1.5倍以上でした」を
   出さない。こぼしたことを利用者が記録しているのに、多く飲んだと伝えてしまうため（#1152）
+- **要確認** 「この1年は、8月がいちばん多めでした」は、ごはんの月ごとのカロリーと同じ決まり（きのうの月までの 12 か月、5 日以上の
+  記録がある月だけ、6 か月以上、いちばん多い月が 1 つ）にする（#1152）
+
+見た目の量・水替え・こぼれ（`care.ts`）は、次のように決める。
+
+- **要確認** 「「少ない」と感じた記録が、この7日で3回ありました」は、日ではなく記録の数で数え、文も「感じた日」から「感じた記録」に
+  変えた。1 日に何度も記録でき、日の数と合わなくなるため。「多い」もあれば、合わせて数えて並べる（#1152）
+- **要確認** 水を替えた日が 7 日のうち 5〜6 日なら、「この7日のうち、6日は水を替えています」と書く（#1152）
+- **要確認** 「こぼれた記録が2回あり、飲んだ量が多めに出ています」は、こぼれた記録のどれにも残量がなければ出さない。飲んだ量を
+  求めないため、多めに出ることもない（#1152）
 
 ## 画面
 
