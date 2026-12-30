@@ -12,6 +12,7 @@ import {
   shampooRecords,
   type User,
   waterRecords,
+  weightRecords,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import { SHAMPOO_HIGHLIGHTS } from "@/domain/highlights/cards/shampoo";
@@ -116,6 +117,21 @@ async function insertWaters(
     });
   }
 }
+
+/** `date` の 19 時に量った体重の記録 */
+const insertWeights = (
+  weights: [date: string, catWeightKg: number][],
+  values: Partial<typeof weightRecords.$inferInsert> = {},
+) =>
+  db.insert(weightRecords).values(
+    weights.map(([date, catWeightKg]) => ({
+      catId: "cat-1",
+      occurredAt: new Date(`${date}T19:00:00Z`),
+      inputMethod: "direct" as const,
+      catWeightKg,
+      ...values,
+    })),
+  );
 
 /** `from` からの 7 日間の、同じ量の記録 */
 const weekFrom = (from: string, amount: number): [string, number][] =>
@@ -605,6 +621,36 @@ describe("Cat.highlights", () => {
         null,
       ],
     ]);
+  });
+
+  it("体重の記録は、期間を絞らずに読む。削除したもの・先の日付・別のねこのものは数えない", async () => {
+    await insertWeights([
+      ["2023-05-01", 3.9],
+      ["2024-05-01", 4],
+      ["2025-12-20", 4.1],
+      ["2026-06-20", 4.15],
+      ["2026-11-20", 4.3],
+      ["2026-12-20", 4.55],
+      // 先の日付
+      ["2026-12-23", 9],
+    ]);
+    await insertWeights([["2024-06-01", 9]], { deletedAt: new Date() });
+    await insertWeights([["2024-06-01", 9]], { catId: "memorial" });
+
+    expect(await readTexts()).toEqual([
+      "この1ヶ月で0.25kg増えました。",
+      "この半年で0.40kg増えました。",
+      "1年前より0.45kg増えました。",
+      "4.55kgは、これまででいちばん重い記録です。",
+    ]);
+    expect(await readTexts("memorial")).toEqual([]);
+
+    // 誕生日を足すと、子ねこのときからの増加は「気にしておきたいこと」に出さず、前回と比べて伝える
+    await db
+      .update(cats)
+      .set({ birthDate: "2025-12-01" })
+      .where(eq(cats.id, "cat-1"));
+    expect(await readTexts()).toContain("前回より0.25kg増えました。");
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {
