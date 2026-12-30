@@ -1,5 +1,8 @@
 import type { BatchItem } from "drizzle-orm/batch";
 import type { getDb } from "@/db/client";
+import type { DateRange } from "@/db/dateRange";
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** 読み取りに使うもの */
 export type HighlightSourceContext = {
@@ -10,6 +13,14 @@ export type HighlightSourceContext = {
   /** きょうの終わり（あしたの 0 時）。先の日付で入力された記録を除くのに使う */
   until: Date;
 };
+
+/** きょうまでの `days` 日間 */
+export function recentDays(
+  days: number,
+  { until }: HighlightSourceContext,
+): DateRange {
+  return { from: new Date(until.getTime() - days * MS_PER_DAY), until };
+}
 
 /** 1 つの文と、その結果から猫ごとの値を取り出す関数 */
 export type HighlightSource<Value> = {
