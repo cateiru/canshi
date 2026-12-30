@@ -70,7 +70,11 @@ export const WATER_RECORD_DAYS = 1 + 28;
 /** 1 回の水 */
 export type HighlightWaterRecord = Pick<
   WaterRecord,
-  "occurredAt" | "estimatedIntakeMl" | "hasSpill"
+  | "occurredAt"
+  | "estimatedIntakeMl"
+  | "hasSpill"
+  | "wasWaterChanged"
+  | "subjectiveAmount"
 >;
 
 /**
@@ -98,6 +102,11 @@ export type HighlightSources = {
   poopRecords: readonly HighlightPoopRecord[];
   /** きょうまでの `WATER_RECORD_DAYS` 日間の、水の記録。古い順 */
   waterRecords: readonly HighlightWaterRecord[];
+  /**
+   * きのうまでの `HIGHLIGHT_MONTHS` か月の、月ごとの飲んだ量（ml）。残量のない記録がある日は数えず、数える日のない月は
+   * 含まない。順番は決まっていない
+   */
+  waterMonths: readonly MonthlyAverage[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };

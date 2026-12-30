@@ -11,7 +11,7 @@ import {
 import { notificationSettings } from "./sources/notificationSettings";
 import { poopRecords } from "./sources/poop";
 import { shampooPerformedAts } from "./sources/shampoo";
-import { waterRecords } from "./sources/water";
+import { waterMonths, waterRecords } from "./sources/water";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -28,6 +28,7 @@ const SOURCES: {
   newFoodProducts,
   poopRecords,
   waterRecords,
+  waterMonths,
   shampooPerformedAts,
 };
 
