@@ -965,6 +965,23 @@ describe("Cat.highlights", () => {
     );
   });
 
+  it("次回の予約とワクチンの接種を、通院の記録から読む", async () => {
+    // 日本時間の 12 月 22 日 8 時に読む
+    await insertHospitalVisit("2025-11-01", {
+      reason: "ワクチン接種",
+      nextVisitAt: new Date("2026-12-20T10:30:00Z"),
+    });
+    await insertHospitalVisit("2026-12-05", {
+      nextVisitAt: new Date("2026-12-22T08:00:00Z"),
+    });
+
+    expect(await readTexts()).toEqual([
+      "予約の日を2日過ぎましたが、通院の記録がありません。",
+      "次の通院は、きょうの08:00です。",
+      "ワクチン接種から、1年1ヶ月たちました。",
+    ]);
+  });
+
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
     await insertShampoos("cat-1", DATES);
     const error = new Error("不具合");

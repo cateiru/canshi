@@ -139,7 +139,7 @@ export type EndedMedicationDay = {
 /** 1 回の通院の記録 */
 export type HighlightHospitalVisit = Pick<
   HospitalVisit,
-  "visitedAt" | "reason"
+  "visitedAt" | "reason" | "nextVisitAt"
 > & {
   /** ひもづく症状の名前。なければ null */
   symptomType: string | null;
