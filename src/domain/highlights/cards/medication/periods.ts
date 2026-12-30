@@ -9,7 +9,7 @@ import {
 } from "@/domain/notifications/rules/localDate";
 import { daysInPeriod, latestOf } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatCount, formatMonthDay } from "../../labels";
+import { formatCount, formatMonthDay, quoteNames } from "../../labels";
 import {
   ENDED_MEDICATION_DAYS,
   type EndedMedicationDay,
@@ -19,7 +19,6 @@ import {
   type CurrentMedication,
   doseCountChart,
   listCurrentMedications,
-  quoteNames,
 } from "./medications";
 
 /** 始めてからの区切りの日数。長い順 */

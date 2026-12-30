@@ -25,6 +25,11 @@ export function formatKilograms(grams: number): string {
   return `${(grams / 1000).toFixed(2)}kg`;
 }
 
+/** 名前を「」で囲む。いくつもあれば「「目薬」「整腸剤」」と並べ、同じ名前は 1 つにまとめる */
+export function quoteNames(items: readonly { name: string }[]): string {
+  return [...new Set(items.map(({ name }) => `「${name}」`))].join("");
+}
+
 /** 割合（%）を「9割」と表す。95% 以上は「10割」になるため「ほとんど」にする */
 export function formatTenths(percent: number): string {
   const tenths = Math.round(percent / 10);

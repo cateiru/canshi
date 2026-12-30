@@ -31,13 +31,6 @@ export function listCurrentMedications(
     }));
 }
 
-/** 「「目薬」」。いくつもあれば「「目薬」「整腸剤」」と並べる */
-export function quoteNames(
-  medications: readonly Pick<HighlightMedication, "name">[],
-): string {
-  return [...new Set(medications.map(({ name }) => `「${name}」`))].join("");
-}
-
 /** 投薬の回数の四角 */
 export function doseCountChart(
   filledCount: number,
