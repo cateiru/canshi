@@ -126,6 +126,8 @@ export type TimeCluster = {
   toMinutes: number;
   /** この時間帯の記録が、すべての記録に占める割合（0〜1） */
   share: number;
+  /** この時間帯に記録のある日の数。日付をまたぐ時間帯は、始まりの日の 1 日と数える */
+  dayCount: number;
 };
 
 /** 時間帯の長さの上限（分） */
@@ -151,6 +153,7 @@ export function findTimeClusters(
       fromMinutes: densest.from,
       toMinutes: (densest.from + densest.span) % MINUTES_PER_DAY,
       share,
+      dayCount: densest.dayCount,
     });
     rest = rest.filter((at) => !densest.records.includes(at));
   }
