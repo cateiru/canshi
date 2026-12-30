@@ -2,6 +2,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "@/db/client";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
+import { brushingRecords } from "./sources/brushing";
 import {
   feedingMonths,
   feedingRecords,
@@ -46,6 +47,7 @@ const SOURCES: {
   medicationDoses,
   endedMedicationDays,
   hospitalVisits,
+  brushingRecords,
   shampooPerformedAts,
 };
 

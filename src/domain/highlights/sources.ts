@@ -1,4 +1,5 @@
 import type {
+  BrushingRecord,
   ExpenseRecord,
   FeedingSchedule,
   FoodProduct,
@@ -147,6 +148,12 @@ export type HighlightHospitalVisit = Pick<
   expense: Pick<ExpenseRecord, "id" | "amountYen"> | null;
 };
 
+/** 1 回のブラッシング。`shedAmount` は、入力していなければ null */
+export type HighlightBrushingRecord = Pick<
+  BrushingRecord,
+  "performedAt" | "shedAmount" | "hasMats" | "hasSkinIssue"
+>;
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -199,6 +206,8 @@ export type HighlightSources = {
   endedMedicationDays: readonly EndedMedicationDay[];
   /** 通院の記録。古い順で、きょうまでのもの */
   hospitalVisits: readonly HighlightHospitalVisit[];
+  /** きょうの月までの `HIGHLIGHT_MONTHS` か月の、ブラッシングの記録。古い順で、きょうまでのもの */
+  brushingRecords: readonly HighlightBrushingRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
