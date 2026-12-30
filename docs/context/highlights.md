@@ -22,6 +22,7 @@
 | `src/domain/highlights/monthlyCounts.ts` | 1 年の月ごとの回数と、その縦棒。記録を始める前の月は `null`、始めた後の 0 回の月は 0 にする。「ことしは3回シャンプーしました」（`yearCountContent`）と、「この1年で2回目です」（`listRepeats`）の中身もある |
 | `src/domain/highlights/intervals.ts` | 「前回から9日。いつもの間隔より5日長めです」の中身と、ふだんの間隔の日数 |
 | `src/domain/highlights/bars.ts` | 回数・日数を表す、横棒や割合の帯の 1 本 |
+| `src/domain/highlights/countSquares.ts` | 回数の四角。42 個を超えたら、文だけにする |
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
 | `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
 | `src/presentation/highlights/HighlightCard.tsx`・`HighlightChart.tsx` | GraphQL で読んだカードを、共通の部品につなぐ |
@@ -336,7 +337,7 @@ BCS（`bcs.ts`）・体重の幅（`stableRange.ts`）・節目（`milestones.ts
 - 1 日の回数を途中で変えると、前の日も新しい回数で数える。変える前の回数は残していないため
 - **要確認** 「朝8時ごろと、夜8時ごろにあげています」は、ごはんと同じく、きのうまでの 14 日で決める。薬が多いと 1〜2 日で 10 回に
   なるため、記録のある日が 3 日以上あることも条件にする（#1156）
-- 1 日の回数には上限がないため、四角が 42 個を超えたら文だけにする（`doseCountChart`）
+- 1 日の回数には上限がないため、四角が 42 個を超えたら文だけにする（`countSquaresChart`）
 
 服用の期間（`periods.ts`）は、次のように決める。
 
