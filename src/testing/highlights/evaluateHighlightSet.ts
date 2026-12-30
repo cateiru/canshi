@@ -13,6 +13,7 @@ const EMPTY_SOURCES: HighlightSources = {
   feedingMonths: [],
   feedingSchedules: [],
   newFoodProducts: [],
+  poopRecords: [],
   shampooPerformedAts: [],
 };
 
