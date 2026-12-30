@@ -12,15 +12,15 @@ import {
 } from "@/domain/notifications/rules/localDate";
 import {
   daysInPeriod,
-  findDailyTimes,
   isInPeriod,
   latestOf,
   type Period,
   recentPeriod,
 } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatAroundTime, formatClockTimes, formatCount } from "../../labels";
+import { formatCount } from "../../labels";
 import type { HighlightFeedingRecord } from "../../sources";
+import { dailyTimesContent } from "../../usualTimes";
 import { MIN_RECORDED_DAYS } from "../../weeklyAmounts";
 import {
   calorieShareChart,
@@ -111,23 +111,11 @@ const usualTimes: HighlightCard<MealTimeInput> = {
   recordTypes: ["feeding"],
   evaluate({ eatenAts, yesterday }) {
     const period = recentPeriod(yesterday, USUAL_TIME_DAYS);
-    const ats = eatenAts.filter((at) => isInPeriod(at, period));
-    if (ats.length < MIN_TIMED_RECORDS) {
-      return null;
-    }
-    // 30 分に満たない差の 2 つの時間帯は、同じ書き方になるため 1 つにまとめる
-    const times = [...new Set(findDailyTimes(ats).map(formatAroundTime))];
-    if (times.length === 0) {
-      return null;
-    }
-    return {
-      recordedAt: latestOf(ats),
-      text: `${times.join("と、")}に食べています。`,
-      chart: {
-        type: "time",
-        times: formatClockTimes(ats),
-      },
-    };
+    return dailyTimesContent(
+      eatenAts.filter((at) => isInPeriod(at, period)),
+      MIN_TIMED_RECORDS,
+      "食べています",
+    );
   },
 };
 

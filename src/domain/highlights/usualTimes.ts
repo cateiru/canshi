@@ -1,7 +1,17 @@
 import type { LocalDate } from "@/domain/notifications/rules/localDate";
-import { findTimeClusters, isInPeriod, recentPeriod } from "./calculations";
+import {
+  findDailyTimes,
+  findTimeClusters,
+  isInPeriod,
+  latestOf,
+  recentPeriod,
+} from "./calculations";
 import type { HighlightContent } from "./definition";
-import { formatAroundTimeRange, formatClockTimes } from "./labels";
+import {
+  formatAroundTime,
+  formatAroundTimeRange,
+  formatClockTimes,
+} from "./labels";
 
 /** 「多め」と伝える時間帯に入っていてほしい、記録の割合 */
 const MIN_CLUSTER_SHARE = 0.5;
@@ -34,5 +44,29 @@ export function usualTimeContent(
     recordedAt: recent[recent.length - 1],
     text: `${times.join("と、")}が多めです。`,
     chart: { type: "time", times: formatClockTimes(recent) },
+  };
+}
+
+/**
+ * ごはんのように、毎日のようにすることの、ふだんの時刻を伝えるカードの中身。`action` は「食べています」など。
+ * 記録が `minRecords` 回に満たないときと、時刻が決まっていないときは null
+ */
+export function dailyTimesContent(
+  ats: readonly Date[],
+  minRecords: number,
+  action: string,
+): HighlightContent | null {
+  if (ats.length < minRecords) {
+    return null;
+  }
+  // 30 分に満たない差の 2 つの時間帯は、同じ書き方になるため 1 つにまとめる
+  const times = [...new Set(findDailyTimes(ats).map(formatAroundTime))];
+  if (times.length === 0) {
+    return null;
+  }
+  return {
+    recordedAt: latestOf(ats),
+    text: `${times.join("と、")}に${action}。`,
+    chart: { type: "time", times: formatClockTimes(ats) },
   };
 }
