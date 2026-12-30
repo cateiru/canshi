@@ -843,19 +843,19 @@ describe("Cat.highlights", () => {
       "2026-12-23",
     ]);
     await insertDoses(id, days(17, 20), { deletedAt: new Date() });
-    await insertDoses(id, days(17, 18), { wasAdministered: false });
+    await insertDoses(id, days(17, 19), { wasAdministered: false });
     // 削除した薬・別のねこの薬
     await insertMedication(days(8, 21), { deletedAt: new Date() });
     await insertMedication(days(8, 21), { catId: "memorial" });
 
     expect(await readTexts()).toEqual([
-      "「飲ませられなかった」が、この7日で2回ありました。",
+      "「飲ませられなかった」が、この7日で3回ありました。",
       "この7日は、6回のうち1回あげられました。",
     ]);
 
     await insertDoses(id, ["2026-12-21"]);
     expect(await readTexts()).toEqual([
-      "「飲ませられなかった」が、この7日で2回ありました。",
+      "「飲ませられなかった」が、この7日で3回ありました。",
       "この7日は、6回のうち2回あげられました。",
       "朝8時ごろにあげています。",
     ]);
@@ -866,7 +866,7 @@ describe("Cat.highlights", () => {
       .set({ archivedAt: new Date("2026-12-22T08:00:00Z") })
       .where(eq(medications.id, id));
     expect(await readTexts()).toEqual([
-      "「飲ませられなかった」が、この7日で2回ありました。",
+      "「飲ませられなかった」が、この7日で3回ありました。",
     ]);
   });
 

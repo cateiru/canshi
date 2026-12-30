@@ -89,7 +89,6 @@ const givenCount: HighlightCard<DoseInput> = {
       failed: sum("failed"),
       missing: sum("missing"),
     };
-    // 1 回もあげた記録がなければ、記録をやめたのかもしれない
     if (counts.given === 0) {
       return null;
     }
@@ -171,7 +170,7 @@ type DoseCounts = {
 };
 
 /**
- * 薬 1 つの予定の回数を、1 日ずつ分ける。始めてから 3 日たっていなければ空にする。
+ * 薬 1 つの予定の回数を、1 日ずつ分ける。始めてから 3 日たっていない薬と、毎日あげてはいない薬は、空にする。
  *
  * 途中から記録を付け始めた薬に「記録なし」が並ばないよう、始めた日と、記録を付け始めた日の、遅いほうから数える。
  * その日ときょうは 1 日分に足りないのがふつうなので、記録のある分だけを予定に数える
@@ -180,36 +179,42 @@ function countByDay(
   { medication: { startDay, dosesPerDay }, doses }: CurrentMedicationDoses,
   { from, to: today }: Period,
 ): DoseCounts[] {
-  const [firstDay] = distinctDays(doses.map(({ occurredAt }) => occurredAt));
-  const countedFrom = later(startDay, firstDay);
-  if (diffDays(today, countedFrom) < MIN_COUNTED_DAYS) {
-    return [];
-  }
   const dosesOfDay = Map.groupBy(doses, ({ occurredAt }) =>
     localDateKey(getNaiveLocalDateParts(occurredAt)),
   );
-  return daysInPeriod({ from: later(from, countedFrom), to: today }).map(
-    (day) => {
-      const recorded = dosesOfDay.get(localDateKey(day)) ?? [];
-      const givenRecords = recorded.filter(
-        ({ wasAdministered }) => wasAdministered,
-      ).length;
-      // 二重に記録した日が、ほかの日のあげ忘れを埋めないよう、1 日の回数で頭打ちにする
-      const given = Math.min(givenRecords, dosesPerDay);
-      const failed = Math.min(
-        recorded.length - givenRecords,
-        dosesPerDay - given,
-      );
-      const isPartialDay = [countedFrom, today].some(
-        (partialDay) => compareLocalDate(day, partialDay) === 0,
-      );
-      return {
-        given,
-        failed,
-        missing: isPartialDay ? 0 : dosesPerDay - given - failed,
-      };
-    },
+  const recordsOf = (day: LocalDate) => dosesOfDay.get(localDateKey(day)) ?? [];
+  const countedFrom = later(
+    startDay,
+    getNaiveLocalDateParts(doses[0].occurredAt),
   );
+  if (diffDays(today, countedFrom) < MIN_COUNTED_DAYS) {
+    return [];
+  }
+  const days = daysInPeriod({ from: later(from, countedFrom), to: today });
+  // 月に 1 回や、1 日おきの薬も、1 日の回数でしか登録できない。あげない日を「記録なし」にしないよう、
+  // きのうまでの半分より多くの日に記録がある薬だけを数える
+  const pastDays = days.slice(0, -1);
+  const recordedDays = pastDays.filter((day) => recordsOf(day).length > 0);
+  if (recordedDays.length <= pastDays.length / 2) {
+    return [];
+  }
+  return days.map((day) => {
+    const records = recordsOf(day);
+    const givenRecords = records.filter(
+      ({ wasAdministered }) => wasAdministered,
+    ).length;
+    // 二重に記録した日が、ほかの日のあげ忘れを埋めないよう、1 日の回数で頭打ちにする
+    const given = Math.min(givenRecords, dosesPerDay);
+    const failed = Math.min(records.length - givenRecords, dosesPerDay - given);
+    const isPartialDay = [countedFrom, today].some(
+      (partialDay) => compareLocalDate(day, partialDay) === 0,
+    );
+    return {
+      given,
+      failed,
+      missing: isPartialDay ? 0 : dosesPerDay - given - failed,
+    };
+  });
 }
 
 /** 「塗りはあげた 13回、枠は記録なし 1回」 */

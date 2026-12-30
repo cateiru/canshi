@@ -220,12 +220,42 @@ describe("予定の回数のうち、あげた回数", () => {
     ).toBe("この7日は、12回すべてあげられました。");
   });
 
+  it("毎日あげる薬ではなさそうなら、数えない", () => {
+    const start = LONG_AGO;
+    const everyOtherDay = ["12-17", "12-19", "12-21"].map(
+      (day) => `2026-${day} 08:00`,
+    );
+
+    // きのうまでの 6 日のうち、記録が 3 日と 4 日
+    expect(
+      find(kind, {
+        start,
+        dosesPerDay: 1,
+        given: [`${LONG_AGO} 08:00`, ...everyOtherDay, `${TODAY} 08:00`],
+      }),
+    ).toBe(undefined);
+    expect(
+      read({
+        start,
+        dosesPerDay: 1,
+        given: [`${LONG_AGO} 08:00`, ...everyOtherDay, "2026-12-18 08:00"],
+      })[0],
+    ).toBe("この7日は、6回のうち4回あげられました。");
+    // 月に 1 回の薬
+    expect(
+      find(kind, { start, dosesPerDay: 1, given: ["2026-12-18 08:00"] }),
+    ).toBe(undefined);
+  });
+
   it("7 日のあいだに、あげた記録がなければ出さない", () => {
+    const given = everyDay(LONG_AGO, "2026-12-15", ...twice);
+
+    expect(find(kind, { start: LONG_AGO, given })).toBe(undefined);
     expect(
       find(kind, {
         start: LONG_AGO,
-        given: everyDay(LONG_AGO, "2026-12-15", ...twice),
-        failed: ["2026-12-20 08:00"],
+        given,
+        failed: everyDay(WEEK_START, TODAY, ...twice),
       }),
     ).toBe(undefined);
   });
