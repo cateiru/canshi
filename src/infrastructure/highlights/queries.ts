@@ -8,6 +8,7 @@ import {
   feedingSchedules,
   newFoodProducts,
 } from "./sources/feeding";
+import { medicationDoses, medications } from "./sources/medication";
 import { notificationSettings } from "./sources/notificationSettings";
 import { poopRecords } from "./sources/poop";
 import { shampooPerformedAts } from "./sources/shampoo";
@@ -36,6 +37,8 @@ const SOURCES: {
   vomitRecords,
   symptoms,
   symptomStatusChanges,
+  medications,
+  medicationDoses,
   shampooPerformedAts,
 };
 

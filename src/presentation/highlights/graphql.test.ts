@@ -7,6 +7,8 @@ import {
   feedingRecords,
   feedingSchedules,
   foodProducts,
+  medicationDoses,
+  medications,
   notificationSettings,
   poopRecords,
   recordChangeLogs,
@@ -144,6 +146,41 @@ async function insertSymptom(
     })),
   );
 }
+
+/** 12 月 1 日に始めた、終了予定日のない、1 日 1 回の薬。`doseDates` の 8 時にあげた */
+async function insertMedication(
+  doseDates: string[],
+  values: Partial<typeof medications.$inferInsert> = {},
+  doseValues: Partial<typeof medicationDoses.$inferInsert> = {},
+) {
+  const id = crypto.randomUUID();
+  const catId = values.catId ?? "cat-1";
+  await db.insert(medications).values({
+    id,
+    catId,
+    name: "目薬",
+    doseAmount: "1滴",
+    dosesPerDay: 1,
+    startDate: "2026-12-01",
+    ...values,
+  });
+  await insertDoses(id, doseDates, { catId, ...doseValues });
+  return id;
+}
+
+const insertDoses = (
+  medicationId: string,
+  dates: string[],
+  values: Partial<typeof medicationDoses.$inferInsert> = {},
+) =>
+  db.insert(medicationDoses).values(
+    dates.map((date) => ({
+      medicationId,
+      catId: "cat-1",
+      occurredAt: new Date(`${date}T08:00:00Z`),
+      ...values,
+    })),
+  );
 
 /** `date` の 19 時に、`intakeMl` ずつ飲んだ水の記録。null は、残量のない記録 */
 async function insertWaters(
@@ -790,6 +827,46 @@ describe("Cat.highlights", () => {
       "「涙目」が始まってから、12日たちました。いまは「改善」です。",
       "「涙目」が、「改善」になりました。",
       "「下痢」は、6日で解消しました。",
+    ]);
+  });
+
+  it("投薬の記録は、きのうまでの 14 日ときょうの分を読む。削除したもの・別のねこのものは数えない", async () => {
+    const days = (from: number, to: number) =>
+      Array.from(
+        { length: to - from + 1 },
+        (_, index) => `2026-12-${String(from + index).padStart(2, "0")}`,
+      );
+    // 14 日前からの 9 日と、数えない 15 日前・先の日付
+    const id = await insertMedication([
+      "2026-12-07",
+      ...days(8, 16),
+      "2026-12-23",
+    ]);
+    await insertDoses(id, days(17, 20), { deletedAt: new Date() });
+    await insertDoses(id, days(17, 19), { wasAdministered: false });
+    // 削除した薬・別のねこの薬
+    await insertMedication(days(8, 21), { deletedAt: new Date() });
+    await insertMedication(days(8, 21), { catId: "memorial" });
+
+    expect(await readTexts()).toEqual([
+      "「飲ませられなかった」が、この7日で3回ありました。",
+      "この7日は、6回のうち1回あげられました。",
+    ]);
+
+    await insertDoses(id, ["2026-12-21"]);
+    expect(await readTexts()).toEqual([
+      "「飲ませられなかった」が、この7日で3回ありました。",
+      "この7日は、6回のうち2回あげられました。",
+      "朝8時ごろにあげています。",
+    ]);
+
+    // 服薬歴に移すと、服用中の薬のカードは出ない
+    await db
+      .update(medications)
+      .set({ archivedAt: new Date("2026-12-22T08:00:00Z") })
+      .where(eq(medications.id, id));
+    expect(await readTexts()).toEqual([
+      "「飲ませられなかった」が、この7日で3回ありました。",
     ]);
   });
 
