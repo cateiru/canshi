@@ -155,7 +155,10 @@ export type HighlightBrushingRecord = Pick<
   "performedAt" | "shedAmount" | "durationMinutes" | "hasMats" | "hasSkinIssue"
 >;
 
-/** 掃除対象と、前回の実施日時 */
+/** 掃除の記録を読む日数。きょうを含む */
+export const CLEANING_RECORD_DAYS = 30;
+
+/** 掃除対象と、その実施日時 */
 export type HighlightCleaningTarget = Pick<
   CleaningTarget,
   "id" | "name" | "frequencyValue" | "frequencyUnit"
@@ -163,10 +166,15 @@ export type HighlightCleaningTarget = Pick<
   /** 対象を追加した日時。記録の日時と比べられるよう naive UTC にそろえてある */
   createdAt: Date;
   /**
-   * 前回の実施日時。記録がなければ null。次の予定日が掃除の画面・通知と同じになるよう、先の日付で入力された
-   * 記録も含む
+   * 前回の実施日時。記録がなければ null。次の予定日が掃除の画面・通知と同じになるよう、`performedAts` と違い、
+   * 先の日付で入力された記録も含む
    */
   lastPerformedAt: Date | null;
+  /**
+   * きょうまでの実施日時。古い順。`CLEANING_RECORD_DAYS` 日間のものすべてと、それより前のものを、ふだんの間隔を
+   * 求めるのに足りるだけ含む
+   */
+  performedAts: readonly Date[];
 };
 
 /**
