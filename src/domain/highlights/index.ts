@@ -2,6 +2,7 @@ import type { Cat } from "@/db/schema";
 import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
 import { BRUSHING_ALERT_HIGHLIGHTS } from "./cards/brushing/alerts";
 import { BRUSHING_HABIT_HIGHLIGHTS } from "./cards/brushing/habits";
+import { CLEANING_SCHEDULE_HIGHLIGHTS } from "./cards/cleaning/schedule";
 import { FEEDING_AMOUNT_HIGHLIGHTS } from "./cards/feeding/amounts";
 import { FEEDING_CALORIE_HIGHLIGHTS } from "./cards/feeding/calories";
 import { FEEDING_FOOD_PRODUCT_HIGHLIGHTS } from "./cards/feeding/foodProducts";
@@ -64,6 +65,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   BRUSHING_ALERT_HIGHLIGHTS,
   BRUSHING_HABIT_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
+  CLEANING_SCHEDULE_HIGHLIGHTS,
 ];
 
 /**

@@ -18,8 +18,15 @@ export function notificationSettings({ db, catIds }: HighlightSourceContext) {
       ),
     (rows) => {
       const rowsByCat = Map.groupBy(rows, ({ catId }) => catId);
-      return (catId) =>
-        resolveNotificationSettings(rowsByCat.get(catId) ?? [], []);
+      return (catId) => {
+        const saved = rowsByCat.get(catId) ?? [];
+        return resolveNotificationSettings(
+          saved,
+          saved.flatMap(({ kind, referenceId }) =>
+            kind === "cleaning_due" && referenceId ? [referenceId] : [],
+          ),
+        );
+      };
     },
   );
 }

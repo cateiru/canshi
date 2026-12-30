@@ -26,6 +26,7 @@ const EMPTY_SOURCES: HighlightSources = {
   hospitalVisits: [],
   brushingRecords: [],
   shampooPerformedAts: [],
+  cleaningTargets: [],
 };
 
 type EvaluateOptions = {

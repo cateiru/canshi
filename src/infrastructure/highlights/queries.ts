@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
 import { brushingRecords } from "./sources/brushing";
+import { cleaningTargets } from "./sources/cleaning";
 import {
   feedingMonths,
   feedingRecords,
@@ -49,6 +50,7 @@ const SOURCES: {
   hospitalVisits,
   brushingRecords,
   shampooPerformedAts,
+  cleaningTargets,
 };
 
 /**

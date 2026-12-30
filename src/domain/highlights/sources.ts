@@ -1,5 +1,6 @@
 import type {
   BrushingRecord,
+  CleaningTarget,
   ExpenseRecord,
   FeedingSchedule,
   FoodProduct,
@@ -154,12 +155,26 @@ export type HighlightBrushingRecord = Pick<
   "performedAt" | "shedAmount" | "durationMinutes" | "hasMats" | "hasSkinIssue"
 >;
 
+/** 掃除対象と、前回の実施日時 */
+export type HighlightCleaningTarget = Pick<
+  CleaningTarget,
+  "id" | "name" | "frequencyValue" | "frequencyUnit"
+> & {
+  /** 対象を追加した日時。記録の日時と比べられるよう naive UTC にそろえてある */
+  createdAt: Date;
+  /**
+   * 前回の実施日時。記録がなければ null。次の予定日が掃除の画面・通知と同じになるよう、先の日付で入力された
+   * 記録も含む
+   */
+  lastPerformedAt: Date | null;
+};
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
  */
 export type HighlightSources = {
-  /** 通知の設定。掃除対象ごとの設定は含まない */
+  /** 通知の設定。掃除対象ごとの設定（`cleaningDue`）は、保存したものだけを含む。ないものはオン */
   notificationSettings: ResolvedNotificationSettings;
   /** きょうまでの `FEEDING_RECORD_DAYS` 日間の、ごはんの記録。順番は決まっていない */
   feedingRecords: readonly HighlightFeedingRecord[];
@@ -210,4 +225,6 @@ export type HighlightSources = {
   brushingRecords: readonly HighlightBrushingRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
+  /** 有効な掃除対象。掃除の画面と同じ順 */
+  cleaningTargets: readonly HighlightCleaningTarget[];
 };
