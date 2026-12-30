@@ -20,6 +20,7 @@
 | `src/domain/highlights/monthlyAmounts.ts` | 同じく、1 年の月ごとの平均から、いちばん多い月を伝えるカードの中身。SQL は `src/infrastructure/highlights/monthlyAverages.ts` |
 | `src/domain/highlights/recordedDays.ts`・`usualTimes.ts` | うんち・嘔吐のように、あったことを 1 回ずつ記録するものの、「血が混じった…が、この30日で1回ありました」と「朝9時から10時ごろが多めです」の中身。`usualTimes.ts` には、毎日のようにすること（ごはん・投薬）の「朝8時ごろと、夜8時ごろにあげています」の中身もある |
 | `src/domain/highlights/monthlyCounts.ts` | 1 年の月ごとの回数と、その縦棒。記録を始める前の月は `null`、始めた後の 0 回の月は 0 にする。「ことしは3回シャンプーしました」（`yearCountContent`）と、「この1年で2回目です」（`listRepeats`）の中身もある |
+| `src/domain/highlights/intervals.ts` | 「前回から9日。いつもの間隔より5日長めです」の中身と、ふだんの間隔の日数 |
 | `src/domain/highlights/bars.ts` | 回数・日数を表す、横棒や割合の帯の 1 本 |
 | `src/infrastructure/highlights/sources/` | `HighlightSources` の読み取り。記録ごとに 1 ファイル |
 | `src/presentation/highlights/graphql.ts`・`chartGraphql.ts` | GraphQL（`Cat.highlights`） |
@@ -377,6 +378,20 @@ BCS（`bcs.ts`）・体重の幅（`stableRange.ts`）・節目（`milestones.ts
 - **要確認** 「ワクチン接種から、8ヶ月たちました」は、理由に「ワクチン」を含む通院（`isVaccineVisitReason`）のうち、いちばん新しいものから
   数える。「ワクチンの相談」のような通院も入る。1 年を過ぎたら文だけにし、1 年 3 か月で出すのをやめる。3 年ごとに接種する猫に、
   出し続けないため（#1157）
+
+## ブラッシングのカード
+
+読むのは、きょうの月までの 12 か月の記録（`brushingRecords`）。毎日しても 1 年で 365 件ほどなので、ごはん・水のように SQL で集計せず、
+1 つの文で読んで、どのカードでも使う。カードは `src/domain/highlights/cards/brushing/` に置く。
+
+気になることと、いつもとの違い（`alerts.ts`）は、次のように決める。「この30日」はきょうを含め、日ではなく記録の数で数える。
+
+- **要確認** 「抜け毛が「多い」日が、続いています」は、きょうまでの 30 日の、抜け毛の量を入力した記録だけを並べ、いちばん新しい記録から
+  「多い」が 3 日以上続いているときに出す。同じ日の記録は 1 日と数える。割合の帯は、うんちの状態のカードと同じく、続いている
+  「多い」と、その前に続いていた「多い」以外の回数。最後の記録から 14 日たったら出さない（#1158）
+- **要確認** 「前回から9日。いつもの間隔より5日長めです」は、ふだんの間隔より 2 日以上、かつ、ふだんの間隔の半分以上長くなった日から
+  30 日間だけ出す。毎日する猫なら前回から 3 日目、7 日ごとなら 11 日目からになる。シャンプーのように 1 日過ぎただけで出すと、毎日する猫で
+  1 日あくたびに出てしまうため（#1158）
 
 ## 画面
 
