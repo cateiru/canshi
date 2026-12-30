@@ -32,7 +32,7 @@ export function recordedDaysOfWeek<Amounts>(
 }
 
 /**
- * 1 日あたりの平均。カードに出すのと同じ整数に丸めて返す。条件もこの値で比べ、文とグラフの数字から
+ * 1 日や 1 回あたりの平均。カードに出すのと同じ整数に丸めて返す。条件もこの値で比べ、文とグラフの数字から
  * 計算した割合と食い違わないようにする
  */
 export function averageAmount(values: readonly number[]): number {
@@ -70,20 +70,23 @@ export function findWeeklyTrend(
   return changes.every((change) => change < 0) ? "decreasing" : null;
 }
 
-const WEEK_LABELS = ["今週", "先週", "2週前", "3週前"];
+/** 「今週」「先週」「2週前」。`weeksAgo` は、今週なら 0 */
+function formatWeeksAgo(weeksAgo: number): string {
+  return ["今週", "先週"][weeksAgo] ?? `${weeksAgo}週前`;
+}
 
-/** 週ごとの平均の縦棒。`averages` は新しい週から順に、4 週まで渡す */
+/** 週ごとの値の縦棒。`values` は新しい週から順に渡す */
 export function weeklyTrendChart(
-  averages: readonly number[],
+  values: readonly number[],
   format: (value: number) => string,
 ): HighlightColumnChart {
   return {
     type: "column",
-    columns: averages
-      .map((average, index) => ({
-        label: WEEK_LABELS[index],
-        value: average,
-        valueText: format(average),
+    columns: values
+      .map((value, index) => ({
+        label: formatWeeksAgo(index),
+        value,
+        valueText: format(value),
         isEmphasized: index === 0,
       }))
       .reverse(),
