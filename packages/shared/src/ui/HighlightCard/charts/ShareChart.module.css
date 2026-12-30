@@ -28,3 +28,13 @@
   column-gap: var(--space-3);
   list-style: none;
 }
+
+/* 色のように自由に入力した長い名前も、はみ出さないよう折り返す */
+.breakdown > li {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.valueText {
+  white-space: nowrap;
+}
