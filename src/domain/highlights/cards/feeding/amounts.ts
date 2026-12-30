@@ -1,15 +1,14 @@
 import { addDays, localDateKey } from "@/domain/notifications/rules/localDate";
 import { daysInPeriod, type Period, recentPeriod } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
+import { formatMilliliters } from "../../labels";
+import { MIN_RECORDED_DAYS, weekColumnChart } from "../../weeklyAmounts";
 import {
   averageOfWeek,
   type FeedingAmounts,
   type FeedingDailyTotals,
   formatGrams,
-  formatMilliliters,
-  MIN_RECORDED_DAYS,
   toDailyTotals,
-  weekColumnChart,
 } from "./dailyTotals";
 
 type AmountInput = {

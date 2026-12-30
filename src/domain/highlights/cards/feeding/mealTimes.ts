@@ -14,23 +14,20 @@ import {
   daysInPeriod,
   findDailyTimes,
   isInPeriod,
+  latestOf,
   type Period,
   recentPeriod,
 } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatAroundTime, formatClockTimes, formatCount } from "../../labels";
 import type { HighlightFeedingRecord } from "../../sources";
+import { MIN_RECORDED_DAYS } from "../../weeklyAmounts";
 import {
   calorieShareChart,
   describeCalorieShare,
   toCalorieShares,
 } from "./calorieShares";
-import {
-  groupKnownDays,
-  isEaten,
-  latestOf,
-  MIN_RECORDED_DAYS,
-} from "./dailyTotals";
+import { groupKnownDays, isEaten } from "./dailyTotals";
 
 const MS_PER_MINUTE = 60 * 1000;
 const MINUTES_PER_DAY = 24 * 60;
