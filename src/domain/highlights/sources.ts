@@ -52,7 +52,12 @@ export const POOP_RECORD_DAYS = 30;
 /** 1 回のうんち */
 export type HighlightPoopRecord = Pick<
   PoopRecord,
-  "occurredAt" | "consistency" | "color" | "hasBlood" | "hasForeignObject"
+  | "occurredAt"
+  | "consistency"
+  | "amount"
+  | "color"
+  | "hasBlood"
+  | "hasForeignObject"
 >;
 
 /**
