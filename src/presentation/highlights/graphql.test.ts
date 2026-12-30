@@ -3,10 +3,13 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cats,
+  expenseRecordHospitalVisits,
+  expenseRecords,
   feedingRecordItems,
   feedingRecords,
   feedingSchedules,
   foodProducts,
+  hospitalVisits,
   medicationDoses,
   medications,
   notificationSettings,
@@ -183,6 +186,38 @@ const insertDoses = (
   );
 
 /** `date` の 19 時に、`intakeMl` ずつ飲んだ水の記録。null は、残量のない記録 */
+/** `date` の 10 時の通院。`expense` を渡すと、病院代をひもづける */
+async function insertHospitalVisit(
+  date: string,
+  {
+    catId = "cat-1",
+    reason = "定期検診",
+    ...values
+  }: Partial<typeof hospitalVisits.$inferInsert> = {},
+  expense?: Partial<typeof expenseRecords.$inferInsert>,
+) {
+  const visitedAt = new Date(`${date}T10:00:00Z`);
+  const [{ id }] = await db
+    .insert(hospitalVisits)
+    .values({ catId, visitedAt, reason, ...values })
+    .returning();
+  if (expense) {
+    const [{ id: expenseRecordId }] = await db
+      .insert(expenseRecords)
+      .values({
+        householdId: "house-1",
+        spentAt: visitedAt,
+        amountYen: 5000,
+        category: "hospital",
+        ...expense,
+      })
+      .returning();
+    await db
+      .insert(expenseRecordHospitalVisits)
+      .values({ expenseRecordId, hospitalVisitId: id });
+  }
+}
+
 async function insertWaters(
   waters: [date: string, intakeMl: number | null][],
   values: Partial<typeof waterRecords.$inferInsert> = {},
@@ -900,6 +935,34 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([
       "「整腸剤」を19日間、最後まであげました。",
     ]);
+  });
+
+  it("通院の記録は、きょうまでのすべてを、症状の名前と病院代を添えて読む", async () => {
+    await insertSymptom("下痢", "2026-10-01", [
+      ["2026-10-01T03:00:00Z", "resolved"],
+    ]);
+    const [{ id: symptomId }] = await db.select().from(symptoms);
+    await insertHospitalVisit("2026-04-18", { reason: "下痢" }, {});
+    await insertHospitalVisit("2026-10-05", { symptomId }, {});
+    // 削除した支出・削除した通院・先の日付・別のねこの通院
+    await insertHospitalVisit("2026-12-22", {}, { deletedAt: new Date() });
+    await insertHospitalVisit("2026-11-01", { deletedAt: new Date() }, {});
+    await insertHospitalVisit("2026-12-23", {}, {});
+    await insertHospitalVisit("2026-11-01", { catId: "memorial" }, {});
+
+    const visitTexts = async () =>
+      (await readTexts()).filter((text) => text.includes("通院"));
+    expect(await visitTexts()).toEqual([
+      "ことしは3回通院しました。",
+      "「下痢」での通院は、この1年で2回目です。",
+      "ことしの通院の費用は、10,000円です。",
+    ]);
+
+    // 削除した症状の名前は使わず、理由で数える
+    await db.update(symptoms).set({ deletedAt: new Date() });
+    expect(await visitTexts()).toContain(
+      "「定期検診」での通院は、この1年で2回目です。",
+    );
   });
 
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
