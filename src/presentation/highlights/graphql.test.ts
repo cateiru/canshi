@@ -11,6 +11,7 @@ import {
   poopRecords,
   shampooRecords,
   type User,
+  vomitRecords,
   waterRecords,
   weightRecords,
 } from "@/db/schema";
@@ -97,6 +98,18 @@ const insertPoops = (
       catId,
       occurredAt: new Date(`${date}Z`),
       consistency: "normal" as const,
+      ...values,
+    })),
+  );
+
+const insertVomits = (
+  dates: string[],
+  values: Partial<typeof vomitRecords.$inferInsert> = {},
+) =>
+  db.insert(vomitRecords).values(
+    dates.map((date) => ({
+      catId: "cat-1",
+      occurredAt: new Date(`${date}Z`),
       ...values,
     })),
   );
@@ -686,6 +699,26 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([]);
     expect(await readTexts("memorial")).toEqual([]);
+  });
+
+  it("嘔吐の記録は、きょうまでのすべてを読む。削除したもの・別のねこのものは数えない", async () => {
+    await insertVomits(["2026-12-22T23:59:59"], { hasBlood: true });
+    await insertVomits(["2026-12-10T21:00:00"], { hasForeignObject: true });
+    await insertVomits(["2026-12-23T00:00:00"]);
+    await insertVomits(["2025-01-10T05:00:00"], { deletedAt: new Date() });
+    await insertVomits(["2025-01-10T05:00:00"], { catId: "memorial" });
+    expect(await readTexts()).toEqual([
+      "血が混じった嘔吐が、この30日で1回ありました。",
+      "異物が混じった嘔吐が、この30日で1回ありました。",
+    ]);
+
+    // 1 年より前から記録しているため、前の 30 日と比べられる
+    await insertVomits(["2025-01-10T05:00:00"]);
+    expect(await readTexts()).toEqual([
+      "前の30日より2回増えています。",
+      "血が混じった嘔吐が、この30日で1回ありました。",
+      "異物が混じった嘔吐が、この30日で1回ありました。",
+    ]);
   });
 
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
