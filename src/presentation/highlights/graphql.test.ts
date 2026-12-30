@@ -1158,6 +1158,43 @@ describe("Cat.highlights", () => {
     });
   });
 
+  it("掃除の間隔は、30 日より前の記録も読んで求める。削除したもの・先の日付のものは数えない", async () => {
+    // 100 日ごと。前回の予定日を 5 日過ぎている
+    await insertCleaningTarget(
+      "給水器",
+      ["2025-08-14", "2025-11-22", "2026-03-02", "2026-06-10", "2026-09-18"],
+      { frequencyValue: 90 },
+    );
+    await insertCleanings("給水器", ["2026-08-01"], { deletedAt: new Date() });
+    expect(await readTexts()).toEqual([
+      "「給水器」の掃除が、予定日を5日過ぎています。",
+      "「給水器」は、設定より10日長めの間隔です。",
+    ]);
+
+    // 9 週間、毎日。30 日より前の記録がたくさんあっても、30 日の分はすべて読む
+    await insertCleaningTarget("おしっこシート", [], { frequencyValue: 1 });
+    for (const from of [
+      "2026-10-21",
+      "2026-10-28",
+      "2026-11-04",
+      "2026-11-11",
+      "2026-11-18",
+      "2026-11-25",
+      "2026-12-02",
+      "2026-12-09",
+      "2026-12-16",
+    ]) {
+      await insertCleanings(
+        "おしっこシート",
+        weekFrom(from, 1).map(([date]) => date),
+      );
+    }
+    await insertCleanings("おしっこシート", ["2026-12-23"]);
+    expect(await readTexts()).toContain(
+      "この30日は、30回すべて予定日までにできました。",
+    );
+  });
+
   it("掃除の通知のオン・オフは、掃除対象ごとに見る", async () => {
     await insertCleaningTarget("給水器", ["2026-12-05"]);
     await insertCleaningTarget("猫砂", ["2026-12-12"]);
