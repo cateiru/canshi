@@ -5,7 +5,12 @@ import {
   TEXTURE_TYPE_LABEL,
 } from "@/domain/food-products/labels";
 import { addDays } from "@/domain/notifications/rules/localDate";
-import { findSingleTop, isInPeriod, recentPeriod } from "../../calculations";
+import {
+  findSingleTop,
+  isInPeriod,
+  latestOf,
+  recentPeriod,
+} from "../../calculations";
 import type { HighlightRankingChart } from "../../charts";
 import {
   defineHighlightSet,
@@ -22,7 +27,7 @@ import {
   describeCalorieShare,
   toCalorieShares,
 } from "./calorieShares";
-import { formatKcal, groupKnownDays, isEaten, latestOf } from "./dailyTotals";
+import { formatKcal, groupKnownDays, isEaten } from "./dailyTotals";
 
 /** 傾向を決めるのに使う日数 */
 const TREND_DAYS = 30;

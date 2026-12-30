@@ -11,6 +11,7 @@ import {
   poopRecords,
   shampooRecords,
   type User,
+  waterRecords,
 } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/testing/testDb";
 import { SHAMPOO_HIGHLIGHTS } from "@/domain/highlights/cards/shampoo";
@@ -98,6 +99,32 @@ const insertPoops = (
       ...values,
     })),
   );
+
+/** `date` の 19 時に、`intakeMl` ずつ飲んだ水の記録。null は、残量のない記録 */
+async function insertWaters(
+  waters: [date: string, intakeMl: number | null][],
+  values: Partial<typeof waterRecords.$inferInsert> = {},
+) {
+  for (const [date, estimatedIntakeMl] of waters) {
+    await db.insert(waterRecords).values({
+      catId: "cat-1",
+      occurredAt: new Date(`${date}T19:00:00Z`),
+      measurementMethod: "scale",
+      suppliedAmountMl: 200,
+      estimatedIntakeMl,
+      ...values,
+    });
+  }
+}
+
+/** `from` からの 7 日間の、同じ量の記録 */
+const weekFrom = (from: string, amount: number): [string, number][] =>
+  Array.from({ length: 7 }, (_, index) => [
+    new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10),
+    amount,
+  ]);
 
 /** 73 日・67 日あいているため、ふだんの間隔は 70 日。きょうは、最後のシャンプーから 44 日 */
 const DATES = ["2026-06-21", "2026-09-02", "2026-11-08"];
@@ -221,20 +248,13 @@ describe("Cat.highlights", () => {
 
   it("ごはんの記録は、きのうまでの分を読む。削除したもの・別のねこのものは数えない", async () => {
     const USUAL_TIME_TEXT = "夜7時ごろに食べています。";
-    const daily = (from: string, kcal: number): [string, number][] =>
-      Array.from({ length: 7 }, (_, index) => [
-        new Date(Date.parse(from) + index * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .slice(0, 10),
-        kcal,
-      ]);
     await insertFeedings("cat-1", [
       // 3 週前の最初の日（11 月 24 日）より前は数えない
       ["2026-11-23", 9000],
-      ...daily("2026-11-24", 240),
-      ...daily("2026-12-01", 232),
-      ...daily("2026-12-08", 228),
-      ...daily("2026-12-15", 200),
+      ...weekFrom("2026-11-24", 240),
+      ...weekFrom("2026-12-01", 232),
+      ...weekFrom("2026-12-08", 228),
+      ...weekFrom("2026-12-15", 200),
       // 途中のきょう・先の日付
       ["2026-12-22", 8],
       ["2026-12-23", 9000],
@@ -487,6 +507,35 @@ describe("Cat.highlights", () => {
       "1日平均1回です。",
       "朝8時ごろが多めです。",
     ]);
+  });
+
+  it("水の記録は、きのうまでの 4 週間の分を読む。削除したもの・別のねこのものは数えない", async () => {
+    await insertWaters([
+      // 3 週前の最初の日（11 月 24 日）より前は数えない
+      ["2026-11-23", 9000],
+      ...weekFrom("2026-11-24", 100),
+      ...weekFrom("2026-12-01", 106),
+      ...weekFrom("2026-12-08", 112),
+      ...weekFrom("2026-12-15", 124),
+      // 途中のきょう・先の日付
+      ["2026-12-22", 9000],
+      ["2026-12-23", 9000],
+    ]);
+    await insertWaters([["2026-12-20", 9000]], { deletedAt: new Date() });
+    await insertWaters([["2026-12-20", 9000]], { catId: "memorial" });
+
+    expect(await readTexts()).toEqual([
+      "飲んだ量が、3週続けて増えています。",
+      "飲んだ量が、先週より1日12ml多めです。",
+    ]);
+
+    // こぼれた記録があるきのうは、多く飲んだとは伝えない
+    await insertWaters([["2026-12-21", 100]], { hasSpill: true });
+    expect(await readTexts()).toHaveLength(2);
+    await db.update(waterRecords).set({ hasSpill: false });
+    expect(await readTexts()).toContain(
+      "きのう飲んだ量は、いつもの1.5倍以上でした。",
+    );
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {

@@ -3,9 +3,17 @@ import {
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
-import { differenceRatio, recentPeriod } from "../../calculations";
-import type { HighlightChartValue } from "../../charts";
+import { recentPeriod } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
+import {
+  DAYS_PER_WEEK,
+  describeDifference,
+  findWeeklyTrend,
+  isChangedBy,
+  weekColumnChart,
+  weekComparisonBars,
+  weeklyTrendChart,
+} from "../../weeklyAmounts";
 import {
   averageOfWeek,
   type FeedingAmounts,
@@ -14,10 +22,7 @@ import {
   formatKcal,
   intakeNote,
   toDailyTotals,
-  weekColumnChart,
 } from "./dailyTotals";
-
-const DAYS_PER_WEEK = 7;
 
 type CalorieInput = {
   totals: FeedingDailyTotals;
@@ -59,7 +64,7 @@ const yesterdayCalories: HighlightCard<CalorieInput> = {
     }
     return {
       recordedAt: target.latestAt,
-      text: `きのうのカロリーは${formatKcal(kcal)}で、いつもより${describeChange(kcal, usual.kcal)}でした。`,
+      text: `きのうのカロリーは${formatKcal(kcal)}で、いつもより${describeDifference(kcal, usual.kcal, formatKcal)}でした。`,
       chart: weekColumnChart(
         totals,
         recentPeriod(yesterday, DAYS_PER_WEEK),
@@ -81,37 +86,15 @@ const calorieTrend: HighlightCard<CalorieInput> = {
     if (recorded.length < weeks.length) {
       return null;
     }
-    const [current, ...previousWeeks] = recorded;
-    const oldest = previousWeeks[previousWeeks.length - 1];
-    // 新しい週から順に、1 つ前の週との差を並べる
-    const changes = previousWeeks.map(
-      ({ kcal }, index) => recorded[index].kcal - kcal,
-    );
-    const isDecreasing = changes.every((change) => change < 0);
-    const isIncreasing = changes.every((change) => change > 0);
-    if (
-      !(isDecreasing || isIncreasing) ||
-      !isChangedBy(0.1, current.kcal, oldest.kcal)
-    ) {
+    const averages = recorded.map(({ kcal }) => kcal);
+    const trend = findWeeklyTrend(averages, 0.1);
+    if (!trend) {
       return null;
     }
-    const labels = ["今週", "先週", "2週前", "3週前"];
     return {
-      recordedAt: current.latestAt,
-      text: `カロリーが、3週続けて${isDecreasing ? "減って" : "増えて"}います。`,
-      chart: {
-        type: "column",
-        columns: recorded
-          .map(({ kcal }, index) => ({
-            label: labels[index],
-            value: kcal,
-            valueText: formatKcal(kcal),
-            isEmphasized: index === 0,
-          }))
-          .reverse(),
-        average: null,
-        note: null,
-      },
+      recordedAt: recorded[0].latestAt,
+      text: `カロリーが、3週続けて${trend === "decreasing" ? "減って" : "増えて"}います。`,
+      chart: weeklyTrendChart(averages, formatKcal),
     };
   },
 };
@@ -128,7 +111,7 @@ const weekCaloriesChanged: HighlightCard<CalorieInput> = {
     const { current, previous } = weekChange;
     return {
       recordedAt: current.latestAt,
-      text: `カロリーが、先週より1日${describeChange(current.kcal, previous.kcal)}です。`,
+      text: `カロリーが、先週より1日${describeDifference(current.kcal, previous.kcal, formatKcal)}です。`,
       chart: weekCaloriesChart(weekChange),
     };
   },
@@ -164,17 +147,21 @@ const weekCaloriesOnlyChanged: HighlightCard<CalorieInput> = {
     const { current, previous } = weekChange;
     return {
       recordedAt: current.latestAt,
-      text: `食べた量は同じで、カロリーが1日${describeChange(current.kcal, previous.kcal)}です。`,
+      text: `食べた量は同じで、カロリーが1日${describeDifference(current.kcal, previous.kcal, formatKcal)}です。`,
       chart: {
         type: "comparison",
         groups: [
           {
             title: "カロリー（1日）",
-            bars: weekBars(weekChange, "kcal", formatKcal),
+            bars: weekComparisonBars(current.kcal, previous.kcal, formatKcal),
           },
           {
             title: "食べた量（1日）",
-            bars: weekBars(weekChange, "intakeG", formatGrams),
+            bars: weekComparisonBars(
+              current.intakeG ?? 0,
+              previous.intakeG ?? 0,
+              formatGrams,
+            ),
           },
         ],
         note: null,
@@ -260,42 +247,16 @@ function findWeekChange(
   };
 }
 
-/** `base` から `ratio` 以上の割合で増えた・減ったか。`base` が 0 なら、割合にできないため false */
-function isChangedBy(ratio: number, value: number, base: number): boolean {
-  return Math.abs(differenceRatio(value, base) ?? 0) >= ratio;
-}
-
-/** 「16kcal少なめ」 */
-function describeChange(kcal: number, baseKcal: number): string {
-  return `${formatKcal(Math.abs(kcal - baseKcal))}${kcal < baseKcal ? "少なめ" : "多め"}`;
-}
-
 /** 今週と先週のカロリーを比べる横棒 */
-function weekCaloriesChart(weekChange: WeekChange) {
+function weekCaloriesChart({ current, previous }: WeekChange) {
   return {
     type: "comparison" as const,
     groups: [
       {
         title: null,
-        bars: weekBars(weekChange, "kcal", formatKcal),
+        bars: weekComparisonBars(current.kcal, previous.kcal, formatKcal),
       },
     ],
-    note: intakeNote(weekChange.current, "前の7日", weekChange.previous),
+    note: intakeNote(current, "前の7日", previous),
   };
-}
-
-function weekBars(
-  { current, previous }: WeekChange,
-  key: "kcal" | "intakeG",
-  format: (value: number) => string,
-): HighlightChartValue[] {
-  const bar = (
-    label: string,
-    amounts: FeedingAmounts,
-    isEmphasized: boolean,
-  ) => {
-    const value = amounts[key] ?? 0;
-    return { label, value, valueText: format(value), isEmphasized };
-  };
-  return [bar("この7日", current, true), bar("前の7日", previous, false)];
 }

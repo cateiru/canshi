@@ -6,7 +6,8 @@ import {
 import { findSingleTop, recentMonths } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { FEEDING_MONTHS, type FeedingMonth } from "../../sources";
-import { formatKcal, MIN_RECORDED_DAYS } from "./dailyTotals";
+import { MIN_RECORDED_DAYS } from "../../weeklyAmounts";
+import { formatKcal } from "./dailyTotals";
 
 /** 月を比べるのに要る、記録のある月の数 */
 const MIN_RECORDED_MONTHS = 6;

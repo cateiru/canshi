@@ -12,6 +12,7 @@ import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
 import { POOP_TIME_HIGHLIGHTS } from "./cards/poop/times";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
+import { WATER_INTAKE_HIGHLIGHTS } from "./cards/water/intake";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
 import { type Highlight, sortHighlights } from "./highlight";
 import type { HighlightSources } from "./sources";
@@ -29,6 +30,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   POOP_CONSISTENCY_HIGHLIGHTS,
   POOP_COUNT_HIGHLIGHTS,
   POOP_TIME_HIGHLIGHTS,
+  WATER_INTAKE_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 

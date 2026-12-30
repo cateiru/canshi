@@ -74,6 +74,11 @@ export function usualInterval(
   return intervals.reduce((sum, interval) => sum + interval) / intervals.length;
 }
 
+/** いちばん新しい日時 */
+export function latestOf(dates: readonly Date[]): Date {
+  return new Date(Math.max(...dates.map((date) => date.getTime())));
+}
+
 /** ミリ秒を日数にする（四捨五入） */
 export function toDays(ms: number): number {
   return Math.round(ms / MS_PER_DAY);

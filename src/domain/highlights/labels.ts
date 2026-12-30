@@ -14,6 +14,11 @@ export function formatCount(count: number, unit: string): string {
   return `${NUMBER_FORMATTER.format(count)}${unit}`;
 }
 
+/** 「95ml」。小数は四捨五入する */
+export function formatMilliliters(milliliters: number): string {
+  return formatCount(Math.round(milliliters), "ml");
+}
+
 /** 割合（%）を「9割」と表す。95% 以上は「10割」になるため「ほとんど」にする */
 export function formatTenths(percent: number): string {
   const tenths = Math.round(percent / 10);
