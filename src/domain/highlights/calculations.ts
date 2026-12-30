@@ -105,6 +105,15 @@ export function differenceRatio(value: number, base: number): number | null {
   return base === 0 ? null : (value - base) / base;
 }
 
+/** `base` から `ratio` 以上の割合で増えた・減ったか。`base` が 0 なら、割合にできないため false */
+export function isChangedBy(
+  ratio: number,
+  value: number,
+  base: number,
+): boolean {
+  return Math.abs(differenceRatio(value, base) ?? 0) >= ratio;
+}
+
 /**
  * 合計に占める割合を、合わせて 100 になる整数の % にする。1 つずつ四捨五入すると 99% や 101% になることがあるため、
  * 切り捨ててから、端数の大きいものに残りを足す。合計が 0 なら、割合にできないため、どれも 0 にする

@@ -3,13 +3,12 @@ import {
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
-import { recentPeriod } from "../../calculations";
+import { isChangedBy, recentPeriod } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import {
   DAYS_PER_WEEK,
   describeDifference,
   findWeeklyTrend,
-  isChangedBy,
   weekColumnChart,
   weekComparisonBars,
   weeklyTrendChart,

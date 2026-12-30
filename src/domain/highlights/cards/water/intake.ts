@@ -4,7 +4,12 @@ import {
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
-import { latestOf, type Period, recentPeriod } from "../../calculations";
+import {
+  isChangedBy,
+  latestOf,
+  type Period,
+  recentPeriod,
+} from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatMilliliters } from "../../labels";
 import type { HighlightWaterRecord } from "../../sources";
@@ -14,7 +19,6 @@ import {
   type DailyAmounts,
   describeDifference,
   findWeeklyTrend,
-  isChangedBy,
   recordedDaysOfWeek,
   weekColumnChart,
   weekComparisonBars,
