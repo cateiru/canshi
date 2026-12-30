@@ -9,7 +9,10 @@ import {
   foodProducts,
   notificationSettings,
   poopRecords,
+  recordChangeLogs,
+  type SymptomStatus,
   shampooRecords,
+  symptoms,
   type User,
   vomitRecords,
   waterRecords,
@@ -113,6 +116,34 @@ const insertVomits = (
       ...values,
     })),
   );
+
+/** `changes`（実際の日時と状態）のとおりに状態を変えた症状。発症は `onsetDate` の 9 時 */
+async function insertSymptom(
+  symptomType: string,
+  onsetDate: string,
+  changes: [at: string, status: SymptomStatus][],
+  values: Partial<typeof symptoms.$inferInsert> = {},
+) {
+  const id = crypto.randomUUID();
+  await db.insert(symptoms).values({
+    id,
+    catId: "cat-1",
+    symptomType,
+    onsetAt: new Date(`${onsetDate}T09:00:00Z`),
+    status: changes.at(-1)?.[1] ?? "ongoing",
+    ...values,
+  });
+  await db.insert(recordChangeLogs).values(
+    changes.map(([at, symptomStatus], index) => ({
+      recordType: "symptom" as const,
+      recordId: id,
+      action: index === 0 ? ("create" as const) : ("update" as const),
+      userId: user.id,
+      symptomStatus,
+      createdAt: new Date(at),
+    })),
+  );
+}
 
 /** `date` の 19 時に、`intakeMl` ずつ飲んだ水の記録。null は、残量のない記録 */
 async function insertWaters(
@@ -719,6 +750,28 @@ describe("Cat.highlights", () => {
       "血が混じった嘔吐が、この30日で1回ありました。",
       "異物が混じった嘔吐が、この30日で1回ありました。",
     ]);
+  });
+
+  it("症状の記録は、きょうまでのすべてを読む。削除したもの・先の日付・別のねこのものは数えない", async () => {
+    await insertSymptom("涙目", "2025-01-10", [
+      ["2025-01-10T01:00:00Z", "ongoing"],
+    ]);
+    await insertSymptom("くしゃみ", "2026-12-22", [
+      ["2026-12-21T22:00:00Z", "ongoing"],
+    ]);
+    await insertSymptom("下痢", "2026-12-23", [
+      ["2026-12-21T22:00:00Z", "ongoing"],
+    ]);
+    for (const values of [{ deletedAt: new Date() }, { catId: "memorial" }]) {
+      await insertSymptom(
+        "食欲不振",
+        "2026-12-10",
+        [["2026-12-10T01:00:00Z", "ongoing"]],
+        values,
+      );
+    }
+
+    expect(await readTexts()).toEqual(["継続中の症状が2件あります。"]);
   });
 
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
