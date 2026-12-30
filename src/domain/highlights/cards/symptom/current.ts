@@ -4,20 +4,10 @@ import {
   type LocalDate,
 } from "@/domain/notifications/rules/localDate";
 import { STATUS_LABEL } from "@/domain/symptoms/labels";
-import {
-  distinctDays,
-  isInPeriod,
-  isSameMonth,
-  latestOf,
-  recentPeriod,
-} from "../../calculations";
+import { isInPeriod, latestOf, recentPeriod } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount } from "../../labels";
-import {
-  countByMonth,
-  monthlyCountChart,
-  sumCounts,
-} from "../../monthlyCounts";
+import { listRepeats } from "../../monthlyCounts";
 import {
   type SymptomWithHistory,
   symptomDayChart,
@@ -26,8 +16,6 @@ import {
 
 /** 一覧に並べる症状の数の上限 */
 const MAX_LISTED_SYMPTOMS = 5;
-/** くり返していると伝えるのに要る、この 1 年の回数 */
-const MIN_YEAR_COUNT = 2;
 /** くり返していることを、いちばん新しい発症から伝える日数 */
 const REPEATED_SHOWN_DAYS = 30;
 
@@ -92,34 +80,17 @@ const repeated: HighlightCard<CurrentInput> = {
   recordTypes: ["symptom"],
   evaluate({ symptoms }, { today }) {
     const recent = recentPeriod(today, REPEATED_SHOWN_DAYS);
-    const [top] = [...Map.groupBy(symptoms, ({ name }) => name)]
-      .map(([name, same]) => {
-        const latest = same[same.length - 1];
-        // 1 日に何度も記録しても、くり返したとはみなさない
-        const days = distinctDays(same.map(({ onsetAt }) => onsetAt));
-        const months = countByMonth(days, symptoms[0].onsetDay, today);
-        return { name, latest, months, count: sumCounts(months) };
-      })
-      .filter(
-        ({ latest, count }) =>
-          count >= MIN_YEAR_COUNT && isInPeriod(latest.onsetAt, recent),
-      )
-      .sort(
-        (a, b) =>
-          b.count - a.count ||
-          b.latest.onsetAt.getTime() - a.latest.onsetAt.getTime(),
-      );
-    if (!top) {
-      return null;
-    }
-    const { name, latest, months, count } = top;
-    return {
-      recordedAt: latest.onsetAt,
-      text: `「${name}」は、この1年で${formatCount(count, "回目")}です。`,
-      chart: monthlyCountChart(months, ({ month }) =>
-        isSameMonth(month, latest.onsetDay),
-      ),
-    };
+    const repeat = listRepeats(
+      symptoms.map(({ name, onsetAt }) => ({ name, at: onsetAt })),
+      today,
+    ).find(({ latestAt }) => isInPeriod(latestAt, recent));
+    return repeat
+      ? {
+          recordedAt: repeat.latestAt,
+          text: `「${repeat.name}」は、この1年で${formatCount(repeat.count, "回目")}です。`,
+          chart: repeat.chart,
+        }
+      : null;
   },
 };
 

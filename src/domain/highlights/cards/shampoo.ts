@@ -10,6 +10,7 @@ import { daysBar } from "../bars";
 import { distinctDays, toDays, usualInterval } from "../calculations";
 import { defineHighlightSet, type HighlightCard } from "../definition";
 import { formatCount, formatMonthDay } from "../labels";
+import { yearCountContent } from "../monthlyCounts";
 import type { HighlightSources } from "../sources";
 
 const MONTHS_PER_YEAR = 12;
@@ -62,33 +63,13 @@ const yearCount: HighlightCard<ShampooInput> = {
   kind: "shampooYearCount",
   group: "habit",
   recordTypes: ["shampoo"],
-  evaluate({ performedAts, latestAt, latest }, { today }) {
-    const thisYear = performedAts
-      .map(getNaiveLocalDateParts)
-      .filter(({ year }) => year === today.year);
-    if (thisYear.length < 2) {
-      return null;
-    }
-    return {
-      recordedAt: latestAt,
-      text: `ことしは${formatCount(thisYear.length, "回")}シャンプーしました。`,
-      chart: {
-        type: "column",
-        columns: Array.from({ length: MONTHS_PER_YEAR }, (_, index) => {
-          const month = index + 1;
-          const count = thisYear.filter((day) => day.month === month).length;
-          const isFuture = month > today.month;
-          return {
-            label: `${month}月`,
-            value: isFuture ? null : count,
-            valueText: isFuture ? null : formatCount(count, "回"),
-            isEmphasized: month === latest.month,
-          };
-        }),
-        average: null,
-        note: null,
-      },
-    };
+  evaluate({ performedAts, latestAt }, { today }) {
+    const content = yearCountContent(
+      performedAts.map(getNaiveLocalDateParts),
+      today,
+      "シャンプーしました",
+    );
+    return content && { recordedAt: latestAt, ...content };
   },
 };
 
