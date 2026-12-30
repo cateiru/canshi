@@ -5,7 +5,9 @@ import {
   diffDays,
   getNaiveLocalDateParts,
   type LocalDate,
+  localDateKey,
 } from "@/domain/notifications/rules/localDate";
+import type { HighlightChartDay } from "./charts";
 
 /*
  * ハイライトの、どの記録でも使う計算。日時はすべて naive UTC（日本時間の時計の数字を UTC として持つ値）で、
@@ -43,6 +45,20 @@ export function daysInPeriod({ from, to }: Period): LocalDate[] {
   return Array.from({ length: diffDays(to, from) + 1 }, (_, index) =>
     addDays(from, index),
   );
+}
+
+/** 期間の日を古い順にすべて並べ、記録（`ats`）のある日に印を付ける */
+export function markDays(
+  period: Period,
+  ats: readonly Date[],
+): HighlightChartDay[] {
+  const recordedDays = new Set(
+    ats.map((at) => localDateKey(getNaiveLocalDateParts(at))),
+  );
+  return daysInPeriod(period).map((day) => {
+    const date = localDateKey(day);
+    return { date, isMarked: recordedDays.has(date) };
+  });
 }
 
 /** `lastDay` の月までの `count` か月を、古い順に並べる。どれも、月のはじめの日 */

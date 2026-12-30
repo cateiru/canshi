@@ -1,8 +1,5 @@
-import {
-  getNaiveLocalDateParts,
-  localDateKey,
-} from "@/domain/notifications/rules/localDate";
-import { daysInPeriod, recentPeriod, usualInterval } from "../../calculations";
+import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
+import { markDays, recentPeriod, usualInterval } from "../../calculations";
 import type { HighlightChartValue } from "../../charts";
 import {
   defineHighlightSet,
@@ -139,25 +136,21 @@ function evaluateMixed(
     return null;
   }
   const period = recentPeriod(today, POOP_RECORD_DAYS);
-  const mixedDays = new Set(
-    mixed.map(({ occurredAt }) =>
-      localDateKey(getNaiveLocalDateParts(occurredAt)),
-    ),
+  const days = markDays(
+    period,
+    mixed.map(({ occurredAt }) => occurredAt),
   );
   return {
     recordedAt: latest.occurredAt,
     text: `${name}が混じったうんちが、この${formatCount(POOP_RECORD_DAYS, "日")}で${formatCount(mixed.length, "回")}ありました。`,
     chart: {
       type: "day",
-      days: daysInPeriod(period).map((day) => {
-        const date = localDateKey(day);
-        return { date, isMarked: mixedDays.has(date) };
-      }),
+      days,
       startLabel: formatMonthDay(period.from),
       endLabel: "きょう",
       // 2 日以上あるときは、どの印の日付かわからなくなるため付けない
       markedLabel:
-        mixedDays.size === 1
+        days.filter(({ isMarked }) => isMarked).length === 1
           ? formatMonthDay(getNaiveLocalDateParts(latest.occurredAt))
           : null,
     },

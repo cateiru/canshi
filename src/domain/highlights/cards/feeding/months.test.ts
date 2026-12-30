@@ -4,18 +4,18 @@ import { FEEDING_MONTH_HIGHLIGHTS } from "./months";
 
 /** 月（YYYY-MM）→ 1 日の平均のカロリー。日数を付けないものは、20 日分の記録があるとする */
 const evaluate = (
-  months: Record<string, number | [averageKcal: number, dayCount: number]>,
+  months: Record<string, number | [average: number, dayCount: number]>,
   today = "2026-12-22",
 ) =>
   evaluateHighlightSet(FEEDING_MONTH_HIGHLIGHTS, {
     today,
     sources: {
       feedingMonths: Object.entries(months).map(([month, value]) => {
-        const [averageKcal, dayCount] =
+        const [average, dayCount] =
           typeof value === "number" ? [value, 20] : value;
         return {
           month,
-          averageKcal,
+          average,
           dayCount,
           latestAt: new Date(`${month}-20T19:00:00Z`),
         };

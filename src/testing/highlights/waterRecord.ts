@@ -18,5 +18,7 @@ export const waterRecord = (
   ),
   estimatedIntakeMl: null,
   hasSpill: false,
+  wasWaterChanged: false,
+  subjectiveAmount: null,
   ...values,
 });
