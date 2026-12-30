@@ -870,6 +870,38 @@ describe("Cat.highlights", () => {
     ]);
   });
 
+  it("終わった薬は、始めた日から終了予定日までの、あげた記録を日ごとに数える", async () => {
+    // 直近の記録を読む 14 日より前から、あげている
+    const period = { startDate: "2026-11-27", endDate: "2026-12-15" };
+    const days = Array.from({ length: 19 }, (_, index) =>
+      new Date(Date.UTC(2026, 10, 27 + index)).toISOString().slice(0, 10),
+    );
+    const withoutLast = days.slice(0, -1);
+    const id = await insertMedication(withoutLast, {
+      ...period,
+      name: "整腸剤",
+    });
+    // 終了予定日の分は、削除したもの・あげられなかったもの・日付が変わった後のものしかない
+    await insertDoses(id, ["2026-12-15"], { deletedAt: new Date() });
+    await insertDoses(id, ["2026-12-15"], { wasAdministered: false });
+    await insertDoses(id, ["2026-12-16"], {
+      occurredAt: new Date("2026-12-16T00:00:00Z"),
+    });
+    // 削除した薬・別のねこの薬
+    await insertMedication(days, { ...period, deletedAt: new Date() });
+    await insertMedication(days, { ...period, catId: "memorial" });
+    // 終わって 8 日たった薬
+    await insertMedication(withoutLast, { ...period, endDate: "2026-12-14" });
+    expect(await readTexts()).toEqual([]);
+
+    await insertDoses(id, ["2026-12-15"], {
+      occurredAt: new Date("2026-12-15T23:59:59Z"),
+    });
+    expect(await readTexts()).toEqual([
+      "「整腸剤」を19日間、最後まであげました。",
+    ]);
+  });
+
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
     await insertShampoos("cat-1", DATES);
     const error = new Error("不具合");

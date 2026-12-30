@@ -1,4 +1,4 @@
-import { and, asc, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, isNull, lt, max, sql } from "drizzle-orm";
 import {
   catIdsTable,
   groupByOwner,
@@ -8,7 +8,15 @@ import {
   medicationDoses as medicationDosesTable,
   medications as medicationsTable,
 } from "@/db/schema";
-import { MEDICATION_DOSE_DAYS } from "@/domain/highlights/sources";
+import {
+  ENDED_MEDICATION_DAYS,
+  MEDICATION_DOSE_DAYS,
+} from "@/domain/highlights/sources";
+import {
+  addDays,
+  getNaiveLocalDateParts,
+  localDateKey,
+} from "@/domain/notifications/rules/localDate";
 import {
   type HighlightSourceContext,
   highlightSource,
@@ -23,6 +31,7 @@ export function medications({ db, catIds }: HighlightSourceContext) {
         ownerId: sql<string>`cat_ids.value`,
         record: {
           id: medicationsTable.id,
+          name: medicationsTable.name,
           dosesPerDay: medicationsTable.dosesPerDay,
           startDate: medicationsTable.startDate,
           endDate: medicationsTable.endDate,
@@ -67,6 +76,58 @@ export function medicationDoses(context: HighlightSourceContext) {
     (rows) => {
       const dosesByCat = groupByOwner(rows);
       return (catId) => dosesByCat.get(catId) ?? [];
+    },
+  );
+}
+
+/**
+ * 最近終わった薬を、日ごとにあげた回数。何か月もあげていた薬の記録をすべて読み込まずに済むよう、SQL で日ごとに数える
+ */
+export function endedMedicationDays({
+  db,
+  catIds,
+  now,
+}: HighlightSourceContext) {
+  const { id, endDate, startDate } = medicationsTable;
+  const { occurredAt } = medicationDosesTable;
+  const today = getNaiveLocalDateParts(now);
+  const date = sql<string>`date(${occurredAt}, 'unixepoch')`;
+  return highlightSource(
+    db
+      .select({
+        ownerId: sql<string>`cat_ids.value`,
+        record: {
+          medicationId: id,
+          date: date.as("date"),
+          count: count().as("dose_count"),
+          latestAt: sql<Date>`${max(occurredAt)}`
+            .mapWith(occurredAt)
+            .as("latest_at"),
+        },
+      })
+      .from(catIdsTable(catIds))
+      .innerJoin(
+        medicationsTable,
+        and(
+          sql`${medicationsTable.catId} = cat_ids.value`,
+          isNull(medicationsTable.deletedAt),
+          gte(endDate, localDateKey(addDays(today, -ENDED_MEDICATION_DAYS))),
+          lt(endDate, localDateKey(today)),
+        ),
+      )
+      .innerJoin(
+        medicationDosesTable,
+        and(
+          eq(medicationDosesTable.medicationId, id),
+          isNull(medicationDosesTable.deletedAt),
+          eq(medicationDosesTable.wasAdministered, true),
+          sql`${date} BETWEEN ${startDate} AND ${endDate}`,
+        ),
+      )
+      .groupBy(id, date),
+    (rows) => {
+      const daysByCat = groupByOwner(rows);
+      return (catId) => daysByCat.get(catId) ?? [];
     },
   );
 }

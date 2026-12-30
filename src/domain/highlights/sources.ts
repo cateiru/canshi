@@ -109,7 +109,7 @@ export type HighlightSymptomStatusChange = SymptomStatusChange & {
 /** 1 つの服薬予定 */
 export type HighlightMedication = Pick<
   Medication,
-  "id" | "dosesPerDay" | "startDate" | "endDate" | "archivedAt"
+  "id" | "name" | "dosesPerDay" | "startDate" | "endDate" | "archivedAt"
 >;
 
 /** 投薬の記録を読む日数。きょうと、きのうまでの 14 日 */
@@ -120,6 +120,19 @@ export type HighlightMedicationDose = Pick<
   MedicationDose,
   "medicationId" | "occurredAt" | "wasAdministered"
 >;
+
+/** 最後まであげたことを、終了予定日の次の日から伝える日数 */
+export const ENDED_MEDICATION_DAYS = 7;
+
+/** 終わった薬を、1 日に何回あげたか */
+export type EndedMedicationDay = {
+  medicationId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  count: number;
+  /** その日の、いちばん新しい記録の日時 */
+  latestAt: Date;
+};
 
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
@@ -166,6 +179,11 @@ export type HighlightSources = {
   medications: readonly HighlightMedication[];
   /** きょうまでの `MEDICATION_DOSE_DAYS` 日間の、投薬の記録。古い順で、あげられなかった記録も含む */
   medicationDoses: readonly HighlightMedicationDose[];
+  /**
+   * 終了予定日が、きのうまでの `ENDED_MEDICATION_DAYS` 日間の薬を、日ごとにあげた回数。始めた日から終了予定日までの分で、
+   * あげた記録のない日は含まない。順番は決まっていない
+   */
+  endedMedicationDays: readonly EndedMedicationDay[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
