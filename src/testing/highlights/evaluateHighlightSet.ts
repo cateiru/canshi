@@ -18,6 +18,8 @@ const EMPTY_SOURCES: HighlightSources = {
   waterMonths: [],
   weightRecords: [],
   vomitRecords: [],
+  symptoms: [],
+  symptomStatusChanges: [],
   shampooPerformedAts: [],
 };
 
