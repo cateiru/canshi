@@ -8,6 +8,7 @@ export const brushingRecord = (
 ): HighlightBrushingRecord => ({
   performedAt: combineDateTimeUtc(date, "20:00"),
   shedAmount: null,
+  durationMinutes: null,
   hasMats: false,
   hasSkinIssue: false,
   ...values,
