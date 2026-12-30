@@ -3,6 +3,7 @@ import type {
   FoodProduct,
   PoopRecord,
   WaterRecord,
+  WeightRecord,
 } from "@/db/schema";
 import type { FeedingEstimateRecord } from "@/domain/feeding-records/calculations";
 import type { ResolvedNotificationSettings } from "@/domain/notifications/rules";
@@ -77,6 +78,12 @@ export type HighlightWaterRecord = Pick<
   | "subjectiveAmount"
 >;
 
+/** 1 回の体重測定 */
+export type HighlightWeightRecord = Pick<
+  WeightRecord,
+  "occurredAt" | "catWeightKg"
+>;
+
 /**
  * ハイライトを決めるのに使う、1 匹の猫の記録と設定。どのカードからも使えるよう、カードごとではなく
  * 記録ごとに 1 つにする。読み取りは `src/infrastructure/highlights/sources/` に書く
@@ -107,6 +114,8 @@ export type HighlightSources = {
    * 含まない。順番は決まっていない
    */
   waterMonths: readonly MonthlyAverage[];
+  /** 体重の記録。古い順で、きょうまでのもの */
+  weightRecords: readonly HighlightWeightRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
   shampooPerformedAts: readonly Date[];
 };
