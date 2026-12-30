@@ -15,7 +15,10 @@ import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
 import { WATER_CARE_HIGHLIGHTS } from "./cards/water/care";
 import { WATER_INTAKE_HIGHLIGHTS } from "./cards/water/intake";
 import { WATER_MONTH_HIGHLIGHTS } from "./cards/water/months";
+import { WEIGHT_BCS_HIGHLIGHTS } from "./cards/weight/bcs";
 import { WEIGHT_CHANGE_HIGHLIGHTS } from "./cards/weight/changes";
+import { WEIGHT_MILESTONE_HIGHLIGHTS } from "./cards/weight/milestones";
+import { WEIGHT_STABLE_HIGHLIGHTS } from "./cards/weight/stableRange";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
 import { type Highlight, sortHighlights } from "./highlight";
 import type { HighlightSources } from "./sources";
@@ -37,6 +40,9 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   WATER_CARE_HIGHLIGHTS,
   WATER_MONTH_HIGHLIGHTS,
   WEIGHT_CHANGE_HIGHLIGHTS,
+  WEIGHT_BCS_HIGHLIGHTS,
+  WEIGHT_STABLE_HIGHLIGHTS,
+  WEIGHT_MILESTONE_HIGHLIGHTS,
   SHAMPOO_HIGHLIGHTS,
 ];
 
