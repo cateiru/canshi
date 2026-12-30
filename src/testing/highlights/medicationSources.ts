@@ -1,0 +1,67 @@
+import type { HighlightSources } from "@/domain/highlights/sources";
+import {
+  addDays,
+  localDateKey,
+  parseDateOnly,
+} from "@/domain/notifications/rules/localDate";
+import { combineDateTimeUtc } from "@/shared/datetime";
+
+type MedicationFixture = {
+  dosesPerDay?: number;
+  /** 服用を始めた日（YYYY-MM-DD） */
+  start: string;
+  /** 終了予定日（YYYY-MM-DD） */
+  end?: string;
+  /** 手で服薬歴に移した日（YYYY-MM-DD） */
+  archived?: string;
+  /** あげた日時（`YYYY-MM-DD HH:MM`） */
+  given?: string[];
+  /** 「投薬できなかった」と記録した日時（`YYYY-MM-DD HH:MM`） */
+  failed?: string[];
+};
+
+/** テスト用の、服薬予定と投薬の記録。省略すると、終了予定日のない、1 日 2 回の薬になる */
+export function medicationSources(
+  ...fixtures: MedicationFixture[]
+): Pick<HighlightSources, "medications" | "medicationDoses"> {
+  const idOf = (index: number) => `medication-${index}`;
+  return {
+    medications: fixtures.map(
+      ({ dosesPerDay = 2, start, end = null, archived }, index) => ({
+        id: idOf(index),
+        dosesPerDay,
+        startDate: start,
+        endDate: end,
+        archivedAt: archived ? combineDateTimeUtc(archived, "12:00") : null,
+      }),
+    ),
+    medicationDoses: fixtures
+      .flatMap(({ given = [], failed = [] }, index) => [
+        ...given.map((at) => doseOf(idOf(index), at, true)),
+        ...failed.map((at) => doseOf(idOf(index), at, false)),
+      ])
+      .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime()),
+  };
+}
+
+function doseOf(medicationId: string, at: string, wasAdministered: boolean) {
+  const [day, time] = at.split(" ");
+  return {
+    medicationId,
+    occurredAt: combineDateTimeUtc(day, time),
+    wasAdministered,
+  };
+}
+
+/** `from` から `to` まで（YYYY-MM-DD、両端の日を含む）、毎日 `times`（HH:MM）にあげた日時 */
+export function everyDay(from: string, to: string, ...times: string[]) {
+  const ats: string[] = [];
+  for (
+    let day = parseDateOnly(from);
+    localDateKey(day) <= to;
+    day = addDays(day, 1)
+  ) {
+    ats.push(...times.map((time) => `${localDateKey(day)} ${time}`));
+  }
+  return ats;
+}
