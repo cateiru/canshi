@@ -11,6 +11,7 @@ import {
   findTimeClusters,
   isChangedBy,
   isInPeriod,
+  latestRun,
   recentMonths,
   recentPeriod,
   toDays,
@@ -271,5 +272,19 @@ describe("findDailyTimes", () => {
 
   it("記録がなければ空になる", () => {
     expect(timesOf()).toEqual([]);
+  });
+});
+
+describe("いちばん新しいものから続いているもの", () => {
+  const isOdd = (value: number) => value % 2 === 1;
+
+  it("当てはまるもの・当てはまらないもののどちらでも、続いている分だけを返す", () => {
+    expect(latestRun([1, 2, 3, 5], isOdd)).toEqual([3, 5]);
+    expect(latestRun([1, 3, 2, 4], isOdd)).toEqual([2, 4]);
+  });
+
+  it("すべて続いていればすべて、1 つもなければ空を返す", () => {
+    expect(latestRun([1, 3], isOdd)).toEqual([1, 3]);
+    expect(latestRun([], isOdd)).toEqual([]);
   });
 });

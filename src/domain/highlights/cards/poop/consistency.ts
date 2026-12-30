@@ -8,6 +8,7 @@ import { countBar } from "../../bars";
 import {
   findSingleTop,
   isInPeriod,
+  latestRun,
   type Period,
   recentPeriod,
   toPercents,
@@ -204,11 +205,14 @@ export const POOP_CONSISTENCY_HIGHLIGHTS = defineHighlightSet<ConsistencyInput>(
     if (poopRecords.length === 0) {
       return null;
     }
-    const currentRun = latestRun(poopRecords);
+    const currentRun = latestRun(poopRecords, isNormal);
     return {
       records: poopRecords,
       currentRun,
-      previousRun: latestRun(poopRecords.slice(0, -currentRun.length)),
+      previousRun: latestRun(
+        poopRecords.slice(0, -currentRun.length),
+        isNormal,
+      ),
     };
   },
   [unusualRun, weekChanged, recovered, consistencyShare],
@@ -216,20 +220,6 @@ export const POOP_CONSISTENCY_HIGHLIGHTS = defineHighlightSet<ConsistencyInput>(
 
 function isNormal({ consistency }: HighlightPoopRecord): boolean {
   return consistency === "normal";
-}
-
-/** いちばん新しい記録から続いている、「ふつう」どうし・「ふつう」以外どうしの記録 */
-function latestRun(
-  records: readonly HighlightPoopRecord[],
-): readonly HighlightPoopRecord[] {
-  const latest = records.at(-1);
-  if (!latest) {
-    return [];
-  }
-  const beforeRun = records.findLastIndex(
-    (record) => isNormal(record) !== isNormal(latest),
-  );
-  return records.slice(beforeRun + 1);
 }
 
 function countState(

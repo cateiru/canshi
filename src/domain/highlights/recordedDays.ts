@@ -8,18 +8,19 @@ import { formatCount, formatMonthDay } from "./labels";
 
 /**
  * きょうまでの `days` 日に、`subject`（「血が混じったうんち」など）が何回あったかを、日ごとの帯と一緒に伝えるカードの中身。
- * `ats` は記録の日時で、古い順に渡す。期間の中に 1 つもなければ null
+ * `ats` は記録の日時で、古い順に渡す。期間の中に `minCount` 回に満たなければ null
  */
 export function recordedDaysContent(
   subject: string,
   ats: readonly Date[],
   today: LocalDate,
   days: number,
+  minCount = 1,
 ): HighlightContent | null {
   const period = recentPeriod(today, days);
   const recent = ats.filter((at) => isInPeriod(at, period));
   const latestAt = recent.at(-1);
-  if (!latestAt) {
+  if (!latestAt || recent.length < minCount) {
     return null;
   }
   const chartDays = markDays(period, recent);

@@ -2,23 +2,21 @@ import {
   compareLocalDate,
   diffDays,
   getNaiveLocalDateParts,
-  localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
-import { countBar, daysBar } from "../../bars";
+import { countBar } from "../../bars";
 import {
   distinctDays,
   isInPeriod,
   markDays,
   type Period,
   recentPeriod,
-  toDays,
-  usualInterval,
 } from "../../calculations";
 import {
   defineHighlightSet,
   type HighlightCard,
   type HighlightContent,
 } from "../../definition";
+import { intervalComparisonChart, usualDaysBetween } from "../../intervals";
 import { formatCount } from "../../labels";
 import { recordedDaysContent } from "../../recordedDays";
 import type { HighlightVomitRecord } from "../../sources";
@@ -122,17 +120,14 @@ const elapsed: HighlightCard<RecentInput> = {
   recordTypes: ["vomit"],
   evaluate({ records, latestAt, weekAts }, { today }) {
     // 1 日に何度も吐いた日で間隔が短くならないよう、同じ日は 1 回とみなす
-    const interval = usualInterval(
-      distinctDays(occurredAtsOf(records)).map(localDateToUtcMidnight),
-    );
+    const usualDays = usualDaysBetween(distinctDays(occurredAtsOf(records)));
     if (
-      interval === null ||
+      usualDays === null ||
       // 続けて吐いたあとは、ふだんの間隔も短い。「この7日で3回」のそばで、落ち着いたようには伝えない
       weekAts.length >= MIN_WEEK_COUNT
     ) {
       return null;
     }
-    const usualDays = toDays(interval);
     const elapsedDays = diffDays(today, getNaiveLocalDateParts(latestAt));
     if (elapsedDays <= usualDays || elapsedDays >= ELAPSED_SHOWN_DAYS) {
       return null;
@@ -140,19 +135,7 @@ const elapsed: HighlightCard<RecentInput> = {
     return {
       recordedAt: latestAt,
       text: `最後の嘔吐から、${formatCount(elapsedDays, "日")}たちました。`,
-      chart: {
-        type: "comparison",
-        groups: [
-          {
-            title: null,
-            bars: [
-              daysBar("今回", elapsedDays, true),
-              daysBar("ふだん", usualDays, false),
-            ],
-          },
-        ],
-        note: null,
-      },
+      chart: intervalComparisonChart(elapsedDays, usualDays),
     };
   },
 };

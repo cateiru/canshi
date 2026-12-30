@@ -3,12 +3,12 @@ import {
   diffDays,
   getNaiveLocalDateParts,
   type LocalDate,
-  localDateToUtcMidnight,
 } from "@/domain/notifications/rules/localDate";
 import { shampooDueDate } from "@/domain/notifications/rules/shampooElapsed";
 import { daysBar } from "../bars";
-import { distinctDays, toDays, usualInterval } from "../calculations";
+import { distinctDays } from "../calculations";
 import { defineHighlightSet, type HighlightCard } from "../definition";
+import { intervalExceededContent, usualDaysBetween } from "../intervals";
 import { formatCount, formatMonthDay } from "../labels";
 import { yearCountContent } from "../monthlyCounts";
 import type { HighlightSources } from "../sources";
@@ -40,20 +40,7 @@ const intervalExceeded: HighlightCard<ShampooInput> = {
     }
     return {
       recordedAt: latestAt,
-      text: `前回から${formatCount(elapsedDays, "日")}。いつもの間隔より${formatCount(elapsedDays - usualDays, "日")}長めです。`,
-      chart: {
-        type: "comparison",
-        groups: [
-          {
-            title: null,
-            bars: [
-              daysBar("今回", elapsedDays, true),
-              daysBar("ふだん", usualDays, false),
-            ],
-          },
-        ],
-        note: null,
-      },
+      ...intervalExceededContent(elapsedDays, usualDays),
     };
   },
 };
@@ -144,14 +131,13 @@ export const SHAMPOO_HIGHLIGHTS = defineHighlightSet<ShampooInput>(
     const latest = getNaiveLocalDateParts(latestAt);
     // 間隔は暦日で数える。同じ日に 2 回記録しても、間隔が 0 日にならないよう 1 回とみなす
     const days = distinctDays(shampooPerformedAts);
-    const interval = usualInterval(days.map(localDateToUtcMidnight));
     return {
       performedAts: shampooPerformedAts,
       days,
       latestAt,
       latest,
       elapsedDays: diffDays(today, latest),
-      usualDays: interval === null ? null : toDays(interval),
+      usualDays: usualDaysBetween(days),
       settings: notificationSettings,
     };
   },

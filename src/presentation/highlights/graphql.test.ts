@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  brushingRecords,
   cats,
   expenseRecordHospitalVisits,
   expenseRecords,
@@ -217,6 +218,18 @@ async function insertHospitalVisit(
       .values({ expenseRecordId, hospitalVisitId: id });
   }
 }
+
+const insertBrushings = (
+  dates: string[],
+  values: Partial<typeof brushingRecords.$inferInsert> = {},
+) =>
+  db.insert(brushingRecords).values(
+    dates.map((date) => ({
+      catId: "cat-1",
+      performedAt: new Date(`${date}T20:00:00Z`),
+      ...values,
+    })),
+  );
 
 async function insertWaters(
   waters: [date: string, intakeMl: number | null][],
@@ -979,6 +992,45 @@ describe("Cat.highlights", () => {
       "予約の日を2日過ぎましたが、通院の記録がありません。",
       "次の通院は、きょうの08:00です。",
       "ワクチン接種から、1年1ヶ月たちました。",
+    ]);
+  });
+
+  it("ブラッシングの記録は、きょうの月までの 12 か月の分を読む。削除したもの・別のねこのものは数えない", async () => {
+    // 12 か月前の月のはじめから、およそ 60 日ごと
+    await insertBrushings([
+      "2026-01-01",
+      "2026-03-01",
+      "2026-05-01",
+      "2026-07-01",
+    ]);
+    await insertBrushings(["2026-08-30"], { hasSkinIssue: true });
+    // 12 か月より前・先の日付・削除したもの・別のねこのもの
+    await insertBrushings(["2025-12-31", "2026-12-23"]);
+    await insertBrushings(["2026-12-20"], {
+      hasSkinIssue: true,
+      deletedAt: new Date(),
+    });
+    await insertBrushings(["2026-12-20"], {
+      catId: "memorial",
+      hasSkinIssue: true,
+    });
+
+    expect(await readTexts()).toEqual([
+      "前回から114日。いつもの間隔より54日長めです。",
+    ]);
+
+    await insertBrushings(["2026-12-18", "2026-12-19"], {
+      hasMats: true,
+      shedAmount: "more",
+    });
+    await insertBrushings(["2026-12-20"], {
+      hasSkinIssue: true,
+      shedAmount: "more",
+    });
+    expect(await readTexts()).toEqual([
+      "皮ふに気になるところが、この30日で1回ありました。",
+      "毛玉が、この30日で2回ありました。",
+      "抜け毛が「多い」日が、続いています。",
     ]);
   });
 

@@ -102,6 +102,24 @@ export function usualInterval(
   return intervals.reduce((sum, interval) => sum + interval) / intervals.length;
 }
 
+/**
+ * いちばん新しいものから続いている、`isTarget` の値が同じもの。`items` は古い順に渡し、古い順に返す。
+ * その前に続いていたものは、返した分を除いて、もう 1 度渡せば求められる
+ */
+export function latestRun<Item>(
+  items: readonly Item[],
+  isTarget: (item: Item) => boolean,
+): readonly Item[] {
+  const latest = items.at(-1);
+  if (latest === undefined) {
+    return [];
+  }
+  const isLatestTarget = isTarget(latest);
+  return items.slice(
+    items.findLastIndex((item) => isTarget(item) !== isLatestTarget) + 1,
+  );
+}
+
 /** いちばん新しい日時 */
 export function latestOf(dates: readonly Date[]): Date {
   return new Date(Math.max(...dates.map((date) => date.getTime())));
