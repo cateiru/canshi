@@ -12,6 +12,7 @@ import {
 } from "../../definition";
 import { formatCount, formatMonthDay } from "../../labels";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
+import { countBar } from "./countBar";
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
@@ -113,12 +114,9 @@ const unusualColor: HighlightCard<PoopRecords> = {
       text: `いつもと違う色の記録が、${formatCount(colored.length - usual.count, "回")}ありました。`,
       chart: {
         type: "share",
-        segments: colors.map((color) => ({
-          label: color.name,
-          value: color.count,
-          valueText: formatCount(color.count, "回"),
-          isEmphasized: color !== usual,
-        })),
+        segments: colors.map((color) =>
+          countBar(color.name, color.count, color !== usual),
+        ),
       },
     };
   },

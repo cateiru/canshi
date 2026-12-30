@@ -15,6 +15,7 @@ import type { HighlightChartValue } from "../../charts";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount, formatTenths } from "../../labels";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
+import { countBar } from "./countBar";
 
 const DAYS_PER_WEEK = 7;
 
@@ -260,17 +261,4 @@ function toStateBars(
   return countStates(records).map(({ state, count }) =>
     countBar(CONSISTENCY_LABEL[state], count, isEmphasized),
   );
-}
-
-function countBar(
-  label: string,
-  count: number,
-  isEmphasized: boolean,
-): HighlightChartValue {
-  return {
-    label,
-    value: count,
-    valueText: formatCount(count, "回"),
-    isEmphasized,
-  };
 }
