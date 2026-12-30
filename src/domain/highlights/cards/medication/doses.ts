@@ -15,15 +15,12 @@ import {
   type Period,
   recentPeriod,
 } from "../../calculations";
+import { countSquaresChart } from "../../countSquares";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount } from "../../labels";
 import type { HighlightMedicationDose } from "../../sources";
 import { dailyTimesContent } from "../../usualTimes";
-import {
-  type CurrentMedication,
-  doseCountChart,
-  listCurrentMedications,
-} from "./medications";
+import { type CurrentMedication, listCurrentMedications } from "./medications";
 
 /** 「飲ませられなかった」を伝えるのに要る、7 日の回数 */
 const MIN_FAILED_COUNT = 2;
@@ -106,7 +103,7 @@ const givenCount: HighlightCard<DoseInput> = {
         outlinedCount === 0
           ? `この7日は、${expected}すべてあげられました。`
           : `この7日は、${expected}のうち${formatCount(counts.given, "回")}あげられました。`,
-      chart: doseCountChart(
+      chart: countSquaresChart(
         counts.given,
         outlinedCount,
         describeCounts(counts),

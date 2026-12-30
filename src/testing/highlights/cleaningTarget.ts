@@ -16,5 +16,6 @@ export const cleaningTarget = (
   frequencyUnit: "days",
   createdAt: combineDateTimeUtc("2025-01-01", "12:00"),
   lastPerformedAt: lastDate ? combineDateTimeUtc(lastDate, "20:00") : null,
+  performedAts: [],
   ...values,
 });

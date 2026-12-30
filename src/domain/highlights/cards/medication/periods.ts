@@ -8,6 +8,7 @@ import {
   parseDateOnly,
 } from "@/domain/notifications/rules/localDate";
 import { daysInPeriod, latestOf } from "../../calculations";
+import { countSquaresChart } from "../../countSquares";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatCount, formatMonthDay, quoteNames } from "../../labels";
 import {
@@ -15,11 +16,7 @@ import {
   type EndedMedicationDay,
   type HighlightMedication,
 } from "../../sources";
-import {
-  type CurrentMedication,
-  doseCountChart,
-  listCurrentMedications,
-} from "./medications";
+import { type CurrentMedication, listCurrentMedications } from "./medications";
 
 /** 始めてからの区切りの日数。長い順 */
 const STARTED_MILESTONE_DAYS = [100, 30, 7];
@@ -137,7 +134,7 @@ const completed: HighlightCard<PeriodInput> = {
     return {
       recordedAt: latestOf(medications.map(({ latestAt }) => latestAt)),
       text: `${quoteNames(medications)}を${formatCount(top.dayCount, "日間")}、最後まであげました。`,
-      chart: doseCountChart(
+      chart: countSquaresChart(
         givenCount,
         0,
         `あげた ${formatCount(givenCount, "回")}`,
