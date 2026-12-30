@@ -28,7 +28,7 @@ export function ShareChart({ segments }: ShareChartProps) {
             key={label}
             className={isEmphasized ? chartStyles.value : chartStyles.label}
           >
-            {label} {valueText}
+            {label} <span className={styles.valueText}>{valueText}</span>
           </li>
         ))}
       </ul>

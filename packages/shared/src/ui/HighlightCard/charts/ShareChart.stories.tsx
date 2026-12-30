@@ -37,6 +37,24 @@ export const TwoEmphasized: Story = {
   },
 };
 
+/** 色は自由に入力できるため、長い名前もある */
+export const LongLabels: Story = {
+  decorators: [
+    inHighlightCard("いつもと違う色の記録が、3回ありました。", "poop"),
+  ],
+  args: {
+    segments: [
+      value("いつもの茶色（ごはんを変えてからは、少しだけ明るめ）", 21, "回"),
+      emphasized(
+        "赤みがかったこげ茶で、表面にだけ黒っぽいところがまだらにある",
+        2,
+        "回",
+      ),
+      emphasized("黒", 1, "回"),
+    ],
+  },
+};
+
 /** とても小さい割合も、あることがわかる太さで描く。0 のものは内訳にだけ出す */
 export const TinyAndZero: Story = {
   decorators: [

@@ -8,6 +8,7 @@ import {
   feedingSchedules,
   foodProducts,
   notificationSettings,
+  poopRecords,
   shampooRecords,
   type User,
 } from "@/db/schema";
@@ -424,6 +425,50 @@ describe("Cat.highlights", () => {
       "カロリーの8割が、ドライフードです。",
       "カロリーの8割が、総合栄養食です。",
       "カロリーがいちばん多いのは「ドライ」です。",
+    ]);
+  });
+
+  it("うんちの記録は、きょうまでの 30 日の分を読む。削除したもの・別のねこのものは数えない", async () => {
+    const insertPoops = (
+      dates: string[],
+      { catId = "cat-1", ...values }: Partial<typeof poopRecords.$inferInsert>,
+    ) =>
+      db.insert(poopRecords).values(
+        dates.map((date) => ({
+          catId,
+          occurredAt: new Date(`${date}Z`),
+          consistency: "normal" as const,
+          ...values,
+        })),
+      );
+    // きょうの 0 時までの 30 日間と、その前後
+    await insertPoops(["2026-11-23T00:00:00", "2026-12-22T23:59:59"], {
+      hasBlood: true,
+      color: "赤",
+    });
+    await insertPoops(["2026-11-22T23:59:59", "2026-12-23T00:00:00"], {
+      hasBlood: true,
+    });
+    await insertPoops(["2026-12-10T08:00:00"], {
+      hasForeignObject: true,
+      deletedAt: new Date(),
+    });
+    await insertPoops(["2026-12-10T08:00:00"], {
+      catId: "memorial",
+      hasForeignObject: true,
+    });
+    expect(await readTexts()).toEqual([
+      "血が混じったうんちが、この30日で2回ありました。",
+    ]);
+
+    await insertPoops(
+      ["2026-12-09T08:00:00", "2026-12-08T08:00:00", "2026-12-07T08:00:00"],
+      { color: "茶色", hasForeignObject: true },
+    );
+    expect(await readTexts()).toEqual([
+      "血が混じったうんちが、この30日で2回ありました。",
+      "いつもと違う色の記録が、2回ありました。",
+      "異物が混じったうんちが、この30日で3回ありました。",
     ]);
   });
 

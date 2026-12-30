@@ -36,15 +36,13 @@ import {
   feedingItemsQuery,
   groupFeedingItems,
 } from "@/infrastructure/feeding-records/queries";
-import { type HighlightSourceContext, highlightSource } from "../source";
+import {
+  type HighlightSourceContext,
+  highlightSource,
+  recentDays,
+} from "../source";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-/** きょうまでの `days` 日間 */
-const recentDays = (days: number, { until }: HighlightSourceContext) => ({
-  from: new Date(until.getTime() - days * MS_PER_DAY),
-  until,
-});
 
 /** きょうまでの、最近のごはんの記録。毎日増えるため、カードに要る日数だけを読む */
 export function feedingRecords(context: HighlightSourceContext) {
