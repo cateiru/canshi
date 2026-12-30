@@ -148,6 +148,30 @@ async function readTexts(catId = "cat-1", args = ""): Promise<string[]> {
   return data.cat.highlights.map(({ text }: { text: string }) => text);
 }
 
+/** 指定した種類のカードの、文と縦棒の値。出ていなければ undefined */
+async function readColumns(kind: string) {
+  const { data, errors } = await executeGraphql(
+    user,
+    `{ cat(id: "cat-1") { highlights {
+      kind
+      text
+      chart { ... on HighlightColumnChart { columns { valueText } } }
+    } } }`,
+  );
+  expect(errors).toBe(undefined);
+  const highlight = data.cat.highlights.find(
+    (item: { kind: string }) => item.kind === kind,
+  );
+  return (
+    highlight && [
+      highlight.text,
+      highlight.chart.columns.map(
+        ({ valueText }: { valueText: string | null }) => valueText,
+      ),
+    ]
+  );
+}
+
 const ELAPSED_TEXT = "前回のシャンプーから、44日たちました。";
 const YEAR_COUNT_TEXT = "ことしは3回シャンプーしました。";
 const USUAL_INTERVAL_TEXT = "平均70日ごとに、シャンプーしています。";
@@ -312,28 +336,6 @@ describe("Cat.highlights", () => {
         `${month}-${String(firstDay + index).padStart(2, "0")}`,
         kcal,
       ]);
-    const readMonths = async () => {
-      const { data, errors } = await executeGraphql(
-        user,
-        `{ cat(id: "cat-1") { highlights {
-          kind
-          text
-          chart { ... on HighlightColumnChart { columns { valueText } } }
-        } } }`,
-      );
-      expect(errors).toBe(undefined);
-      const highlight = data.cat.highlights.find(
-        ({ kind }: { kind: string }) => kind === "feedingTopMonth",
-      );
-      return (
-        highlight && [
-          highlight.text,
-          highlight.chart.columns.map(
-            ({ valueText }: { valueText: string | null }) => valueText,
-          ),
-        ]
-      );
-    };
     await insertFeedings("cat-1", [
       ...daysOf("2026-01", 210),
       // 1 日に 2 回食べた月
@@ -346,13 +348,13 @@ describe("Cat.highlights", () => {
       ...daysOf("2026-12", 9000, 18),
     ]);
     // 5 か月分しかない
-    expect(await readMonths()).toBe(undefined);
+    expect(await readColumns("feedingTopMonth")).toBe(undefined);
 
     await insertFeedings("cat-1", [["2026-12-17", 9000]], {
       deletedAt: new Date(),
     });
     await insertFeedings("memorial", daysOf("2026-10", 9000));
-    expect(await readMonths()).toBe(undefined);
+    expect(await readColumns("feedingTopMonth")).toBe(undefined);
 
     // 保管庫に移した商品の記録も数える
     await insertFeedings("cat-1", daysOf("2026-11", 220), {}, {}, "archived");
@@ -365,7 +367,7 @@ describe("Cat.highlights", () => {
       ["2026-11-20", 9000],
       ["2026-11-20", null],
     ]);
-    expect(await readMonths()).toEqual([
+    expect(await readColumns("feedingTopMonth")).toEqual([
       "この1年は、2月のカロリーがいちばん多めでした。",
       [
         "210kcal",
@@ -536,6 +538,73 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toContain(
       "きのう飲んだ量は、いつもの1.5倍以上でした。",
     );
+  });
+
+  it("水の見た目の量・水替え・こぼれを読む", async () => {
+    await insertWaters(
+      weekFrom("2026-12-15", 100).map(([date]) => [date, null]),
+      { subjectiveAmount: "less", wasWaterChanged: true },
+    );
+    expect(await readTexts()).toEqual([
+      "「少ない」と感じた記録が、この7日で7回ありました。",
+      "この7日は、毎日水を替えています。",
+    ]);
+
+    await insertWaters(
+      [
+        ["2026-12-20", 100],
+        ["2026-12-21", 100],
+      ],
+      { hasSpill: true },
+    );
+    expect(await readTexts()).toContain(
+      "こぼれた記録が2回あり、飲んだ量が多めに出ています。",
+    );
+  });
+
+  it("水の月ごとの量は、きのうまでの 1 年を、日ごとに足してから平均する", async () => {
+    const daysOf = (month: string, intakeMl: number, firstDay = 1) =>
+      weekFrom(`${month}-${String(firstDay).padStart(2, "0")}`, intakeMl).slice(
+        0,
+        5,
+      );
+    await insertWaters([
+      // 1 年より前
+      ...daysOf("2025-12", 9000),
+      ...daysOf("2026-01", 90),
+      // 1 日に 2 回記録した月
+      ...daysOf("2026-08", 60),
+      ...daysOf("2026-08", 64),
+      ...daysOf("2026-09", 110),
+      ...daysOf("2026-10", 100),
+      ...daysOf("2026-11", 95),
+      // きのうまでの 4 日と、途中のきょう
+      ...daysOf("2026-12", 9000, 18),
+    ]);
+    await insertWaters([["2026-12-17", 9000]], { deletedAt: new Date() });
+    await insertWaters(daysOf("2026-07", 9000), { catId: "memorial" });
+    // 5 か月分しかない
+    expect(await readColumns("waterTopMonth")).toBe(undefined);
+
+    await insertWaters(daysOf("2026-07", 105));
+    // 残量のない記録がある日は、その日のほかの記録も数えない
+    await insertWaters([
+      ["2026-07-20", 9000],
+      ["2026-07-20", null],
+    ]);
+    expect(await readColumns("waterTopMonth")).toEqual([
+      "この1年は、8月がいちばん多めでした。",
+      [
+        "90ml",
+        ...Array(5).fill(null),
+        "105ml",
+        "124ml",
+        "110ml",
+        "100ml",
+        "95ml",
+        null,
+      ],
+    ]);
   });
 
   it("記録のないねこ・メモリーへ移したねこでは、空になる", async () => {
