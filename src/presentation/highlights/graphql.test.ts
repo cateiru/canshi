@@ -661,6 +661,73 @@ describe("Cat.highlights", () => {
     ]);
   });
 
+  it("日ごとのカロリーは、きのうまでの 90 日を、記録と合計に分けて読む", async () => {
+    const read = async () =>
+      (await readTexts()).filter((text) => text.startsWith("嘔吐した日は"));
+    const TEXT = "嘔吐した日は、カロリーが平均100kcal少なめでした。";
+    // 90 日前と、記録で読む 30 日の境目（11 月 22 日）の前後
+    const vomitDays = ["2026-09-23", "2026-11-21", "2026-11-22"];
+    await insertVomits(vomitDays.map((date) => `${date}T08:00:00`));
+    await insertFeedings("cat-1", [
+      ...vomitDays.map((date): [string, number] => [date, 100]),
+      // 1 日に 2 回食べた日と、1 回の日
+      ["2026-10-01", 80],
+      ["2026-10-01", 120],
+      ["2026-10-02", 200],
+      ["2026-10-03", 200],
+      ["2026-12-20", 200],
+    ]);
+    // 量のわからない記録がある日・削除した記録・別のねこの記録は数えない
+    await insertFeedings("cat-1", [
+      ["2026-10-04", 200],
+      ["2026-10-04", null],
+    ]);
+    await insertFeedings("cat-1", [["2026-10-05", 200]], {
+      deletedAt: new Date(),
+    });
+    await insertFeedings("memorial", [["2026-10-06", 200]]);
+    expect(await read()).toEqual([]);
+
+    await insertFeedings("cat-1", [["2026-10-07", 200]]);
+    expect(await read()).toEqual([TEXT]);
+
+    // 91 日前になると、嘔吐した日が 2 日になる
+    vi.setSystemTime(new Date("2026-12-22T23:00:00Z"));
+    expect(await read()).toEqual([]);
+  });
+
+  it("嘔吐の前に、最後に食べたごはんの日時を読む", async () => {
+    const read = async () =>
+      (await readTexts()).filter((text) => text.includes("1時間以内"));
+    // ごはんは 19 時
+    await insertVomits([
+      "2026-12-01T19:30:00",
+      "2026-12-02T19:30:00",
+      "2026-12-03T19:30:00",
+    ]);
+    // 食べた量がわからなくても、食べたとみなす
+    await insertFeedings("cat-1", [["2026-12-01", null]]);
+    // すべて残したもの・削除したもの・別のねこのもの・嘔吐の後のものは、数えない
+    await insertFeedings("cat-1", [["2026-12-02", 0]]);
+    await insertFeedings("cat-1", [["2026-12-02", 200]], {
+      deletedAt: new Date(),
+    });
+    await insertFeedings("memorial", [["2026-12-02", 200]]);
+    await insertFeedings("cat-1", [["2026-12-02", 200]], {
+      occurredAt: new Date("2026-12-02T19:31:00Z"),
+    });
+    expect(await read()).toEqual([]);
+
+    // いくつもあれば、いちばん新しいもの
+    await insertFeedings("cat-1", [["2026-12-03", 200]]);
+    await insertFeedings("cat-1", [["2026-12-03", 200]], {
+      occurredAt: new Date("2026-12-03T08:00:00Z"),
+    });
+    expect(await read()).toEqual([
+      "嘔吐した3回のうち2回は、ごはんから1時間以内でした。",
+    ]);
+  });
+
   it("ごはんの時間は、ねこのいる家のものを読む", async () => {
     // 量がわからなくても、記録があることはわかる
     await insertFeedings("cat-1", [["2026-12-19", null]]);
