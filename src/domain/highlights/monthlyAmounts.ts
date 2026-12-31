@@ -12,6 +12,23 @@ import { MIN_RECORDED_DAYS } from "./weeklyAmounts";
 const MIN_RECORDED_MONTHS = 6;
 
 /**
+ * `month` の月の平均。7 日の平均と同じく、数日だけの記録を、その月のふだんの量とは言わないため、記録のある日が
+ * 5 日に満たなければ null
+ */
+export function findMonthlyAverage(
+  averages: readonly MonthlyAverage[],
+  month: LocalDate,
+): MonthlyAverage | null {
+  const key = localDateKey(month).slice(0, 7);
+  return (
+    averages.find(
+      (average) =>
+        average.month === key && average.dayCount >= MIN_RECORDED_DAYS,
+    ) ?? null
+  );
+}
+
+/**
  * この 1 年で、1 日あたりの平均がいちばん多かった月を伝えるカードの中身。きのうの月までの 1 年を縦棒に並べる。
  * 記録のある月が 6 か月に満たないときと、いちばん多い月が 1 つに決まらないときは null。
  * `describe` には「8月」のような月の名前を渡す
@@ -22,16 +39,10 @@ export function topMonthContent(
   format: (average: number) => string,
   describe: (month: string) => string,
 ): HighlightContent | null {
-  // 7 日の平均と同じく、数日だけの記録を、その月のふだんの量とは言わない
-  const recorded = new Map(
-    averages
-      .filter(({ dayCount }) => dayCount >= MIN_RECORDED_DAYS)
-      .map((average) => [average.month, average]),
-  );
   const months = recentMonths(addDays(today, -1), HIGHLIGHT_MONTHS).map(
     (month) => ({
       label: `${month.month}月`,
-      record: recorded.get(localDateKey(month).slice(0, 7)) ?? null,
+      record: findMonthlyAverage(averages, month),
     }),
   );
   const records = months.flatMap(({ record }) => record ?? []);
