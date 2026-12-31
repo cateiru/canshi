@@ -1,12 +1,9 @@
-import type { Cat } from "@/db/schema";
-import { evaluateHighlights } from "@/domain/highlights";
+import { listCatHighlights } from "@/application/highlights/listCatHighlights";
 import {
   HIGHLIGHT_GROUPS,
   HIGHLIGHT_RECORD_TYPES,
-  type Highlight,
+  type ShownHighlight,
 } from "@/domain/highlights/highlight";
-import type { HighlightSources } from "@/domain/highlights/sources";
-import { listHighlightSources } from "@/infrastructure/highlights/queries";
 import { catRef } from "@/presentation/cats/graphql";
 import {
   type GraphqlBuilder,
@@ -19,13 +16,22 @@ import {
 import { invalidInputError } from "@/presentation/graphql/errors";
 import { graphqlLoader } from "@/presentation/graphql/loader";
 import { getNaiveUtcNow } from "@/shared/datetime";
-import { logError } from "@/shared/logError";
 import { defineHighlightChartUnion } from "./chartGraphql";
 
-const highlightRef = graphqlObjectRef<Highlight>("Highlight");
+const highlightRef = graphqlObjectRef<ShownHighlight>("Highlight");
 
-const sourcesLoader = graphqlLoader<HighlightSources>((catIds, _args, ctx) =>
-  listHighlightSources(catIds, getNaiveUtcNow(), ctx.env.DB),
+/** 並び順はすべてのカードがそろわないと決まらないため、`first` を指定してもすべて求める */
+const highlightsLoader = graphqlLoader<readonly ShownHighlight[]>(
+  (catIds, _args, { env, defer }) =>
+    listCatHighlights(
+      catIds,
+      {
+        now: getNaiveUtcNow(),
+        appVersion: env.CF_VERSION_METADATA?.id,
+        defer,
+      },
+      env.DB,
+    ),
 );
 
 /** 1 匹の猫に一度に出るカードの数の、多めの目安（クエリの上限を数えるのに使う） */
@@ -76,7 +82,7 @@ export function defineHighlightGraphql(builder: GraphqlBuilder) {
       nullable: true,
       directives: { internal: {} },
       description:
-        "ハイライト。見せたい順で、出すものがなければ空になる。先頭の 3 件は、なるべく違う記録のものにする。今日（日本時間）を基準に、読むたびに求める。null は、求められなかったとき",
+        "ハイライト。見せたい順で、出すものがなければ空になる。先頭の 3 件は、なるべく違う記録のものにする。今日（日本時間）を基準に求める。null は、求められなかったとき",
       args: {
         first: t.arg.int({
           description: "先頭から読む件数（1 以上）。省略するとすべて",
@@ -86,32 +92,18 @@ export function defineHighlightGraphql(builder: GraphqlBuilder) {
         field: 1,
         multiplier: Math.max(first ?? MANY_HIGHLIGHTS, 1),
       }),
-      resolve: (cat, { first }, ctx) => {
+      resolve: async (cat, { first }, ctx) => {
         if (first != null && first < 1) {
           throw invalidInputError({
             first: ["件数は 1 以上で指定してください"],
           });
         }
-        return listHighlights(cat, first ?? undefined, ctx);
+        const highlights = await highlightsLoader(ctx, null).load(cat.id);
+        if (!highlights) {
+          throw new Error("ハイライトのもとになる記録を読めませんでした");
+        }
+        return highlights.slice(0, first ?? undefined);
       },
     }),
   );
-}
-
-/** 並び順はすべてのカードがそろわないと決まらないため、`first` を指定してもすべて求めてから切り出す */
-async function listHighlights(
-  cat: Cat,
-  first: number | undefined,
-  ctx: Parameters<typeof sourcesLoader>[0],
-): Promise<Highlight[]> {
-  const sources = await sourcesLoader(ctx, null).load(cat.id);
-  if (!sources) {
-    throw new Error("ハイライトのもとになる記録を読めませんでした");
-  }
-  return evaluateHighlights(cat, sources, getNaiveUtcNow(), (error, kinds) =>
-    logError("ハイライトの一部を求められませんでした", error, {
-      catId: cat.id,
-      kinds,
-    }),
-  ).slice(0, first);
 }

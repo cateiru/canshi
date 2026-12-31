@@ -75,6 +75,10 @@ migrations_dir = "drizzle"
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media"
 
+# Worker の版の ID。前の版が求めて残したハイライトを使わないために使う（`src/infrastructure/highlights/cache.ts`）
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
 # お知らせのメール（Cloudflare Email Service、#717）。差出人のドメインは `infra/email.tf` で送信ドメインにしている。
 # 下の `[previews]` には書かないため、プレビューからは送らない（`docs/deploy.md` の「お知らせのメール」節）。
 # ローカル（開発サーバー・`wrangler dev`）では実際には送らず、内容をログとファイルに出すだけになる
@@ -188,6 +192,9 @@ migrations_dir = "drizzle"
 [[previews.r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "canshi-media-preview"
+
+[previews.version_metadata]
+binding = "CF_VERSION_METADATA"
 
 [[previews.services]]
 binding = "IMAGE_PROCESSOR"

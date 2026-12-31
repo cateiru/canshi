@@ -21,6 +21,9 @@ export function serverApp(): Plugin {
       }
       const { env, ctx, dispose } = await getPlatformProxy<Env>();
       server.httpServer?.once("close", dispose);
+      // 残しておいたハイライトは、Worker の版が同じあいだ使う。開発サーバーでは、カードを書き換えても版が変わらず、
+      // 前のものが出てしまうため、版を渡さずに毎回求める
+      const serverEnv = { ...env, CF_VERSION_METADATA: undefined };
 
       const { matchesPath, SERVER_PATHS } = (await server.ssrLoadModule(
         "/src/server/paths.ts",
@@ -34,7 +37,7 @@ export function serverApp(): Plugin {
           )) as typeof import("../src/server/app");
           return createServer({
             fetch: () => new Response("Not Found", { status: 404 }),
-          }).fetch(request, env, ctx);
+          }).fetch(request, serverEnv, ctx);
         },
         {
           onError(error) {
