@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   brushingRecords,
@@ -16,6 +16,9 @@ import {
   hospitalVisits,
   medicationDoses,
   medications,
+  memoLabels,
+  memoRecordLabels,
+  memoRecords,
   notificationSettings,
   poopRecords,
   recordChangeLogs,
@@ -339,6 +342,66 @@ const enableElapsed = (catId: string, isEnabled = true) =>
     isEnabled,
     params: { months: 1 },
   });
+
+/**
+ * `date`（日時を表す文字列）のメモ。`labels` のラベルが家になければ、書いた順に作る。
+ * 日付を残さないメモは `date` に null を渡し、`createdAt` に実際の日時を入れる
+ */
+async function insertMemo(
+  date: string | null,
+  labels: string[] = [],
+  values: Partial<typeof memoRecords.$inferInsert> = {},
+) {
+  const id = values.id ?? crypto.randomUUID();
+  await db.insert(memoRecords).values({
+    catId: "cat-1",
+    recordedAt: date === null ? null : new Date(`${date}Z`),
+    content: `${date}のメモ`,
+    ...values,
+    id,
+  });
+  for (const name of labels) {
+    const [{ count }] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(memoLabels);
+    await db
+      .insert(memoLabels)
+      .values({
+        id: name,
+        householdId: "house-1",
+        name,
+        createdAt: new Date(count * 1000),
+      })
+      .onConflictDoNothing();
+    await db
+      .insert(memoRecordLabels)
+      .values({ memoRecordId: id, memoLabelId: name });
+  }
+}
+
+/** メモを引用するカードの、文・本文・日付とラベル */
+async function readMemoCards(catId = "cat-1") {
+  const { data, errors } = await executeGraphql(
+    user,
+    `query ($catId: ID!) { cat(id: $catId) { highlights {
+      text
+      chart { ... on HighlightMemoChart { body caption } }
+    } } }`,
+    { catId },
+  );
+  expect(errors).toBe(undefined);
+  return data.cat.highlights
+    .filter(({ chart }: { chart: { body?: string } }) => chart?.body)
+    .map(
+      ({
+        text,
+        chart,
+      }: {
+        text: string;
+        chart: { body: string; caption: string };
+      }) => [text, chart.body, chart.caption],
+    );
+}
 
 async function readTexts(catId = "cat-1", args = ""): Promise<string[]> {
   const { data, errors } = await executeGraphql(
@@ -1331,6 +1394,147 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([
       "「おしっこシート」は、まだ掃除の記録がありません。",
     ]);
+  });
+
+  it("メモは、日付を残さないものを作成した日時（日本時間）で数える。削除したもの・先の日付・別のねこのものは数えない", async () => {
+    await insertMemo("2026-11-23T00:00:00");
+    await insertMemo("2026-12-22T23:59:00");
+    // 日本時間の 11 月 23 日 0 時に作成
+    await insertMemo(null, [], { createdAt: new Date("2026-11-22T15:00:00Z") });
+    expect(await readTexts()).toEqual(["この30日で、3件のメモを残しました。"]);
+
+    await insertMemo(null, [], { createdAt: new Date("2026-11-22T14:59:59Z") });
+    await insertMemo("2026-11-22T23:59:00");
+    await insertMemo("2026-12-23T00:00:00");
+    await insertMemo("2026-12-01T00:00:00", [], { deletedAt: new Date() });
+    await insertMemo("2026-12-01T00:00:00", [], { catId: "other" });
+    expect(await readTexts()).toEqual(["この30日で、3件のメモを残しました。"]);
+  });
+
+  it("1 年前・2 年前のきょうのメモと、はじめてのメモを、ラベルを作った順に添えて引用する", async () => {
+    await insertMemo("2024-12-17T10:00:00", ["日常", "病院"], {
+      content: "うちに来た日",
+    });
+    await insertMemo("2025-12-21T23:59:00", ["病院", "日常"], {
+      content: "こたつから出てこない",
+    });
+    await insertMemo("2025-12-24T00:00:00");
+    // 日付を残さないメモは、「1 年前のきょう」に使わない
+    await insertMemo(null, [], { createdAt: new Date("2025-12-22T03:00:00Z") });
+
+    expect(await readMemoCards()).toEqual([
+      [
+        "1年前のいまごろのメモがあります。",
+        "こたつから出てこない",
+        "2025年12月21日・日常・病院",
+      ],
+      [
+        "はじめてのメモから、2年がたちました。",
+        "うちに来た日",
+        "2024年12月17日・日常・病院",
+      ],
+    ]);
+
+    await insertMemo("2024-12-23T23:59:00");
+    await insertMemo("2024-12-10T00:00:00", [], { deletedAt: new Date() });
+    await db
+      .update(memoRecords)
+      .set({ deletedAt: new Date() })
+      .where(eq(memoRecords.content, "こたつから出てこない"));
+    expect(await readMemoCards()).toEqual([
+      [
+        "2年前のいまごろのメモがあります。",
+        "2024-12-23T23:59:00のメモ",
+        "2024年12月23日",
+      ],
+      [
+        "はじめてのメモから、2年がたちました。",
+        "うちに来た日",
+        "2024年12月17日・日常・病院",
+      ],
+    ]);
+  });
+
+  it("日付を残さないメモがいちばん古ければ、作成した日から数える", async () => {
+    // 日本時間の 2025 年 12 月 22 日 0 時に作成
+    await insertMemo(null, [], {
+      createdAt: new Date("2025-12-21T15:00:00Z"),
+      content: "好きなおもちゃはねずみ",
+    });
+    await insertMemo("2026-01-10T00:00:00");
+
+    expect(await readMemoCards()).toEqual([
+      [
+        "はじめてのメモから、1年がたちました。",
+        "好きなおもちゃはねずみ",
+        "2025年12月22日に作成",
+      ],
+    ]);
+  });
+
+  it("メモリーへ移したねこにも、1 年前のきょうのメモを出す", async () => {
+    await insertMemo("2025-12-22T10:00:00", ["日常"], { catId: "memorial" });
+
+    expect(await readTexts("memorial")).toEqual([
+      "1年前のきょうのメモがあります。",
+    ]);
+  });
+
+  it("ラベルの付いたメモを、ねこごとに数える。削除したもの・先の日付のものは数えない", async () => {
+    await db.insert(cats).values({
+      id: "cat-2",
+      name: "みけ",
+      sex: "female",
+      householdId: "house-1",
+    });
+    const readRanking = async () => {
+      const { data, errors } = await executeGraphql(
+        user,
+        `{ cat(id: "cat-1") { highlights {
+          text
+          chart { ... on HighlightRankingChart { items { label valueText } } }
+        } } }`,
+      );
+      expect(errors).toBe(undefined);
+      const highlight = data.cat.highlights.find(
+        ({ chart }: { chart: { items?: unknown } }) => chart?.items,
+      );
+      return (
+        highlight && [
+          highlight.text,
+          ...highlight.chart.items.map(
+            (item: { label: string; valueText: string }) =>
+              `${item.label} ${item.valueText}`,
+          ),
+        ]
+      );
+    };
+    // この 7 日より前に 9 件
+    for (let day = 1; day <= 8; day++) {
+      await insertMemo(`2026-10-0${day}T10:00:00`, ["日常"]);
+    }
+    await insertMemo("2026-12-15T23:59:00", ["日常", "病院"]);
+    await insertMemo("2026-12-16T00:00:00", ["日常"], {
+      deletedAt: new Date(),
+    });
+    await insertMemo("2026-12-23T00:00:00", ["日常"]);
+    await insertMemo("2026-12-20T00:00:00", ["日常"], { catId: "cat-2" });
+    expect(await readRanking()).toBe(undefined);
+
+    // 日本時間の 12 月 16 日 0 時に作成
+    await insertMemo(null, ["日常"], {
+      createdAt: new Date("2026-12-15T15:00:00Z"),
+    });
+    expect(await readRanking()).toEqual([
+      "「日常」のメモが、10件になりました。",
+      "日常 10件",
+      "病院 1件",
+    ]);
+    expect(await readTexts("cat-2")).toEqual([]);
+
+    // 区切りになった日から 7 日たつと、出さない
+    vi.setSystemTime(new Date("2026-12-22T15:00:00Z"));
+    expect(await readRanking()).toBe(undefined);
   });
 
   it("求められないカードがあっても、ほかのカードは返し、エラーをログに残す", async () => {
