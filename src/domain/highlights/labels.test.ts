@@ -4,6 +4,7 @@ import {
   formatAroundTime,
   formatAroundTimeRange,
   formatMonthDayRange,
+  formatRestDays,
   truncateText,
 } from "./labels";
 
@@ -58,3 +59,11 @@ function toMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
 }
+
+it("その日までの日数は、当日だけ「きょう」と表す", () => {
+  expect([0, 1, 1000].map(formatRestDays)).toEqual([
+    "きょう",
+    "あと1日",
+    "あと1,000日",
+  ]);
+});

@@ -10,7 +10,12 @@ import {
 import { daysInPeriod, latestOf } from "../../calculations";
 import { countSquaresChart } from "../../countSquares";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatCount, formatMonthDay, quoteNames } from "../../labels";
+import {
+  formatCount,
+  formatMonthDay,
+  formatRestDays,
+  quoteNames,
+} from "../../labels";
 import {
   ENDED_MEDICATION_DAYS,
   type EndedMedicationDay,
@@ -92,7 +97,7 @@ const endingSoon: HighlightCard<PeriodInput> = {
       recordedAt: latestOf(
         medications.map(({ startDay }) => localDateToUtcMidnight(startDay)),
       ),
-      text: `${quoteNames(medications)}は、${restDays === 0 ? "きょう" : `あと${formatCount(restDays, "日")}`}で終わります。`,
+      text: `${quoteNames(medications)}は、${formatRestDays(restDays)}で終わります。`,
       // 始めた日が違うと、線の始まりにする日が 1 つに決まらない。1 日だけの薬は、線にする長さがない
       chart:
         isSameStart && totalDays > 0
