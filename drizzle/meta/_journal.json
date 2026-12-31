@@ -624,6 +624,13 @@
       "when": 1798540413271,
       "tag": "0088_record_change_log_symptom_status",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "6",
+      "when": 1798711500192,
+      "tag": "0089_cat_highlight_caches",
+      "breakpoints": true
     }
   ]
 }
