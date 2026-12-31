@@ -4,6 +4,7 @@ import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
 import { brushingRecords } from "./sources/brushing";
 import { cleaningTargets } from "./sources/cleaning";
+import { expenses } from "./sources/expense";
 import {
   feedingMonths,
   feedingRecords,
@@ -48,6 +49,7 @@ const SOURCES: {
   medicationDoses,
   endedMedicationDays,
   hospitalVisits,
+  expenses,
   brushingRecords,
   shampooPerformedAts,
   cleaningTargets,

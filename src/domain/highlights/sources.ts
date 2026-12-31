@@ -149,6 +149,18 @@ export type HighlightHospitalVisit = Pick<
   expense: Pick<ExpenseRecord, "id" | "amountYen"> | null;
 };
 
+/**
+ * 支出を読む月の数。今月と 1 年前の同じ月に、その前の月を足す。1 年前の月が、支出の記録を始めた月かどうかを
+ * 見分けるため
+ */
+export const EXPENSE_RECORD_MONTHS = 1 + 12 + 1;
+
+/** 1 件の支出 */
+export type HighlightExpense = Pick<
+  ExpenseRecord,
+  "spentAt" | "amountYen" | "category"
+>;
+
 /** 1 回のブラッシング。`shedAmount`・`durationMinutes` は、入力していなければ null */
 export type HighlightBrushingRecord = Pick<
   BrushingRecord,
@@ -229,6 +241,11 @@ export type HighlightSources = {
   endedMedicationDays: readonly EndedMedicationDay[];
   /** 通院の記録。古い順で、きょうまでのもの */
   hospitalVisits: readonly HighlightHospitalVisit[];
+  /**
+   * きょうの月までの `EXPENSE_RECORD_MONTHS` か月の、この猫が関連する猫に含まれる支出。古い順で、きょうまでのもの。
+   * ほかの猫と分け合っている支出も、全額のまま含む
+   */
+  expenses: readonly HighlightExpense[];
   /** きょうの月までの `HIGHLIGHT_MONTHS` か月の、ブラッシングの記録。古い順で、きょうまでのもの */
   brushingRecords: readonly HighlightBrushingRecord[];
   /** シャンプーした日時。古い順で、きょうまでのもの */
