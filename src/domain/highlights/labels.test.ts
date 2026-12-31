@@ -4,6 +4,7 @@ import {
   formatAroundTime,
   formatAroundTimeRange,
   formatMonthDayRange,
+  truncateText,
 } from "./labels";
 
 it.each([
@@ -42,6 +43,15 @@ it.each([
   expect(formatMonthDayRange(parseDateOnly(from), parseDateOnly(to))).toBe(
     text,
   );
+});
+
+it("長い文章は、見た目の文字の数で切る。絵文字を途中で切らない", () => {
+  const family = "👨‍👩‍👧";
+
+  expect(truncateText("こたつ", 3)).toBe("こたつ");
+  expect(truncateText("こたつの中", 3)).toBe("こたつ…");
+  expect(truncateText(`猫と${family}`, 3)).toBe(`猫と${family}`);
+  expect(truncateText(`猫と${family}の家`, 3)).toBe(`猫と${family}…`);
 });
 
 function toMinutes(time: string): number {

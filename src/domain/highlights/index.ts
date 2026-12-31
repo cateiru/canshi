@@ -17,6 +17,7 @@ import { HOSPITAL_VISIT_SCHEDULE_HIGHLIGHTS } from "./cards/hospitalVisit/schedu
 import { HOSPITAL_VISIT_TREND_HIGHLIGHTS } from "./cards/hospitalVisit/trends";
 import { MEDICATION_DOSE_HIGHLIGHTS } from "./cards/medication/doses";
 import { MEDICATION_PERIOD_HIGHLIGHTS } from "./cards/medication/periods";
+import { MEMO_HIGHLIGHTS } from "./cards/memo";
 import { POOP_ALERT_HIGHLIGHTS } from "./cards/poop/alerts";
 import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
@@ -72,6 +73,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   CLEANING_HABIT_HIGHLIGHTS,
   EXPENSE_COMPARISON_HIGHLIGHTS,
   EXPENSE_TREND_HIGHLIGHTS,
+  MEMO_HIGHLIGHTS,
 ];
 
 /**

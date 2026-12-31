@@ -17,6 +17,7 @@ import {
   medicationDoses,
   medications,
 } from "./sources/medication";
+import { memoLabels, memos } from "./sources/memo";
 import { notificationSettings } from "./sources/notificationSettings";
 import { poopRecords } from "./sources/poop";
 import { shampooPerformedAts } from "./sources/shampoo";
@@ -53,6 +54,8 @@ const SOURCES: {
   brushingRecords,
   shampooPerformedAts,
   cleaningTargets,
+  memos,
+  memoLabels,
 };
 
 /**

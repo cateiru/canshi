@@ -25,6 +25,21 @@ export function formatKilograms(grams: number): string {
   return `${(grams / 1000).toFixed(2)}kg`;
 }
 
+const GRAPHEME_SEGMENTER = new Intl.Segmenter("ja", {
+  granularity: "grapheme",
+});
+
+/** 長い文章のはじめの `maxLength` 文字だけを残し、「…」を付ける。絵文字を途中で切らないよう、見た目の 1 文字ずつ数える */
+export function truncateText(text: string, maxLength: number): string {
+  const characters = Array.from(
+    GRAPHEME_SEGMENTER.segment(text),
+    ({ segment }) => segment,
+  );
+  return characters.length > maxLength
+    ? `${characters.slice(0, maxLength).join("")}…`
+    : text;
+}
+
 /** 名前を「」で囲む。いくつもあれば「「目薬」「整腸剤」」と並べ、同じ名前は 1 つにまとめる */
 export function quoteNames(items: readonly { name: string }[]): string {
   return [...new Set(items.map(({ name }) => `「${name}」`))].join("");
@@ -83,6 +98,11 @@ export function formatClockTimes(ats: readonly Date[]): string[] {
 /** 「11月8日」 */
 export function formatMonthDay({ month, day }: LocalDate): string {
   return `${month}月${day}日`;
+}
+
+/** 「2025年12月22日」 */
+export function formatYearMonthDay(day: LocalDate): string {
+  return `${day.year}年${formatMonthDay(day)}`;
 }
 
 /** 違う 2 つの日を「10月4日から10日」と表す。月をまたぐときは「9月28日から10月4日」にする */

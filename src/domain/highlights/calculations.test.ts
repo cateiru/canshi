@@ -4,6 +4,8 @@ import {
   parseDateOnly,
 } from "@/domain/notifications/rules/localDate";
 import {
+  addYears,
+  aroundYearsAgo,
   daysInPeriod,
   differenceRatio,
   findDailyTimes,
@@ -287,4 +289,30 @@ describe("いちばん新しいものから続いているもの", () => {
     expect(latestRun([1, 3], isOdd)).toEqual([1, 3]);
     expect(latestRun([], isOdd)).toEqual([]);
   });
+});
+
+describe("何年か前・後の同じ日", () => {
+  it.each([
+    ["2026-12-22", -1, "2025-12-22"],
+    ["2024-12-22", 2, "2026-12-22"],
+    ["2024-02-29", 1, "2025-02-28"],
+    ["2024-02-29", 4, "2028-02-29"],
+    ["2028-02-29", -1, "2027-02-28"],
+    ["2025-02-28", -1, "2024-02-28"],
+  ])("%s の %s 年後は %s", (day, years, expected) => {
+    expect(localDateKey(addYears(parseDateOnly(day), years))).toBe(expected);
+  });
+
+  it.each([
+    ["2026-12-22", 1, "2025-12-21", "2025-12-23"],
+    ["2027-01-01", 2, "2024-12-31", "2025-01-02"],
+    ["2025-02-28", 1, "2024-02-27", "2024-02-29"],
+  ])(
+    "%s の %s 年前の前後 1 日は、%s から %s まで",
+    (today, years, from, to) => {
+      const period = aroundYearsAgo(parseDateOnly(today), years);
+
+      expect([period.from, period.to].map(localDateKey)).toEqual([from, to]);
+    },
+  );
 });

@@ -28,6 +28,8 @@ const EMPTY_SOURCES: HighlightSources = {
   brushingRecords: [],
   shampooPerformedAts: [],
   cleaningTargets: [],
+  memos: [],
+  memoLabels: [],
 };
 
 type EvaluateOptions = {
