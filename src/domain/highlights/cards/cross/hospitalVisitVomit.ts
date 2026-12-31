@@ -46,6 +46,7 @@ const vomitFree: HighlightCard<HospitalVisitVomitInput> = {
       if (count > 0) {
         return {
           recordedAt: visitedAt,
+          hides: [{ kind: "vomitElapsed" }, { kind: "vomitCountDecreased" }],
           text: "通院のあと、嘔吐の記録はありません。",
           chart: {
             type: "list",

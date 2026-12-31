@@ -43,6 +43,7 @@ const monthChanged: HighlightCard<WeightInput> = {
     const isToday = compareLocalDate(latest.day, context.today) === 0;
     return {
       recordedAt: latest.at,
+      hides: [{ kind: "feedingWeightMonthOneSideChanged" }],
       text: `この1ヶ月で${describeChange(monthAgo, latest)}。`,
       chart: weightLineChart(
         days.slice(days.indexOf(monthAgo)),

@@ -44,6 +44,7 @@ describe("いつもの間隔より長め", () => {
       group: "difference",
       recordTypes: ["shampoo"],
       recordedAt: new Date("2026-11-08T20:00:00Z"),
+      hides: [{ kind: "shampooElapsed" }],
       text: "前回から82日。いつもの間隔より12日長めです。",
       chart: {
         type: "comparison",

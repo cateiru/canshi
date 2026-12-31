@@ -97,6 +97,11 @@ const monthOneSideChanged: HighlightCard<FeedingWeightInput> = {
     const difference = lastWeek.kcal - firstWeek.kcal;
     return {
       recordedAt: latestOf([lastWeek.latestAt, latest.at]),
+      // 1 か月前の測定が前回の測定でもあるときは、「前回より」と同じ変化を伝えることになる
+      hides:
+        isWeightChanged && days.at(-2) === monthAgo
+          ? [{ kind: "weightSincePrevious" }]
+          : undefined,
       text: isWeightChanged
         ? `カロリーはほぼ同じで、体重が${describeChange(monthAgo, latest)}。`
         : `体重はほぼ同じで、カロリーが1日${formatKcal(Math.abs(difference))}${difference > 0 ? "増えました" : "減りました"}。`,

@@ -49,6 +49,10 @@ const newProductConsistency: HighlightCard<FeedingPoopInput> = {
         const { consistency, count, countBefore, latestAt } = increase;
         return {
           recordedAt: latestAt,
+          hides: [
+            { kind: "feedingNewFoodProduct", topic: name },
+            { kind: "poopConsistencyWeekChanged", topic: consistency },
+          ],
           text: `「${name}」を始めてから、「${CONSISTENCY_LABEL[consistency]}」${consistency === "liquid" ? "のうんち" : "うんち"}が${formatCount(count, "回")}ありました。`,
           chart: pairComparisonChart(
             ["始めた後", count],

@@ -60,6 +60,7 @@ describe("状態が変わった", () => {
       group: "difference",
       recordTypes: ["symptom"],
       recordedAt: changedAt("2026-12-21", 1),
+      topic: "涙目",
       text: "「涙目」が、「改善」になりました。",
       chart: {
         type: "list",

@@ -19,6 +19,7 @@ const newFoodProduct: HighlightCard<NewFoodProduct> = {
     const period = recentPeriod(today, NEW_FOOD_PRODUCT_DAYS);
     return {
       recordedAt: startedAt,
+      topic: name,
       // 始めた日を 1 日目と数える
       text: `「${name}」を始めて${formatCount(diffDays(today, startDay) + 1, "日")}です。`,
       chart: {

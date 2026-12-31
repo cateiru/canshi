@@ -66,6 +66,7 @@ const failedDoses: HighlightCard<DoseInput> = {
     }
     return {
       recordedAt: latestOf(ats),
+      hides: [{ kind: "medicationGivenCount" }],
       text: `「飲ませられなかった」が、この7日で${formatCount(ats.length, "回")}ありました。`,
       chart: { type: "weekday", days: markDays(week, ats), mark: "cross" },
     };

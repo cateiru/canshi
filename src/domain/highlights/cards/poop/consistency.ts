@@ -15,6 +15,7 @@ import {
 } from "../../calculations";
 import type { HighlightChartValue } from "../../charts";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
+import type { HighlightOverlap } from "../../highlight";
 import { formatCount, formatTenths } from "../../labels";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
 
@@ -59,6 +60,7 @@ const unusualRun: HighlightCard<ConsistencyInput> = {
     }
     return {
       recordedAt: latestAt,
+      hides: weekChangesOf(currentRun),
       text: `${quoteStates(currentRun)}が、${formatCount(currentRun.length, "回")}続きました。`,
       chart: {
         type: "share",
@@ -112,6 +114,7 @@ const weekChanged: HighlightCard<ConsistencyInput> = {
     const { state, count, previousCount, difference } = change;
     return {
       recordedAt: current[current.length - 1].occurredAt,
+      topic: state,
       text: `「${CONSISTENCY_LABEL[state]}」が、前の7日より${formatCount(Math.abs(difference), "回")}${difference > 0 ? "増えて" : "減って"}います。`,
       chart: {
         type: "comparison",
@@ -152,6 +155,7 @@ const recovered: HighlightCard<ConsistencyInput> = {
     const normalCount = formatCount(currentRun.length, "回");
     return {
       recordedAt: currentRun[currentRun.length - 1].occurredAt,
+      hides: weekChangesOf(previousRun),
       text: `${states}のあと、${normalCount}続けて「${CONSISTENCY_LABEL.normal}」です。`,
       chart: {
         type: "count",
@@ -242,6 +246,16 @@ function quoteStates(records: readonly HighlightPoopRecord[]): string {
   return countStates(records)
     .map(({ state }) => `「${CONSISTENCY_LABEL[state]}」`)
     .join("");
+}
+
+/** 記録のある状態が、前の 7 日より増えた・減ったことを伝えるカード */
+function weekChangesOf(
+  records: readonly HighlightPoopRecord[],
+): HighlightOverlap[] {
+  return countStates(records).map(({ state }) => ({
+    kind: "poopConsistencyWeekChanged",
+    topic: state,
+  }));
 }
 
 function toStateBars(

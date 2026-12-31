@@ -59,6 +59,10 @@ describe("「ふつう」以外が続いた", () => {
       group: "attention",
       recordTypes: ["poop"],
       recordedAt: poop(0).occurredAt,
+      hides: [
+        { kind: "poopConsistencyWeekChanged", topic: "soft" },
+        { kind: "poopConsistencyWeekChanged", topic: "liquid" },
+      ],
       text: "「柔らかい」「液体」が、3回続きました。",
       chart: {
         type: "share",

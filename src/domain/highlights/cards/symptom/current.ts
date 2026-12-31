@@ -42,6 +42,7 @@ const unresolved: HighlightCard<CurrentInput> = {
     }
     return {
       recordedAt: symptom.onsetAt,
+      hides: [{ kind: "symptomStatusChanged", topic: symptom.name }],
       text: describeElapsed(symptom, formatCount(elapsedDays, "日")),
       chart: symptomDayChart(symptom.startDay, null, today),
     };
@@ -87,6 +88,7 @@ const repeated: HighlightCard<CurrentInput> = {
     return repeat
       ? {
           recordedAt: repeat.latestAt,
+          hides: [{ kind: "hospitalVisitRepeatedReason", topic: repeat.name }],
           text: `「${repeat.name}」は、この1年で${formatCount(repeat.count, "回目")}です。`,
           chart: repeat.chart,
         }

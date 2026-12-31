@@ -117,6 +117,7 @@ describe("週ごとの増え方", () => {
       group: "attention",
       recordTypes: ["water"],
       recordedAt: water(1, 0).occurredAt,
+      hides: [{ kind: "waterWeekIntakeChanged" }],
       text: "飲んだ量が、3週続けて増えています。",
       chart: {
         type: "column",
