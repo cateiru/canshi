@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   brushingRecords,
@@ -616,9 +616,12 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "カロリーが、3週続けて減っています。",
-      "カロリーが、先週より1日28kcal少なめです。",
       STREAK_TEXT,
       USUAL_TIME_TEXT,
+    ]);
+    expect(await readColumns("feedingCalorieTrend")).toEqual([
+      "カロリーが、3週続けて減っています。",
+      ["240kcal", "232kcal", "228kcal", "200kcal"],
     ]);
 
     // 量のわからない記録がある日は、日ごと除く
@@ -626,7 +629,7 @@ describe("Cat.highlights", () => {
       ["2026-12-21", null],
       ["2026-12-20", null],
     ]);
-    expect(await readTexts()).toHaveLength(4);
+    expect(await readTexts()).toHaveLength(3);
     await insertFeedings("cat-1", [["2026-12-19", null]]);
     // 日付・時刻だけを使うカードでは、除かない
     expect(await readTexts()).toEqual([STREAK_TEXT, USUAL_TIME_TEXT]);
@@ -923,13 +926,16 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "飲んだ量が、3週続けて増えています。",
-      "飲んだ量が、先週より1日12ml多めです。",
       "30日続けて、記録しています。",
+    ]);
+    expect(await readColumns("waterIntakeTrend")).toEqual([
+      "飲んだ量が、3週続けて増えています。",
+      ["100ml", "106ml", "112ml", "124ml"],
     ]);
 
     // こぼれた記録があるきのうは、多く飲んだとは伝えない
     await insertWaters([["2026-12-21", 100]], { hasSpill: true });
-    expect(await readTexts()).toHaveLength(3);
+    expect(await readTexts()).toHaveLength(2);
     await db.update(waterRecords).set({ hasSpill: false });
     expect(await readTexts()).toContain(
       "きのう飲んだ量は、いつもの1.5倍以上でした。",
@@ -1293,7 +1299,6 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "「涙目」が始まってから、12日たちました。いまは「改善」です。",
-      "「涙目」が、「改善」になりました。",
       "「下痢」は、6日で解消しました。",
     ]);
   });
@@ -1308,7 +1313,6 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "「涙目」が始まってから、12日たちました。いまは「改善」です。",
-      "「涙目」が、「改善」になりました。",
       "「目薬」を始めて5日目に、「涙目」が「改善」になりました。",
     ]);
   });
@@ -1333,15 +1337,31 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "「飲ませられなかった」が、この7日で3回ありました。",
-      "この7日は、6回のうち1回あげられました。",
     ]);
 
     await insertDoses(id, ["2026-12-21"]);
     expect(await readTexts()).toEqual([
       "「飲ませられなかった」が、この7日で3回ありました。",
-      "この7日は、6回のうち2回あげられました。",
       "朝8時ごろにあげています。",
     ]);
+
+    // 飲ませられなかったのが 1 回だけなら、あげられた回数を伝える
+    const setAdministered = (dates: string[], wasAdministered: boolean) =>
+      db
+        .update(medicationDoses)
+        .set({ wasAdministered })
+        .where(
+          inArray(
+            medicationDoses.occurredAt,
+            dates.map((date) => new Date(`${date}T08:00:00Z`)),
+          ),
+        );
+    await setAdministered(days(17, 18), true);
+    expect(await readTexts()).toEqual([
+      "この7日は、6回のうち4回あげられました。",
+      "朝8時ごろにあげています。",
+    ]);
+    await setAdministered(days(17, 18), false);
 
     // 服薬歴に移すと、服用中の薬のカードは出ない
     await db
@@ -1452,14 +1472,12 @@ describe("Cat.highlights", () => {
     });
 
     expect(await readTexts()).toEqual([
-      "今月は、先月の同じ日までより2,220円少なめです。",
       "「ご飯」の支出が、先月より2,220円減りました。",
     ]);
     expect(await readTexts("cat-2")).toEqual([]);
 
     await insertExpense("2026-11-01", 1000, ["cat-2"]);
     expect(await readTexts("cat-2")).toEqual([
-      "今月は、先月の同じ日までより2,980円多めです。",
       "「ご飯」の支出が、先月より2,980円増えました。",
     ]);
   });
