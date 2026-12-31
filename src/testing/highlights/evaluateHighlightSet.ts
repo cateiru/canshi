@@ -33,6 +33,7 @@ const EMPTY_SOURCES: HighlightSources = {
   memoLabels: [],
   recordedDates: [],
   recordCounts: { total: 0, previous: 0 },
+  familyRecords: null,
 };
 
 type EvaluateOptions = {
