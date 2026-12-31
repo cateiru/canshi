@@ -59,12 +59,13 @@ test("記録からわかったことを、ねこの詳細とハイライトの�
   await expect(page).toHaveTitle(`${catName}のハイライト | CANSHI`);
   const cards = page.getByRole("article");
   await expect(cards.first()).toContainText(exceeded);
-  for (const text of [
-    "前回のシャンプーから、100日たちました。",
-    "平均50日ごとに、シャンプーしています。",
-  ]) {
-    await expect(cards.filter({ hasText: text })).toBeVisible();
-  }
+  await expect(
+    cards.filter({ hasText: "平均50日ごとに、シャンプーしています。" }),
+  ).toBeVisible();
+  // 「いつもの間隔より」と同じことを伝えるカードは出ない
+  await expect(
+    cards.filter({ hasText: "前回のシャンプーから、100日たちました。" }),
+  ).toHaveCount(0);
 
   // カードを押すと、その記録の一覧へ移る
   await page.getByRole("link", { name: exceeded }).click();
