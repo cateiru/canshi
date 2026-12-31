@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { ButtonLink, Heading } from "@/components/ui";
+import { LEADING_HIGHLIGHT_COUNT } from "@/domain/highlights/highlight";
 import { GraphqlQueryFallback } from "@/presentation/graphql/client/GraphqlQueryFallback";
 import {
   type GraphqlQueryResult,
@@ -12,14 +13,14 @@ import {
   type CatHighlightsQuery,
 } from "./highlights.generated";
 
-/** 猫の詳細に出す件数。残りは、すべてを見るページに出す */
-const SHOWN_COUNT = 3;
-
-/** 猫の詳細に出すハイライトを読む。残りがあるかもわかるよう、出す件数より 1 件多く読む */
+/**
+ * 猫の詳細に出すハイライトを読む。残りは、すべてを見るページに出す。残りがあるかもわかるよう、出す件数より
+ * 1 件多く読む
+ */
 export function useCatHighlights(catId: string) {
   return useGraphqlQuery(CatHighlightsDocument, {
     catId,
-    first: SHOWN_COUNT + 1,
+    first: LEADING_HIGHLIGHT_COUNT + 1,
   });
 }
 
@@ -54,10 +55,10 @@ export function CatHighlights({ catId, query }: CatHighlightsProps) {
       ) : (
         <HighlightList
           catId={catId}
-          highlights={highlights.slice(0, SHOWN_COUNT)}
+          highlights={highlights.slice(0, LEADING_HIGHLIGHT_COUNT)}
         />
       )}
-      {highlights.length > SHOWN_COUNT ? (
+      {highlights.length > LEADING_HIGHLIGHT_COUNT ? (
         <ButtonLink
           href={`/cats/${catId}/highlights`}
           variant="secondary"
