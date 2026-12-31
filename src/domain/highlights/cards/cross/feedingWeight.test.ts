@@ -134,17 +134,16 @@ describe("体重 1kg あたりのカロリー", () => {
     ).toMatchObject([{ text: "カロリーは、体重1kgあたり1日60kcalです。" }]);
     // きのうの月までを並べるため、1 日には先月が最後になる
     expect(valuesOf(months, weights, "2027-01-01")?.at(-1)).toBe("52kcal");
-    // 先々月までさかのぼらない
-    expect(
-      evaluate(
-        { "2026-11": 208 },
-        [
-          ["2026-11-20", 4],
-          ["2027-01-02", 4],
-        ],
-        "2027-01-05",
-      ),
-    ).toEqual([]);
+    // 先々月までさかのぼらない。縦棒が先月で終わる 1 日も同じ
+    const oldWeights: Weights = [
+      ["2026-11-20", 4],
+      ["2026-12-20", 4],
+    ];
+    expect(evaluate({ "2026-11": 208 }, oldWeights, "2026-12-31")).toHaveLength(
+      1,
+    );
+    expect(evaluate({ "2026-11": 208 }, oldWeights, "2027-01-01")).toEqual([]);
+    expect(evaluate({ "2026-11": 208 }, oldWeights, "2027-01-05")).toEqual([]);
   });
 
   it("0kcal になるときは出さない", () => {

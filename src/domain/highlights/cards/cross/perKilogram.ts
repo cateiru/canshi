@@ -36,7 +36,7 @@ export function perKilogramContent(
     const average = findMonthlyAverage(averages, month);
     const weight = findMonthlyWeight(days, month, today);
     return {
-      label: `${month.month}月`,
+      month,
       result:
         average && weight
           ? {
@@ -46,7 +46,10 @@ export function perKilogramContent(
           : null,
     };
   });
-  const current = months.slice(-2).findLast(({ result }) => result)?.result;
+  const lastMonth = addMonths({ ...today, day: 1 }, -1);
+  const current = months.findLast(
+    ({ month, result }) => result && compareLocalDate(month, lastMonth) >= 0,
+  )?.result;
   if (!current || Math.round(current.amount) === 0) {
     return null;
   }
@@ -55,8 +58,8 @@ export function perKilogramContent(
     text: describe(format(current.amount)),
     chart: {
       type: "column",
-      columns: months.map(({ label, result }) => ({
-        label,
+      columns: months.map(({ month, result }) => ({
+        label: `${month.month}月`,
         value: result?.amount ?? null,
         valueText: result && format(result.amount),
         isEmphasized: result === current,
