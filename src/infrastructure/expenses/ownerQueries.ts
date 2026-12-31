@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import type { DateRange } from "@/db/dateRange";
 import {
@@ -35,10 +35,11 @@ export const EXPENSE_COLUMNS: Record<ExpenseOwner, ExpenseColumns> = {
     owner: ({ id, householdId }, catId) =>
       and(
         sql`${householdId} = (SELECT ${cats.householdId} FROM ${cats} WHERE ${cats.id} = ${catId})`,
-        inArray(
-          id,
-          sql`(SELECT ${expenseRecordCats.expenseRecordId} FROM ${expenseRecordCats} WHERE ${eq(expenseRecordCats.catId, catId)})`,
-        ),
+        // `IN` にして猫の紐付けを並べると、支出 1 件ごとに、猫の紐付けをすべて読み直す（読む行が件数の 2 乗になる）
+        sql`EXISTS (SELECT 1 FROM ${expenseRecordCats} WHERE ${and(
+          eq(expenseRecordCats.expenseRecordId, id),
+          eq(expenseRecordCats.catId, catId),
+        )})`,
       ) ?? sql`0`,
     at: spentAt,
   },
