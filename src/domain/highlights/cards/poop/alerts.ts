@@ -7,7 +7,8 @@ import { recordedDaysContent } from "../../recordedDays";
 import { type HighlightPoopRecord, POOP_RECORD_DAYS } from "../../sources";
 
 const MS_PER_HOUR = 60 * 60 * 1000;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
+const HOURS_PER_DAY = 24;
+const MS_PER_DAY = HOURS_PER_DAY * MS_PER_HOUR;
 
 /** 最後のうんちから時間がたったことを伝える日数。記録をやめた猫に出し続けない */
 const ELAPSED_SHOWN_DAYS = 7;
@@ -20,7 +21,7 @@ const elapsed: HighlightCard<PoopRecords> = {
   kind: "poopElapsed",
   group: "attention",
   recordTypes: ["poop"],
-  evaluate(records, { now }) {
+  evaluate(records, { clock }) {
     const ats = occurredAtsOf(records);
     const latestAt = ats[ats.length - 1];
     // 1 日に何度も記録した日だけで「ふだん」が決まらないよう、直近の数回ではなく 30 日のすべてで平均する
@@ -29,22 +30,25 @@ const elapsed: HighlightCard<PoopRecords> = {
     if (usualMs === null || usualHours === 0) {
       return null;
     }
-    const elapsedMs = now.getTime() - latestAt.getTime();
     // 1 日に何度もする猫で、夜のあいだに毎日出てしまわないよう、1 日に満たないうちは出さない
-    const overdueMs = elapsedMs - Math.max(usualMs * 2, MS_PER_DAY);
-    if (overdueMs < 0 || overdueMs >= ELAPSED_SHOWN_DAYS * MS_PER_DAY) {
+    const overdueAt = latestAt.getTime() + Math.max(usualMs * 2, MS_PER_DAY);
+    if (
+      !clock.hasPassed(new Date(overdueAt)) ||
+      clock.hasPassed(new Date(overdueAt + ELAPSED_SHOWN_DAYS * MS_PER_DAY))
+    ) {
       return null;
     }
+    const elapsedHours = clock.hoursSince(latestAt);
     return {
       recordedAt: latestAt,
-      text: `最後のうんちから、${formatCount(Math.floor(elapsedMs / MS_PER_DAY), "日")}たちました。`,
+      text: `最後のうんちから、${formatCount(Math.floor(elapsedHours / HOURS_PER_DAY), "日")}たちました。`,
       chart: {
         type: "comparison",
         groups: [
           {
             title: null,
             bars: [
-              hoursBar("いま", Math.floor(elapsedMs / MS_PER_HOUR), true),
+              hoursBar("いま", elapsedHours, true),
               hoursBar("ふだん", usualHours, false),
             ],
           },

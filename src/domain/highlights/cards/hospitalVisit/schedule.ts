@@ -82,9 +82,12 @@ const upcoming: HighlightCard<ScheduleInput> = {
   kind: "hospitalVisitUpcoming",
   group: "milestone",
   recordTypes: ["hospitalVisit"],
-  evaluate({ bookings }, { today, now }) {
+  evaluate({ bookings }, { today, clock }) {
     // 予約の前に通院の記録があっても、急な通院かもしれない。まだ有効な予約を隠さないよう、そのまま伝える
-    const booking = bookings.find(({ at }) => at.getTime() >= now.getTime());
+    // 予約の時刻ちょうどは、まだ過ぎていないとみなす
+    const booking = bookings.find(
+      ({ at }) => !clock.hasPassed(new Date(at.getTime() + 1)),
+    );
     if (!booking) {
       return null;
     }
