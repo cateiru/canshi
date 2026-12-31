@@ -16,7 +16,7 @@ import type {
 import {
   averageAmount,
   type DailyAmounts,
-  recordedDaysOfWeek,
+  recordedDaysIn,
 } from "../../weeklyAmounts";
 
 /*
@@ -110,7 +110,7 @@ export function averageOfWeek(
   totals: FeedingDailyTotals,
   week: Period,
 ): FeedingAmounts | null {
-  const days = recordedDaysOfWeek(totals, week);
+  const days = recordedDaysIn(totals, week);
   if (!days) {
     return null;
   }

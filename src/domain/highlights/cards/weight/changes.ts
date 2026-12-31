@@ -1,5 +1,4 @@
 import {
-  addDays,
   addMonths,
   compareLocalDate,
   diffDays,
@@ -13,18 +12,17 @@ import {
 } from "../../definition";
 import { formatKilograms, formatMonthDay } from "../../labels";
 import {
+  describeChange,
   describeMonths,
   findClosest,
+  findMonthAgo,
+  isKittenGrowth,
   isRecent,
-  isUnderOneYear,
   toWeightInput,
   type Weight,
   type WeightInput,
   weightLineChart,
 } from "./weights";
-
-/** 「1ヶ月前」と「いま」の体重とみなす、記録の日のずれ */
-const MONTH_TOLERANCE_DAYS = 14;
 
 /** 体重がいちばん重い・軽いことを伝えるのに要る、記録のある日の数 */
 const MIN_RECORD_DAYS = 6;
@@ -37,7 +35,7 @@ const monthChanged: HighlightCard<WeightInput> = {
   group: "attention",
   recordTypes: ["weight"],
   evaluate(input, context) {
-    const monthAgo = findMonthAgo(input, context);
+    const monthAgo = findChangedMonthAgo(input, context);
     if (!monthAgo) {
       return null;
     }
@@ -68,7 +66,7 @@ const sincePrevious: HighlightCard<WeightInput> = {
       !isRecent(previous, context.today) ||
       previous.grams === latest.grams ||
       // 「この1ヶ月で」も前回と比べているなら、同じことを 2 枚で伝えることになる
-      findMonthAgo(input, context) === previous
+      findChangedMonthAgo(input, context) === previous
     ) {
       return null;
     }
@@ -170,36 +168,17 @@ export const WEIGHT_CHANGE_HIGHLIGHTS = defineHighlightSet<WeightInput>(
   [monthChanged, sincePrevious, halfYearChanged, yearChanged, recordBroken],
 );
 
-/**
- * 最後の測定までに体重が 5% 以上変わっていれば、1 か月前の測定。ちょうど 1 か月前の記録がなくても、前後 14 日
- * までなら 1 か月前とみなす
- */
-function findMonthAgo(
-  { days, latest }: WeightInput,
+/** 最後の測定までに体重が 5% 以上変わっていれば、1 か月前の測定 */
+function findChangedMonthAgo(
+  input: WeightInput,
   { cat, today }: HighlightContext,
 ): Weight | null {
-  const target = addMonths(today, -1);
-  const monthAgo = findClosest(days, target, {
-    from: addDays(target, -MONTH_TOLERANCE_DAYS),
-    to: addDays(target, MONTH_TOLERANCE_DAYS),
-  });
-  if (
-    !monthAgo ||
-    diffDays(today, latest.day) > MONTH_TOLERANCE_DAYS ||
-    !isChangedBy(0.05, latest.grams, monthAgo.grams) ||
-    // 子ねこが育って増えるのは、ふつうのこと。減ったときは、子ねこでも伝える
-    (latest.grams > monthAgo.grams &&
-      isUnderOneYear(cat.birthDate, monthAgo.day))
-  ) {
-    return null;
-  }
-  return monthAgo;
-}
-
-/** 「0.25kg減りました」 */
-function describeChange(from: Weight, to: Weight): string {
-  const difference = to.grams - from.grams;
-  return `${formatKilograms(Math.abs(difference))}${difference > 0 ? "増えました" : "減りました"}`;
+  const monthAgo = findMonthAgo(input, today);
+  return monthAgo &&
+    isChangedBy(0.05, input.latest.grams, monthAgo.grams) &&
+    !isKittenGrowth(monthAgo, input.latest, cat.birthDate)
+    ? monthAgo
+    : null;
 }
 
 /** 体重を比べる横棒。はじめの 1 本（今の体重）を強調する */

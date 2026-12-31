@@ -17,7 +17,7 @@ import {
   type DailyAmounts,
   describeDifference,
   findWeeklyTrend,
-  recordedDaysOfWeek,
+  recordedDaysIn,
   weekColumnChart,
   weekComparisonBars,
   weeklyTrendChart,
@@ -175,7 +175,7 @@ function averageOfWeek(
   totals: DailyAmounts<WaterDay>,
   week: Period,
 ): WaterWeek | null {
-  const days = recordedDaysOfWeek(totals, week);
+  const days = recordedDaysIn(totals, week);
   return (
     days && {
       intakeMl: averageAmount(days.map(({ intakeMl }) => intakeMl)),

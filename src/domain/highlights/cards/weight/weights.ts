@@ -1,5 +1,6 @@
 import { calculateAge } from "@/domain/cats/age";
 import {
+  addDays,
   addMonths,
   compareLocalDate,
   diffDays,
@@ -10,6 +11,7 @@ import {
 } from "@/domain/notifications/rules/localDate";
 import { isInPeriod, type Period } from "../../calculations";
 import type { HighlightLineChart } from "../../charts";
+import { formatKilograms } from "../../labels";
 import type { HighlightWeightRecord } from "../../sources";
 
 /*
@@ -89,6 +91,26 @@ export function findClosest<Item extends { at: Date; day: LocalDate }>(
     );
 }
 
+/** 「1ヶ月前」と「いま」の体重とみなす、記録の日のずれ */
+const MONTH_TOLERANCE_DAYS = 14;
+
+/**
+ * 1 か月前の測定。ちょうど 1 か月前の記録がなくても、前後 14 日までなら 1 か月前とみなす。最後の測定が 14 日より前で、
+ * いまの体重がわからないときは null
+ */
+export function findMonthAgo(
+  { days, latest }: WeightInput,
+  today: LocalDate,
+): Weight | null {
+  const target = addMonths(today, -1);
+  return diffDays(today, latest.day) > MONTH_TOLERANCE_DAYS
+    ? null
+    : findClosest(days, target, {
+        from: addDays(target, -MONTH_TOLERANCE_DAYS),
+        to: addDays(target, MONTH_TOLERANCE_DAYS),
+      });
+}
+
 const DAYS_PER_MONTH = 365.25 / 12;
 
 /** 期間の長さを、四捨五入した月の数で表す。6 か月より長くても「半年」にする */
@@ -106,6 +128,21 @@ export function isUnderOneYear(
     birthDate !== null &&
     calculateAge(birthDate, localDateToUtcMidnight(day)).years < 1
   );
+}
+
+/** 子ねこが育って、体重が増えたか。ふつうのことなので、変化として伝えない。減ったときは、子ねこでも伝える */
+export function isKittenGrowth(
+  from: Weight,
+  to: Weight,
+  birthDate: string | null,
+): boolean {
+  return to.grams > from.grams && isUnderOneYear(birthDate, from.day);
+}
+
+/** 「0.25kg減りました」 */
+export function describeChange(from: Weight, to: Weight): string {
+  const difference = to.grams - from.grams;
+  return `${formatKilograms(Math.abs(difference))}${difference > 0 ? "増えました" : "減りました"}`;
 }
 
 /** 体重の折れ線。両端の名前は、付けないときに null を渡す。`band` は背景に付ける幅（kg） */

@@ -9,6 +9,7 @@ import { CLEANING_SCHEDULE_HIGHLIGHTS } from "./cards/cleaning/schedule";
 import { FEEDING_POOP_HIGHLIGHTS } from "./cards/cross/feedingPoop";
 import { FEEDING_WATER_HIGHLIGHTS } from "./cards/cross/feedingWater";
 import { FEEDING_WEIGHT_HIGHLIGHTS } from "./cards/cross/feedingWeight";
+import { SYMPTOM_FEEDING_HIGHLIGHTS } from "./cards/cross/symptomFeeding";
 import { VOMIT_FEEDING_HIGHLIGHTS } from "./cards/cross/vomitFeeding";
 import { WATER_WEIGHT_HIGHLIGHTS } from "./cards/cross/waterWeight";
 import { EXPENSE_COMPARISON_HIGHLIGHTS } from "./cards/expense/comparisons";
@@ -89,6 +90,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   MEMORIAL_HIGHLIGHTS,
   VOMIT_FEEDING_HIGHLIGHTS,
   FEEDING_POOP_HIGHLIGHTS,
+  SYMPTOM_FEEDING_HIGHLIGHTS,
   FEEDING_WEIGHT_HIGHLIGHTS,
   FEEDING_WATER_HIGHLIGHTS,
   WATER_WEIGHT_HIGHLIGHTS,
