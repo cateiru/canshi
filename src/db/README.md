@@ -78,6 +78,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 外部接続（AI との接続・API）では、`list_timeline`・`list_memos`・`list_medications` の記録に、作成・編集の履歴
     （`changeHistory`）を添える（#537）。保存した人の名前・AI のアプリの名前・API トークンの名前と日時、作成か編集か
     だけを返し、ユーザー・接続・トークンの ID とアイコン画像は返さない。削除の行は使わない
+  - ハイライトの「家族の記録」では、作成の行から、記録を付けた人の数と記録の数を数える（#1164）。人ごとの件数は返さない
   - 記録の 1 回の保存につき 1 行で、編集した人を全員残す。`record_type`（`media_assets.record_type` と同じ単数形）と
     `record_id` で記録を指す。テーブルが複数あるため、記録への外部キーにはしない
   - 操作した人は `user_id` と `mcp_client_id`・`api_token_id`（`RecordActor`）で持つ。AI との接続（MCP）からの操作では、
