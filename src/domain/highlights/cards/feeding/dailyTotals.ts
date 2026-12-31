@@ -11,6 +11,7 @@ import { formatCount } from "../../labels";
 import type {
   HighlightFeedingItem,
   HighlightFeedingRecord,
+  HighlightSources,
 } from "../../sources";
 import {
   averageAmount,
@@ -82,6 +83,23 @@ export function toDailyTotals(
       ];
     }),
   );
+}
+
+/** 1 日のカロリー */
+export type CalorieDay = Pick<FeedingAmounts, "kcal" | "latestAt">;
+
+/** きょうと、きのうまでの `CALORIE_DAYS` 日間の、カロリーのわかる日 */
+export function toDailyCalories({
+  feedingRecords,
+  earlierCalorieDays,
+}: Pick<
+  HighlightSources,
+  "feedingRecords" | "earlierCalorieDays"
+>): DailyAmounts<CalorieDay> {
+  return new Map<string, CalorieDay>([
+    ...earlierCalorieDays.map(({ date, ...day }) => [date, day] as const),
+    ...toDailyTotals(feedingRecords),
+  ]);
 }
 
 /**

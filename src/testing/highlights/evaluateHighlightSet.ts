@@ -10,6 +10,7 @@ import { combineDateTimeUtc } from "@/shared/datetime";
 const EMPTY_SOURCES: HighlightSources = {
   notificationSettings: resolveNotificationSettings([], []),
   feedingRecords: [],
+  earlierCalorieDays: [],
   feedingMonths: [],
   feedingSchedules: [],
   newFoodProducts: [],

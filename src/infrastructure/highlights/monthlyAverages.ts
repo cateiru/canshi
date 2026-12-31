@@ -1,4 +1,4 @@
-import { count, eq, max, sql } from "drizzle-orm";
+import { count, eq, max, type SQLWrapper, sql } from "drizzle-orm";
 import type {
   SQLiteColumn,
   SubqueryWithSelection,
@@ -46,6 +46,7 @@ export function dayColumns(occurredAt: SQLiteColumn, amount: SQLiteColumn) {
     month: sql<string>`strftime('%Y-%m', ${occurredAt}, 'unixepoch')`.as(
       "month",
     ),
+    date: sql<string>`date(${occurredAt}, 'unixepoch')`.as("date"),
     amount: sql<number>`sum(${amount})`.as("amount"),
     latestAt: sql<number>`max(${occurredAt})`.as("latest_at"),
   };
@@ -64,6 +65,11 @@ export function isKnownDay(amount: SQLiteColumn) {
   return eq(count(), count(amount));
 }
 
+/** SQL で求めた naive UTC の秒を、日時にする */
+export function secondsToDate(seconds: SQLWrapper) {
+  return sql`${seconds}`.mapWith((value: number) => new Date(value * 1000));
+}
+
 /** 日ごとの合計（`dayColumns`）の文から、月ごとの平均の読み取りを作る */
 export function monthlyAverages(
   { db }: HighlightSourceContext,
@@ -77,9 +83,7 @@ export function monthlyAverages(
           month: days.month,
           average: sql<number>`avg(${days.amount})`.as("average"),
           dayCount: count().as("day_count"),
-          latestAt: sql`${max(days.latestAt)}`
-            .mapWith((seconds: number) => new Date(seconds * 1000))
-            .as("latest_record_at"),
+          latestAt: secondsToDate(max(days.latestAt)).as("latest_record_at"),
         },
       })
       .from(days)

@@ -19,6 +19,7 @@ const vomit = (
   occurredAt: localDateToUtcMidnight(addDays(parseDateOnly(TODAY), -daysAgo)),
   hasBlood: false,
   hasForeignObject: false,
+  lastFedAt: null,
   ...values,
 });
 

@@ -11,6 +11,7 @@ const find = (kind: string, ...ats: string[]) =>
         occurredAt: new Date(`${at}:00Z`),
         hasBlood: false,
         hasForeignObject: false,
+        lastFedAt: null,
       })),
     },
   }).find((highlight) => highlight.kind === kind);
