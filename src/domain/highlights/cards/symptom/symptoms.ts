@@ -36,6 +36,7 @@ export type SymptomStatusEntry = {
 };
 
 export type SymptomWithHistory = {
+  id: string;
   /** 前後の空白を除いた名前。同じ文字なら、同じ症状とみなす */
   name: string;
   status: SymptomStatus;
@@ -67,6 +68,7 @@ export function toSymptoms({
     const onsetDay = getNaiveLocalDateParts(onsetAt);
     const history = toHistory(changes, onsetDay);
     return {
+      id,
       name: symptomType.trim(),
       status,
       onsetAt,

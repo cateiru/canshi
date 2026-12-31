@@ -45,6 +45,7 @@ export function medications({ db, catIds }: HighlightSourceContext) {
         ownerId: sql<string>`cat_ids.value`,
         record: {
           id: medicationsTable.id,
+          symptomId: medicationsTable.symptomId,
           name: medicationsTable.name,
           dosesPerDay: medicationsTable.dosesPerDay,
           startDate: medicationsTable.startDate,

@@ -6,9 +6,12 @@ import { BRUSHING_ALERT_HIGHLIGHTS } from "./cards/brushing/alerts";
 import { BRUSHING_HABIT_HIGHLIGHTS } from "./cards/brushing/habits";
 import { CLEANING_HABIT_HIGHLIGHTS } from "./cards/cleaning/habits";
 import { CLEANING_SCHEDULE_HIGHLIGHTS } from "./cards/cleaning/schedule";
+import { BRUSHING_VOMIT_HIGHLIGHTS } from "./cards/cross/brushingVomit";
 import { FEEDING_POOP_HIGHLIGHTS } from "./cards/cross/feedingPoop";
 import { FEEDING_WATER_HIGHLIGHTS } from "./cards/cross/feedingWater";
 import { FEEDING_WEIGHT_HIGHLIGHTS } from "./cards/cross/feedingWeight";
+import { HOSPITAL_VISIT_VOMIT_HIGHLIGHTS } from "./cards/cross/hospitalVisitVomit";
+import { MEDICATION_SYMPTOM_HIGHLIGHTS } from "./cards/cross/medicationSymptom";
 import { SYMPTOM_FEEDING_HIGHLIGHTS } from "./cards/cross/symptomFeeding";
 import { VOMIT_FEEDING_HIGHLIGHTS } from "./cards/cross/vomitFeeding";
 import { WATER_WEIGHT_HIGHLIGHTS } from "./cards/cross/waterWeight";
@@ -92,8 +95,11 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   FEEDING_POOP_HIGHLIGHTS,
   SYMPTOM_FEEDING_HIGHLIGHTS,
   FEEDING_WEIGHT_HIGHLIGHTS,
+  MEDICATION_SYMPTOM_HIGHLIGHTS,
+  HOSPITAL_VISIT_VOMIT_HIGHLIGHTS,
   FEEDING_WATER_HIGHLIGHTS,
   WATER_WEIGHT_HIGHLIGHTS,
+  BRUSHING_VOMIT_HIGHLIGHTS,
 ];
 
 /**

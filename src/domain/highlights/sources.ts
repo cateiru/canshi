@@ -125,10 +125,16 @@ export type HighlightSymptomStatusChange = SymptomStatusChange & {
   symptomId: string;
 };
 
-/** 1 つの服薬予定 */
+/** 1 つの服薬予定。`symptomId` は、ひもづく症状の ID で、なければ null */
 export type HighlightMedication = Pick<
   Medication,
-  "id" | "name" | "dosesPerDay" | "startDate" | "endDate" | "archivedAt"
+  | "id"
+  | "symptomId"
+  | "name"
+  | "dosesPerDay"
+  | "startDate"
+  | "endDate"
+  | "archivedAt"
 >;
 
 /** 投薬の記録を読む日数。きょうと、きのうまでの 14 日 */
