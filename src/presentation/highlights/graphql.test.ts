@@ -117,6 +117,17 @@ const insertPoops = (
     })),
   );
 
+/** 実際の日時 `createdAt` に付けた、1 月 10 日のうんちの記録を `count` 件 */
+const insertManyPoops = (count: number, createdAt: string) =>
+  db.run(sql`
+    WITH RECURSIVE numbers(n) AS (
+      SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < ${count}
+    )
+    INSERT INTO ${poopRecords} (id, cat_id, occurred_at, consistency, created_at)
+    SELECT lower(hex(randomblob(16))), 'cat-1', unixepoch('2026-01-10'), 'normal', unixepoch(${createdAt})
+    FROM numbers
+  `);
+
 const insertVomits = (
   dates: string[],
   values: Partial<typeof vomitRecords.$inferInsert> = {},
@@ -536,6 +547,7 @@ describe("Cat.highlights", () => {
   });
 
   it("ごはんの記録は、きのうまでの分を読む。削除したもの・別のねこのものは数えない", async () => {
+    const STREAK_TEXT = "30日続けて、記録しています。";
     const USUAL_TIME_TEXT = "夜7時ごろに食べています。";
     await insertFeedings("cat-1", [
       // 3 週前の最初の日（11 月 24 日）より前は数えない
@@ -556,6 +568,7 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([
       "カロリーが、3週続けて減っています。",
       "カロリーが、先週より1日28kcal少なめです。",
+      STREAK_TEXT,
       USUAL_TIME_TEXT,
     ]);
 
@@ -564,10 +577,10 @@ describe("Cat.highlights", () => {
       ["2026-12-21", null],
       ["2026-12-20", null],
     ]);
-    expect(await readTexts()).toHaveLength(3);
+    expect(await readTexts()).toHaveLength(4);
     await insertFeedings("cat-1", [["2026-12-19", null]]);
-    // 時刻だけを使うカードでは、除かない
-    expect(await readTexts()).toEqual([USUAL_TIME_TEXT]);
+    // 日付・時刻だけを使うカードでは、除かない
+    expect(await readTexts()).toEqual([STREAK_TEXT, USUAL_TIME_TEXT]);
   });
 
   it("ごはんの残した量は、あいまいモードでは推定して読む", async () => {
@@ -771,6 +784,7 @@ describe("Cat.highlights", () => {
 
     expect(await readTexts()).toEqual([
       "「少なめ」のうんちが、この7日で7回ありました。",
+      "7日続けて、記録しています。",
       "1日平均1回です。",
       "朝8時ごろが多めです。",
     ]);
@@ -794,11 +808,12 @@ describe("Cat.highlights", () => {
     expect(await readTexts()).toEqual([
       "飲んだ量が、3週続けて増えています。",
       "飲んだ量が、先週より1日12ml多めです。",
+      "30日続けて、記録しています。",
     ]);
 
     // こぼれた記録があるきのうは、多く飲んだとは伝えない
     await insertWaters([["2026-12-21", 100]], { hasSpill: true });
-    expect(await readTexts()).toHaveLength(2);
+    expect(await readTexts()).toHaveLength(3);
     await db.update(waterRecords).set({ hasSpill: false });
     expect(await readTexts()).toContain(
       "きのう飲んだ量は、いつもの1.5倍以上でした。",
@@ -812,6 +827,7 @@ describe("Cat.highlights", () => {
     );
     expect(await readTexts()).toEqual([
       "「少ない」と感じた記録が、この7日で7回ありました。",
+      "7日続けて、記録しています。",
       "この7日は、毎日水を替えています。",
     ]);
 
@@ -977,6 +993,71 @@ describe("Cat.highlights", () => {
       .insert(notificationSettings)
       .values({ catId: "cat-1", kind: "days_milestone", isEnabled: false });
     expect(await readTexts()).toEqual([]);
+  });
+
+  it("記録の続きは、種類を問わず、日付ごとに数える", async () => {
+    // 1 日に 1 種類ずつ、12 種類で 12 日
+    await insertFeedings("cat-1", [["2026-12-11", 100]]);
+    await insertPoops(["2026-12-12T00:00:00"], {});
+    await insertWeights([["2026-12-13", 4]]);
+    await insertVomits(["2026-12-14T23:59:59"]);
+    await insertWaters([["2026-12-15", 100]]);
+    await insertShampoos("cat-1", ["2026-12-16"]);
+    await insertBrushings(["2026-12-17"]);
+    await insertCleaningTarget("トイレ", ["2026-12-18"], { isActive: false });
+    await insertSymptom("くしゃみ", "2026-12-19", [
+      ["2026-12-19T00:00:00Z", "ongoing"],
+    ]);
+    await insertMedication(["2026-12-20"], {}, { wasAdministered: false });
+    await insertHospitalVisit("2026-12-21");
+    await insertMemo("2026-12-22T23:59:59");
+    // 数えないもの：削除した記録・削除した薬の記録・別のねこの記録・支出・日付を残さないメモ・先の日付
+    await insertPoops(["2026-12-10T08:00:00"], { deletedAt: new Date() });
+    await insertMedication(["2026-12-10"], { deletedAt: new Date() });
+    await insertPoops(["2026-12-10T08:00:00"], { catId: "other" });
+    await insertExpense("2026-12-10", 1000);
+    await insertMemo(null, [], { createdAt: new Date("2026-12-10T03:00:00Z") });
+    await insertPoops(["2026-12-23T00:00:00"], {});
+
+    expect(await readTexts()).toContain("12日続けて、記録しています。");
+
+    // きょうの記録がなくなると、きのうまでの 11 日
+    await db.update(memoRecords).set({ deletedAt: new Date() });
+    expect(await readTexts()).toContain("11日続けて、記録しています。");
+  });
+
+  it("記録の数は、区切りに達する記録を付けてから 7 日間伝える", async () => {
+    const COUNT_TEXT = "たまの記録が、100件になりました。";
+    await insertManyPoops(98, "2026-12-01T00:00:00Z");
+    // 数えないもの：削除した記録・支出・日付を残さないメモ・先の日付
+    await insertPoops(["2026-12-10T08:00:00"], { deletedAt: new Date() });
+    await insertExpense("2026-12-10", 1000);
+    await insertMemo(null);
+    await insertPoops(["2026-12-23T00:00:00"], {});
+    await insertShampoos("cat-1", ["2026-01-10"], {
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    });
+    expect(await readTexts()).not.toContain(COUNT_TEXT);
+
+    // 前の日付の記録でも、付けた日時（日本時間の 12 月 16 日 0 時）で決める
+    await insertVomits(["2026-02-10T08:00:00"], {
+      createdAt: new Date("2026-12-15T15:00:00Z"),
+    });
+    expect(await readTexts()).toContain(COUNT_TEXT);
+    await db
+      .update(vomitRecords)
+      .set({ createdAt: new Date("2026-12-15T14:59:59Z") });
+    expect(await readTexts()).not.toContain(COUNT_TEXT);
+  });
+
+  it("記録の数は、1,000 件より多くは数えない", async () => {
+    const COUNT_TEXT = "たまの記録が、1,000件になりました。";
+    await insertManyPoops(999, "2026-12-01T00:00:00Z");
+    await insertManyPoops(50, "2026-12-20T00:00:00Z");
+    expect(await readTexts()).toContain(COUNT_TEXT);
+
+    await insertManyPoops(1, "2026-12-01T00:00:00Z");
+    expect(await readTexts()).not.toContain(COUNT_TEXT);
   });
 
   it("嘔吐の記録は、きょうまでのすべてを読む。削除したもの・別のねこのものは数えない", async () => {
