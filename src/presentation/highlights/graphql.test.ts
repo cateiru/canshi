@@ -166,6 +166,7 @@ async function insertSymptom(
       createdAt: new Date(at),
     })),
   );
+  return id;
 }
 
 /** 12 月 1 日に始めた、終了予定日のない、1 日 1 回の薬。`doseDates` の 8 時にあげた */
@@ -185,7 +186,9 @@ async function insertMedication(
     startDate: "2026-12-01",
     ...values,
   });
-  await insertDoses(id, doseDates, { catId, ...doseValues });
+  if (doseDates.length > 0) {
+    await insertDoses(id, doseDates, { catId, ...doseValues });
+  }
   return id;
 }
 
@@ -1185,6 +1188,21 @@ describe("Cat.highlights", () => {
       "「涙目」が始まってから、12日たちました。いまは「改善」です。",
       "「涙目」が、「改善」になりました。",
       "「下痢」は、6日で解消しました。",
+    ]);
+  });
+
+  it("薬にひもづく症状と、その状態の変化を結びつける", async () => {
+    const symptomId = await insertSymptom("涙目", "2026-12-10", [
+      ["2026-12-10T01:00:00Z", "ongoing"],
+      ["2026-12-18T01:00:00Z", "improving"],
+    ]);
+    await insertMedication([], { startDate: "2026-12-14", symptomId });
+    await insertMedication([], { name: "整腸剤", startDate: "2026-12-16" });
+
+    expect(await readTexts()).toEqual([
+      "「涙目」が始まってから、12日たちました。いまは「改善」です。",
+      "「涙目」が、「改善」になりました。",
+      "「目薬」を始めて5日目に、「涙目」が「改善」になりました。",
     ]);
   });
 

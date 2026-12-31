@@ -8,6 +8,8 @@ import { combineDateTimeUtc } from "@/shared/datetime";
 
 type MedicationFixture = {
   name?: string;
+  /** ひもづく症状の ID。`symptomSources` の症状では、渡した順に `symptom-0`・`symptom-1` になる */
+  symptomId?: string;
   dosesPerDay?: number;
   /** 服用を始めた日（YYYY-MM-DD） */
   start: string;
@@ -32,10 +34,18 @@ export function medicationSources(
   return {
     medications: fixtures.map(
       (
-        { name = "目薬", dosesPerDay = 2, start, end = null, archived },
+        {
+          name = "目薬",
+          symptomId = null,
+          dosesPerDay = 2,
+          start,
+          end = null,
+          archived,
+        },
         index,
       ) => ({
         id: idOf(index),
+        symptomId,
         name,
         dosesPerDay,
         startDate: start,
