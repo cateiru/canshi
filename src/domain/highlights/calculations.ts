@@ -4,6 +4,7 @@ import {
   compareLocalDate,
   diffDays,
   getNaiveLocalDateParts,
+  isLeapYear,
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
@@ -75,6 +76,22 @@ export function recentMonths(lastDay: LocalDate, count: number): LocalDate[] {
   return Array.from({ length: count }, (_, index) =>
     addMonths(lastMonth, index + 1 - count),
   );
+}
+
+/**
+ * `years` 年後の同じ日。負の数なら、さかのぼる。うるう年でない年の 2 月 29 日は、誕生日と同じく 2 月 28 日にする
+ */
+export function addYears(day: LocalDate, years: number): LocalDate {
+  const moved = { ...day, year: day.year + years };
+  return moved.month === 2 && moved.day === 29 && !isLeapYear(moved.year)
+    ? { ...moved, day: 28 }
+    : moved;
+}
+
+/** `years` 年前の同じ日と、その前後 1 日 */
+export function aroundYearsAgo(today: LocalDate, years: number): Period {
+  const day = addYears(today, -years);
+  return { from: addDays(day, -1), to: addDays(day, 1) };
 }
 
 export function isSameMonth(a: LocalDate, b: LocalDate): boolean {
