@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs, { type Database } from "sql.js";
-import { D1_MAX_BOUND_PARAMETERS } from "@/db/batch";
+import { D1_MAX_BOUND_PARAMETERS, D1_MAX_COMPOUND_SELECTS } from "@/db/batch";
 import type { getDb as getRealDb } from "@/db/client";
 
 /*
@@ -58,6 +58,26 @@ function assertUniqueColumnNames(sqlite: Database, statement: object): void {
   }
 }
 
+/** `UNION` などでつなげた SELECT の数。かっこの中は分けて数え、いちばん多いものを返す */
+function countCompoundSelects(query: string): number {
+  const counts = [1];
+  let max = 1;
+  // 引用符で囲んだ名前・文字列の中は読み飛ばす
+  for (const [token] of query.matchAll(
+    /"[^"]*"|'[^']*'|[()]|\b(?:union|intersect|except)\b/gi,
+  )) {
+    if (token === "(") {
+      counts.push(1);
+    } else if (token === ")") {
+      counts.pop();
+    } else if (/^\w/.test(token)) {
+      counts[counts.length - 1] += 1;
+      max = Math.max(max, counts[counts.length - 1]);
+    }
+  }
+  return max;
+}
+
 /** 空の DB を作り、`getDb` が返すものにする。`queries` には、実行した SQL を順に足していく */
 export async function createTestDb(): Promise<{
   db: TestDb;
@@ -76,6 +96,12 @@ export async function createTestDb(): Promise<{
         if (params.length > D1_MAX_BOUND_PARAMETERS) {
           throw new Error(
             `バインドパラメーターが D1 の上限を超えています（${params.length} 個）: ${query}`,
+          );
+        }
+        const selectCount = countCompoundSelects(query);
+        if (selectCount > D1_MAX_COMPOUND_SELECTS) {
+          throw new Error(
+            `UNION などでつなげた SELECT が D1 の上限を超えています（${selectCount} 個）: ${query}`,
           );
         }
         queries.push(query);
