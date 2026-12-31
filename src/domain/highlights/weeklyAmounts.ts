@@ -20,12 +20,12 @@ export const MIN_RECORDED_DAYS = 5;
 /** 日付（`localDateKey`）→ その日の量。合計がわからない日は含まない */
 export type DailyAmounts<Amounts> = ReadonlyMap<string, Amounts>;
 
-/** 7 日間の、量のわかる日。古い順。5 日に満たなければ、ふだんの量とは言えないため null */
-export function recordedDaysOfWeek<Amounts>(
+/** 7 日間などの期間の、量のわかる日。古い順。5 日に満たなければ、ふだんの量とは言えないため null */
+export function recordedDaysIn<Amounts>(
   totals: DailyAmounts<Amounts>,
-  week: Period,
+  period: Period,
 ): Amounts[] | null {
-  const days = daysInPeriod(week).flatMap(
+  const days = daysInPeriod(period).flatMap(
     (day) => totals.get(localDateKey(day)) ?? [],
   );
   return days.length < MIN_RECORDED_DAYS ? null : days;
@@ -71,7 +71,7 @@ export function findWeeklyTrend(
 }
 
 /** 「今週」「先週」「2週前」。`weeksAgo` は、今週なら 0 */
-function formatWeeksAgo(weeksAgo: number): string {
+export function formatWeeksAgo(weeksAgo: number): string {
   return ["今週", "先週"][weeksAgo] ?? `${weeksAgo}週前`;
 }
 
