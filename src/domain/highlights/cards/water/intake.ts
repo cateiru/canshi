@@ -1,6 +1,5 @@
 import {
   addDays,
-  getNaiveLocalDateParts,
   type LocalDate,
   localDateKey,
 } from "@/domain/notifications/rules/localDate";
@@ -12,7 +11,6 @@ import {
 } from "../../calculations";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
 import { formatMilliliters } from "../../labels";
-import type { HighlightWaterRecord } from "../../sources";
 import {
   averageAmount,
   DAYS_PER_WEEK,
@@ -24,15 +22,7 @@ import {
   weekComparisonBars,
   weeklyTrendChart,
 } from "../../weeklyAmounts";
-
-/** 1 日に飲んだ量 */
-type WaterDay = {
-  intakeMl: number;
-  /** こぼれた記録があり、飲んだ量が多めに出ているか */
-  hasSpill: boolean;
-  /** もとになった記録のうち、いちばん新しいものの日時 */
-  latestAt: Date;
-};
+import { toDailyTotals, type WaterDay } from "./dailyTotals";
 
 /** 7 日間の、1 日あたりの平均 */
 type WaterWeek = Pick<WaterDay, "intakeMl" | "latestAt">;
@@ -180,35 +170,6 @@ export const WATER_INTAKE_HIGHLIGHTS = defineHighlightSet<IntakeInput>(
   },
   [yesterdayIntake, intakeTrend, weekIntakeChanged, dailyIntake],
 );
-
-/** 日ごとの飲んだ量。残量のない記録だけを除くと 1 日の合計が小さく見えるため、その日ごと除く */
-function toDailyTotals(
-  records: readonly HighlightWaterRecord[],
-): DailyAmounts<WaterDay> {
-  const recordsByDay = Map.groupBy(records, ({ occurredAt }) =>
-    localDateKey(getNaiveLocalDateParts(occurredAt)),
-  );
-  return new Map(
-    [...recordsByDay].flatMap(([day, ofDay]) => {
-      const intakes = ofDay.flatMap(
-        ({ estimatedIntakeMl }) => estimatedIntakeMl ?? [],
-      );
-      if (intakes.length < ofDay.length) {
-        return [];
-      }
-      return [
-        [
-          day,
-          {
-            intakeMl: intakes.reduce((sum, intake) => sum + intake, 0),
-            hasSpill: ofDay.some(({ hasSpill }) => hasSpill),
-            latestAt: latestOf(ofDay.map(({ occurredAt }) => occurredAt)),
-          },
-        ],
-      ];
-    }),
-  );
-}
 
 function averageOfWeek(
   totals: DailyAmounts<WaterDay>,
