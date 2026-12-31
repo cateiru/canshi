@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNull, min, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { withinDateRange } from "@/db/dateRange";
+import { type DateRange, withinDateRange } from "@/db/dateRange";
 import { catIdsTable, groupByOwner } from "@/db/recordPages";
 import {
   cats,
@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { leftoverAmountOf } from "@/domain/feeding-records/approximateAmounts";
 import {
+  CALORIE_DAYS,
   FEEDING_RECORD_DAYS,
   NEW_FOOD_PRODUCT_DAYS,
 } from "@/domain/highlights/sources";
@@ -25,6 +26,7 @@ import {
   isKnownDay,
   monthlyAverages,
   recentMonthsRange,
+  secondsToDate,
 } from "../monthlyAverages";
 import {
   type HighlightSourceContext,
@@ -68,11 +70,11 @@ export function feedingRecords(context: HighlightSourceContext) {
   );
 }
 
-/** きのうまでの 1 年の、月ごとのカロリー。推定値のない明細がある日は、日ごと除く（`toDailyTotals` と同じ） */
-export function feedingMonths(context: HighlightSourceContext) {
+/** 日ごとのカロリーの文。推定値のない明細がある日は、日ごと除く（`toDailyTotals` と同じ） */
+function calorieDays(context: HighlightSourceContext, range: DateRange) {
   const { occurredAt } = feedingRecordsTable;
   const { estimatedIntakeG, estimatedKcal } = feedingRecordItems;
-  const days = context.db
+  return context.db
     .select(dayColumns(occurredAt, estimatedKcal))
     .from(catIdsTable(context.catIds))
     .innerJoin(
@@ -86,13 +88,44 @@ export function feedingMonths(context: HighlightSourceContext) {
     .where(
       and(
         isNull(feedingRecordsTable.deletedAt),
-        withinDateRange(occurredAt, recentMonthsRange(context)),
+        withinDateRange(occurredAt, range),
       ),
     )
     .groupBy(...dayGroup(occurredAt))
     .having(and(isKnownDay(estimatedIntakeG), isKnownDay(estimatedKcal)))
     .as("days");
-  return monthlyAverages(context, days);
+}
+
+/** `feedingRecords` より前の、日ごとのカロリー。記録ではなく、日ごとに足したものだけを読む */
+export function earlierCalorieDays(context: HighlightSourceContext) {
+  const days = calorieDays(context, {
+    from: recentDays(1 + CALORIE_DAYS, context).from,
+    until: recentDays(FEEDING_RECORD_DAYS, context).from,
+  });
+  return highlightSource(
+    context.db
+      .select({
+        ownerId: days.catId,
+        record: {
+          date: days.date,
+          kcal: days.amount,
+          latestAt: secondsToDate(days.latestAt).as("latest_record_at"),
+        },
+      })
+      .from(days),
+    (rows) => {
+      const daysByCat = groupByOwner(rows);
+      return (catId) => daysByCat.get(catId) ?? [];
+    },
+  );
+}
+
+/** きのうまでの 1 年の、月ごとのカロリー */
+export function feedingMonths(context: HighlightSourceContext) {
+  return monthlyAverages(
+    context,
+    calorieDays(context, recentMonthsRange(context)),
+  );
 }
 
 /** 猫のいる家の「ごはんの時間」 */

@@ -7,6 +7,7 @@ import { brushingRecords } from "./sources/brushing";
 import { cleaningTargets } from "./sources/cleaning";
 import { expenses } from "./sources/expense";
 import {
+  earlierCalorieDays,
   feedingMonths,
   feedingRecords,
   feedingSchedules,
@@ -37,6 +38,7 @@ const SOURCES: {
 } = {
   notificationSettings,
   feedingRecords,
+  earlierCalorieDays,
   feedingMonths,
   feedingSchedules,
   newFoodProducts,

@@ -20,6 +20,18 @@ import type { SymptomStatusChange } from "@/domain/symptoms/statusChange";
 /** ごはんの記録を読む日数。きょうと、きのうまでの 30 日 */
 export const FEEDING_RECORD_DAYS = 1 + 30;
 
+/** 日ごとのカロリーを使う日数。きのうを含む */
+export const CALORIE_DAYS = 90;
+
+/** 1 日のカロリーの合計 */
+export type HighlightCalorieDay = {
+  /** YYYY-MM-DD */
+  date: string;
+  kcal: number;
+  /** その日の、いちばん新しい記録の日時 */
+  latestAt: Date;
+};
+
 /** 月ごとの平均を読む月の数。きのうの月を含む */
 export const HIGHLIGHT_MONTHS = 12;
 
@@ -97,7 +109,10 @@ export type HighlightWeightRecord = Pick<
 export type HighlightVomitRecord = Pick<
   VomitRecord,
   "occurredAt" | "hasBlood" | "hasForeignObject"
->;
+> & {
+  /** 嘔吐の前（同じ時刻を含む）に、最後に食べたごはんの日時。すべて残したごはんは数えない。なければ null */
+  lastFedAt: Date | null;
+};
 
 /** 1 つの症状。`status` は今の状態 */
 export type HighlightSymptom = Pick<
@@ -251,6 +266,11 @@ export type HighlightSources = {
   notificationSettings: ResolvedNotificationSettings;
   /** きょうまでの `FEEDING_RECORD_DAYS` 日間の、ごはんの記録。順番は決まっていない */
   feedingRecords: readonly HighlightFeedingRecord[];
+  /**
+   * きのうまでの `CALORIE_DAYS` 日間のうち、`feedingRecords` より前の、日ごとのカロリー。`feedingRecords` の分と合わせて
+   * `toDailyCalories` で使う。基準量のない記録がある日は含まない。順番は決まっていない
+   */
+  earlierCalorieDays: readonly HighlightCalorieDay[];
   /**
    * きのうまでの `HIGHLIGHT_MONTHS` か月の、月ごとのカロリー。基準量のない記録がある日は数えず、数える日のない月は
    * 含まない。順番は決まっていない
