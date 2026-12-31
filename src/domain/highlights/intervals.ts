@@ -4,9 +4,12 @@ import {
 } from "@/domain/notifications/rules/localDate";
 import { daysBar } from "./bars";
 import { toDays, usualInterval } from "./calculations";
-import type { HighlightComparisonChart } from "./charts";
+import type {
+  HighlightComparisonChart,
+  HighlightProgressChart,
+} from "./charts";
 import type { HighlightContent } from "./definition";
-import { formatCount } from "./labels";
+import { formatCount, formatMonthDay } from "./labels";
 
 /*
  * 「前回から何日たったか」を、ふだんの間隔と比べる計算と、カードの中身
@@ -50,4 +53,24 @@ export function intervalExceededContent(
     text: `前回から${formatCount(elapsedDays, "日")}。いつもの間隔より${formatCount(elapsedDays - usualDays, "日")}長めです。`,
     chart: intervalComparisonChart(elapsedDays, usualDays),
   };
+}
+
+/**
+ * 前回（`latest`）からふだんの間隔までの、進み具合の線。ふだんの間隔がわからないとき・もう過ぎたときは、線の終わりに
+ * する日がないため null
+ */
+export function usualIntervalProgressChart(
+  latest: LocalDate,
+  elapsedDays: number,
+  usualDays: number | null,
+): HighlightProgressChart | null {
+  return usualDays !== null && elapsedDays <= usualDays
+    ? {
+        type: "progress",
+        startLabel: formatMonthDay(latest),
+        currentLabel: "きょう",
+        endLabel: `いつも ${formatCount(usualDays, "日")}`,
+        progress: elapsedDays / usualDays,
+      }
+    : null;
 }

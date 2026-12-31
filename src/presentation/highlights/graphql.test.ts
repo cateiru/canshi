@@ -1099,6 +1099,35 @@ describe("Cat.highlights", () => {
     ]);
   });
 
+  it("支出の、分類の順位・月の平均・1 年の合計・ごはんを買う間隔を読む", async () => {
+    await insertExpense("2026-07-01", 1000);
+    await insertExpense("2026-08-10", 2000);
+    await insertExpense("2026-09-10", 3000);
+    await insertExpense("2026-10-10", 4000, ["cat-1"], { category: "toy" });
+    await insertExpense("2026-11-10", 5000);
+
+    expect(await readTexts()).toEqual([
+      "前回ごはんを買ってから、42日たちました。",
+      "この3ヶ月は、「ご飯」がいちばん多めです。",
+      "月の支出は、平均4,000円です。",
+    ]);
+
+    await insertExpense("2026-06-10", 500);
+    expect(await readColumns("expenseYearTotal")).toEqual([
+      "ことしの合計は、15,500円です。",
+      [
+        ...Array(5).fill(null),
+        "500円",
+        "1,000円",
+        "2,000円",
+        "3,000円",
+        "4,000円",
+        "5,000円",
+        "0円",
+      ],
+    ]);
+  });
+
   it("ブラッシングの記録は、きょうの月までの 12 か月の分を読む。削除したもの・別のねこのものは数えない", async () => {
     // 12 か月前の月のはじめから、およそ 60 日ごと
     await insertBrushings([
