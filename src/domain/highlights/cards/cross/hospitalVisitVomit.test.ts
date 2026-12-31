@@ -53,6 +53,7 @@ it("通院の前の 14 日にあった嘔吐が、通院のあとにないこと
       group: "difference",
       recordTypes: ["hospitalVisit", "vomit"],
       recordedAt: VISIT.visitedAt,
+      hides: [{ kind: "vomitElapsed" }, { kind: "vomitCountDecreased" }],
       text: TEXT,
       chart: {
         type: "list",

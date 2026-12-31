@@ -16,7 +16,7 @@ export type HighlightContext = {
 /** 条件を満たしたときに出す中身。種類やまとまりのように、いつも同じものは定義に書く */
 export type HighlightContent = Pick<
   Highlight,
-  "text" | "chart" | "recordedAt" | "placement"
+  "text" | "chart" | "recordedAt" | "placement" | "topic" | "hides"
 >;
 
 /** カード 1 種類の定義 */

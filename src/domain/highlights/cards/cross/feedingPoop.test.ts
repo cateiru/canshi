@@ -57,6 +57,10 @@ it("はじめての商品を始めてから増えた状態を、前の 14 日と
       group: "attention",
       recordTypes: ["feeding", "poop"],
       recordedAt: new Date("2026-12-20T08:00:00Z"),
+      hides: [
+        { kind: "feedingNewFoodProduct", topic: "ウェットフード まぐろ味" },
+        { kind: "poopConsistencyWeekChanged", topic: "soft" },
+      ],
       text: "「ウェットフード まぐろ味」を始めてから、「柔らかい」うんちが3回ありました。",
       chart: {
         type: "comparison",

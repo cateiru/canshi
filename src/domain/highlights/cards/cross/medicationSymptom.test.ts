@@ -47,6 +47,10 @@ it("薬を始めてから何日目に症状がよくなったかを、進み具�
       group: "difference",
       recordTypes: ["medicationDose", "symptom"],
       recordedAt: changedAt("2026-12-18", 1),
+      hides: [
+        { kind: "symptomStatusChanged", topic: "涙目" },
+        { kind: "symptomResolved", topic: "涙目" },
+      ],
       text: IMPROVED_TEXT,
       chart: {
         type: "progress",

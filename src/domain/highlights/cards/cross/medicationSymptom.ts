@@ -44,6 +44,10 @@ const symptomImproved: HighlightCard<MedicationSymptomInput> = {
     const elapsedDays = diffDays(current.day, medicationStartDay);
     return {
       recordedAt: current.changedAt,
+      hides: [
+        { kind: "symptomStatusChanged", topic: name },
+        { kind: "symptomResolved", topic: name },
+      ],
       // 始めた日を 1 日目と数える
       text: `${quoteNames(medications)}を始めて${formatCount(elapsedDays + 1, "日目")}に、「${name}」が「${status}」になりました。`,
       chart: {

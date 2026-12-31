@@ -70,6 +70,8 @@ const frequentWeek: HighlightCard<RecentInput> = {
     }
     return {
       recordedAt: latestAt,
+      // 続けて吐いているときに、落ち着いたようには伝えない（`elapsed` も同じ）
+      hides: [{ kind: "vomitCountIncreased" }, { kind: "vomitCountDecreased" }],
       text: `この${formatCount(DAYS_PER_WEEK, "日")}で${formatCount(weekAts.length, "回")}ありました。`,
       chart: { type: "weekday", days: markDays(week, weekAts), mark: "fill" },
     };
@@ -134,6 +136,7 @@ const elapsed: HighlightCard<RecentInput> = {
     }
     return {
       recordedAt: latestAt,
+      hides: [{ kind: "vomitCountDecreased" }],
       text: `最後の嘔吐から、${formatCount(elapsedDays, "日")}たちました。`,
       chart: intervalComparisonChart(elapsedDays, usualDays),
     };

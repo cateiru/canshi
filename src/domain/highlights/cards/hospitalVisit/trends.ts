@@ -48,6 +48,7 @@ const repeatedReason: HighlightCard<TrendInput> = {
     return repeat
       ? {
           recordedAt: repeat.latestAt,
+          topic: repeat.name,
           text: `「${repeat.name}」での通院は、この1年で${formatCount(repeat.count, "回目")}です。`,
           chart: repeat.chart,
         }

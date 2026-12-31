@@ -198,6 +198,12 @@ describe("3 週続けて増えた・減った", () => {
       group: "attention",
       recordTypes: ["feeding"],
       recordedAt: new Date("2026-12-21T19:00:00Z"),
+      hides: [
+        { kind: "feedingWeekCaloriesChanged" },
+        { kind: "feedingWeekCaloriesUnchanged" },
+        { kind: "feedingWeekCaloriesOnlyChanged" },
+        { kind: "feedingWeightMonthOneSideChanged" },
+      ],
       text: "カロリーが、3週続けて減っています。",
       chart: {
         type: "column",

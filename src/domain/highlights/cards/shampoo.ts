@@ -44,6 +44,7 @@ const intervalExceeded: HighlightCard<ShampooInput> = {
     }
     return {
       recordedAt: latestAt,
+      hides: [{ kind: "shampooElapsed" }],
       ...intervalExceededContent(elapsedDays, usualDays),
     };
   },

@@ -48,7 +48,7 @@ import { WEIGHT_CHANGE_HIGHLIGHTS } from "./cards/weight/changes";
 import { WEIGHT_MILESTONE_HIGHLIGHTS } from "./cards/weight/milestones";
 import { WEIGHT_STABLE_HIGHLIGHTS } from "./cards/weight/stableRange";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
-import { type Highlight, sortHighlights } from "./highlight";
+import { arrangeHighlights, type Highlight } from "./highlight";
 import type { HighlightSources } from "./sources";
 
 /** すべてのカードの組。同じ順位のカードは、この順に並ぶ */
@@ -103,7 +103,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
 ];
 
 /**
- * 猫のハイライトを、見せたい順にすべて返す。出す条件を満たすものがなければ空になる。
+ * 猫のハイライトを、見せたい順にすべて返す。出す条件を満たすものがなければ空になる。同じことを伝えるカードは省く。
  * `now` は記録の日時と同じ naive UTC（`getNaiveUtcNow`）で渡す。求められなかったカードは、
  * `onError` に渡して飛ばす
  */
@@ -114,7 +114,7 @@ export function evaluateHighlights(
   onError: HighlightErrorHandler,
 ): Highlight[] {
   const context = { cat, today: getNaiveLocalDateParts(now), now };
-  return sortHighlights(
+  return arrangeHighlights(
     HIGHLIGHT_SETS.flatMap(({ evaluate }) =>
       evaluate(sources, context, onError),
     ),

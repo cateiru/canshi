@@ -53,6 +53,7 @@ const statusChanged: HighlightCard<ChangeInput> = {
     const { symptom, current, previous } = latest;
     return {
       recordedAt: current.changedAt,
+      topic: symptom.name,
       text: `「${symptom.name}」が、「${STATUS_LABEL[current.status]}」になりました。`,
       chart: {
         type: "list",
@@ -77,6 +78,7 @@ const resolvedInDays: HighlightCard<ChangeInput> = {
     const { symptom, current, days } = resolved;
     return {
       recordedAt: current.changedAt,
+      topic: symptom.name,
       text: `「${symptom.name}」は、${formatCount(days, "日")}で解消しました。`,
       chart: symptomDayChart(symptom.startDay, current.day, today),
     };

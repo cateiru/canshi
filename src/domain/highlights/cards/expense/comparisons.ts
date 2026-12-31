@@ -105,6 +105,12 @@ const categoryDifference: HighlightCard<ExpenseInput> = {
     }
     return {
       recordedAt: latestAt,
+      // 変わった分類が 1 つだけなら、合計の比較も同じ金額になる
+      hides:
+        currentYen - baseYen ===
+        sumExpenseAmounts(current) - sumExpenseAmounts(base)
+          ? [{ kind: "expenseMonthDifference" }]
+          : undefined,
       text: `「${EXPENSE_CATEGORY_LABEL[category]}」の支出が、先月より${formatYen(differenceYen)}${currentYen > baseYen ? "増えました" : "減りました"}。`,
       chart: comparisonChart(
         [`${today.month}月`, currentYen],

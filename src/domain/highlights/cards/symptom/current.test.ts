@@ -40,6 +40,7 @@ describe("解消していない症状が 1 つある", () => {
       group: "attention",
       recordTypes: ["symptom"],
       recordedAt: new Date("2026-12-10T09:00:00Z"),
+      hides: [{ kind: "symptomStatusChanged", topic: "涙目" }],
       text: "「涙目」が、継続中のまま12日たちました。",
       chart: {
         type: "day",

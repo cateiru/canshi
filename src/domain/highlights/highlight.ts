@@ -49,12 +49,22 @@ export type Highlight = {
   chart: HighlightChart | null;
   /** もとになった記録のうち、いちばん新しいものの日時（naive UTC）。並べるためだけに使う */
   recordedAt: Date;
+  /** 何のことを伝えているか（症状の名前など）。ほかのカードの `hides` で見分けるためだけに使う */
+  topic?: string;
+  /** 同じことを伝えることになるため、このカードを出すときは省くカード */
+  hides?: readonly HighlightOverlap[];
   /**
    * まとまりに関係なく、いちばん上（`first`）・いちばん下（`last`）に出すとき。
    * `first` は誕生日の当日、`last` は「先週とほぼ同じです」のような、変化がないことを伝えるカードに付ける
    */
   placement?: "first" | "last";
 };
+
+/** 省くカード。`topic` を書くと、同じもの（同じ症状など）のことを伝えているときだけ省く */
+export type HighlightOverlap = Pick<Highlight, "kind" | "topic">;
+
+/** 猫の詳細に出す件数。この件数までは、なるべく違う記録のカードを並べる */
+export const LEADING_HIGHLIGHT_COUNT = 3;
 
 /** まとまりの並び順。早めに見てほしいものから並べる */
 const GROUP_ORDER: Record<HighlightGroup, number> = {
@@ -66,8 +76,35 @@ const GROUP_ORDER: Record<HighlightGroup, number> = {
 
 const PLACEMENT_ORDER = { first: 0, last: 5 };
 
-/** 見せたい順に並べる。同じまとまりの中では、もとになった記録の新しい順（同じなら、渡した順） */
-export function sortHighlights(highlights: readonly Highlight[]): Highlight[] {
+/** 同じことを伝えるカードを省き、見せたい順に並べる */
+export function arrangeHighlights(
+  highlights: readonly Highlight[],
+): Highlight[] {
+  return leadWithDifferentRecords(sortHighlights(omitOverlaps(highlights)));
+}
+
+/** ほかのカードと同じことを伝えるカードを省く。省かれたカードは、ほかのカードを省かない */
+function omitOverlaps(highlights: readonly Highlight[]): Highlight[] {
+  const isHiddenBy = (target: Highlight, { hides = [] }: Highlight) =>
+    hides.some(
+      ({ kind, topic }) =>
+        kind === target.kind && (topic === undefined || topic === target.topic),
+    );
+  const hidden = new Set(
+    highlights.filter((target) =>
+      highlights.some((other) => isHiddenBy(target, other)),
+    ),
+  );
+  return highlights.filter(
+    (target) =>
+      !highlights.some(
+        (other) => !hidden.has(other) && isHiddenBy(target, other),
+      ),
+  );
+}
+
+/** まとまりの順に並べる。同じまとまりの中では、もとになった記録の新しい順（同じなら、渡した順） */
+function sortHighlights(highlights: readonly Highlight[]): Highlight[] {
   const orderOf = ({ group, placement }: Highlight) =>
     placement ? PLACEMENT_ORDER[placement] : GROUP_ORDER[group];
   return [...highlights].sort(
@@ -75,4 +112,27 @@ export function sortHighlights(highlights: readonly Highlight[]): Highlight[] {
       orderOf(a) - orderOf(b) ||
       b.recordedAt.getTime() - a.recordedAt.getTime(),
   );
+}
+
+/**
+ * 先頭の `LEADING_HIGHLIGHT_COUNT` 件を、1 つの記録から 1 枚ずつにする。残りは順番を変えずに後ろへ並べる。
+ * 変化がないことを伝えるカードは、違う記録のものでも前に出さない
+ */
+function leadWithDifferentRecords(sorted: readonly Highlight[]): Highlight[] {
+  const leading: Highlight[] = [];
+  for (const highlight of sorted) {
+    if (leading.length === LEADING_HIGHLIGHT_COUNT) {
+      break;
+    }
+    const isSameRecord = leading.some(({ recordTypes }) =>
+      recordTypes.some((type) => highlight.recordTypes.includes(type)),
+    );
+    if (!isSameRecord && highlight.placement !== "last") {
+      leading.push(highlight);
+    }
+  }
+  return [
+    ...leading,
+    ...sorted.filter((highlight) => !leading.includes(highlight)),
+  ];
 }

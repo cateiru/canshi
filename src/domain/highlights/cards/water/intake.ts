@@ -89,6 +89,7 @@ const intakeTrend: HighlightCard<IntakeInput> = {
     }
     return {
       recordedAt: recorded[0].latestAt,
+      hides: [{ kind: "waterWeekIntakeChanged" }],
       text: "飲んだ量が、3週続けて増えています。",
       chart: weeklyTrendChart(averages, formatMilliliters),
     };

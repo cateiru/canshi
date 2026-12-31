@@ -92,6 +92,13 @@ const calorieTrend: HighlightCard<CalorieInput> = {
     }
     return {
       recordedAt: recorded[0].latestAt,
+      // 週や月で比べたカロリーのカードは、同じ変化を伝えるか、「ほぼ同じ」と食い違うことになる
+      hides: [
+        { kind: "feedingWeekCaloriesChanged" },
+        { kind: "feedingWeekCaloriesUnchanged" },
+        { kind: "feedingWeekCaloriesOnlyChanged" },
+        { kind: "feedingWeightMonthOneSideChanged" },
+      ],
       text: `カロリーが、3週続けて${trend === "decreasing" ? "減って" : "増えて"}います。`,
       chart: weeklyTrendChart(averages, formatKcal),
     };

@@ -42,6 +42,7 @@ describe("飲ませられなかった", () => {
       group: "attention",
       recordTypes: ["medicationDose"],
       recordedAt: new Date("2026-12-21T20:00:00Z"),
+      hides: [{ kind: "medicationGivenCount" }],
       text: "「飲ませられなかった」が、この7日で2回ありました。",
       chart: {
         type: "weekday",

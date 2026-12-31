@@ -76,7 +76,7 @@ export function defineHighlightGraphql(builder: GraphqlBuilder) {
       nullable: true,
       directives: { internal: {} },
       description:
-        "ハイライト。見せたい順で、出すものがなければ空になる。今日（日本時間）を基準に、読むたびに求める。null は、求められなかったとき",
+        "ハイライト。見せたい順で、出すものがなければ空になる。先頭の 3 件は、なるべく違う記録のものにする。今日（日本時間）を基準に、読むたびに求める。null は、求められなかったとき",
       args: {
         first: t.arg.int({
           description: "先頭から読む件数（1 以上）。省略するとすべて",
