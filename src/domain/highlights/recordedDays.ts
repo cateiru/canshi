@@ -2,9 +2,35 @@ import {
   getNaiveLocalDateParts,
   type LocalDate,
 } from "@/domain/notifications/rules/localDate";
-import { isInPeriod, markDays, recentPeriod } from "./calculations";
+import {
+  isInPeriod,
+  markDays,
+  type Period,
+  recentPeriod,
+} from "./calculations";
+import type { HighlightDayChart } from "./charts";
 import type { HighlightContent } from "./definition";
 import { formatCount, formatMonthDay } from "./labels";
+
+/** きょうまでの `period` の、記録（`ats`）のある日に印を付けた、日ごとの帯。`ats` は期間の中のものだけを渡す */
+export function recordedDaysChart(
+  period: Period,
+  ats: readonly Date[],
+): HighlightDayChart {
+  const days = markDays(period, ats);
+  const markedDays = days.filter(({ isMarked }) => isMarked);
+  return {
+    type: "day",
+    days,
+    startLabel: formatMonthDay(period.from),
+    endLabel: "きょう",
+    // 2 日以上あるときは、どの印の日付かわからなくなるため付けない
+    markedLabel:
+      markedDays.length === 1
+        ? formatMonthDay(getNaiveLocalDateParts(ats[0]))
+        : null,
+  };
+}
 
 /**
  * きょうまでの `days` 日に、`subject`（「血が混じったうんち」など）が何回あったかを、日ごとの帯と一緒に伝えるカードの中身。
@@ -23,20 +49,9 @@ export function recordedDaysContent(
   if (!latestAt || recent.length < minCount) {
     return null;
   }
-  const chartDays = markDays(period, recent);
   return {
     recordedAt: latestAt,
     text: `${subject}が、この${formatCount(days, "日")}で${formatCount(recent.length, "回")}ありました。`,
-    chart: {
-      type: "day",
-      days: chartDays,
-      startLabel: formatMonthDay(period.from),
-      endLabel: "きょう",
-      // 2 日以上あるときは、どの印の日付かわからなくなるため付けない
-      markedLabel:
-        chartDays.filter(({ isMarked }) => isMarked).length === 1
-          ? formatMonthDay(getNaiveLocalDateParts(latestAt))
-          : null,
-    },
+    chart: recordedDaysChart(period, recent),
   };
 }
