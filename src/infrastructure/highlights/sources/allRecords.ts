@@ -1,4 +1,4 @@
-import { and, type SQL, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { type DateRange, withinDateRange } from "@/db/dateRange";
 import {
@@ -9,13 +9,16 @@ import {
 } from "@/db/recordPages";
 import {
   brushingRecords,
+  cats,
   cleaningRecords,
   cleaningTargets,
   feedingRecords,
   hospitalVisits,
+  householdMembers,
   medicationDoses,
   memoRecords,
   poopRecords,
+  recordChangeLogs,
   shampooRecords,
   symptoms,
   vomitRecords,
@@ -24,12 +27,17 @@ import {
 } from "@/db/schema";
 import { unionAll } from "@/db/unionAll";
 import {
+  FAMILY_RECORD_DAYS,
+  type HighlightFamilyRecords,
   type HighlightRecordCounts,
   RECORD_COUNT_MILESTONES,
   RECORD_MILESTONE_SHOWN_DAYS,
   RECORDED_DATE_DAYS,
 } from "@/domain/highlights/sources";
-import type { TimelineSourceType } from "@/domain/timeline/timelineEntry";
+import {
+  TIMELINE_RECORD_CHANGE_LOG_TYPES,
+  type TimelineSourceType,
+} from "@/domain/timeline/timelineEntry";
 import { naiveUtcToInstant } from "@/shared/datetime";
 import {
   type HighlightSourceContext,
@@ -42,15 +50,25 @@ import { MEDICATION_DOSE_COLUMNS } from "./medication";
  * 種類を問わず、ねこの記録をまとめて読む
  */
 
-/** `catIdsTable` の行の猫の、日時が `range`、付けた日時が `createdRange` に入る記録の、日時（`at`）を読む文 */
-type SelectRecords = (range: DateRange, createdRange: DateRange) => SQL;
+/** タイムラインに出る記録のうち、家に属する支出を除いたもの */
+type CatRecordType = Exclude<TimelineSourceType, "expense">;
+
+/**
+ * `catIdsTable` の行の猫の、日時が `range`、付けた日時が `createdRange` に入る記録を読む文。列は、日時（`at`）・
+ * 履歴での種類（`record_type`）・ID（`record_id`）
+ */
+type SelectRecords = (
+  type: CatRecordType,
+  range: DateRange,
+  createdRange: DateRange,
+) => SQL;
 
 function records<Table extends RecordTable & { createdAt: SQLiteColumn }>(
   table: Table,
   columns: RecordPageColumns<Table>,
 ): SelectRecords {
-  return (range, createdRange) =>
-    sql`SELECT ${columns.at(table)} AS at FROM ${table} WHERE ${and(
+  return (type, range, createdRange) =>
+    sql`SELECT ${columns.at(table)} AS at, ${TIMELINE_RECORD_CHANGE_LOG_TYPES[type]} AS record_type, ${table.id} AS record_id FROM ${table} WHERE ${and(
       belongsTo(table, columns, range),
       withinDateRange(table.createdAt, createdRange),
     )}`;
@@ -60,8 +78,8 @@ const byCat = (table: { catId: SQLiteColumn }) => table.catId;
 const occurredAt = (table: { occurredAt: SQLiteColumn }) => table.occurredAt;
 const performedAt = (table: { performedAt: SQLiteColumn }) => table.performedAt;
 
-/** タイムラインに出る記録（`src/infrastructure/timeline/pageQueries.ts`）のうち、家に属する支出を除いたもの */
-const RECORDS: Record<Exclude<TimelineSourceType, "expense">, SelectRecords> = {
+/** 記録の種類ごとの、読む列。タイムラインの読み取りは `src/infrastructure/timeline/pageQueries.ts` にある */
+const RECORDS: Record<CatRecordType, SelectRecords> = {
   feeding: records(feedingRecords, { owner: byCat, at: occurredAt }),
   poop: records(poopRecords, { owner: byCat, at: occurredAt }),
   weight: records(weightRecords, { owner: byCat, at: occurredAt }),
@@ -94,7 +112,9 @@ const ALL_TIME: DateRange = { from: null, until: null };
 
 function selectAllRecords(range: DateRange, createdRange = ALL_TIME): SQL {
   return unionAll(
-    Object.values(RECORDS).map((select) => select(range, createdRange)),
+    Object.entries(RECORDS).map(([type, select]) =>
+      select(type as CatRecordType, range, createdRange),
+    ),
   );
 }
 
@@ -149,6 +169,58 @@ export function recordCounts(context: HighlightSourceContext) {
         rows.map(({ ownerId, ...counts }) => [ownerId, counts]),
       );
       return (catId) => countsByCat.get(catId) ?? { total: 0, previous: 0 };
+    },
+  );
+}
+
+/**
+ * 家族が付けた記録（`HighlightSources` の `familyRecords`）。人ごとの件数は、SQL の中でだけ使い、読み出さない。
+ *
+ * - 付けた日時ではなく、記録の日時で絞る。付けた日時にはインデックスがなく、すべての記録を読むことになるため
+ * - 家から外れた人は、家族と呼べないため、付けた記録ごと数えない
+ */
+export function familyRecords(context: HighlightSourceContext) {
+  const records = selectAllRecords(recentDays(FAMILY_RECORD_DAYS, context));
+  const { recordType, recordId, action, userId } = recordChangeLogs;
+  // `select` に直接書くと、列の名前からテーブルの名前が省かれ、どのテーブルの列かが決まらなくなる
+  const family = sql`
+    SELECT json_object(
+      'memberCount', count(DISTINCT ${userId}),
+      'recordCount', count(*),
+      'latestAt', max(records.at)
+    )
+    FROM (${records}) AS records
+    INNER JOIN ${recordChangeLogs} ON ${recordType} = records.record_type
+      AND ${recordId} = records.record_id
+      AND ${eq(action, "create")}
+    INNER JOIN ${householdMembers} ON ${householdMembers.userId} = ${userId}
+      AND ${householdMembers.householdId} = (
+        SELECT ${cats.householdId} FROM ${cats} WHERE ${cats.id} = cat_ids.value
+      )`;
+  return highlightSource(
+    context.db
+      .select({
+        ownerId: sql<string>`cat_ids.value`.as("owner_id"),
+        family: sql<{
+          memberCount: number;
+          recordCount: number;
+          latestAt: number | null;
+        }>`(${family})`
+          .mapWith(JSON.parse)
+          .as("family"),
+      })
+      .from(catIdsTable(context.catIds)),
+    (rows) => {
+      const familyByCat = new Map(
+        rows.map(({ ownerId, family: { latestAt, ...counts } }) => [
+          ownerId,
+          latestAt === null
+            ? null
+            : { ...counts, latestAt: new Date(latestAt * 1000) },
+        ]),
+      );
+      return (catId): HighlightFamilyRecords | null =>
+        familyByCat.get(catId) ?? null;
     },
   );
 }

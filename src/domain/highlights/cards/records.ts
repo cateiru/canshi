@@ -9,13 +9,17 @@ import { daysInPeriod, type Period } from "../calculations";
 import { defineHighlightSet, type HighlightCard } from "../definition";
 import { formatCount, formatMonthDay } from "../labels";
 import {
+  FAMILY_RECORD_DAYS,
   type HighlightSources,
   RECORD_COUNT_MILESTONES,
   RECORD_MILESTONE_SHOWN_DAYS,
   RECORD_STREAK_MILESTONES,
 } from "../sources";
 
-type RecordInput = Pick<HighlightSources, "recordCounts"> & {
+/** 家族で記録していると伝えるのに要る、記録を付けた人の数 */
+const MIN_FAMILY_MEMBERS = 2;
+
+type RecordInput = Pick<HighlightSources, "recordCounts" | "familyRecords"> & {
   /** 毎日記録が続いている期間。続いていなければ null */
   streak: Period | null;
 };
@@ -74,13 +78,32 @@ const recordStreak: HighlightCard<RecordInput> = {
   },
 };
 
+/** 何人かの家族で記録を付けている */
+const familyRecord: HighlightCard<RecordInput> = {
+  kind: "familyRecords",
+  group: "habit",
+  recordTypes: ["family"],
+  evaluate({ familyRecords }) {
+    if (!familyRecords || familyRecords.memberCount < MIN_FAMILY_MEMBERS) {
+      return null;
+    }
+    const { memberCount, recordCount, latestAt } = familyRecords;
+    return {
+      recordedAt: latestAt,
+      text: `この${formatCount(FAMILY_RECORD_DAYS, "日")}は、家族${formatCount(memberCount, "人")}で${formatCount(recordCount, "件")}の記録をつけました。`,
+      chart: null,
+    };
+  },
+};
+
 /** 種類を問わず、記録を付けていることからわかるハイライト */
 export const RECORD_HIGHLIGHTS = defineHighlightSet<RecordInput>(
-  ({ recordCounts, recordedDates }, { today }) => ({
+  ({ recordCounts, recordedDates, familyRecords }, { today }) => ({
     recordCounts,
+    familyRecords,
     streak: findStreak(new Set(recordedDates), today),
   }),
-  [recordCount, recordStreak],
+  [recordCount, recordStreak, familyRecord],
 );
 
 /** 毎日記録が続いている期間。きょうの記録がまだなければ、きのうまでの続きにする */

@@ -470,7 +470,11 @@ export const cacheOptions = {
       createHousehold: refreshQuery("households"),
       updateHousehold: () => {},
       deleteHousehold: refreshAll,
-      removeHouseholdMember: refreshHousehold,
+      // 「家族の記録」のハイライトでは、今のメンバーの記録だけを数える
+      removeHouseholdMember: updateAll(
+        refreshHousehold,
+        refreshHouseholdHighlights,
+      ),
       transferHouseholdOwnership: refreshHousehold,
       leaveHousehold: refreshAll,
       acceptHouseholdInvitation: refreshAll,

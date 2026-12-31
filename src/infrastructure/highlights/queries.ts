@@ -2,7 +2,11 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "@/db/client";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import type { HighlightSource, HighlightSourceContext } from "./source";
-import { recordCounts, recordedDates } from "./sources/allRecords";
+import {
+  familyRecords,
+  recordCounts,
+  recordedDates,
+} from "./sources/allRecords";
 import { brushingRecords } from "./sources/brushing";
 import { cleaningTargets } from "./sources/cleaning";
 import { expenses } from "./sources/expense";
@@ -61,6 +65,7 @@ const SOURCES: {
   memoLabels,
   recordedDates,
   recordCounts,
+  familyRecords,
 };
 
 /**

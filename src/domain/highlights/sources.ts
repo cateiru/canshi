@@ -241,6 +241,18 @@ export type HighlightRecordCounts = {
   previous: number;
 };
 
+/** 家族が付けた記録を数える日数。きょうを含む */
+export const FAMILY_RECORD_DAYS = 30;
+
+/** 今の家のメンバーが付けた、この猫の記録。人ごとの件数は、画面にも応答にも出さないため、ここにも含めない */
+export type HighlightFamilyRecords = {
+  /** 記録を付けた人の数。AI との接続・API から付けた分は、操作したユーザーのものとして数える */
+  memberCount: number;
+  recordCount: number;
+  /** いちばん新しい記録の日時 */
+  latestAt: Date;
+};
+
 /** 掃除の記録を読む日数。きょうを含む */
 export const CLEANING_RECORD_DAYS = 30;
 
@@ -346,4 +358,9 @@ export type HighlightSources = {
   recordedDates: readonly string[];
   /** 記録の数。`recordedDates` と同じ種類の記録を数える */
   recordCounts: HighlightRecordCounts;
+  /**
+   * 日時がきょうまでの `FAMILY_RECORD_DAYS` 日間に入る、家族が付けた記録。`recordedDates` と同じ種類の記録を数える。
+   * 1 件もなければ null
+   */
+  familyRecords: HighlightFamilyRecords | null;
 };

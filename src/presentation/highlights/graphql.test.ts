@@ -14,6 +14,7 @@ import {
   feedingSchedules,
   foodProducts,
   hospitalVisits,
+  householdMembers,
   medicationDoses,
   medications,
   memoLabels,
@@ -21,6 +22,7 @@ import {
   memoRecords,
   notificationSettings,
   poopRecords,
+  RECORD_CHANGE_LOG_RECORD_TYPES,
   recordChangeLogs,
   type SymptomStatus,
   shampooRecords,
@@ -128,6 +130,47 @@ const insertManyPoops = (count: number, createdAt: string) =>
     FROM numbers
   `);
 
+/** 作成の履歴がまだない、すべての記録に、`userId` の人が作成した履歴を付ける */
+async function insertCreateLogs(
+  userId: string,
+  values: Partial<typeof recordChangeLogs.$inferInsert> = {},
+) {
+  const tables = {
+    feeding_record: feedingRecords,
+    poop_record: poopRecords,
+    weight_record: weightRecords,
+    vomit_record: vomitRecords,
+    water_record: waterRecords,
+    shampoo_record: shampooRecords,
+    brushing_record: brushingRecords,
+    cleaning_record: cleaningRecords,
+    symptom: symptoms,
+    medication: medications,
+    medication_dose: medicationDoses,
+    hospital_visit: hospitalVisits,
+    memo_record: memoRecords,
+    expense: expenseRecords,
+  };
+  const logs = await db
+    .select({ recordId: recordChangeLogs.recordId })
+    .from(recordChangeLogs)
+    .where(eq(recordChangeLogs.action, "create"));
+  const loggedIds = new Set(logs.map(({ recordId }) => recordId));
+  for (const recordType of RECORD_CHANGE_LOG_RECORD_TYPES) {
+    const table = tables[recordType];
+    const records = await db.select({ id: table.id }).from(table);
+    for (const { id } of records.filter(({ id }) => !loggedIds.has(id))) {
+      await db.insert(recordChangeLogs).values({
+        recordType,
+        recordId: id,
+        action: "create",
+        userId,
+        ...values,
+      });
+    }
+  }
+}
+
 const insertVomits = (
   dates: string[],
   values: Partial<typeof vomitRecords.$inferInsert> = {},
@@ -156,6 +199,9 @@ async function insertSymptom(
     status: changes.at(-1)?.[1] ?? "ongoing",
     ...values,
   });
+  if (changes.length === 0) {
+    return id;
+  }
   await db.insert(recordChangeLogs).values(
     changes.map(([at, symptomStatus], index) => ({
       recordType: "symptom" as const,
@@ -1128,6 +1174,67 @@ describe("Cat.highlights", () => {
 
     await insertManyPoops(1, "2026-12-01T00:00:00Z");
     expect(await readTexts()).not.toContain(COUNT_TEXT);
+  });
+
+  it("家族の記録は、作成した人の履歴から、種類を問わずに数える", async () => {
+    const familyTextOf = async () =>
+      (await readTexts()).find((text) => text.includes("家族"));
+    const textOf = (count: number) =>
+      `この30日は、家族2人で${count}件の記録をつけました。`;
+
+    // きょうまでの 30 日の始まりと終わり。12 種類を 1 件ずつ
+    await insertFeedings("cat-1", [["2026-11-23", 100]]);
+    await insertPoops(["2026-11-23T00:00:00"], {});
+    await insertWeights([["2026-12-13", 4]]);
+    await insertVomits(["2026-12-22T23:59:59"]);
+    await insertWaters([["2026-12-15", 100]]);
+    await insertShampoos("cat-1", ["2026-12-16"]);
+    await insertBrushings(["2026-12-17"]);
+    await insertCleaningTarget("トイレ", ["2026-12-18"]);
+    await insertSymptom("くしゃみ", "2026-12-19", []);
+    await insertMedication(["2026-12-20"]);
+    await insertHospitalVisit("2026-12-21");
+    await insertMemo("2026-12-22T10:00:00");
+    await insertCreateLogs(user.id);
+    expect(await familyTextOf()).toBe(undefined);
+
+    // AI との接続・API から付けた記録も、操作したユーザーのものとして数える
+    await insertPoops(["2026-12-10T08:00:00"], {});
+    await insertCreateLogs(user.id, { mcpClientId: "client" });
+    await insertPoops(["2026-12-11T08:00:00"], {});
+    await insertCreateLogs(user.id, { apiTokenId: "token" });
+    expect(await familyTextOf()).toBe(undefined);
+
+    await insertPoops(["2026-12-12T08:00:00"], {});
+    await insertCreateLogs("family");
+    expect(await familyTextOf()).toBe(textOf(15));
+
+    // 数えないもの：先の日付・30 日より前・削除した記録・別のねこの記録・支出・日付を残さないメモ・家のメンバーでない人の記録
+    await insertPoops(["2026-11-22T23:59:59", "2026-12-23T00:00:00"], {});
+    await insertPoops(["2026-12-10T08:00:00"], { deletedAt: new Date() });
+    await insertPoops(["2026-12-10T08:00:00"], { catId: "memorial" });
+    await insertExpense("2026-12-10", 1000);
+    await insertMemo(null);
+    await insertCreateLogs("family");
+    await insertPoops(["2026-12-10T08:00:00"], {});
+    await insertCreateLogs("user-2");
+    // 編集しただけの人と、履歴を残し始める前の記録も数えない
+    await db.insert(recordChangeLogs).values(
+      (await db.select().from(vomitRecords)).map(({ id }) => ({
+        recordType: "vomit_record" as const,
+        recordId: id,
+        action: "update" as const,
+        userId: "family",
+      })),
+    );
+    await insertPoops(["2026-12-10T08:00:00"], {});
+    expect(await familyTextOf()).toBe(textOf(15));
+
+    // 家から外れると、その人の記録を数えない
+    await db
+      .delete(householdMembers)
+      .where(eq(householdMembers.userId, "family"));
+    expect(await familyTextOf()).toBe(undefined);
   });
 
   it("嘔吐の記録は、きょうまでのすべてを読む。削除したもの・別のねこのものは数えない", async () => {

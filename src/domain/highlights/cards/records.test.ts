@@ -157,3 +157,32 @@ describe("記録の数", () => {
     ]);
   });
 });
+
+describe("家族の記録", () => {
+  const latestAt = new Date("2026-12-21T19:00:00Z");
+  const evaluateFamily = (memberCount: number, recordCount: number) =>
+    evaluateHighlightSet(RECORD_HIGHLIGHTS, {
+      today: TODAY,
+      sources: { familyRecords: { memberCount, recordCount, latestAt } },
+    });
+
+  it("2 人以上で付けた記録の数を、人ごとに分けずに伝える", () => {
+    expect(evaluateFamily(2, 68)).toEqual([
+      {
+        kind: "familyRecords",
+        group: "habit",
+        recordTypes: ["family"],
+        recordedAt: latestAt,
+        text: "この30日は、家族2人で68件の記録をつけました。",
+        chart: null,
+      },
+    ]);
+    expect(evaluateFamily(3, 1234)).toMatchObject([
+      { text: "この30日は、家族3人で1,234件の記録をつけました。" },
+    ]);
+  });
+
+  it("1 人だけで付けているときは出さない", () => {
+    expect(evaluateFamily(1, 68)).toEqual([]);
+  });
+});
