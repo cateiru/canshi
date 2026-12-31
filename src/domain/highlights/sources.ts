@@ -167,6 +167,36 @@ export type HighlightBrushingRecord = Pick<
   "performedAt" | "shedAmount" | "durationMinutes" | "hasMats" | "hasSkinIssue"
 >;
 
+/** 最近のメモを数える日数。きょうを含む */
+export const MEMO_RECENT_DAYS = 30;
+
+/** 「1年前のきょうのメモがあります」で、さかのぼる年数 */
+export const MEMO_YEARS_AGO = [1, 2] as const;
+
+/** 1 件のメモ */
+export type HighlightMemo = {
+  /** 残した日付。日付を残さないメモは、一覧と同じく作成した日時（日本時間）にする */
+  at: Date;
+  hasDate: boolean;
+  content: string;
+  /** 付いているラベルの名前。作った順 */
+  labelNames: readonly string[];
+};
+
+/** ラベルの付いたメモの数が、区切りの数になったことを伝える日数。きょうを含む */
+export const MEMO_LABEL_RECENT_DAYS = 7;
+
+/** この猫のメモに付いているラベル。件数は、この猫のメモだけを数える */
+export type HighlightMemoLabel = {
+  name: string;
+  /** きょうまでのメモの数 */
+  count: number;
+  /** そのうち、きょうまでの `MEMO_LABEL_RECENT_DAYS` 日間より前のものの数 */
+  previousCount: number;
+  /** いちばん新しいメモの日時 */
+  latestAt: Date;
+};
+
 /** 掃除の記録を読む日数。きょうを含む */
 export const CLEANING_RECORD_DAYS = 30;
 
@@ -252,4 +282,12 @@ export type HighlightSources = {
   shampooPerformedAts: readonly Date[];
   /** 有効な掃除対象。掃除の画面と同じ順 */
   cleaningTargets: readonly HighlightCleaningTarget[];
+  /**
+   * きょうまでのメモのうち、カードに使うもの。一覧と逆の、古い順。毎日残すこともあるため、すべてではなく、きょうまでの
+   * `MEMO_RECENT_DAYS` 日間・`MEMO_YEARS_AGO` 年前のきょうの前後 1 日（`aroundYearsAgo`）・いちばん古い 1 件だけを含む。
+   * いちばん古いものは必ず含むため、先頭が、はじめてのメモになる
+   */
+  memos: readonly HighlightMemo[];
+  /** この猫のきょうまでのメモに付いているラベル。作った順 */
+  memoLabels: readonly HighlightMemoLabel[];
 };
