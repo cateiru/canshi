@@ -7,7 +7,12 @@ import {
 import { latestOf } from "../../calculations";
 import type { HighlightListChart } from "../../charts";
 import { defineHighlightSet, type HighlightCard } from "../../definition";
-import { formatCount, formatMonthDay, quoteNames } from "../../labels";
+import {
+  formatCount,
+  formatMonthDay,
+  formatRestDays,
+  quoteNames,
+} from "../../labels";
 import type { HighlightCleaningTarget, HighlightSources } from "../../sources";
 import { dueDayAfter, restDaysAfter } from "./targets";
 
@@ -171,12 +176,9 @@ function listChart(
 
 /** 「3日前」「きょう」「あと1日」 */
 function describeRestDays(restDays: number): string {
-  if (restDays === 0) {
-    return "きょう";
-  }
   return restDays < 0
     ? formatCount(-restDays, "日前")
-    : `あと${formatCount(restDays, "日")}`;
+    : formatRestDays(restDays);
 }
 
 /** 「きょう」「あした」「12月25日」 */

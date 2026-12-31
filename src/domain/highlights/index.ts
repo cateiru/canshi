@@ -1,5 +1,7 @@
 import type { Cat } from "@/db/schema";
 import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
+import { ADOPTION_HIGHLIGHTS } from "./cards/adoption";
+import { BIRTHDAY_HIGHLIGHTS } from "./cards/birthday";
 import { BRUSHING_ALERT_HIGHLIGHTS } from "./cards/brushing/alerts";
 import { BRUSHING_HABIT_HIGHLIGHTS } from "./cards/brushing/habits";
 import { CLEANING_HABIT_HIGHLIGHTS } from "./cards/cleaning/habits";
@@ -18,6 +20,7 @@ import { HOSPITAL_VISIT_TREND_HIGHLIGHTS } from "./cards/hospitalVisit/trends";
 import { MEDICATION_DOSE_HIGHLIGHTS } from "./cards/medication/doses";
 import { MEDICATION_PERIOD_HIGHLIGHTS } from "./cards/medication/periods";
 import { MEMO_HIGHLIGHTS } from "./cards/memo";
+import { MEMORIAL_HIGHLIGHTS } from "./cards/memorial";
 import { POOP_ALERT_HIGHLIGHTS } from "./cards/poop/alerts";
 import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
@@ -74,6 +77,9 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   EXPENSE_COMPARISON_HIGHLIGHTS,
   EXPENSE_TREND_HIGHLIGHTS,
   MEMO_HIGHLIGHTS,
+  BIRTHDAY_HIGHLIGHTS,
+  ADOPTION_HIGHLIGHTS,
+  MEMORIAL_HIGHLIGHTS,
 ];
 
 /**

@@ -937,6 +937,48 @@ describe("Cat.highlights", () => {
     expect(await readTexts("memorial")).toEqual([]);
   });
 
+  it("誕生日・お迎え・いっしょにいた日は、記録がなくても、プロフィールから求める", async () => {
+    await insertShampoos("cat-1", DATES);
+    await db
+      .update(cats)
+      .set({ birthDate: "2022-12-22", adoptedAt: "2024-01-14" })
+      .where(eq(cats.id, "cat-1"));
+    await db
+      .update(cats)
+      .set({ birthDate: "2020-12-22", adoptedAt: "2023-12-24" })
+      .where(eq(cats.id, "memorial"));
+
+    const BIRTHDAY_TEXT = "きょうは誕生日です。4歳になりました。";
+    const ADOPTION_TEXT = "お迎えから、あと23日で3年です。";
+    expect(await readTexts("cat-1", "(first: 2)")).toEqual([
+      BIRTHDAY_TEXT,
+      ADOPTION_TEXT,
+    ]);
+    // メモリーへ移した日は 2026-12-01
+    expect(await readTexts("memorial")).toEqual([
+      "いっしょにいた日は、1,073日です。",
+    ]);
+
+    await db
+      .update(cats)
+      .set({ birthDatePrecision: "month" })
+      .where(eq(cats.id, "cat-1"));
+    expect(await readTexts("cat-1", "(first: 1)")).toEqual([ADOPTION_TEXT]);
+  });
+
+  it("生後 100 日ごとの通知をオフにすると、その節目を出さない", async () => {
+    await db
+      .update(cats)
+      .set({ birthDate: "2026-09-20" })
+      .where(eq(cats.id, "cat-1"));
+    expect(await readTexts()).toEqual(["あと7日で、生後100日です。"]);
+
+    await db
+      .insert(notificationSettings)
+      .values({ catId: "cat-1", kind: "days_milestone", isEnabled: false });
+    expect(await readTexts()).toEqual([]);
+  });
+
   it("嘔吐の記録は、きょうまでのすべてを読む。削除したもの・別のねこのものは数えない", async () => {
     await insertVomits(["2026-12-22T23:59:59"], { hasBlood: true });
     await insertVomits(["2026-12-10T21:00:00"], { hasForeignObject: true });

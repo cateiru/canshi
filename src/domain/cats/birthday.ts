@@ -22,19 +22,17 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /**
- * 今日がお祝いする節目なら、その節目を返す。節目でなければ `null`。
- * - 1歳以上は、毎年の誕生日に満年齢でお祝いする
- * - 1歳未満は、毎月の生まれた日と同じ日に生後の月数でお祝いする
- * - 生まれた日そのもの（生後0ヶ月）は対象外
+ * 今日が、毎月の生まれた日と同じ日なら、生まれてからの月数（1 以上）を返す。違う日と、生まれた日そのもの・
+ * 生まれる前は `null`。
  *
  * 生まれた日がその月にない場合（31日生まれの4月、2/29 生まれの非うるう年など）は、
  * 月末の日を節目の日として扱う。2/29 生まれを非うるう年の 2/28 にお祝いするのは、
  * 誕生日通知（`evaluateBirthdayYearly`）と同じ扱い
  */
-export function getBirthdayMilestone(
+export function getMonthsOnBirthDay(
   birthDate: string,
   today: CalendarDate,
-): BirthdayMilestone | null {
+): number | null {
   const [birthYear, birthMonth, birthDay] = birthDate.split("-").map(Number);
 
   const anniversaryDay = Math.min(
@@ -46,7 +44,23 @@ export function getBirthdayMilestone(
   }
 
   const months = (today.year - birthYear) * 12 + (today.month - birthMonth);
-  if (months < 1) {
+  return months < 1 ? null : months;
+}
+
+/**
+ * 今日がお祝いする節目なら、その節目を返す。節目でなければ `null`。
+ * - 1歳以上は、毎年の誕生日に満年齢でお祝いする
+ * - 1歳未満は、毎月の生まれた日と同じ日に生後の月数でお祝いする
+ * - 生まれた日そのもの（生後0ヶ月）は対象外
+ *
+ * 毎月の生まれた日と同じ日かは、`getMonthsOnBirthDay` で決める
+ */
+export function getBirthdayMilestone(
+  birthDate: string,
+  today: CalendarDate,
+): BirthdayMilestone | null {
+  const months = getMonthsOnBirthDay(birthDate, today);
+  if (months === null) {
     return null;
   }
   if (months % 12 === 0) {

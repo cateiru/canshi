@@ -15,6 +15,11 @@ export function formatCount(count: number, unit: string): string {
   return `${NUMBER_FORMATTER.format(count)}${unit}`;
 }
 
+/** その日までの日数を「あと3日」と表す。当日は「きょう」にする */
+export function formatRestDays(restDays: number): string {
+  return restDays === 0 ? "きょう" : `あと${formatCount(restDays, "日")}`;
+}
+
 /** 「95ml」。小数は四捨五入する */
 export function formatMilliliters(milliliters: number): string {
   return formatCount(Math.round(milliliters), "ml");

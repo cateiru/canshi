@@ -4,9 +4,30 @@ import {
   formatMilestoneAge,
   getBirthdayMilestone,
   getLifeStageMessage,
+  getMonthsOnBirthDay,
   toHumanAge,
   toLocalCalendarDate,
 } from "./birthday";
+
+describe("getMonthsOnBirthDay", () => {
+  it("1歳を過ぎても、毎月の生まれた日と同じ日に月数を返す", () => {
+    expect(
+      getMonthsOnBirthDay("2023-04-10", { year: 2026, month: 10, day: 10 }),
+    ).toBe(42);
+    expect(
+      getMonthsOnBirthDay("2023-04-10", { year: 2026, month: 10, day: 11 }),
+    ).toBeNull();
+  });
+
+  it("生まれた日と同じ日がない月では、月末の日に返す", () => {
+    expect(
+      getMonthsOnBirthDay("2024-08-31", { year: 2026, month: 2, day: 28 }),
+    ).toBe(18);
+    expect(
+      getMonthsOnBirthDay("2024-08-31", { year: 2026, month: 3, day: 1 }),
+    ).toBeNull();
+  });
+});
 
 describe("getBirthdayMilestone", () => {
   it("誕生日当日は迎えた年齢を返す", () => {
