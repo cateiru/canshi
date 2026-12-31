@@ -1,5 +1,6 @@
 import type { Cat } from "@/db/schema";
 import { getNaiveLocalDateParts } from "@/domain/notifications/rules/localDate";
+import { ADOPTION_HIGHLIGHTS } from "./cards/adoption";
 import { BIRTHDAY_HIGHLIGHTS } from "./cards/birthday";
 import { BRUSHING_ALERT_HIGHLIGHTS } from "./cards/brushing/alerts";
 import { BRUSHING_HABIT_HIGHLIGHTS } from "./cards/brushing/habits";
@@ -76,6 +77,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   EXPENSE_TREND_HIGHLIGHTS,
   MEMO_HIGHLIGHTS,
   BIRTHDAY_HIGHLIGHTS,
+  ADOPTION_HIGHLIGHTS,
 ];
 
 /**
