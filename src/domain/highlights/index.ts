@@ -25,6 +25,7 @@ import { POOP_ALERT_HIGHLIGHTS } from "./cards/poop/alerts";
 import { POOP_CONSISTENCY_HIGHLIGHTS } from "./cards/poop/consistency";
 import { POOP_COUNT_HIGHLIGHTS } from "./cards/poop/counts";
 import { POOP_TIME_HIGHLIGHTS } from "./cards/poop/times";
+import { RECORD_HIGHLIGHTS } from "./cards/records";
 import { SHAMPOO_HIGHLIGHTS } from "./cards/shampoo";
 import { SYMPTOM_CHANGE_HIGHLIGHTS } from "./cards/symptom/changes";
 import { SYMPTOM_CURRENT_HIGHLIGHTS } from "./cards/symptom/current";
@@ -79,6 +80,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   MEMO_HIGHLIGHTS,
   BIRTHDAY_HIGHLIGHTS,
   ADOPTION_HIGHLIGHTS,
+  RECORD_HIGHLIGHTS,
   MEMORIAL_HIGHLIGHTS,
 ];
 

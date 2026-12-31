@@ -7,6 +7,13 @@ import { getTableColumns, type Table } from "drizzle-orm";
  */
 export const D1_MAX_BOUND_PARAMETERS = 100;
 
+/**
+ * D1 で、`UNION` などでつなげる SELECT の数の上限。超えると「too many terms in compound SELECT」で失敗するため、
+ * これより多くつなげるときは、`src/db/unionAll.ts` で入れ子にする
+ * @see https://developers.cloudflare.com/d1/platform/limits/
+ */
+export const D1_MAX_COMPOUND_SELECTS = 5;
+
 /** 配列を `size` 件ずつに分割する */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size <= 0) {

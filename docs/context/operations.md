@@ -21,6 +21,8 @@
 
 - 1 つの文に渡せる値は 100 個まで。件数が増える ID の一覧を `inArray` に渡すときは、`src/db/batch.ts` の `chunkForBoundParameters` で
   分けるか、JOIN にする。本番のログに `queryWithCache` のスタックだけが出る 500 は、まずこれを疑う（#409・#384）
+- `UNION`・`UNION ALL` などでつなげられる SELECT は、1 つのまとまりで 5 個まで。超えると「too many terms in compound SELECT」で
+  失敗する。`src/db/unionAll.ts` で入れ子にすれば、もっとつなげられる。テスト用の DB でも、超えると失敗する（#1162）
 - テーブルを作り直すと、`DROP TABLE` のときに外部キーの `CASCADE` で子の行が消える。子の行を別のテーブルに移しておき、後で戻す（#309）
 - `db.batch` で同じ名前の列を持つテーブルを JOIN して読むと、値を取り違える。読み取りは `Promise.all` にする（#630）
 - `drizzle-kit generate` は、列を足すのと消すのが重なると改名かどうかを対話で聞いてくる。2 回に分けて作る（#361）
