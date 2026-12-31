@@ -8,8 +8,12 @@ import { shampooDueDate } from "@/domain/notifications/rules/shampooElapsed";
 import { daysBar } from "../bars";
 import { distinctDays } from "../calculations";
 import { defineHighlightSet, type HighlightCard } from "../definition";
-import { intervalExceededContent, usualDaysBetween } from "../intervals";
-import { formatCount, formatMonthDay } from "../labels";
+import {
+  intervalExceededContent,
+  usualDaysBetween,
+  usualIntervalProgressChart,
+} from "../intervals";
+import { formatCount } from "../labels";
 import { yearCountContent } from "../monthlyCounts";
 import type { HighlightSources } from "../sources";
 
@@ -106,17 +110,7 @@ const elapsed: HighlightCard<ShampooInput> = {
     return {
       recordedAt: latestAt,
       text: `前回のシャンプーから、${formatCount(elapsedDays, "日")}たちました。`,
-      // ふだんの間隔がわからないとき・もう過ぎたときは、線の終わりにする日がないため文だけにする
-      chart:
-        usualDays !== null && elapsedDays <= usualDays
-          ? {
-              type: "progress",
-              startLabel: formatMonthDay(latest),
-              currentLabel: "きょう",
-              endLabel: `いつも ${formatCount(usualDays, "日")}`,
-              progress: elapsedDays / usualDays,
-            }
-          : null,
+      chart: usualIntervalProgressChart(latest, elapsedDays, usualDays),
     };
   },
 };
