@@ -6,6 +6,7 @@ import { BRUSHING_ALERT_HIGHLIGHTS } from "./cards/brushing/alerts";
 import { BRUSHING_HABIT_HIGHLIGHTS } from "./cards/brushing/habits";
 import { CLEANING_HABIT_HIGHLIGHTS } from "./cards/cleaning/habits";
 import { CLEANING_SCHEDULE_HIGHLIGHTS } from "./cards/cleaning/schedule";
+import { FEEDING_POOP_HIGHLIGHTS } from "./cards/cross/feedingPoop";
 import { EXPENSE_COMPARISON_HIGHLIGHTS } from "./cards/expense/comparisons";
 import { EXPENSE_TREND_HIGHLIGHTS } from "./cards/expense/trends";
 import { FEEDING_AMOUNT_HIGHLIGHTS } from "./cards/feeding/amounts";
@@ -82,6 +83,7 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
   ADOPTION_HIGHLIGHTS,
   RECORD_HIGHLIGHTS,
   MEMORIAL_HIGHLIGHTS,
+  FEEDING_POOP_HIGHLIGHTS,
 ];
 
 /**
