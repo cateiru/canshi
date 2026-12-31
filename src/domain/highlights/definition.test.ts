@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Cat } from "@/db/schema";
 import { evaluateHighlightSet } from "@/testing/highlights/evaluateHighlightSet";
+import { createHighlightClock } from "./clock";
 import { defineHighlightSet, type HighlightCard } from "./definition";
 import type { HighlightSources } from "./sources";
 
@@ -90,7 +91,7 @@ describe("defineHighlightSet", () => {
         {
           cat: { memorialDate: null } as Cat,
           today: { year: 2026, month: 12, day: 22 },
-          now: new Date("2026-12-22T00:00:00Z"),
+          clock: createHighlightClock(new Date("2026-12-22T00:00:00Z")),
         },
         onError,
       );

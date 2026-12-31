@@ -60,6 +60,20 @@ export type Highlight = {
   placement?: "first" | "last";
 };
 
+/** 画面に渡す中身。JSON で残しておく（`cat_highlight_caches`）ため、JSON にすると形の変わる値（日時など）を入れない */
+export type ShownHighlight = Pick<
+  Highlight,
+  "kind" | "group" | "recordTypes" | "text" | "chart"
+>;
+
+export const toShownHighlight = ({
+  kind,
+  group,
+  recordTypes,
+  text,
+  chart,
+}: Highlight): ShownHighlight => ({ kind, group, recordTypes, text, chart });
+
 /** 省くカード。`topic` を書くと、同じもの（同じ症状など）のことを伝えているときだけ省く */
 export type HighlightOverlap = Pick<Highlight, "kind" | "topic">;
 

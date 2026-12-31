@@ -97,13 +97,13 @@ export const FEEDING_SCHEDULE_HIGHLIGHTS = defineHighlightSet<ScheduleInput>(
 function findMissedDays(
   { startMinutes, endMinutes }: FeedingSlot<Pick<FeedingSchedule, "time">>,
   recordedAts: readonly Date[],
-  { today, now }: HighlightContext,
+  { today, clock }: HighlightContext,
 ): Pick<MissedMeal, "days" | "lastRecordedAt"> | null {
   // 範囲の終わりは翌日の昼までのことがあり、きょうときのうの回が、まだ終わっていないことがある
   const recentMeals = Array.from({ length: RECENT_MEAL_COUNT + 2 }, (_, ago) =>
     addDays(today, -ago),
   )
-    .filter((day) => atLocalDate(day, endMinutes) <= now.getTime())
+    .filter((day) => clock.hasPassed(new Date(atLocalDate(day, endMinutes))))
     .slice(0, RECENT_MEAL_COUNT)
     .map((day) => ({
       day,

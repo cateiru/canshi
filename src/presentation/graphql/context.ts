@@ -1,6 +1,7 @@
 import type { RecordActor, User } from "@/db/schema";
 import type { DevelopmentLoginEnv } from "@/infrastructure/auth/developmentLogin";
 import type { EmailEnv } from "@/infrastructure/email-notifications/emailSender";
+import type { HighlightCacheEnv } from "@/infrastructure/highlights/cache";
 import type { MediaEnv } from "@/infrastructure/media/storage";
 import type { RateLimitEnv } from "@/infrastructure/rate-limits/rateLimiter";
 import type { RecordExportWorkflowEnv } from "@/infrastructure/record-exports/workflow";
@@ -35,5 +36,6 @@ export interface GraphqlSession {
 export type GraphqlEnv = MediaEnv &
   RateLimitEnv &
   EmailEnv &
+  HighlightCacheEnv &
   DevelopmentLoginEnv &
   RecordExportWorkflowEnv;

@@ -6,6 +6,8 @@ export * from "./api-tokens";
 export * from "./app-login-codes";
 export * from "./brushing-records";
 export * from "./calendar-feeds";
+export * from "./cat-highlight-caches";
+export * from "./cat-revisions";
 export * from "./catalog-food-products";
 export * from "./cats";
 export * from "./cleaning-records";

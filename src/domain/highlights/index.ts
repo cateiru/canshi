@@ -47,8 +47,13 @@ import { WEIGHT_BCS_HIGHLIGHTS } from "./cards/weight/bcs";
 import { WEIGHT_CHANGE_HIGHLIGHTS } from "./cards/weight/changes";
 import { WEIGHT_MILESTONE_HIGHLIGHTS } from "./cards/weight/milestones";
 import { WEIGHT_STABLE_HIGHLIGHTS } from "./cards/weight/stableRange";
+import { createHighlightClock } from "./clock";
 import type { HighlightErrorHandler, HighlightSet } from "./definition";
-import { arrangeHighlights, type Highlight } from "./highlight";
+import {
+  arrangeHighlights,
+  type ShownHighlight,
+  toShownHighlight,
+} from "./highlight";
 import type { HighlightSources } from "./sources";
 
 /** すべてのカードの組。同じ順位のカードは、この順に並ぶ */
@@ -105,18 +110,23 @@ export const HIGHLIGHT_SETS: readonly HighlightSet[] = [
 /**
  * 猫のハイライトを、見せたい順にすべて返す。出す条件を満たすものがなければ空になる。同じことを伝えるカードは省く。
  * `now` は記録の日時と同じ naive UTC（`getNaiveUtcNow`）で渡す。求められなかったカードは、
- * `onError` に渡して飛ばす
+ * `onError` に渡して飛ばす。`validUntil` は、記録が変わらなくても中身が変わる日時（naive UTC）
  */
 export function evaluateHighlights(
   cat: Cat,
   sources: HighlightSources,
   now: Date,
   onError: HighlightErrorHandler,
-): Highlight[] {
-  const context = { cat, today: getNaiveLocalDateParts(now), now };
-  return arrangeHighlights(
+): { highlights: ShownHighlight[]; validUntil: Date } {
+  const clock = createHighlightClock(now);
+  const context = { cat, today: getNaiveLocalDateParts(now), clock };
+  const highlights = arrangeHighlights(
     HIGHLIGHT_SETS.flatMap(({ evaluate }) =>
       evaluate(sources, context, onError),
     ),
   );
+  return {
+    highlights: highlights.map(toShownHighlight),
+    validUntil: clock.validUntil(),
+  };
 }

@@ -1,6 +1,7 @@
 import type { Cat } from "@/db/schema";
 import { isMemorialCat } from "@/domain/cats/memorial";
 import type { LocalDate } from "@/domain/notifications/rules/localDate";
+import type { HighlightClock } from "./clock";
 import type { Highlight } from "./highlight";
 import type { HighlightSources } from "./sources";
 
@@ -9,8 +10,8 @@ export type HighlightContext = {
   cat: Cat;
   /** 日本時間のきょう。日数で決まるカードは、こちらを使う */
   today: LocalDate;
-  /** 今の時刻まで要るカードで使う、記録の日時と同じ naive UTC の今 */
-  now: Date;
+  /** 今の時刻まで要るカードで使う。求めた結果を残しておけるよう、今の時刻そのものは渡さない */
+  clock: Pick<HighlightClock, "hasPassed" | "hoursSince">;
 };
 
 /** 条件を満たしたときに出す中身。種類やまとまりのように、いつも同じものは定義に書く */

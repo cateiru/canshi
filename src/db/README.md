@@ -409,6 +409,23 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 - ラベルは、削除していないメモに付いていないときだけ削除できる（#687）。付いていないことは、削除の文の WHERE でも確かめる。
   論理削除したメモの紐付けは、外部キー制約で削除できなくならないよう、同じ batch で先に物理削除する
 
+## 猫の番号とハイライトのキャッシュ（`cat_revisions`・`cat_highlight_caches`）
+
+`0089` で追加した（#1165）。しくみと決めたことは [`docs/context/highlights.md`](../../docs/context/highlights.md) の「キャッシュ」にある。
+
+- `cat_revisions` は、猫のハイライトのもとになるもの（猫・記録・設定など）が変わるたびに増える番号。1 匹に 1 行で、行がなければ
+  0 とみなす。アプリからは書き込まず、`cat_revisions_on_*` のトリガーだけが増やす
+- `cat_highlight_caches` は、求めたハイライト（JSON）を 1 匹に 1 行残す。もとの記録からいつでも求め直せるため、行が消えてもよい
+- どちらも、猫を削除すると外部キーの `CASCADE` で消える。猫の削除の途中（支出との紐付けを外したときなど）でもトリガーが行を作るため、
+  猫より先に消すのではなく、猫と一緒に消す
+- 記録の書き込みは、`record_change_logs` に足した行のトリガーが拾う。支出は、関連する猫と、病院代をひもづけた通院の猫の番号を増やす
+- トリガーは drizzle-kit が管理しないため、マイグレーションに手で書く。本文に `CASE … END` を使わない（マイグレーションを文に
+  分けるときに、`BEGIN … END` の終わりと取り違えられることがある）
+- **トリガーに関わるテーブルを作り直すとき**は、同じマイグレーションの中で、先に `DROP TRIGGER` し、作り直した後にトリガーも作り直す
+  - トリガーの付いたテーブルを `DROP TABLE` すると、トリガーも何も言わずに消える。`src/infrastructure/highlights/catRevisions.test.ts` が落ちて気づける
+  - 別のトリガーの本文に出てくるテーブル（`cats`・記録のテーブルなど）を `DROP TABLE` すると、続く `ALTER TABLE … RENAME` が
+    「error in trigger …: no such table」で失敗する
+
 ## 記録の出力（`record_exports`）
 
 - 家の記録を種類ごとの CSV にし、写真・動画とあわせて zip にまとめたもの（#286、`0070`、`src/application/record-exports`）。

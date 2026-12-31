@@ -119,8 +119,17 @@ describe("deleteAccount", () => {
     expect(await run()).toEqual({ ok: true });
 
     const after = await dumpTables(db);
-    const { users: beforeUsers, household_members, ...untouched } = before;
+    const {
+      users: beforeUsers,
+      household_members,
+      cat_revisions: beforeRevisions,
+      ...untouched
+    } = before;
     expect(after).toMatchObject(untouched);
+    // 残る家のねこの番号は、メンバーが減ったことで増える（src/db/README.md）
+    expect(after.cat_revisions.map(({ catId }) => catId)).toEqual(
+      beforeRevisions.map(({ catId }) => catId),
+    );
     for (const [table, rows] of Object.entries(untouched)) {
       expect(after[table], table).toHaveLength(rows.length);
     }

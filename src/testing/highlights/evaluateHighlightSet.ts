@@ -1,6 +1,11 @@
+import { expect } from "vitest";
 import type { Cat } from "@/db/schema";
+import { createHighlightClock } from "@/domain/highlights/clock";
 import type { HighlightSet } from "@/domain/highlights/definition";
-import type { Highlight } from "@/domain/highlights/highlight";
+import {
+  type Highlight,
+  toShownHighlight,
+} from "@/domain/highlights/highlight";
 import type { HighlightSources } from "@/domain/highlights/sources";
 import { parseDateOnly } from "@/domain/notifications/rules/localDate";
 import { resolveNotificationSettings } from "@/infrastructure/notifications/queries";
@@ -53,7 +58,7 @@ export function evaluateHighlightSet(
   { evaluate }: HighlightSet,
   { today, time = "00:00", cat, sources, settings }: EvaluateOptions,
 ): Highlight[] {
-  return evaluate(
+  const highlights = evaluate(
     {
       ...EMPTY_SOURCES,
       ...sources,
@@ -65,10 +70,15 @@ export function evaluateHighlightSet(
     {
       cat: { memorialDate: null, ...cat } as Cat,
       today: parseDateOnly(today),
-      now: combineDateTimeUtc(today, time),
+      clock: createHighlightClock(combineDateTimeUtc(today, time)),
     },
     (error) => {
       throw error;
     },
   );
+  // 求めたものは JSON で残して使い回すため、日時のように、JSON にすると形の変わる値を入れない
+  for (const shown of highlights.map(toShownHighlight)) {
+    expect(JSON.parse(JSON.stringify(shown))).toStrictEqual(shown);
+  }
+  return highlights;
 }

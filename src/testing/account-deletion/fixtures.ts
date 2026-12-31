@@ -47,6 +47,13 @@ export async function insertFullHousehold(
   await db
     .insert(schema.cats)
     .values({ id: catId, name: catId, sex: "female", householdId });
+  await db.insert(schema.catHighlightCaches).values({
+    catId,
+    revision: 0,
+    appVersion: "version",
+    expiresAt: NOW,
+    highlights: [],
+  });
 
   // 家に属するもの
   await db.insert(schema.foodProducts).values({
