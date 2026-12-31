@@ -197,6 +197,29 @@ export type HighlightMemoLabel = {
   latestAt: Date;
 };
 
+/** 記録の続き・記録の数が区切りに達したことを伝える日数。達した日を含む */
+export const RECORD_MILESTONE_SHOWN_DAYS = 7;
+
+/** 伝える、記録を続けた日数の区切り。長い順 */
+export const RECORD_STREAK_MILESTONES = [365, 100, 30, 7] as const;
+
+/** 記録のある日付を読む日数。きょうを含む。いちばん長い区切りに達してから、伝え終わったとわかるまで */
+export const RECORDED_DATE_DAYS =
+  RECORD_STREAK_MILESTONES[0] + RECORD_MILESTONE_SHOWN_DAYS;
+
+/** 伝える、記録の数の区切り。大きい順 */
+export const RECORD_COUNT_MILESTONES = [1000, 500, 100] as const;
+
+/**
+ * この猫のきょうまでの記録の数。いちばん大きい区切り（`RECORD_COUNT_MILESTONES`）まで数えたら、それより多くても
+ * 数えるのをやめる
+ */
+export type HighlightRecordCounts = {
+  total: number;
+  /** そのうち、きょうまでの `RECORD_MILESTONE_SHOWN_DAYS` 日間より前に、記録を付けたもの */
+  previous: number;
+};
+
 /** 掃除の記録を読む日数。きょうを含む */
 export const CLEANING_RECORD_DAYS = 30;
 
@@ -290,4 +313,11 @@ export type HighlightSources = {
   memos: readonly HighlightMemo[];
   /** この猫のきょうまでのメモに付いているラベル。作った順 */
   memoLabels: readonly HighlightMemoLabel[];
+  /**
+   * きょうまでの `RECORDED_DATE_DAYS` 日間の、記録のある日付（YYYY-MM-DD）。重複はなく、順番は決まっていない。
+   * 「記録」は、タイムラインに出る記録と同じ。家に属する支出は含まない
+   */
+  recordedDates: readonly string[];
+  /** 記録の数。`recordedDates` と同じ種類の記録を数える */
+  recordCounts: HighlightRecordCounts;
 };

@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, isNull, lt, max, sql } from "drizzle-orm";
 import {
   catIdsTable,
   groupByOwner,
+  type RecordPageColumns,
   recordsInRangeQuery,
 } from "@/db/recordPages";
 import {
@@ -22,6 +23,19 @@ import {
   highlightSource,
   recentDays,
 } from "../source";
+
+/** 投薬の記録を、猫ごとに読む列 */
+export const MEDICATION_DOSE_COLUMNS: RecordPageColumns<
+  typeof medicationDosesTable
+> = {
+  // 猫ごとのインデックスはないため、猫の薬からたどる。削除した薬の記録は含まない
+  owner: ({ medicationId }, catId) =>
+    sql`${medicationId} IN (
+      SELECT ${medicationsTable.id} FROM ${medicationsTable}
+      WHERE ${medicationsTable.catId} = ${catId} AND ${medicationsTable.deletedAt} IS NULL
+    )`,
+  at: ({ occurredAt }) => occurredAt,
+};
 
 /** 服薬予定。服薬歴に入ったものも含む */
 export function medications({ db, catIds }: HighlightSourceContext) {
@@ -63,15 +77,7 @@ export function medicationDoses(context: HighlightSourceContext) {
       context.catIds,
       recentDays(MEDICATION_DOSE_DAYS, context),
       ["medicationId", "occurredAt", "wasAdministered"],
-      {
-        // 猫ごとのインデックスはないため、猫の薬からたどる。削除した薬の記録は含まない
-        owner: ({ medicationId }, catId) =>
-          sql`${medicationId} IN (
-            SELECT ${medicationsTable.id} FROM ${medicationsTable}
-            WHERE ${medicationsTable.catId} = ${catId} AND ${medicationsTable.deletedAt} IS NULL
-          )`,
-        at: ({ occurredAt }) => occurredAt,
-      },
+      MEDICATION_DOSE_COLUMNS,
     ),
     (rows) => {
       const dosesByCat = groupByOwner(rows);

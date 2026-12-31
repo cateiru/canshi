@@ -30,6 +30,8 @@ const EMPTY_SOURCES: HighlightSources = {
   cleaningTargets: [],
   memos: [],
   memoLabels: [],
+  recordedDates: [],
+  recordCounts: { total: 0, previous: 0 },
 };
 
 type EvaluateOptions = {
