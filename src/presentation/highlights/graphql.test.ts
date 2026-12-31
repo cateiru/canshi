@@ -6,6 +6,7 @@ import {
   cats,
   cleaningRecords,
   cleaningTargets,
+  expenseRecordCats,
   expenseRecordHospitalVisits,
   expenseRecords,
   feedingRecordItems,
@@ -218,6 +219,30 @@ async function insertHospitalVisit(
     await db
       .insert(expenseRecordHospitalVisits)
       .values({ expenseRecordId, hospitalVisitId: id });
+  }
+}
+
+/** 家 1 の、`catIds` のねこの支出。ご飯の分類を、`values` で変える */
+async function insertExpense(
+  date: string,
+  amountYen: number,
+  catIds: string[] = ["cat-1"],
+  values: Partial<typeof expenseRecords.$inferInsert> = {},
+) {
+  const [{ id }] = await db
+    .insert(expenseRecords)
+    .values({
+      householdId: "house-1",
+      spentAt: new Date(`${date}T00:00:00Z`),
+      amountYen,
+      category: "food",
+      ...values,
+    })
+    .returning();
+  if (catIds.length > 0) {
+    await db
+      .insert(expenseRecordCats)
+      .values(catIds.map((catId) => ({ expenseRecordId: id, catId })));
   }
 }
 
@@ -1024,6 +1049,53 @@ describe("Cat.highlights", () => {
       "予約の日を2日過ぎましたが、通院の記録がありません。",
       "次の通院は、きょうの08:00です。",
       "ワクチン接種から、1年1ヶ月たちました。",
+    ]);
+  });
+
+  it("支出は、関連するねこに含まれるものを、全額のまま読む。削除したもの・先の日付・別の家のものは数えない", async () => {
+    await db.insert(cats).values({
+      id: "cat-2",
+      name: "みけ",
+      sex: "female",
+      householdId: "house-1",
+    });
+    await insertExpense("2026-10-31", 500, ["cat-1", "cat-2"]);
+    await insertExpense("2026-11-22", 6200);
+    // 2 匹で分け合った支出
+    await insertExpense("2026-12-22", 3980, ["cat-1", "cat-2"]);
+    await insertExpense("2026-12-23", 9000);
+    await insertExpense("2026-12-10", 9000, ["cat-1"], {
+      deletedAt: new Date(),
+    });
+    // ねこを選んでいない支出・別の家の支出
+    await insertExpense("2026-12-10", 9000, []);
+    await insertExpense("2026-12-10", 9000, ["cat-1"], {
+      householdId: "house-2",
+    });
+
+    expect(await readTexts()).toEqual([
+      "今月は、先月の同じ日までより2,220円少なめです。",
+      "「ご飯」の支出が、先月より2,220円減りました。",
+    ]);
+    expect(await readTexts("cat-2")).toEqual([]);
+
+    await insertExpense("2026-11-01", 1000, ["cat-2"]);
+    expect(await readTexts("cat-2")).toEqual([
+      "今月は、先月の同じ日までより2,980円多めです。",
+      "「ご飯」の支出が、先月より2,980円増えました。",
+    ]);
+  });
+
+  it("支出は、1 年前の同じ月の、前の月から読む", async () => {
+    await insertExpense("2025-10-31", 100);
+    await insertExpense("2025-12-02", 2780);
+    await insertExpense("2026-12-15", 3980);
+    // 1 年前の月が、支出の記録を始めた月かどうかがわからない
+    expect(await readTexts()).toEqual([]);
+
+    await insertExpense("2025-11-01", 100);
+    expect(await readTexts()).toEqual([
+      "今月は、去年の12月より1,200円多めです。",
     ]);
   });
 
