@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { isNotNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
@@ -188,12 +189,33 @@ describe("お知らせを全員に送るときの、上限を超える数の通�
   });
 
   it("markNotificationsPushed は、指定した通知だけを送信済みにする", async () => {
-    await markNotificationsPushed(ids.slice(0, 149), NOW, TEST_D1);
+    await markNotificationsPushed(
+      ids.slice(0, 149).map((id) => ({ id, dueAt: NOW })),
+      NOW,
+      TEST_D1,
+    );
 
     const rows = await db.select().from(notifications);
     expect(
       rows.filter(({ pushedAt }) => pushedAt === null).map(({ id }) => id),
     ).toEqual(["many-149"]);
     expect(rows[0]?.pushedAt).toEqual(NOW);
+  });
+
+  it("markNotificationsPushed は、送っている間に次の回へ進んだ通知を送信済みにしない", async () => {
+    await markNotificationsPushed(
+      [
+        { id: "many-0", dueAt: before(60) },
+        { id: "many-1", dueAt: NOW },
+      ],
+      NOW,
+      TEST_D1,
+    );
+
+    const rows = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(isNotNull(notifications.pushedAt));
+    expect(rows).toEqual([{ id: "many-1" }]);
   });
 });

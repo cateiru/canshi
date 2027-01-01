@@ -133,6 +133,37 @@ describe("sendPushToSubscription", () => {
     expect(deliveries[0].notificationId).toBe(notification.id);
   });
 
+  it("送っている間に通知が次の回へ進んでいたら、次の回を送ったことにしないよう push_deliveries に記録しない", async () => {
+    const subscription = await insertSubscription();
+    const notification = await insertNotification();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => {
+        await db
+          .update(notifications)
+          .set({
+            dueAt: new Date(notification.dueAt.getTime() + 60 * 60 * 1000),
+          })
+          .where(eq(notifications.id, notification.id));
+        return new Response(null, { status: 201 });
+      }),
+    );
+
+    const result = await sendPushToSubscription(
+      db,
+      subscription,
+      notification,
+      vapid,
+    );
+
+    expect(result).toEqual({ outcome: "sent" });
+    const deliveries = await db
+      .select()
+      .from(pushDeliveries)
+      .where(eq(pushDeliveries.subscriptionId, subscription.id));
+    expect(deliveries).toEqual([]);
+  });
+
   it("410 を返したら購読を削除する", async () => {
     const subscription = await insertSubscription();
     const notification = await insertNotification();

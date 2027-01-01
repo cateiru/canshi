@@ -37,7 +37,8 @@ beforeEach(async () => {
     name: "みけ",
     sex: "female",
     householdId: "house-1",
-    createdAt: new Date("2027-01-01T00:00:00Z"),
+    // ねこは登録の順に並ぶ。今の時刻で登録される cat-1 より後にする
+    createdAt: new Date(Date.now() + 60_000),
   });
   await db
     .insert(hospitalVisits)

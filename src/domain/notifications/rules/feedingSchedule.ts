@@ -15,22 +15,12 @@ const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const MINUTES_PER_DAY = 24 * 60;
 const MS_PER_DAY = MINUTES_PER_DAY * MS_PER_MINUTE;
 
-/**
- * 通知を出してよい、通知時刻からの猶予。スケジュール実行は 15 分ごとのため、それより長くする。
- * 時刻を大きく過ぎてから通知を出さないよう（ごはんの時間を設定した直後に、その日の過ぎた時間の
- * 通知が出るなど）、この猶予を過ぎたら出さない
- */
-export const FEEDING_NOTIFY_GRACE_MS = 60 * MS_PER_MINUTE;
-
-/**
- * 記録がないときのリマインダーを出す、ごはんの時刻からの遅れ。次の時刻との中間のほうが早ければ
- * 中間に出す（ごはんの時間が 07:00・19:00 のとき、中間の 13:00 まで待たずに確認するため）
- */
-export const FEEDING_REMINDER_DELAY_MS = 60 * MS_PER_MINUTE;
+/** 記録がないときのリマインダーを出す間隔。ごはんの時刻からこの間隔ごとに、次のごはんの時刻まで出す */
+export const FEEDING_REMINDER_INTERVAL_MS = 60 * MS_PER_MINUTE;
 
 /**
  * ごはん記録を探す範囲として、判定に必要な期間。範囲の始まりは最も早くて前日のごはんの時刻の
- * 12 時間前のため、それより長くとる（`generate.ts` がこの期間の記録を取得する）
+ * 12 時間前（ごはんの時間が 1 つだけのとき）のため、それより長くとる（`generate.ts` がこの期間の記録を取得する）
  */
 export const FEEDING_RECORD_LOOKBACK_MS = 2 * MS_PER_DAY;
 
@@ -68,6 +58,8 @@ export type FeedingSlot<Schedule> = {
   startMinutes: number;
   /** 範囲の終わり（含まない）。次の日にかかるときは 24 時間より大きい */
   endMinutes: number;
+  /** 次のごはんの時刻。次の日になるときは 24 時間以上 */
+  nextMinutes: number;
 };
 
 /**
@@ -94,6 +86,7 @@ export function toFeedingSlots<Schedule extends { time: string }>(
       minutes,
       startMinutes: (previous + minutes) / 2,
       endMinutes: (minutes + next) / 2,
+      nextMinutes: next,
     };
   });
 }
@@ -102,23 +95,28 @@ export function toFeedingSlots<Schedule extends { time: string }>(
  * 家のごはんの時間の通知と、記録がないときのリマインダーを判定する。通知は猫ごとではなく
  * 家に 1 件だけ出す（家のメンバーに猫の数だけ届かないようにするため）。
  *
- * 時刻ごとの範囲は `toFeedingSlots` で決める。`recentFeedingAts` は家の猫すべてのごはん記録で、
- * どれかの猫の記録が範囲内にあれば「記録がある」とみなす。
- * - 時刻になったら「ごはんの時間です」を出す。すでに範囲内に記録があれば出さない。判定する
- *   時刻より後の記録（先の日時で入力されたもの）は、まだあげていないため数えない。リマインダーの
- *   時刻を過ぎたらリマインダーに切り替わるため、猶予の途中でも出さない
- * - 時刻の 1 時間後か次の時刻との中間の早いほうになっても、範囲内のそれまでの記録がなければ
- *   「ごはんはあげましたか？」を出す。時刻の通知と同じく、判定する時刻より後の記録は数えない
+ * ごはんの時刻から次のごはんの時刻までの間に、次のものを出す。次の時刻になったら、次の回の通知に
+ * 切り替わるため、前の回のものは出さない。
+ * - 時刻から 1 時間までは「ごはんの時間です」。1 時間を過ぎたら出さない（ごはんの時間を設定した
+ *   直後に、その日の過ぎた時間の通知が出ないようにするため）
+ * - 1 時間たつごとに、記録がないときのリマインダー。何回目か（`reminderCount`）で文言を変える
+ *
+ * `recentFeedingAts` は家の猫すべてのごはん記録で、どれかの猫の記録が、前の時刻との中間
+ * （`toFeedingSlots` の範囲の始まり）から次の時刻までにあれば「記録がある」とみなし、どちらも出さない。
+ * 次の時刻との中間より後の記録は、次の回の記録としても数える（リマインダーを見てからあげたときに、
+ * その回のリマインダーを止めるため）。判定する時刻より後の記録（先の日時で入力されたもの）は、
+ * まだあげていないため数えない
  *
  * 候補の `recordWindow` は、判定する時刻で切らずに範囲そのものを持つ。判定する時刻より後の記録を
- * 数えないのは判定のときだけで、INSERT するときは、その時点までの記録で確かめ直す
- * （`insertHouseholdNotification`）。スケジュール実行のステップが遅れたり再試行されたりして、
- * 判定する時刻より後に記録されても、通知を作らないようにするため
+ * 数えないのは判定のときだけで、書き込むときは、その時点までの記録で確かめ直す
+ * （`insertHouseholdNotification`・`resendFeedingReminder`）。スケジュール実行のステップが遅れたり
+ * 再試行されたりして、判定する時刻より後に記録されても、通知を出さないようにするため
  *
  * ごはん記録の発生日時は naive UTC（`localDate.ts` のコメント参照）のため、`now` も
- * ローカル時計の数字の naive UTC にして比べる。中間の時刻は日付をまたぐことがあるため、
- * 今日と昨日の回をそれぞれ判定する。重複して生成しないよう、`dedupe_key` には通知を出した
- * 日ではなく、その回のごはんの日付を含める
+ * ローカル時計の数字の naive UTC にして比べる。次の時刻は翌日になることがあるため、
+ * 今日と昨日の回をそれぞれ判定する。`dedupe_key` には通知を出した日ではなく、その回のごはんの
+ * 日付を含める。リマインダーは何回目でも同じ `dedupe_key` にし、1 回のごはんにつき 1 件の通知を
+ * 書き換えて使う
  */
 export function evaluateFeedingSchedule(
   householdId: string,
@@ -136,12 +134,6 @@ export function evaluateFeedingSchedule(
   const recordedUntil = feedingRecordedUntil(naiveNow).getTime();
   const today = getLocalDateParts(now, timezone);
   const feedingTimes = recentFeedingAts.map((at) => at.getTime());
-  const isRecordedIn = (window: { start: Date; end: Date }) =>
-    feedingTimes.some(
-      (at) =>
-        at >= window.start.getTime() &&
-        at < Math.min(window.end.getTime(), recordedUntil),
-    );
   const candidates: HouseholdNotificationCandidate[] = [];
 
   for (const slot of toFeedingSlots(schedules)) {
@@ -149,55 +141,47 @@ export function evaluateFeedingSchedule(
     for (const date of [today, addDays(today, -1)]) {
       const slotAt = atLocalDate(date, slot.minutes);
       const windowStart = atLocalDate(date, slot.startMinutes);
-      const windowEnd = atLocalDate(date, slot.endMinutes);
-      const reminderAt = Math.min(
-        slotAt + FEEDING_REMINDER_DELAY_MS,
-        windowEnd,
-      );
-      const recordWindow = {
-        start: new Date(windowStart),
-        end: new Date(windowEnd),
-      };
+      const nextSlotAt = atLocalDate(date, slot.nextMinutes);
+      if (nowAt < slotAt || nowAt >= nextSlotAt) {
+        continue;
+      }
+      // 次の時刻より前に判定しているため、数える記録は必ず範囲の終わりより前になる
+      if (feedingTimes.some((at) => at >= windowStart && at < recordedUntil)) {
+        continue;
+      }
+
       const dateKey = localDateKey(date);
       const base = {
         householdId,
         referenceId: schedule.id,
-        dueAt: new Date(slotAt),
         time: schedule.time,
+        recordWindow: {
+          start: new Date(windowStart),
+          end: new Date(nextSlotAt),
+        },
       };
-
-      // 時刻の通知は、猶予の間かリマインダーの時刻までの早いほうまで出す（時刻が近いと猶予が
-      // リマインダーの時刻を越え、1 回の実行で時刻の通知とリマインダーの両方を出してしまうため）
-      if (
-        schedule.notifyAtTime &&
-        nowAt >= slotAt &&
-        nowAt < Math.min(slotAt + FEEDING_NOTIFY_GRACE_MS, reminderAt)
-      ) {
-        if (!isRecordedIn(recordWindow)) {
+      const reminderCount = Math.floor(
+        (nowAt - slotAt) / FEEDING_REMINDER_INTERVAL_MS,
+      );
+      if (reminderCount === 0) {
+        if (schedule.notifyAtTime) {
           candidates.push({
             ...base,
             kind: "feeding_time",
             dedupeKey: `household:${householdId}:feeding_time:${schedule.id}:${dateKey}`,
-            recordWindow,
+            dueAt: new Date(slotAt),
           });
         }
-      }
-
-      if (
-        schedule.remindIfNotRecorded &&
-        nowAt >= reminderAt &&
-        nowAt < reminderAt + FEEDING_NOTIFY_GRACE_MS
-      ) {
-        // リマインダーの時刻は範囲の終わりより前になりうるため、そこから判定する時刻までの記録も
-        // 数える。範囲の終わり（次の時刻との中間）以降の記録は次の時刻の記録のため数えない
-        if (!isRecordedIn(recordWindow)) {
-          candidates.push({
-            ...base,
-            kind: "feeding_not_recorded",
-            dedupeKey: `household:${householdId}:feeding_not_recorded:${schedule.id}:${dateKey}`,
-            recordWindow,
-          });
-        }
+      } else if (schedule.remindIfNotRecorded) {
+        candidates.push({
+          ...base,
+          kind: "feeding_not_recorded",
+          dedupeKey: `household:${householdId}:feeding_not_recorded:${schedule.id}:${dateKey}`,
+          dueAt: new Date(
+            slotAt + reminderCount * FEEDING_REMINDER_INTERVAL_MS,
+          ),
+          reminderCount,
+        });
       }
     }
   }

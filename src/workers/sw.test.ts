@@ -33,7 +33,13 @@ function loadServiceWorker() {
   const run = new Function("self", "clients", "caches", "fetch", source);
   run(self, clients, caches, fetch);
 
-  return { listeners, clients, cache, fetch };
+  return {
+    listeners,
+    clients,
+    cache,
+    fetch,
+    showNotification: self.registration.showNotification,
+  };
 }
 
 describe("sw.js install", () => {
@@ -141,5 +147,39 @@ describe("sw.js notificationclick", () => {
 
     expect(otherClient.focus).not.toHaveBeenCalled();
     expect(clients.openWindow).toHaveBeenCalledWith("/cats/123");
+  });
+});
+
+describe("sw.js push", () => {
+  function push(payload: unknown) {
+    const { listeners, showNotification } = loadServiceWorker();
+    const handler = listeners.get("push");
+    if (!handler) {
+      throw new Error("push リスナーが登録されていません");
+    }
+    handler({ data: { json: () => payload }, waitUntil: vi.fn() });
+    return showNotification;
+  }
+
+  it("tag があれば、同じ tag の通知を置き換えて知らせ直す", () => {
+    expect(
+      push({ title: "題", body: "本文", url: "/cats", tag: "notification-1" }),
+    ).toHaveBeenCalledWith("題", {
+      body: "本文",
+      icon: "/icons/icon-192.png",
+      data: { url: "/cats" },
+      tag: "notification-1",
+      renotify: true,
+    });
+  });
+
+  it("tag がなければ renotify を付けない（付けると表示に失敗する）", () => {
+    expect(
+      push({ title: "題", body: "本文", url: "/cats" }),
+    ).toHaveBeenCalledWith("題", {
+      body: "本文",
+      icon: "/icons/icon-192.png",
+      data: { url: "/cats" },
+    });
   });
 });

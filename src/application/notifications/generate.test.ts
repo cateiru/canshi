@@ -1,32 +1,28 @@
 // @vitest-environment node
 
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/sql-js";
-import { migrate } from "drizzle-orm/sql-js/migrator";
-import initSqlJs from "sql.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { getDb } from "@/db/client";
 import {
   cats,
   feedingRecords,
   feedingSchedules,
   households,
   notifications,
+  pushDeliveries,
+  pushSubscriptions,
   symptoms,
 } from "@/db/schema";
-import { TEST_D1 } from "@/db/testing/testDb";
+import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 
-// `queries.test.ts` と同様に、`generate.ts` などが呼ぶ `getDb` 自体をこのテスト用の db に差し替える
-let db: ReturnType<typeof getDb>;
-vi.mock("@/db/client", () => ({
-  getDb: () => db,
-}));
+let db: TestDb;
+vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
 const { generateNotifications } = await import("./generate");
 const {
   createNotificationGenerationRepository,
   insertHouseholdNotification,
   insertSymptomOngoingNotification,
+  resendFeedingReminder,
 } = await import(
   "@/infrastructure/notifications/notificationGenerationRepository"
 );
@@ -38,11 +34,7 @@ const {
  */
 describe("generateNotifications（症状の確認通知）", () => {
   beforeAll(async () => {
-    const SQL = await initSqlJs();
-    db = drizzle(new SQL.Database()) as unknown as ReturnType<typeof getDb>;
-    await migrate(db as unknown as ReturnType<typeof drizzle>, {
-      migrationsFolder: "./drizzle",
-    });
+    ({ db } = await createTestDb());
   });
 
   async function listSymptomNotifications(symptomId: string) {
@@ -325,8 +317,8 @@ describe("generateNotifications（ごはんの時間）", () => {
     expect(reminder).toMatchObject({
       catId: null,
       householdId: household.id,
-      title: "ごはんはあげましたか？",
-      body: "07:00のごはんの記録がありません。あげていたら記録しておきましょう",
+      title: "ごはんあげましたか？",
+      body: "07:00のごはんの時間から1時間たちましたが、記録がありません。あげていたら記録しておきましょう",
       url: `/households/${household.id}/feeding-records/new`,
     });
 
@@ -367,6 +359,128 @@ describe("generateNotifications（ごはんの時間）", () => {
     expect(await listFeedingNotifications(household.id)).toEqual([
       "feeding_time",
     ]);
+  });
+
+  /** その家の、記録がないときのリマインダー */
+  async function findReminders(householdId: string) {
+    const rows = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.householdId, householdId));
+    return rows.filter((row) => row.kind === "feeding_not_recorded");
+  }
+
+  it("記録がない間は、1 件のリマインダーを 1 時間ごとに書き換え、未読・未送信に戻す", async () => {
+    const { household } = await setupHousehold("急かす家", ["そら"]);
+    const [subscription] = await db
+      .insert(pushSubscriptions)
+      .values({
+        endpoint: "https://push.example.com/hourly",
+        p256dh: "p256dh",
+        auth: "auth",
+      })
+      .returning();
+    const listDeliveries = (notificationId: string) =>
+      db
+        .select()
+        .from(pushDeliveries)
+        .where(eq(pushDeliveries.notificationId, notificationId));
+
+    // JST 2026-10-01 08:00 に 1 回目を作り、送信して読んだ
+    await generateNotifications(new Date("2026-09-30T23:00:00.000Z"), TEST_D1);
+    const [first] = await findReminders(household.id);
+    const sentAt = new Date("2026-09-30T23:01:00.000Z");
+    const markSent = async () => {
+      await db
+        .insert(pushDeliveries)
+        .values({ notificationId: first.id, subscriptionId: subscription.id });
+      await db
+        .update(notifications)
+        .set({ pushedAt: sentAt, readAt: sentAt })
+        .where(eq(notifications.id, first.id));
+    };
+    await markSent();
+
+    // JST 08:15 の実行では、同じ回のため送り直さない
+    await generateNotifications(new Date("2026-09-30T23:15:00.000Z"), TEST_D1);
+    expect(await findReminders(household.id)).toEqual([
+      { ...first, pushedAt: sentAt, readAt: sentAt },
+    ]);
+    expect(await listDeliveries(first.id)).toHaveLength(1);
+
+    // JST 09:00・10:00
+    for (const [now, title, dueAt] of [
+      [
+        "2026-10-01T00:00:00.000Z",
+        "ごはんがまだ記録されていないようです",
+        "2026-10-01T09:00:00.000Z",
+      ],
+      [
+        "2026-10-01T01:00:00.000Z",
+        "そらがごはんを欲しがっています",
+        "2026-10-01T10:00:00.000Z",
+      ],
+    ]) {
+      await generateNotifications(new Date(now), TEST_D1);
+      expect(await findReminders(household.id)).toEqual([
+        expect.objectContaining({
+          id: first.id,
+          title,
+          dueAt: new Date(dueAt),
+          status: "pending",
+          readAt: null,
+          pushedAt: null,
+        }),
+      ]);
+      expect(await listDeliveries(first.id)).toEqual([]);
+
+      // 同じ回をもう一度実行しても、送信済みのものを未送信に戻さない
+      await markSent();
+      await generateNotifications(new Date(now), TEST_D1);
+      expect(await findReminders(household.id)).toEqual([
+        expect.objectContaining({ title, pushedAt: sentAt }),
+      ]);
+      expect(await listDeliveries(first.id)).toHaveLength(1);
+      await db.delete(pushDeliveries);
+    }
+  });
+
+  it.each(["done", "dismissed", "snoozed"] as const)(
+    "リマインダーを %s にしたら、その回はもう送り直さない",
+    async (status) => {
+      const { household } = await setupHousehold(`応えた家（${status}）`, [
+        "そら",
+      ]);
+      // JST 2026-10-02 08:00
+      await generateNotifications(
+        new Date("2026-10-01T23:00:00.000Z"),
+        TEST_D1,
+      );
+      await db
+        .update(notifications)
+        .set({
+          status,
+          snoozedUntil:
+            status === "snoozed" ? new Date("2026-10-02T23:10:00.000Z") : null,
+        })
+        .where(eq(notifications.householdId, household.id));
+      const before = await findReminders(household.id);
+
+      // JST 09:00
+      await generateNotifications(
+        new Date("2026-10-02T00:00:00.000Z"),
+        TEST_D1,
+      );
+      expect(await findReminders(household.id)).toEqual(before);
+    },
+  );
+
+  it("1 回目を作っていない回では、2 回目からのリマインダーを作らない（過ぎた時間を登録した直後など）", async () => {
+    const { household } = await setupHousehold("あとから登録した家", ["そら"]);
+
+    // JST 2026-10-03 10:30
+    await generateNotifications(new Date("2026-10-03T01:30:00.000Z"), TEST_D1);
+    expect(await listFeedingNotifications(household.id)).toEqual([]);
   });
 
   it("スケジュール実行の予定時刻より後に記録されていれば、遅れて実行してもリマインダーを出さない", async () => {
@@ -462,16 +576,17 @@ describe("insertHouseholdNotification", () => {
       kind: "feeding_not_recorded" as const,
       referenceId: schedule.id,
       dedupeKey: `household:${household.id}:feeding_not_recorded:${schedule.id}:2026-09-25`,
-      dueAt: new Date("2026-09-25T07:00:00.000Z"),
+      dueAt: new Date("2026-09-25T08:00:00.000Z"),
       time: "07:00",
+      reminderCount: 1,
       recordWindow: {
         start: new Date("2026-09-24T19:00:00.000Z"),
         end: new Date("2026-09-25T19:00:00.000Z"),
       },
     };
     const message = {
-      title: "ごはんはあげましたか？",
-      body: "07:00のごはんの記録がありません。あげていたら記録しておきましょう",
+      title: "ごはんあげましたか？",
+      body: "07:00のごはんの時間から1時間たちましたが、記録がありません。あげていたら記録しておきましょう",
       url: `/cats/${cat.id}/feeding-records/new`,
     };
     return { household, cat, schedule, candidate, message };
@@ -594,5 +709,79 @@ describe("insertHouseholdNotification", () => {
     await insertHouseholdNotification(db, candidate, message);
 
     expect(await listByHousehold(household.id)).toEqual([]);
+  });
+});
+
+/** 判定してから送り直すまでの間に、ごはんが記録された・ごはんの時間がオフにされた場合も、送り直さない */
+describe("resendFeedingReminder", () => {
+  async function setup() {
+    const [household] = await db
+      .insert(households)
+      .values({ name: "送り直す家" })
+      .returning();
+    const [cat] = await db
+      .insert(cats)
+      .values({ name: "はな", sex: "female", householdId: household.id })
+      .returning();
+    const [schedule] = await db
+      .insert(feedingSchedules)
+      .values({ householdId: household.id, time: "07:00" })
+      .returning();
+    const first = {
+      householdId: household.id,
+      kind: "feeding_not_recorded" as const,
+      referenceId: schedule.id,
+      dedupeKey: `household:${household.id}:feeding_not_recorded:${schedule.id}:2026-09-25`,
+      dueAt: new Date("2026-09-25T08:00:00.000Z"),
+      time: "07:00",
+      reminderCount: 1,
+      recordWindow: {
+        start: new Date("2026-09-24T19:00:00.000Z"),
+        end: new Date("2026-09-26T07:00:00.000Z"),
+      },
+    };
+    const message = { title: "1 回目", body: "本文", url: "/" };
+    await insertHouseholdNotification(db, first, message);
+    const second = {
+      ...first,
+      dueAt: new Date("2026-09-25T09:00:00.000Z"),
+      reminderCount: 2,
+    };
+    const resend = () =>
+      resendFeedingReminder(db, second, { ...message, title: "2 回目" });
+    const readTitle = async () => {
+      const [row] = await db
+        .select({ title: notifications.title })
+        .from(notifications)
+        .where(eq(notifications.dedupeKey, first.dedupeKey));
+      return row.title;
+    };
+    return { cat, schedule, resend, readTitle };
+  }
+
+  it("条件を満たしていれば、文言を書き換える", async () => {
+    const { resend, readTitle } = await setup();
+    await resend();
+    expect(await readTitle()).toBe("2 回目");
+  });
+
+  it("判定後にごはんが記録されていれば、書き換えない", async () => {
+    const { cat, resend, readTitle } = await setup();
+    await db.insert(feedingRecords).values({
+      catId: cat.id,
+      occurredAt: new Date("2026-09-25T08:55:00.000Z"),
+    });
+    await resend();
+    expect(await readTitle()).toBe("1 回目");
+  });
+
+  it("判定後にリマインダーがオフにされていれば、書き換えない", async () => {
+    const { schedule, resend, readTitle } = await setup();
+    await db
+      .update(feedingSchedules)
+      .set({ remindIfNotRecorded: false })
+      .where(eq(feedingSchedules.id, schedule.id));
+    await resend();
+    expect(await readTitle()).toBe("1 回目");
   });
 });

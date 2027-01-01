@@ -87,7 +87,9 @@ describe("buildHouseholdNotificationMessage", () => {
 
   it("feeding_time の文言を組み立て、家のごはん記録の画面へ遷移する", () => {
     expect(
-      buildHouseholdNotificationMessage({ ...base, kind: "feeding_time" }),
+      buildHouseholdNotificationMessage({ ...base, kind: "feeding_time" }, [
+        "しろ",
+      ]),
     ).toEqual({
       title: "ごはんの時間です",
       body: "07:00のごはんの時間になりました。ごはんをあげたら記録しておきましょう",
@@ -95,17 +97,48 @@ describe("buildHouseholdNotificationMessage", () => {
     });
   });
 
+  function buildReminder(
+    reminderCount: number,
+    catNames: [string, ...string[]] = ["しろ"],
+  ) {
+    return buildHouseholdNotificationMessage(
+      { ...base, kind: "feeding_not_recorded", reminderCount },
+      catNames,
+    );
+  }
+
   it("feeding_not_recorded の文言を組み立て、家のごはん記録の画面へ遷移する", () => {
-    expect(
-      buildHouseholdNotificationMessage({
-        ...base,
-        kind: "feeding_not_recorded",
-        time: "19:00",
-      }),
-    ).toEqual({
-      title: "ごはんはあげましたか？",
-      body: "19:00のごはんの記録がありません。あげていたら記録しておきましょう",
+    expect(buildReminder(1)).toEqual({
+      title: "ごはんあげましたか？",
+      body: "07:00のごはんの時間から1時間たちましたが、記録がありません。あげていたら記録しておきましょう",
       url: "/households/household-1/feeding-records/new",
     });
+  });
+
+  it("feeding_not_recorded は、回が進むほど急かすタイトルにし、最後まで進んだら最後のものを使う", () => {
+    expect(
+      Array.from({ length: 10 }, (_, index) => buildReminder(index + 1).title),
+    ).toEqual([
+      "ごはんあげましたか？",
+      "ごはんがまだ記録されていないようです",
+      "しろがごはんを欲しがっています",
+      "いますぐしろにごはんをあげましょう",
+      "しろはおなかがぺこぺこです",
+      "しろがずっとごはんを待っています",
+      "しろのごはんを忘れていませんか？",
+      "しろはもう待ちきれません！いますぐごはんをあげてください",
+      "しろはもう待ちきれません！いますぐごはんをあげてください",
+      "しろはもう待ちきれません！いますぐごはんをあげてください",
+    ]);
+    expect(buildReminder(10).body).toContain("10時間たちました");
+  });
+
+  it("feeding_not_recorded のタイトルは、家の猫の数で呼び方を変える", () => {
+    expect(buildReminder(3, ["しろ", "ちゃい"]).title).toBe(
+      "しろとちゃいがごはんを欲しがっています",
+    );
+    expect(buildReminder(3, ["しろ", "ちゃい", "みけ"]).title).toBe(
+      "しろたちがごはんを欲しがっています",
+    );
   });
 });

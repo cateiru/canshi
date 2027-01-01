@@ -115,7 +115,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 // `29` の Web Push。通知本文は `src/domain/notifications/messages.ts` が
-// 生成した { title, body, url } を JSON でそのまま送っている（`src/infrastructure/push/sendPush.ts`）
+// 生成した { title, body, url } に tag（通知の ID）を足し、JSON で送っている（`src/infrastructure/push/sendPush.ts`）
 self.addEventListener("push", (event) => {
   if (!event.data) {
     return;
@@ -133,6 +133,8 @@ self.addEventListener("push", (event) => {
       body: payload.body,
       icon: "/icons/icon-192.png",
       data: { url: payload.url },
+      // 同じ tag の通知は置き換わる。置き換えるときも音・振動で知らせる（renotify は tag がないと失敗する）
+      ...(payload.tag ? { tag: payload.tag, renotify: true } : {}),
     }),
   );
 });
