@@ -8,8 +8,8 @@ type SessionLogoutButtonProps = {
   sessionId: string;
   /** 確認ダイアログに表示する端末名 */
   deviceName: string;
-  /** 確認ダイアログに表示するログイン日時。同じ端末名が並んだときに見分けるため */
-  loggedInAt: string;
+  /** 確認ダイアログに表示する最終アクセス日。同じ端末名が並んだときに見分けるため */
+  lastAccessedOn: string;
   /** 端末の一覧を読み直す */
   reload: () => Promise<void>;
 };
@@ -20,7 +20,7 @@ type SessionLogoutButtonProps = {
 export function SessionLogoutButton({
   sessionId,
   deviceName,
-  loggedInAt,
+  lastAccessedOn,
   reload,
 }: SessionLogoutButtonProps) {
   const [open, setOpen] = useState(false);
@@ -51,7 +51,7 @@ export function SessionLogoutButton({
         onClose={() => setOpen(false)}
       >
         <p>
-          {loggedInAt} にログインした「{deviceName}
+          最終アクセス日が {lastAccessedOn} の「{deviceName}
           」をログアウトします。続けて使うには、その端末でもう一度ログインしてください。
         </p>
         <div className={styles.actions}>

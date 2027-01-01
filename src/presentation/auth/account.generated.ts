@@ -6,7 +6,7 @@ export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' |
 export type AccountSettingsPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AccountSettingsPageQuery = { viewer: { id: string, name: string, iconImage: { id: string } | null, loginSessions: Array<{ id: string, deviceName: string, isCurrent: boolean, loggedInAt: string }> } };
+export type AccountSettingsPageQuery = { viewer: { id: string, name: string, iconImage: { id: string } | null, loginSessions: Array<{ id: string, deviceName: string, isCurrent: boolean, lastAccessedAt: string }> } };
 
 export type LogoutMutationVariables = Exact<{ [key: string]: never; }>;
 
@@ -56,7 +56,7 @@ export const AccountSettingsPageDocument = new TypedDocumentString(`
       id
       deviceName
       isCurrent
-      loggedInAt
+      lastAccessedAt
     }
   }
 }

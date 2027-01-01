@@ -15,7 +15,7 @@ import { useGraphqlQuery } from "@/presentation/graphql/client/useGraphqlQuery";
 import { RecordPageHeading } from "@/presentation/shared/RecordPageHeading";
 import { Surface } from "@/presentation/shared/Surface";
 import { UserAvatar } from "@/presentation/users/UserAvatar";
-import { formatDateTimeUtc, getNaiveUtcNow } from "@/shared/datetime";
+import { getNaiveUtcNow, splitDateTimeUtc } from "@/shared/datetime";
 import styles from "./AccountSettingsPage.module.css";
 import {
   AccountSettingsPageDocument,
@@ -142,14 +142,14 @@ function LoginSessions({
         <thead>
           <tr>
             <th scope="col">端末</th>
-            <th scope="col">ログイン日時</th>
+            <th scope="col">最終アクセス日</th>
             <TableActionHeader />
           </tr>
         </thead>
         <tbody>
           {sessions.map(({ id, deviceName, isCurrent, ...session }) => {
-            const loggedInAt = formatDateTimeUtc(
-              getNaiveUtcNow(new Date(session.loggedInAt)),
+            const { date: lastAccessedOn } = splitDateTimeUtc(
+              getNaiveUtcNow(new Date(session.lastAccessedAt)),
             );
             return (
               <tr key={id}>
@@ -159,13 +159,13 @@ function LoginSessions({
                     {isCurrent ? <Badge color="accent">この端末</Badge> : null}
                   </span>
                 </th>
-                <td className={styles.loggedInAt}>{loggedInAt}</td>
+                <td className={styles.lastAccessedOn}>{lastAccessedOn}</td>
                 <TableActionCell>
                   {isCurrent ? null : (
                     <SessionLogoutButton
                       sessionId={id}
                       deviceName={deviceName}
-                      loggedInAt={loggedInAt}
+                      lastAccessedOn={lastAccessedOn}
                       reload={reload}
                     />
                   )}
