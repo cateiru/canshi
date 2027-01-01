@@ -17,6 +17,7 @@ import {
   feedingRecords,
   feedingSchedules,
   notifications,
+  pushDeliveries,
   shampooRecords,
   symptoms,
   weightRecords,
@@ -25,6 +26,7 @@ import { NOTIFY_TIMEZONE } from "@/domain/notifications/defaults";
 import type { NotificationMessage } from "@/domain/notifications/messages";
 import type { NotificationGenerationRepository } from "@/domain/notifications/notificationGenerationRepository";
 import type {
+  FeedingNotRecordedCandidate,
   FeedingScheduleForRule,
   HouseholdNotificationCandidate,
   OpenSymptom,
@@ -111,24 +113,21 @@ export async function listRecentFeedingAtsByCat(
 }
 
 /**
- * 家についての通知（ごはんの時間）を、条件をもう一度確かめたうえで INSERT する。
- * 記録を読んでから INSERT するまでの間に、別のリクエストでごはんが記録されたり、ごはんの時間が
- * 削除・オフにされたりすることがある。そのまま INSERT すると、もう不要な通知が残って Push まで
+ * 家についての通知（ごはんの時間）を出してよいごはんの時間（`feeding_schedules` の行）に一致する条件。
+ * 記録を読んでから通知を書くまでの間に、別のリクエストでごはんが記録されたり、ごはんの時間が
+ * 削除・オフにされたりすることがある。そのまま書くと、もう不要な通知が残って Push まで
  * 送られてしまう。家の最後の猫が削除された・メモリーへ移された場合も、その片付け（
- * `dismissFeedingNotificationsOfCatlessHouseholds`）の後に INSERT されると通知が残ってしまう。
- * ごはんの時間がまだ有効で、家に記録できる猫がいて、範囲内に家の猫のごはん記録がないことの確認と INSERT を
- * 1 つの `INSERT ... SELECT` にし、両者の間に更新が割り込まないようにする。
- * 記録は判定した時刻（スケジュール実行の予定時刻）ではなく、INSERT する時点（`now`）までのものを
+ * `dismissFeedingNotificationsOfCatlessHouseholds`）の後に書かれると通知が残ってしまう。
+ * ごはんの時間がまだ有効で、家に記録できる猫がいて、範囲内に家の猫のごはん記録がないことの確認を、
+ * 通知を書く文の条件に入れ、両者の間に更新が割り込まないようにする。
+ * 記録は判定した時刻（スケジュール実行の予定時刻）ではなく、書く時点（`now`）までのものを
  * 数える。ステップが遅れたり再試行されたりして判定した時刻より後に記録された場合も、その記録の
- * 保存時にはまだ通知がなく完了にできないため、ここで作らないようにする。
- * INSERT ... SELECT では `$defaultFn` や SQL の既定値が効かないため、全カラムの値をテーブル定義の
- * 順に明示する（`insertSymptomOngoingNotification` と同じ方式）
+ * 保存時にはまだ通知がなく完了にできないため、ここで書かないようにする
  */
-export async function insertHouseholdNotification(
+function stillUnfedSchedule(
   db: Db,
   candidate: HouseholdNotificationCandidate,
-  message: NotificationMessage,
-  now: Date = new Date(),
+  now: Date,
 ) {
   const recordedUntil = new Date(
     Math.min(
@@ -140,6 +139,58 @@ export async function insertHouseholdNotification(
     candidate.kind === "feeding_time"
       ? feedingSchedules.notifyAtTime
       : feedingSchedules.remindIfNotRecorded;
+  return and(
+    eq(feedingSchedules.id, candidate.referenceId),
+    eq(feedingSchedules.householdId, candidate.householdId),
+    eq(enabledColumn, true),
+    // 記録できる猫（メモリーへ移していない猫）がいる家にだけ出す
+    exists(
+      db
+        .select({ exists: sql`1` })
+        .from(cats)
+        .where(
+          and(
+            eq(cats.householdId, candidate.householdId),
+            isNull(cats.memorialDate),
+          ),
+        ),
+    ),
+    notExists(
+      db
+        // 存在だけを見るので、インデックスにない列を選ばずに索引だけで判定させる
+        .select({ exists: sql`1` })
+        .from(feedingRecords)
+        .where(
+          and(
+            // JOIN ではなく猫 id で絞り、インデックスを猫ごとに範囲検索させる
+            // （`listRecentFeedingAtsByCat` と同じ理由）
+            inArray(
+              feedingRecords.catId,
+              db
+                .select({ id: cats.id })
+                .from(cats)
+                .where(eq(cats.householdId, candidate.householdId)),
+            ),
+            gte(feedingRecords.occurredAt, candidate.recordWindow.start),
+            lt(feedingRecords.occurredAt, recordedUntil),
+            isNull(feedingRecords.deletedAt),
+          ),
+        ),
+    ),
+  );
+}
+
+/**
+ * 家についての通知（ごはんの時間）を、条件（`stillUnfedSchedule`）をもう一度確かめたうえで INSERT する。
+ * INSERT ... SELECT では `$defaultFn` や SQL の既定値が効かないため、全カラムの値をテーブル定義の
+ * 順に明示する（`insertSymptomOngoingNotification` と同じ方式）
+ */
+export async function insertHouseholdNotification(
+  db: Db,
+  candidate: HouseholdNotificationCandidate,
+  message: NotificationMessage,
+  now: Date = new Date(),
+) {
   await db
     .insert(notifications)
     .select(
@@ -166,52 +217,66 @@ export async function insertHouseholdNotification(
           updatedAt: sql`(unixepoch())`.as("updatedAt"),
         })
         .from(feedingSchedules)
-        .where(
-          and(
-            eq(feedingSchedules.id, candidate.referenceId),
-            eq(feedingSchedules.householdId, candidate.householdId),
-            eq(enabledColumn, true),
-            // 記録できる猫（メモリーへ移していない猫）がいる家にだけ作る
-            exists(
-              db
-                .select({ exists: sql`1` })
-                .from(cats)
-                .where(
-                  and(
-                    eq(cats.householdId, candidate.householdId),
-                    isNull(cats.memorialDate),
-                  ),
-                ),
-            ),
-            notExists(
-              db
-                // 存在だけを見るので、インデックスにない列を選ばずに索引だけで判定させる
-                .select({ exists: sql`1` })
-                .from(feedingRecords)
-                .where(
-                  and(
-                    // JOIN ではなく猫 id で絞り、インデックスを猫ごとに範囲検索させる
-                    // （`listRecentFeedingAtsByCat` と同じ理由）
-                    inArray(
-                      feedingRecords.catId,
-                      db
-                        .select({ id: cats.id })
-                        .from(cats)
-                        .where(eq(cats.householdId, candidate.householdId)),
-                    ),
-                    gte(
-                      feedingRecords.occurredAt,
-                      candidate.recordWindow.start,
-                    ),
-                    lt(feedingRecords.occurredAt, recordedUntil),
-                    isNull(feedingRecords.deletedAt),
-                  ),
-                ),
-            ),
-          ),
-        ),
+        .where(stillUnfedSchedule(db, candidate, now)),
     )
     .onConflictDoNothing({ target: notifications.dedupeKey });
+}
+
+/**
+ * ごはんのリマインダーの 2 回目から。1 回目に作った通知が未対応のままなら、文言を今回のものに書き換え、
+ * 未読・未送信に戻して Push を送り直させる。1 時間ごとに行を足すと、通知センターが同じごはんの通知で
+ * 埋まり、どれかを完了にしても次が届いてしまうため、1 回のごはんにつき 1 行を使い続ける。
+ *
+ * - 完了・無視・延期にした通知は変えない。利用者が応えたら、その回のリマインダーは止まる
+ * - 1 回目の行がなければ何もしない。過ぎた時間のごはんの時間を登録した直後に、急かす文言から始まらないようにする
+ * - `due_at`（リマインダーの予定の時刻）が今回より前の行だけを変える。スケジュール実行が 1 時間に何度も
+ *   動いたり、ステップが再試行されたりしても、送り直すのは 1 度だけになる
+ * - Push の送信済みの記録（`push_deliveries`）は、延期（`snooze`）と同じく消さないと送り直されない。
+ *   更新の後は条件が偽になるため、先に消す
+ * - メールの送信済みの記録（`email_deliveries`）は残し、メールは 1 回のごはんにつき 1 通にする。1 日に送れる数
+ *   （`MAX_EMAILS_PER_DAY`）をすべての利用者で分け合っているため
+ */
+export async function resendFeedingReminder(
+  db: Db,
+  candidate: FeedingNotRecordedCandidate,
+  message: NotificationMessage,
+  now: Date = new Date(),
+) {
+  const isOutdated = and(
+    eq(notifications.dedupeKey, candidate.dedupeKey),
+    eq(notifications.status, "pending"),
+    lt(notifications.dueAt, candidate.dueAt),
+    exists(
+      db
+        .select({ exists: sql`1` })
+        .from(feedingSchedules)
+        .where(stillUnfedSchedule(db, candidate, now)),
+    ),
+  );
+  await db.batch([
+    db
+      .delete(pushDeliveries)
+      .where(
+        inArray(
+          pushDeliveries.notificationId,
+          db
+            .select({ id: notifications.id })
+            .from(notifications)
+            .where(isOutdated),
+        ),
+      ),
+    db
+      .update(notifications)
+      .set({
+        title: message.title,
+        body: message.body,
+        dueAt: candidate.dueAt,
+        readAt: null,
+        pushedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(isOutdated),
+  ]);
 }
 
 /**
@@ -426,5 +491,8 @@ export function createNotificationGenerationRepository(
 
     insertHouseholdNotification: (candidate, message) =>
       insertHouseholdNotification(db, candidate, message),
+
+    resendFeedingReminder: (candidate, message) =>
+      resendFeedingReminder(db, candidate, message),
   };
 }

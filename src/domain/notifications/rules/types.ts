@@ -106,9 +106,9 @@ type BaseHouseholdCandidate = {
   time: string;
   /**
    * この回のごはんの記録を探す範囲（naive UTC、`start` を含み `end` を含まない）。前の時刻との
-   * 中間から次の時刻との中間まで。先の日時で入力された記録を数えないよう、判定するときと
-   * INSERT するときに、それぞれの時点までに範囲を狭めて使う（`feedingRecordedUntil`）。判定した後に
-   * 記録が追加された場合に通知を作らないよう、INSERT するときにも使う
+   * 中間から次の時刻まで。先の日時で入力された記録を数えないよう、判定するときと
+   * 書き込むときに、それぞれの時点までに範囲を狭めて使う（`feedingRecordedUntil`）。判定した後に
+   * 記録が追加された場合に通知を出さないよう、書き込むときにも使う
    */
   recordWindow: { start: Date; end: Date };
 };
@@ -119,6 +119,8 @@ export type FeedingTimeCandidate = BaseHouseholdCandidate & {
 
 export type FeedingNotRecordedCandidate = BaseHouseholdCandidate & {
   kind: "feeding_not_recorded";
+  /** ごはんの時刻から何回目のリマインダーか（1 から）。回が進むほど、急かす文言にする */
+  reminderCount: number;
 };
 
 export type HouseholdNotificationCandidate =

@@ -48,20 +48,24 @@ describe("evaluateFeedingSchedule", () => {
         dedupeKey: "household:home:feeding_time:morning:2026-09-11",
         dueAt: new Date("2026-09-11T07:00:00.000Z"),
         time: "07:00",
-        // 範囲は前の時刻との中間から次の時刻との中間まで（判定した時刻では切らない）
+        // 範囲は前の時刻との中間から次の時刻まで（判定した時刻では切らない）
         recordWindow: {
           start: new Date("2026-09-11T01:00:00.000Z"),
-          end: new Date("2026-09-11T13:00:00.000Z"),
+          end: new Date("2026-09-11T19:00:00.000Z"),
         },
       },
     ]);
   });
 
   it("ごはんの時刻より前は通知しない", () => {
-    // 日本時間 06:45
-    expect(evaluate("2026-09-10T21:45:00.000Z", [morning, evening])).toEqual(
-      [],
-    );
+    // 日本時間 06:45。前の日の 19:00 の回は記録済み
+    expect(
+      evaluate(
+        "2026-09-10T21:45:00.000Z",
+        [morning, evening],
+        ["2026-09-10T19:10:00.000Z"],
+      ),
+    ).toEqual([]);
   });
 
   it("時刻を 1 時間以上過ぎたら、ごはんの時間の通知は出さない（設定した直後に古い通知を出さない）", () => {
@@ -71,10 +75,13 @@ describe("evaluateFeedingSchedule", () => {
         (c) => c.kind,
       ),
     ).toEqual(["feeding_not_recorded"]);
-    // リマインダーの時刻からも 1 時間以上過ぎた日本時間 09:00 には何も出さない
-    expect(evaluate("2026-09-11T00:00:00.000Z", [morning, evening])).toEqual(
-      [],
-    );
+    // リマインダーをオフにしていれば何も出さない
+    expect(
+      evaluate("2026-09-10T23:00:00.000Z", [
+        { ...morning, remindIfNotRecorded: false },
+        evening,
+      ]),
+    ).toEqual([]);
     // 日本時間 07:45 はまだ出す
     expect(
       evaluate("2026-09-10T22:45:00.000Z", [morning, evening]).map(
@@ -151,18 +158,19 @@ describe("evaluateFeedingSchedule", () => {
   });
 
   it("ごはんの時刻の 1 時間後になっても記録がなければ、リマインダーを返す", () => {
-    // 日本時間 08:00（07:00 の 1 時間後。19:00 との中間の 13:00 より早い）
+    // 日本時間 08:00（07:00 の 1 時間後）
     expect(evaluate("2026-09-10T23:00:00.000Z", [morning, evening])).toEqual([
       {
         householdId: "home",
         kind: "feeding_not_recorded",
         referenceId: "morning",
         dedupeKey: "household:home:feeding_not_recorded:morning:2026-09-11",
-        dueAt: new Date("2026-09-11T07:00:00.000Z"),
+        dueAt: new Date("2026-09-11T08:00:00.000Z"),
         time: "07:00",
+        reminderCount: 1,
         recordWindow: {
           start: new Date("2026-09-11T01:00:00.000Z"),
-          end: new Date("2026-09-11T13:00:00.000Z"),
+          end: new Date("2026-09-11T19:00:00.000Z"),
         },
       },
     ]);
@@ -219,59 +227,68 @@ describe("evaluateFeedingSchedule", () => {
     ).toEqual(["feeding_not_recorded"]);
   });
 
-  it("次の時刻との中間が 1 時間後より早ければ、中間でリマインダーを返す", () => {
-    const first = makeSchedule({ id: "first", time: "07:00" });
-    const second = makeSchedule({ id: "second", time: "08:00" });
-    // 07:00 と 08:00 の中間は 07:30。日本時間 07:30 に出す
-    expect(evaluate("2026-09-10T22:30:00.000Z", [first, second])).toEqual([
+  it("記録がない間は、次のごはんの時刻の前まで 1 時間ごとにリマインダーを返す", () => {
+    // 日本時間 2026-09-11 08:00 から 1 時間ずつ進める
+    const hourly = Array.from({ length: 12 }, (_, index) =>
+      evaluate(new Date(Date.UTC(2026, 8, 10, 23 + index)).toISOString(), [
+        morning,
+        evening,
+      ]).map((c) => [
+        c.referenceId,
+        c.kind === "feeding_not_recorded" ? c.reminderCount : c.kind,
+        c.dueAt.toISOString().slice(11, 16),
+      ]),
+    );
+    expect(hourly).toEqual([
+      ...Array.from({ length: 11 }, (_, index) => [
+        ["morning", index + 1, `${String(8 + index).padStart(2, "0")}:00`],
+      ]),
+      // 19:00 からは、夜の回の通知に切り替わる
+      [["evening", "feeding_time", "19:00"]],
+    ]);
+  });
+
+  it("1 時間の途中では、同じ回のリマインダーを返す（15 分ごとの実行で回を進めない）", () => {
+    // 日本時間 09:45
+    expect(evaluate("2026-09-11T00:45:00.000Z", [morning, evening])).toEqual([
       expect.objectContaining({
         kind: "feeding_not_recorded",
-        referenceId: "first",
-        recordWindow: {
-          start: new Date("2026-09-10T19:30:00.000Z"),
-          end: new Date("2026-09-11T07:30:00.000Z"),
-        },
+        reminderCount: 2,
+        dueAt: new Date("2026-09-11T09:00:00.000Z"),
+        // 何回目でも同じ通知を書き換えるため、dedupe_key は変わらない
+        dedupeKey: "household:home:feeding_not_recorded:morning:2026-09-11",
       }),
     ]);
-    // 日本時間 07:15 はまだ出さない
+  });
+
+  it("次の時刻との中間より後の記録でも、その回のリマインダーを止める", () => {
+    // 日本時間 15:00。中間の 13:00 より後の 14:20 に記録済み
+    const records = ["2026-09-11T14:20:00.000Z"];
     expect(
-      evaluate("2026-09-10T22:15:00.000Z", [first, second]).map((c) => [
+      evaluate("2026-09-11T06:00:00.000Z", [morning, evening], records),
+    ).toEqual([]);
+    // 次の回の記録としても数えるため、日本時間 19:00 の通知も出さない
+    expect(
+      evaluate("2026-09-11T10:00:00.000Z", [morning, evening], records),
+    ).toEqual([]);
+  });
+
+  it("次のごはんの時刻まで 1 時間以下なら、リマインダーは出さない", () => {
+    const first = makeSchedule({ id: "first", time: "07:00" });
+    const second = makeSchedule({ id: "second", time: "08:00" });
+    // 日本時間 07:45 は 07:00 の回、08:00 からは 08:00 の回の通知だけを出す
+    expect(
+      evaluate("2026-09-10T22:45:00.000Z", [first, second]).map((c) => [
         c.kind,
         c.referenceId,
       ]),
     ).toEqual([["feeding_time", "first"]]);
-  });
-
-  it("次の時刻との中間以降の記録は、前の時刻の範囲の記録として扱わない", () => {
-    const first = makeSchedule({ id: "first", time: "07:00" });
-    const second = makeSchedule({ id: "second", time: "08:00" });
-    // 07:00 の範囲は 07:30 まで。07:35 の記録は 08:00 の範囲の記録
-    const records = ["2026-09-11T07:35:00.000Z"];
-    // 日本時間 07:45 の実行（ごはんの時間を追加した直後など）でも、07:00 のリマインダーを出す
     expect(
-      evaluate("2026-09-10T22:45:00.000Z", [first, second], records).map(
-        (c) => [c.kind, c.referenceId],
-      ),
-    ).toEqual([["feeding_not_recorded", "first"]]);
-    // 日本時間 08:00 には、08:00 の範囲に記録があるため時間の通知を出さない
-    expect(
-      evaluate("2026-09-10T23:00:00.000Z", [first, second], records).filter(
-        (c) => c.referenceId === "second",
-      ),
-    ).toEqual([]);
-  });
-
-  it("範囲の終わり（次の時刻との中間）ちょうどの記録は、次の時刻の範囲に数える", () => {
-    const first = makeSchedule({ id: "first", time: "07:00" });
-    const second = makeSchedule({ id: "second", time: "08:00" });
-    // 日本時間 07:30 ちょうどの記録は 08:00 の範囲で、07:00 の範囲には含めない
-    expect(
-      evaluate(
-        "2026-09-10T22:30:00.000Z",
-        [first, second],
-        ["2026-09-11T07:30:00.000Z"],
-      ).map((c) => c.kind),
-    ).toEqual(["feeding_not_recorded"]);
+      evaluate("2026-09-10T23:00:00.000Z", [first, second]).map((c) => [
+        c.kind,
+        c.referenceId,
+      ]),
+    ).toEqual([["feeding_time", "second"]]);
   });
 
   it("リマインダーの時刻が翌日になる回は、ごはんの日付で重複を防ぐ", () => {
@@ -283,12 +300,13 @@ describe("evaluateFeedingSchedule", () => {
         kind: "feeding_not_recorded",
         referenceId: "late",
         dedupeKey: "household:home:feeding_not_recorded:late:2026-09-11",
-        dueAt: new Date("2026-09-11T23:30:00.000Z"),
+        dueAt: new Date("2026-09-12T00:30:00.000Z"),
         time: "23:30",
-        // 範囲は 07:00 と 23:30 の中間の 15:15 から、23:30 と翌日 07:00 の中間の 03:15 まで
+        reminderCount: 1,
+        // 範囲は 07:00 と 23:30 の中間の 15:15 から、翌日の 07:00 まで
         recordWindow: {
           start: new Date("2026-09-11T15:15:00.000Z"),
-          end: new Date("2026-09-12T03:15:00.000Z"),
+          end: new Date("2026-09-12T07:00:00.000Z"),
         },
       },
     ]);
@@ -305,7 +323,7 @@ describe("evaluateFeedingSchedule", () => {
     ]);
   });
 
-  it("時刻が 1 つだけなら、前後 12 時間を範囲にする", () => {
+  it("時刻が 1 つだけなら、12 時間前から翌日の同じ時刻までを範囲にする", () => {
     // 日本時間 08:00（07:00 の 1 時間後）
     expect(
       evaluate("2026-09-10T23:00:00.000Z", [morning]).map((c) => c.kind),
@@ -326,40 +344,16 @@ describe("evaluateFeedingSchedule", () => {
         ["2026-09-10T18:30:00.000Z"],
       ).map((c) => c.kind),
     ).toEqual(["feeding_not_recorded"]);
-  });
-
-  it("中間の時刻が 15 分刻みでなくても、次のスケジュール実行でリマインダーを返す", () => {
-    const first = makeSchedule({ id: "first", time: "07:00" });
-    const second = makeSchedule({ id: "second", time: "07:15" });
-    // 07:00 と 07:15 の中間は 07:07:30。日本時間 07:15 の実行で出す
-    expect(
-      evaluate("2026-09-10T22:15:00.000Z", [first, second]).map((c) => [
-        c.kind,
-        c.referenceId,
-      ]),
-    ).toEqual([
-      ["feeding_not_recorded", "first"],
-      ["feeding_time", "second"],
+    // 翌日 06:00 は 23 回目。07:00 からは次の回になる
+    expect(evaluate("2026-09-11T21:00:00.000Z", [morning])).toEqual([
+      expect.objectContaining({
+        reminderCount: 23,
+        dedupeKey: "household:home:feeding_not_recorded:morning:2026-09-11",
+      }),
     ]);
-  });
-
-  it("リマインダーの時刻（次の時刻との中間）を過ぎたら、猶予の途中でもごはんの時間の通知は出さない", () => {
-    const first = makeSchedule({ id: "first", time: "07:00" });
-    const second = makeSchedule({ id: "second", time: "07:15" });
-    // 07:00 の実行より後に時間を追加した場合、07:15 の実行では 07:00 の時刻の通知は 1 時間の
-    // 猶予内だが、中間（07:07:30）を過ぎているためリマインダーだけを出す
     expect(
-      evaluate("2026-09-10T22:15:00.000Z", [first, second])
-        .filter((c) => c.referenceId === "first")
-        .map((c) => c.kind),
-    ).toEqual(["feeding_not_recorded"]);
-    // 中間より前（日本時間 07:05）は時刻の通知を出す
-    expect(
-      evaluate("2026-09-10T22:05:00.000Z", [first, second]).map((c) => [
-        c.kind,
-        c.referenceId,
-      ]),
-    ).toEqual([["feeding_time", "first"]]);
+      evaluate("2026-09-11T22:00:00.000Z", [morning]).map((c) => c.dedupeKey),
+    ).toEqual(["household:home:feeding_time:morning:2026-09-12"]);
   });
 
   it("時刻の通知・リマインダーを無効にした時間は、それぞれ出さない", () => {

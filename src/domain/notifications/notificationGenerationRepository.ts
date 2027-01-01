@@ -1,5 +1,6 @@
 import type { NotificationMessage } from "./messages";
 import type {
+  FeedingNotRecordedCandidate,
   FeedingScheduleForRule,
   HouseholdNotificationCandidate,
   NotificationCandidate,
@@ -15,8 +16,8 @@ export type CatNotificationCandidate = Exclude<
 
 /**
  * 通知の生成（`generateNotifications`）が判定に使う記録を読み、まだ生成していない通知を
- * 書く先。書き込みはどれも `dedupe_key` が登録済みなら何もしないため、同じ候補を何度書いても
- * 重複しない。実装は `src/infrastructure/notifications/notificationGenerationRepository.ts`
+ * 書く先。書き込みは、`resendFeedingReminder` のほかは `dedupe_key` が登録済みなら何もしないため、
+ * 同じ候補を何度書いても重複しない。実装は `src/infrastructure/notifications/notificationGenerationRepository.ts`
  */
 export interface NotificationGenerationRepository {
   /** 全猫の未解消の症状を、確認通知の対応状況とあわせて猫 id ごとに読む */
@@ -47,6 +48,15 @@ export interface NotificationGenerationRepository {
    */
   insertHouseholdNotification(
     candidate: HouseholdNotificationCandidate,
+    message: NotificationMessage,
+  ): Promise<void>;
+  /**
+   * 前に書いたごはんのリマインダーが未対応のままなら、文言を今回のものに書き換え、未読・未送信に
+   * 戻して Push を送り直させる。書く条件は `insertHouseholdNotification` と同じ。完了・無視・延期に
+   * した通知は変えない。同じ回を何度書いても、送り直すのは 1 度だけ
+   */
+  resendFeedingReminder(
+    candidate: FeedingNotRecordedCandidate,
     message: NotificationMessage,
   ): Promise<void>;
 }

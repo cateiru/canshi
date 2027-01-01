@@ -68,13 +68,14 @@ export async function generateNotifications(
 }
 
 /**
- * 家についての通知（ごはんの時間）を判定し、まだ生成していない候補だけを書く。
+ * 家についての通知（ごはんの時間）を判定し、まだ生成していない候補だけを書く。記録がないときの
+ * リマインダーの 2 回目からは、新しく作らずに、1 回目に作った通知を書き換えて送り直す。
  * 猫のいない家（メモリーへ移した猫だけの家を含む）には出さない。ごはん記録は猫ごとのため、家の猫すべての記録をまとめて判定に使う
  */
 async function generateHouseholdNotifications(
   repository: NotificationGenerationRepository,
   now: Date,
-  cats: { id: string; householdId: string | null }[],
+  cats: { id: string; name: string; householdId: string | null }[],
 ): Promise<void> {
   const schedulesByHousehold =
     await repository.listFeedingSchedulesByHousehold();
@@ -84,10 +85,11 @@ async function generateHouseholdNotifications(
   const recentFeedingAtsByCat = await repository.listRecentFeedingAtsByCat(now);
 
   for (const [householdId, schedules] of schedulesByHousehold) {
-    const catIds = cats
+    // `cats` は登録の新しい順。通知では、先に登録した猫から名前を並べる
+    const [firstCat, ...otherCats] = cats
       .filter((cat) => cat.householdId === householdId)
-      .map((cat) => cat.id);
-    if (catIds.length === 0) {
+      .reverse();
+    if (!firstCat) {
       continue;
     }
 
@@ -96,10 +98,22 @@ async function generateHouseholdNotifications(
       now,
       NOTIFY_TIMEZONE,
       schedules,
-      catIds.flatMap((catId) => recentFeedingAtsByCat.get(catId) ?? []),
+      [firstCat, ...otherCats].flatMap(
+        ({ id }) => recentFeedingAtsByCat.get(id) ?? [],
+      ),
     );
     for (const candidate of candidates) {
-      const message = buildHouseholdNotificationMessage(candidate);
+      const message = buildHouseholdNotificationMessage(candidate, [
+        firstCat.name,
+        ...otherCats.map(({ name }) => name),
+      ]);
+      if (
+        candidate.kind === "feeding_not_recorded" &&
+        candidate.reminderCount > 1
+      ) {
+        await repository.resendFeedingReminder(candidate, message);
+        continue;
+      }
       await repository.insertHouseholdNotification(candidate, message);
     }
   }

@@ -69,11 +69,35 @@ export function buildNotificationMessage(
 }
 
 /**
- * 家についての通知の候補から、文言と遷移先 URL を組み立てる。遷移先は家の URL にし、開いたときの
- * 家の猫から記録画面を決める（`householdFeedingRecordPath` を参照）
+ * 記録がないときのリマインダーのタイトル。1 回目から順に使い、だんだん急かす。最後まで進んだら、
+ * 次のごはんの時刻まで最後のものを使う
+ */
+const FEEDING_REMINDER_TITLES: ((cats: string) => string)[] = [
+  () => "ごはんあげましたか？",
+  () => "ごはんがまだ記録されていないようです",
+  (cats) => `${cats}がごはんを欲しがっています`,
+  (cats) => `いますぐ${cats}にごはんをあげましょう`,
+  (cats) => `${cats}はおなかがぺこぺこです`,
+  (cats) => `${cats}がずっとごはんを待っています`,
+  (cats) => `${cats}のごはんを忘れていませんか？`,
+  (cats) => `${cats}はもう待ちきれません！いますぐごはんをあげてください`,
+];
+
+/** 家の猫をまとめた呼び方。通知のタイトルが長くなりすぎないよう、3 匹以上は最初の猫の名前で「たまたち」とする */
+function toCatsPhrase([first, ...others]: readonly [string, ...string[]]) {
+  if (others.length === 0) {
+    return first;
+  }
+  return others.length === 1 ? `${first}と${others[0]}` : `${first}たち`;
+}
+
+/**
+ * 家についての通知の候補から、文言と遷移先 URL を組み立てる。`catNames` は、家の記録できる猫の名前。
+ * 遷移先は家の URL にし、開いたときの家の猫から記録画面を決める（`householdFeedingRecordPath` を参照）
  */
 export function buildHouseholdNotificationMessage(
   candidate: HouseholdNotificationCandidate,
+  catNames: readonly [string, ...string[]],
 ): NotificationMessage {
   const url = householdFeedingRecordPath(candidate.householdId);
   switch (candidate.kind) {
@@ -83,11 +107,17 @@ export function buildHouseholdNotificationMessage(
         body: `${candidate.time}のごはんの時間になりました。ごはんをあげたら記録しておきましょう`,
         url,
       };
-    case "feeding_not_recorded":
+    case "feeding_not_recorded": {
+      const { time, reminderCount } = candidate;
+      const toTitle =
+        FEEDING_REMINDER_TITLES[
+          Math.min(reminderCount, FEEDING_REMINDER_TITLES.length) - 1
+        ];
       return {
-        title: "ごはんはあげましたか？",
-        body: `${candidate.time}のごはんの記録がありません。あげていたら記録しておきましょう`,
+        title: toTitle(toCatsPhrase(catNames)),
+        body: `${time}のごはんの時間から${reminderCount}時間たちましたが、記録がありません。あげていたら記録しておきましょう`,
         url,
       };
+    }
   }
 }

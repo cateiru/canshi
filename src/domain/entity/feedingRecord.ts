@@ -179,7 +179,7 @@ export function toFeedingRecordContent(
  * 先の日時の記録はまだあげていないため完了にしない（通知の判定でも数えない）。
  * 発生日時は naive UTC のため、現在時刻もローカル時計の数字の naive UTC にして比べる
  * （`evaluateFeedingSchedule` と同じ）。
- * ごはんの時刻の前後の範囲では絞らない。リマインダーは次の時刻との中間に出ることもあるため、
+ * ごはんの時刻の前後の範囲では絞らない。リマインダーは次の時刻の直前まで出るため、
  * それを見てから記録すると次の時刻の範囲に入り、応えた通知が残ってしまうため
  */
 export function completesFeedingNotifications(
