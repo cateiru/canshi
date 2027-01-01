@@ -169,7 +169,7 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
               const sendResult = await sendPushToSubscription(
                 getDb(this.env.DB),
                 subscription,
-                notification,
+                { ...notification, dueAt: new Date(notification.dueAt) },
                 vapid,
               );
               if (sendResult.outcome === "retriable") {
@@ -213,8 +213,9 @@ export class NotificationWorkflow extends WorkflowEntrypoint<
             delivered.has(deliveryKey(notification.id, subscription.id)),
         ),
       );
+      // ステップの結果は保存したものから読み戻されることがあるため、日時は Date に直して渡す
       await markNotificationsPushed(
-        resolved.map((notification) => notification.id),
+        resolved.map(({ id, dueAt }) => ({ id, dueAt: new Date(dueAt) })),
         new Date(),
         this.env.DB,
       );

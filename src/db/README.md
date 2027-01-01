@@ -588,6 +588,8 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     書き換え、`read_at`・`pushed_at` を NULL に戻して `push_deliveries` を消し、Push を送り直す。同じ回を二重に送らない
     よう、`due_at` が今回より前の行だけを変える。完了・無視・延期にした行は変えず、その回のリマインダーは止まる。
     `email_deliveries` は消さないため、メールは 1 回目だけになる
+  - Push の送信が長引いて次の回と重なっても、まだ送っていない回を送信済みにしないよう、`push_deliveries` への記録と
+    `pushed_at` の更新は、`due_at` が送った回のままの行にだけ行う
   - 通知の INSERT は、ごはんの時間がまだ有効で範囲内に記録がないことを確かめる `INSERT ... SELECT` にし、
     判定してから INSERT するまでに記録・削除・オフにされた場合は作らない（`src/infrastructure/notifications/notificationGenerationRepository.ts`）。
     記録は判定した時刻ではなく INSERT する時点までのものを数え、スケジュール実行が遅れても判定後の記録を見落とさない

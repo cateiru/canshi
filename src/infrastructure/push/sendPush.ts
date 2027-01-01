@@ -3,10 +3,10 @@ import {
   buildPushPayload,
   type VapidKeys,
 } from "@block65/webcrypto-web-push";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { getDb } from "@/db/client";
 import type { Notification, PushSubscription } from "@/db/schema";
-import { pushDeliveries, pushSubscriptions } from "@/db/schema";
+import { notifications, pushDeliveries, pushSubscriptions } from "@/db/schema";
 import {
   MAX_PUSH_FAILURE_COUNT,
   PUSH_MESSAGE_TTL_SECONDS,
@@ -124,7 +124,8 @@ export async function applyPushResponse(
  * ここでは揉み消さない。
  *
  * プッシュサービスの応答の扱いは `applyPushResponse` のとおり。成功時は、さらに
- * `push_deliveries` にこの通知・購読の組み合わせを記録する
+ * `push_deliveries` にこの通知・購読の組み合わせを記録する。送っている間にごはんのリマインダーが
+ * 次の回へ進んでいたら（`resendFeedingReminder` が `dueAt` を変える）、次の回を送ったことにしないよう記録しない
  */
 export async function sendPushToSubscription(
   db: ReturnType<typeof getDb>,
@@ -148,10 +149,22 @@ export async function sendPushToSubscription(
   if (result.outcome === "sent") {
     await db
       .insert(pushDeliveries)
-      .values({
-        notificationId: notification.id,
-        subscriptionId: subscription.id,
-      })
+      .select(
+        db
+          .select({
+            id: sql`${crypto.randomUUID()}`.as("id"),
+            notificationId: notifications.id,
+            subscriptionId: sql`${subscription.id}`.as("subscriptionId"),
+            createdAt: sql`(unixepoch())`.as("createdAt"),
+          })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.id, notification.id),
+              eq(notifications.dueAt, notification.dueAt),
+            ),
+          ),
+      )
       .onConflictDoNothing();
   }
   return result;

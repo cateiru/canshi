@@ -14,6 +14,7 @@ import { getDb } from "@/db/client";
 import {
   cats,
   householdMembers,
+  type Notification,
   notifications,
   type PushDelivery,
   pushDeliveries,
@@ -106,19 +107,35 @@ export async function listPushDeliveries(
   return chunks.flat();
 }
 
-/** 通知を、Push で送り終えたもの（これ以上送らないもの）にする */
+/**
+ * 通知を、Push で送り終えたもの（これ以上送らないもの）にする。ごはんのリマインダーは同じ通知を
+ * 1 時間ごとに書き換えて送り直すため（`resendFeedingReminder`）、送信が長引いている間に次の回へ
+ * 進んでいることがある。送った回の `dueAt` のままの通知だけを変え、まだ送っていない回を送信済みにしない
+ */
 export async function markNotificationsPushed(
-  notificationIds: string[],
+  sent: readonly Pick<Notification, "id" | "dueAt">[],
   pushedAt: Date,
   d1: D1Database,
 ): Promise<void> {
   const db = getDb(d1);
-  // `set` の送信日時の分（1 個）を予約する
-  for (const ids of chunkForBoundParameters(notificationIds, 1)) {
-    await db
-      .update(notifications)
-      .set({ pushedAt })
-      .where(inArray(notifications.id, ids));
+  // 運営からのお知らせは、同じ `dueAt` の通知がユーザーの数だけあるため、`dueAt` ごとにまとめて変える
+  const byDueAt = Map.groupBy(sent, ({ dueAt }) => dueAt.getTime());
+  for (const [dueAt, group] of byDueAt) {
+    // `set` の送信日時と `dueAt` の分（2 個）を予約する
+    for (const ids of chunkForBoundParameters(
+      group.map(({ id }) => id),
+      2,
+    )) {
+      await db
+        .update(notifications)
+        .set({ pushedAt })
+        .where(
+          and(
+            inArray(notifications.id, ids),
+            eq(notifications.dueAt, new Date(dueAt)),
+          ),
+        );
+    }
   }
 }
 
