@@ -27,8 +27,16 @@ export type PushSendResult =
   | { outcome: "retriable"; status: number }
   | { outcome: "failed"; status: number };
 
-/** Service Worker（`public/sw.js`）の `push` イベントが受け取る通知の中身 */
-export type PushMessage = { title: string; body: string; url: string };
+/**
+ * Service Worker（`public/sw.js`）の `push` イベントが受け取る通知の中身。`tag` が同じ通知は、端末に
+ * 並べずに新しいものへ置き換える
+ */
+export type PushMessage = {
+  title: string;
+  body: string;
+  url: string;
+  tag?: string;
+};
 
 /**
  * 1件の購読へ通知の中身を暗号化して送り、プッシュサービスの応答をそのまま返す。
@@ -130,6 +138,8 @@ export async function sendPushToSubscription(
       title: notification.title,
       body: notification.body,
       url: notification.url,
+      // ごはんのリマインダーは同じ通知を 1 時間ごとに送り直すため、端末に溜まらないようにする
+      tag: notification.id,
     },
     vapid,
   );
