@@ -46,8 +46,8 @@ import {
   householdInvitations,
   householdMembers,
   households,
+  loginSessions,
   pushSubscriptions,
-  sessions,
   users,
 } from "./schema";
 
@@ -124,13 +124,16 @@ export async function listUsers(
         name: users.name,
         role: users.role,
         createdAt: users.createdAt,
-        activeSessionCount: count(sessions.userId),
-        latestSessionExpiresAt: max(sessions.expiresAt),
+        activeSessionCount: count(loginSessions.userId),
+        latestSessionExpiresAt: max(loginSessions.refreshExpiresAt),
       })
       .from(users)
       .leftJoin(
-        sessions,
-        and(eq(sessions.userId, users.id), gt(sessions.expiresAt, now)),
+        loginSessions,
+        and(
+          eq(loginSessions.userId, users.id),
+          gt(loginSessions.refreshExpiresAt, now),
+        ),
       )
       .where(isActiveUser)
       .groupBy(users.id)
@@ -218,14 +221,19 @@ export async function getUserDetail(
       listMemberships(db, eq(householdMembers.userId, userId)),
       db
         .select({
-          id: sessions.id,
-          userAgent: sessions.userAgent,
-          createdAt: sessions.createdAt,
-          expiresAt: sessions.expiresAt,
+          id: loginSessions.id,
+          userAgent: loginSessions.userAgent,
+          createdAt: loginSessions.createdAt,
+          expiresAt: loginSessions.refreshExpiresAt,
         })
-        .from(sessions)
-        .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, now)))
-        .orderBy(desc(sessions.createdAt), asc(sessions.id)),
+        .from(loginSessions)
+        .where(
+          and(
+            eq(loginSessions.userId, userId),
+            gt(loginSessions.refreshExpiresAt, now),
+          ),
+        )
+        .orderBy(desc(loginSessions.createdAt), asc(loginSessions.id)),
       db
         .select({
           id: pushSubscriptions.id,
@@ -360,9 +368,9 @@ export async function deleteUserSessions(
   userId: string,
 ): Promise<number> {
   const deleted = await db
-    .delete(sessions)
-    .where(eq(sessions.userId, userId))
-    .returning({ tokenHash: sessions.tokenHash });
+    .delete(loginSessions)
+    .where(eq(loginSessions.userId, userId))
+    .returning({ id: loginSessions.id });
   return deleted.length;
 }
 

@@ -88,7 +88,7 @@ function send(
 
 async function countSessions(userId: string) {
   const { results } = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM sessions WHERE user_id = ?1",
+    "SELECT COUNT(*) AS count FROM login_sessions WHERE user_id = ?1",
   )
     .bind(userId)
     .all<{ count: number }>();
@@ -278,7 +278,7 @@ describe("すべての端末からログアウトさせる", () => {
     // セッションとは別に、期限が十分先のセッションを user-1 に作る
     const expiresAt = Math.floor(Date.now() / 1000) + 86_400;
     await env.DB.prepare(
-      "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('hash-current', 'user-1', ?1)",
+      "INSERT INTO login_sessions (id, user_id, session_token_hash, session_expires_at, refresh_token_hash, refresh_expires_at, refreshed_at) VALUES ('session-current', 'user-1', 'hash-current', ?1, 'refresh-current', ?1, ?1)",
     )
       .bind(expiresAt)
       .run();

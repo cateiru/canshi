@@ -66,13 +66,14 @@ export interface UserOption {
   name: string;
 }
 
-/** ログインセッション。トークン（ハッシュ）は持たず、端末一覧と同じ ID（`sessions.id`）で見分ける */
+/** ログインセッション。トークン（ハッシュ）は持たず、端末一覧と同じ ID（`login_sessions.id`）で見分ける */
 export interface UserSession {
   id: string;
   /** User-Agent から作った端末名（メインアプリの端末一覧と同じ表記） */
   deviceName: string;
   /** ログインした日時 */
   createdAt: Date;
+  /** この日時まで使わなければログアウトになる。使うと延びる */
   expiresAt: Date;
 }
 

@@ -31,11 +31,11 @@ export function seed(db: Database) {
       ('cat-3', NULL, 'しろ', 'unknown', NULL, 'day', NULL, ${BASE_TIME})`,
   );
   db.run(
-    `INSERT INTO sessions (token_hash, id, user_id, user_agent, expires_at, created_at) VALUES
-      ('hash-active-1', 'session-active-1', 'user-1', '${IPHONE_SAFARI}', ${BASE_TIME + 86_400}, ${BASE_TIME}),
-      ('hash-active-2', 'session-active-2', 'user-1', NULL, ${BASE_TIME + 172_800}, ${BASE_TIME + 60}),
-      ('hash-expired', 'session-expired', 'user-1', NULL, ${BASE_TIME - 1}, ${BASE_TIME - 100}),
-      ('hash-expired-2', 'session-expired-2', 'user-3', NULL, ${BASE_TIME - 1}, ${BASE_TIME - 100})`,
+    `INSERT INTO login_sessions (id, user_id, user_agent, session_token_hash, session_expires_at, refresh_token_hash, refresh_expires_at, refreshed_at, created_at) VALUES
+      ('session-active-1', 'user-1', '${IPHONE_SAFARI}', 'hash-active-1', ${BASE_TIME}, 'refresh-active-1', ${BASE_TIME + 86_400}, ${BASE_TIME}, ${BASE_TIME}),
+      ('session-active-2', 'user-1', NULL, 'hash-active-2', ${BASE_TIME}, 'refresh-active-2', ${BASE_TIME + 172_800}, ${BASE_TIME + 60}, ${BASE_TIME + 60}),
+      ('session-expired', 'user-1', NULL, 'hash-expired', ${BASE_TIME - 1}, 'refresh-expired', ${BASE_TIME - 1}, ${BASE_TIME - 100}, ${BASE_TIME - 100}),
+      ('session-expired-2', 'user-3', NULL, 'hash-expired-2', ${BASE_TIME - 1}, 'refresh-expired-2', ${BASE_TIME - 1}, ${BASE_TIME - 100}, ${BASE_TIME - 100})`,
   );
   db.run(
     `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, user_agent, failure_count, created_at, last_used_at) VALUES
