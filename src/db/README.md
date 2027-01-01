@@ -112,7 +112,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
   - 生年月日（`cats.birth_date`）は年のみ・年月のみの入力も受け付ける。その場合も未入力の月・日を 1月・1日で補完した `YYYY-MM-DD` で保持し、わかっている範囲は `cats.birth_date_precision`（`year`・`month`・`day`）で別に持つ。年齢・誕生日の判定は補完した日付をそのまま使い、表示やフォームの初期値だけが精度を参照する
 - 発生日時・作成日時・更新日時など時刻を持つ列は `integer("...", { mode: "timestamp" })`（unix タイムスタンプ）で保持する
 
-## ユーザーと家（`users`・`households`・`household_members`・`sessions`・`app_login_codes`）
+## ユーザーと家（`users`・`households`・`household_members`・`login_sessions`・`app_login_codes`）
 
 - アプリの利用者（`users`）と、猫を飼っている「家」（`households`）を表す。家には 1 名以上のユーザー
   （`household_members`、`household_id` + `user_id` の複合主キー）と複数の猫（`cats.household_id`）が所属する
@@ -178,7 +178,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     （`deleteMediaAssetsByRecords`）。画像の削除に失敗しても家はもう消えているため、ログだけ残して成功として扱う
     （参照されない画像が残る）。記録の出力の zip も、batch の DELETE の `RETURNING` で返したオブジェクトキーで同じく後から消す
 - 家への招待は `household_invitations` に保存する（`src/application/households/invitations.ts`）
-  - 招待 URL（`/invitations/{トークン}`）のトークンそのものは保存せず、`sessions` と同じく SHA-256 の
+  - 招待 URL（`/invitations/{トークン}`）のトークンそのものは保存せず、`login_sessions` と同じく SHA-256 の
     ハッシュ（`token_hash`）だけを持つ。そのため URL を表示できるのは発行したときだけ
   - 発行・無効化はオーナーだけができる。オーナーかどうかの判定は INSERT・DELETE の WHERE に含める。
     無効化は行の削除で、期限切れで未使用の行は同じ家で次に発行したときに削除する
@@ -189,19 +189,24 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
     反映されることはなく、同時に参加しても 1 人だけが通る。すでにメンバーのユーザーが開いても招待は
     使用済みにならない
   - `created_at` は秒単位のため、未使用の招待の一覧は同じ秒に発行したものを rowid（挿入順）で新しい順に並べる
-- ログインセッションは `sessions` に保存する。主キーはセッショントークンの SHA-256（`token_hash`）で、
-  トークンそのものは Cookie にだけ持つ。ログアウトで行を削除し、期限切れの行は同じユーザーが次に
-  ログインしたときに削除する（`src/infrastructure/auth/sessions.ts`）
+- ログインセッションは `login_sessions`（`0090`）に、1 回のログインを 1 行で保存する。セッショントークンとリフレッシュトークンの
+  SHA-256（`session_token_hash`・`refresh_token_hash`）を持ち、トークンそのものは Cookie にだけ持つ。ログアウトで行を
+  削除し、リフレッシュトークンの期限が切れた行は、同じユーザーが次にログインしたときに削除する
+  （`src/infrastructure/auth/sessions.ts`。有効期間などは [`docs/deploy.md`](../../docs/deploy.md) の「セッションの有効期限とログアウト」）
+  - トークンを作り直すときは行を足さず、同じ行のハッシュと期限・`refreshed_at` を変える。`id` は変わらない
+  - 新しい 2 つのトークンは、送られてきたリフレッシュトークンと、作り直すたびに変わる乱数（`refresh_salt`）から求める。
+    同じリフレッシュトークンがもう一度送られてきたら、`previous_refresh_token_hash` で行を見つけ、同じ結果を返す。
+    DB にはハッシュしかなく、前に返したトークンを読み出せないため
+  - 前の `sessions` は使っていない。後の PR で消す（`docs/context/open-items.md`）
   - アカウント設定（`/settings/account`）の「ログイン中の端末」の一覧のため、ログインしたブラウザの
     User-Agent（`user_agent`、512 文字までに切り詰める）を保存する。生の値を保存し、表示するときに
-    「iPhone・Safari」のような端末名に変換する（`src/domain/auth/deviceName.ts`）。`0042` より前の
-    セッションは NULL で、「不明な端末」と表示する
+    「iPhone・Safari」のような端末名に変換する（`src/domain/auth/deviceName.ts`）。送られてこなければ
+    NULL で、「不明な端末」と表示する
   - スマホアプリのセッションでは、アプリを更新して User-Agent の版が変わると、`user_agent` も今のものに変える
     （GraphQL を使ったとき、`src/presentation/graphql/handler.ts`）。使われている版を知るため（#967）
-  - 端末を指定してログアウトするときは、`token_hash` を画面に出さず、画面用の ID（`id`、一意）で指す。
-    `id` は DB 側の既定値（`lower(hex(randomblob(16)))`）で振るため、既存の行にも値が入る。削除は
+  - 端末を指定してログアウトするときは、トークンのハッシュを画面に出さず、`id` で指す。削除は
     ユーザーの一致を WHERE に含め、別のユーザーのセッションは削除できない
-  - スマホアプリのログインでも同じ `sessions` に作る（#965）。端末のブラウザからアプリへ渡す 1 回限りのコードは
+  - スマホアプリのログインでも同じ `login_sessions` に作る（#965）。端末のブラウザからアプリへ渡す 1 回限りのコードは
     `app_login_codes`（`0083`）に、ハッシュ・PKCE の `code_challenge`・戻り先・期限（2 分）と一緒に保存する。交換するときは
     `DELETE ... RETURNING` で行を消してから期限などを確かめ、同時に送られても 1 回しか通らないようにする。使われないまま
     期限を過ぎた行は、次にコードを発行したときに消す
@@ -661,7 +666,7 @@ Cloudflare D1（SQLite 互換）上で Drizzle ORM を使う際に、以降の�
 
 ## API トークンとアクセス履歴（`api_tokens`・`api_access_logs`）
 
-- API（`/api/v2`、`src/presentation/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`sessions`・
+- API（`/api/v2`、`src/presentation/api`）のトークンを、発行したユーザーごとに持つ（`0072`）。`login_sessions`・
   `household_invitations` と同じく、トークンそのものは保存せず SHA-256 のハッシュ（`token_hash`）だけを持つため、
   トークンを表示できるのは発行したときだけ
   - 権限は「読む」「書く」の 2 つで、「読む」はいつでも使える。「書く」を許可しているかを `can_write` で持つ（`0087`、#1126）。
