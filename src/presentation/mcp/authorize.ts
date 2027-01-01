@@ -4,15 +4,15 @@ import {
   CimdFetchError,
   type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
+import type { User } from "@/db/schema";
 import { withCallbackUrl } from "@/domain/auth/callbackUrl";
-import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import { PERMISSIONS_FIELD_NAME } from "@/domain/external-access/permissionRules";
 import type { McpProps } from "@/domain/mcp/props";
-import { getSessionUser } from "@/infrastructure/auth/sessions";
 import {
   getMcpPermissionTree,
   saveMcpPermissionsFromForm,
 } from "@/infrastructure/mcp/permissions";
+import { respondWithSession } from "@/presentation/auth/requestSession";
 import type { McpConsent } from "./consent";
 import {
   OAUTH_AUTHORIZE_PATH,
@@ -55,16 +55,11 @@ export function withMcpAuthorize(nextHandler: {
       const env = rawEnv as EnvWithOAuth;
       const url = new URL(request.url);
 
-      if (url.pathname === OAUTH_AUTHORIZE_PATH) {
-        if (request.method === "GET") {
-          return handleAuthorizeGet(request, env);
-        }
-        if (request.method === "POST") {
-          return handleAuthorizePost(request, env);
-        }
-      }
-      if (url.pathname === OAUTH_CONSENT_PATH && request.method === "GET") {
-        return handleConsentGet(request, env);
+      const handleConsent = consentHandlerFor(request.method, url.pathname);
+      if (handleConsent) {
+        return respondWithSession(request, env.DB, (session) =>
+          handleConsent(request, env, session?.user ?? null),
+        );
       }
       if (url.pathname === "/.well-known/openid-configuration") {
         return openIdConfiguration(url);
@@ -79,6 +74,30 @@ export function withMcpAuthorize(nextHandler: {
       return nextHandler.fetch(request, env, ctx);
     },
   };
+}
+
+/** ログイン中のユーザー（ログインしていなければ null）で、同意画面のリクエストを処理する */
+type ConsentHandler = (
+  request: Request,
+  env: EnvWithOAuth,
+  user: User | null,
+) => Promise<Response>;
+
+/** 同意画面のリクエストの処理。ほかのリクエストなら null */
+function consentHandlerFor(
+  method: string,
+  pathname: string,
+): ConsentHandler | null {
+  switch (`${method} ${pathname}`) {
+    case `GET ${OAUTH_AUTHORIZE_PATH}`:
+      return handleAuthorizeGet;
+    case `POST ${OAUTH_AUTHORIZE_PATH}`:
+      return handleAuthorizePost;
+    case `GET ${OAUTH_CONSENT_PATH}`:
+      return handleConsentGet;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -113,12 +132,13 @@ async function parseAuthorizeRequest(
 async function handleAuthorizeGet(
   request: Request,
   env: EnvWithOAuth,
+  user: User | null,
 ): Promise<Response> {
   const authRequest = await parseAuthorizeRequest(request, env.OAUTH_PROVIDER);
   if (authRequest instanceof Response) {
     return authRequest;
   }
-  if (!(await getCookieUser(request, env))) {
+  if (!user) {
     return redirectToLogin(request);
   }
 
@@ -143,8 +163,8 @@ async function handleAuthorizeGet(
 async function handleConsentGet(
   request: Request,
   env: EnvWithOAuth,
+  user: User | null,
 ): Promise<Response> {
-  const user = await getCookieUser(request, env);
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -167,6 +187,7 @@ async function handleConsentGet(
 async function handleAuthorizePost(
   request: Request,
   env: EnvWithOAuth,
+  user: User | null,
 ): Promise<Response> {
   const helpers = env.OAUTH_PROVIDER;
 
@@ -176,7 +197,6 @@ async function handleAuthorizePost(
     return new Response("Forbidden", { status: 403 });
   }
 
-  const user = await getCookieUser(request, env);
   if (!user) {
     return redirectToLogin(request);
   }
@@ -235,12 +255,6 @@ function accessDeniedUrl(authRequest: AuthRequest) {
   return redirect.toString();
 }
 
-/** ブラウザでログイン中のユーザー */
-async function getCookieUser(request: Request, env: Env) {
-  const token = getCookie(request, SESSION_COOKIE_NAME);
-  return token ? getSessionUser(token, env.DB) : null;
-}
-
 /** ログイン画面へ送り、ログインした後に同意画面へ戻す */
 function redirectToLogin(request: Request) {
   const { origin, pathname, search } = new URL(request.url);
@@ -248,16 +262,6 @@ function redirectToLogin(request: Request) {
     new URL(withCallbackUrl("/login", `${pathname}${search}`), origin).href,
     303,
   );
-}
-
-function getCookie(request: Request, name: string) {
-  for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
-    const index = part.indexOf("=");
-    if (index !== -1 && part.slice(0, index).trim() === name) {
-      return part.slice(index + 1).trim();
-    }
-  }
-  return null;
 }
 
 /**

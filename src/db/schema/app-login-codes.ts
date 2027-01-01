@@ -7,7 +7,7 @@ import { users } from "./users";
  * アプリはコードを `POST /api/app/login/token` でセッションのトークンと交換する
  * （`src/application/auth/appLogin.ts`）。
  *
- * コードそのものは保存せず、そのハッシュ（SHA-256）を持つ（`sessions` と同じ）。交換するときに行を消すため、
+ * コードそのものは保存せず、そのハッシュ（SHA-256）を持つ（`login_sessions` と同じ）。交換するときに行を消すため、
  * 2 回は使えない。使われないまま期限を過ぎた行は、次にコードを発行したときに消す
  */
 export const appLoginCodes = sqliteTable(

@@ -1,8 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sessions, type User } from "@/db/schema";
+import { loginSessions as loginSessionsTable, type User } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
+import {
+  createSession,
+  getSession,
+  refreshSession,
+} from "@/infrastructure/auth/sessions";
 import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 
@@ -16,21 +20,19 @@ const AUTH0 = {
   AUTH0_CLIENT_SECRET: "secret",
 };
 
+type Session = Awaited<ReturnType<typeof createSession>>;
+
 let db: TestDb;
 let user: User;
-let current: string;
-let other: string;
+let current: Session;
+let other: Session;
 const end = vi.fn();
 
 beforeEach(async () => {
   ({ db } = await createTestDb());
   ({ user } = await insertHouseholds(db));
-  ({ token: current } = await createSession(
-    "user-1",
-    { userAgent: IPHONE },
-    TEST_D1,
-  ));
-  ({ token: other } = await createSession("user-1", undefined, TEST_D1));
+  current = await createSession("user-1", { userAgent: IPHONE }, TEST_D1);
+  other = await createSession("user-1", undefined, TEST_D1);
   await createSession("user-2", undefined, TEST_D1);
   end.mockReset();
 });
@@ -42,22 +44,22 @@ const execute = (query: string, variables?: object, env = {}) =>
     { ...variables },
     {
       env,
-      session: { token: current, end },
+      session: { id: current.id, end },
     },
   );
 
 const loginSessions = async () =>
   (
     await execute(
-      "{ viewer { loginSessions { id deviceName isCurrent loggedInAt } } }",
+      "{ viewer { loginSessions { id deviceName isCurrent loggedInAt lastAccessedAt } } }",
     )
   ).data.viewer.loginSessions;
 
 const LOGOUT_SESSION =
   "mutation ($id: ID!) { logoutSession(id: $id) { isCurrent redirectTo } }";
 
-const isLoggedIn = async (token: string) =>
-  (await getSessionUser(token, TEST_D1)) !== null;
+const isLoggedIn = async ({ token }: Session) =>
+  (await getSession(token, TEST_D1)) !== null;
 
 describe("ログインしている端末", () => {
   it("自分の端末だけを、このリクエストを送った端末を先頭にして返す", async () => {
@@ -67,9 +69,23 @@ describe("ログインしている端末", () => {
         deviceName: "iPhone・Safari",
         isCurrent: true,
         loggedInAt: expect.any(String),
+        lastAccessedAt: expect.any(String),
       },
       expect.objectContaining({ deviceName: "不明な端末", isCurrent: false }),
     ]);
+  });
+
+  it("トークンを作り直すと、最終アクセス日だけが変わり、同じ端末のままにする", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    await refreshSession(other.refreshToken, TEST_D1);
+    vi.useRealTimers();
+
+    const [, refreshed] = await loginSessions();
+    expect(refreshed.id).toBe(other.id);
+    expect(
+      Date.parse(refreshed.lastAccessedAt) - Date.parse(refreshed.loggedInAt),
+    ).toBeGreaterThan(23 * 60 * 60 * 1000);
   });
 
   it("ほかの端末を選んでログアウトしても、この端末はログインしたままにする", async () => {
@@ -96,7 +112,7 @@ describe("ログインしている端末", () => {
   });
 
   it("ほかのユーザーの端末は、存在しない端末と同じエラーにし、ログアウトしない", async () => {
-    const rows = await db.select().from(sessions);
+    const rows = await db.select().from(loginSessionsTable);
     const others = rows.find(({ userId }) => userId === "user-2");
     const results = [];
     for (const id of [others?.id, "missing"]) {
@@ -105,7 +121,7 @@ describe("ログインしている端末", () => {
       results.push(result.errors?.[0].message);
     }
     expect(results[0]).toBe(results[1]);
-    expect(await db.select().from(sessions)).toHaveLength(3);
+    expect(await db.select().from(loginSessionsTable)).toHaveLength(3);
   });
 });
 
@@ -129,7 +145,7 @@ describe("ログアウト", () => {
       redirectTo: "/login",
     });
     expect(
-      (await db.select().from(sessions)).map(({ userId }) => userId),
+      (await db.select().from(loginSessionsTable)).map(({ userId }) => userId),
     ).toEqual(["user-2"]);
     expect(end).toHaveBeenCalledOnce();
   });

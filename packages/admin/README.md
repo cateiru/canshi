@@ -261,7 +261,7 @@ R2 の `catalog_food_product/{商品の ID}/{asset ID}`。メインアプリで�
 メインアプリと同じ D1（`canshi-db`）をバインディング `DB` で、同じ R2（`canshi-media`）を
 バインディング `MEDIA_BUCKET` で直接参照する。マイグレーションはメインアプリ（リポジトリルートの
 `drizzle/`）が管理し、このパッケージは SELECT と、ユーザーの権限を変える UPDATE（`users` テーブルの
-`role` 列）、ユーザーのセッションを削除する DELETE（`sessions` テーブル）、家のメンバーを追加・削除する
+`role` 列）、ユーザーのセッションを削除する DELETE（`login_sessions` テーブル）、家のメンバーを追加・削除する
 INSERT・DELETE（`household_members` テーブル）、
 共通のごはん商品を登録・更新・削除する INSERT・UPDATE・DELETE（`catalog_food_products` テーブルと、
 その画像の `media_assets` の行）、お問い合わせへの返信に使う `inquiry_messages` の INSERT・

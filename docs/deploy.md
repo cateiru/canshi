@@ -218,10 +218,10 @@ pnpm exec wrangler d1 execute DB --remote --config wrangler.preview-migrations.t
 
 ## ログインと家（ユーザー・猫の紐付け）
 
-ログインセッションは D1 の `sessions` テーブルで管理する。Cookie（`canshi-session`）にはランダムな
-セッショントークンだけを保存し、DB にはそのハッシュを保存する（`src/infrastructure/auth/sessions.ts`）。
+ログインセッションは D1 の `login_sessions` テーブルで管理する。端末は、短命なセッショントークンと、それを作り直すための
+リフレッシュトークンの 2 つを持ち、DB にはそのハッシュだけを保存する（「セッションの有効期限とログアウト」）。
 GraphQL・写真の配信などは、`src/server/app.ts` の経路ごとの処理（`requireSession` など）が、Cookie
-（スマホアプリは `Authorization: Bearer`）のトークンを D1 のセッションと照合し、有効なセッションがなければ 401 にする。
+（スマホアプリは `Authorization: Bearer`）のトークンを D1 と照合し、有効なログインがなければ 401 にする。
 画面の HTML は利用者のデータを含まないため、誰にでも返す。画面はデータを GraphQL で読み、ログインしていなければ
 `/login` へ移る（`src/presentation/auth/ViewerProvider.tsx`）。
 猫は「家」に所属し、ユーザーは所属する家の猫だけを参照できる（テーブル設計は
@@ -314,11 +314,15 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
    使え、`app_login_codes` にはハッシュだけを保存する。失敗したときは `?error=access_denied`（やめた・断られた）か
    `?error=server_error` を付ける
 4. アプリが `POST /api/app/login/token`（`application/x-www-form-urlencoded`）に `grant_type=authorization_code`・`code`・
-   `code_verifier`・`redirect_uri` を送ると、`{"access_token":"...","token_type":"Bearer","expires_in":...}` を返す。
-   使えないコードは `{"error":"invalid_grant"}`（400）
+   `code_verifier`・`redirect_uri` を送ると、
+   `{"access_token":"...","token_type":"Bearer","expires_in":...,"refresh_token":"..."}` を返す。使えないコードは
+   `{"error":"invalid_grant"}`（400）
+5. `access_token` は 1 日で切れる。切れたら（401 が返ったら）、同じところに `grant_type=refresh_token`・`refresh_token` を
+   送ると、4 と同じ形で新しい 2 つを返す。前の `refresh_token` は使えなくなるため、必ず両方を保存し直す。
+   `invalid_grant` が返ったら、ログインし直す
 
-受け取ったトークンは Web のログインと同じ `sessions` のもので、30 日で切れる。更新用のトークンはなく、切れたらログインし直す。
-`Authorization: Bearer` で GraphQL（`/api/app/graphql`）などに付け、ログアウトは GraphQL の `logout` で行う。アプリは
+受け取ったトークンは Web のログインと同じ `login_sessions` のもので、期限と作り直しの決まりも同じ（「セッションの有効期限と
+ログアウト」）。`access_token` は `Authorization: Bearer` で GraphQL（`/api/app/graphql`）などに付け、ログアウトは GraphQL の `logout` で行う。アプリは
 `CANSHI/1.2.3 (iPhone; iOS 26.1)` の形の User-Agent を送り、「ログイン中の端末」では「iPhone・CANSHI アプリ」と表示する。
 
 開発用のログインの環境（Worker Previews・`AUTH0_*` のない開発サーバー）では、Auth0 の代わりに `/login` の開発用のログインを通り、
@@ -332,11 +336,11 @@ Auth0 にログインし、セッションのトークンを受け取る（#965�
 - `GET /api/app/compatibility` が、対応する最低の版を `{"minimumVersion":{"ios":"0.0.0","android":"0.0.0"}}` の形で返す。
   ログインは要らない。アプリは起動したときに読み、自分の版のほうが古ければ更新を促す。上げるときは `MINIMUM_APP_VERSIONS` を
   変えてデプロイする（5 分までキャッシュされる）
-- アプリが GraphQL を使うたびに User-Agent を見て、変わっていれば `sessions.user_agent` を今のものにする。使われている版は、
-  次のように数える。セッションは 30 日で切れるため、30 日より前にログインした端末は含まれない。最後に使った日時は持たない
+- アプリが GraphQL を使うたびに User-Agent を見て、変わっていれば `login_sessions.user_agent` を今のものにする。使われている版は、
+  次のように数える。7 日使っていない端末は含まれない
 
   ```sh
-  wrangler d1 execute DB --remote --command "SELECT user_agent, COUNT(*) AS sessions FROM sessions WHERE user_agent LIKE 'CANSHI/%' AND expires_at > unixepoch() GROUP BY user_agent ORDER BY sessions DESC"
+  wrangler d1 execute DB --remote --command "SELECT user_agent, COUNT(*) AS sessions FROM login_sessions WHERE user_agent LIKE 'CANSHI/%' AND refresh_expires_at > unixepoch() GROUP BY user_agent ORDER BY sessions DESC"
   ```
 
 #### Auth0 の設定
@@ -423,13 +427,26 @@ dev サーバーを再起動する。Client Secret は `auth0 apps show <Client 
 
 ### セッションの有効期限とログアウト
 
-- セッションの有効期限はログインから 30 日で、延長しない。期限が切れたら再度ログインする
-- ログアウトするとセッションを D1 から削除するため、ログアウト前の Cookie を使い回してもログインできない
+端末は 2 つのトークンを持つ（#1220、`src/domain/auth/sessionToken.ts`）。
+
+| トークン | Cookie（https では名前に `__Host-` が付く） | 有効期間 | 使いみち |
+| --- | --- | --- | --- |
+| セッショントークン | `canshi-session` | 1 日 | リクエストごとにログインを確かめる |
+| リフレッシュトークン | `canshi-refresh` | 7 日 | セッショントークンが切れたときに、2 つとも作り直す |
+
+- 作り直すと 2 つとも新しくなり、期限も延びる。7 日に 1 回でも使っていれば、ログインし直さなくてよい
+- 作り直しは、ブラウザではログインを確かめるところ（`src/presentation/auth/requestSession.ts` の `authenticateRequest`）で
+  自動で行い、応答に新しい Cookie を付ける。画面の側では何もしなくてよい。スマホアプリは自分で作り直す（「スマホアプリのログイン」）
+- 1 つ前のリフレッシュトークンは、作り直してから 5 分間は受け付け、同じ新しいトークンを返す。画面を開くと同時に送られる
+  複数のリクエストや、通信が途切れて応答を受け取れなかった端末を、ログアウトさせないため
+- 5 分を過ぎてから 1 つ前のリフレッシュトークンが送られてきたら、盗まれたトークンが使われているとみなして、そのログインを
+  削除する（本人の端末もログインし直しになる）
+- ログアウトするとログインを D1 から削除するため、ログアウト前の Cookie を使い回してもログインできない
 - 利用者は設定の「アカウント設定」から、自分のセッションをすべて削除できる（すべての端末からログアウト）
 - 利用者は「アカウント設定」の「ログイン中の端末」で、ログインしている端末（ログイン時の User-Agent から
-  変換した端末名とログイン日時）を確認し、端末を指定してログアウトさせられる
+  変換した端末名と、最終アクセス日として今のセッショントークンを作った日）を確認し、端末を指定してログアウトさせられる
 - 特定のユーザーを強制的にログアウトさせるときは、管理画面のユーザー一覧の「すべての端末からログアウト」を
-  使う（`sessions` テーブルからそのユーザーの行をすべて削除する）
+  使う（`login_sessions` テーブルからそのユーザーの行をすべて削除する）
 - セッションを削除しても、MCP コネクタ（ChatGPT など）の接続は解除されない。MCP サーバーの OAuth の
   認可はセッションとは別に（`oauth_kv_entries` テーブル）保存している（「MCP サーバー」節）
 
@@ -780,7 +797,7 @@ Bot Fight Mode が ChatGPT からのリクエストをブロックしている**
 作らない。Worker Previews の URL だけは workers.dev に作る。「管理画面の自動デプロイとプレビュー」節）。メインアプリと同じ D1（`canshi-db`）と R2（`canshi-media`）を直接参照し、
 ユーザー・家の一覧を閲覧できる。書き換えるデータは次のものだけ。
 
-- ユーザーをすべての端末からログアウトさせる操作で削除するログインセッション（`sessions` テーブル）
+- ユーザーをすべての端末からログアウトさせる操作で削除するログインセッション（`login_sessions` テーブル）
 - 家のメンバーの追加・削除（`household_members` テーブル）
 - 共通のごはん商品の登録・編集・削除（`catalog_food_products` テーブルと、その画像の `media_assets`
   の行・R2 のオブジェクト）

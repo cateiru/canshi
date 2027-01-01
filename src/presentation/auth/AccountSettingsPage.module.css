@@ -10,7 +10,7 @@
 
 .description,
 .sectionDescription,
-.loggedInAt {
+.lastAccessedOn {
   color: var(--color-ink-muted);
 }
 
@@ -66,8 +66,8 @@
   gap: var(--space-2);
 }
 
-/* VRT ではログイン日時をマスクする。数字の幅を揃え、日時によってマスクの幅が変わらないようにする */
-.loggedInAt {
+/* VRT では最終アクセス日をマスクする。数字の幅を揃え、日付によってマスクの幅が変わらないようにする */
+.lastAccessedOn {
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import { createSession } from "@/infrastructure/auth/sessions";
+import { sessionCookieNames } from "@/presentation/auth/sessionCookies";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
@@ -61,7 +61,7 @@ let cookie: string;
 beforeEach(async () => {
   await insertHouseholds((await createTestDb()).db);
   const { token } = await createSession("user-1", undefined, TEST_D1);
-  cookie = `${SESSION_COOKIE_NAME}=${token}`;
+  cookie = `${sessionCookieNames("https://canshi.test").session}=${token}`;
   limiter.limit.mockResolvedValue({ success: true });
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});

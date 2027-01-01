@@ -72,6 +72,7 @@ describe("parseAppLoginTokenRequest", () => {
     expect(parseAppLoginTokenRequest(new URLSearchParams(valid))).toEqual({
       ok: true,
       request: {
+        grantType: "authorization_code",
         code: "code-1",
         codeVerifier: CODE_VERIFIER,
         redirectUri: REDIRECT_URI,
@@ -79,10 +80,23 @@ describe("parseAppLoginTokenRequest", () => {
     });
   });
 
-  it("コードの交換以外は断る", () => {
+  it("リフレッシュトークンを読む。なければ断る", () => {
+    const read = (params: Record<string, string>) =>
+      parseAppLoginTokenRequest(
+        new URLSearchParams({ grant_type: "refresh_token", ...params }),
+      );
+
+    expect(read({ refresh_token: "refresh-1" })).toEqual({
+      ok: true,
+      request: { grantType: "refresh_token", refreshToken: "refresh-1" },
+    });
+    expect(read({})).toEqual({ ok: false, error: "invalid_request" });
+  });
+
+  it("ほかの種類の交換は断る", () => {
     expect(
       parseAppLoginTokenRequest(
-        new URLSearchParams({ ...valid, grant_type: "refresh_token" }),
+        new URLSearchParams({ ...valid, grant_type: "password" }),
       ),
     ).toEqual({ ok: false, error: "unsupported_grant_type" });
   });

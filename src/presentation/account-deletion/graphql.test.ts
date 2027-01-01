@@ -4,11 +4,11 @@ import {
   cats,
   householdMembers,
   households,
-  sessions,
+  loginSessions,
   type User,
 } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
-import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
+import { createSession, getSession } from "@/infrastructure/auth/sessions";
 import { errorCodeOf, executeGraphql } from "@/testing/graphql/executeGraphql";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 
@@ -26,7 +26,7 @@ const AUTH0 = {
 let db: TestDb;
 let queries: string[];
 let user: User;
-let token: string;
+let session: Awaited<ReturnType<typeof createSession>>;
 const end = vi.fn();
 
 beforeEach(async () => {
@@ -45,7 +45,7 @@ beforeEach(async () => {
     sex: "male",
     householdId: "solo",
   });
-  ({ token } = await createSession("user-1", undefined, TEST_D1));
+  session = await createSession("user-1", undefined, TEST_D1);
   end.mockReset();
   auth0.deleteAuth0Users.mockReset().mockResolvedValue(undefined);
 });
@@ -53,7 +53,7 @@ beforeEach(async () => {
 const execute = (query: string, variables?: Record<string, unknown>) =>
   executeGraphql(user, query, variables, {
     env: AUTH0,
-    session: { token, end },
+    session: { id: session.id, end },
   });
 
 const PLAN = `{
@@ -145,8 +145,8 @@ describe("アカウントの削除", () => {
       "https://canshi-test.jp.auth0.com/v2/logout",
     );
     expect(end).toHaveBeenCalledOnce();
-    expect(await getSessionUser(token, TEST_D1)).toBeNull();
-    expect(await db.select().from(sessions)).toEqual([]);
+    expect(await getSession(session.token, TEST_D1)).toBeNull();
+    expect(await db.select().from(loginSessions)).toEqual([]);
     expect(auth0.deleteAuth0Users).toHaveBeenCalledOnce();
     expect(
       (await db.select().from(householdMembers)).map(

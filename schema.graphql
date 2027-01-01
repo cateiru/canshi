@@ -2236,6 +2236,9 @@ type LoginSession {
 
   """このリクエストを送った端末か"""
   isCurrent: Boolean!
+
+  """最後に使った日。1 日に 1 回だけ記録するため、実際に最後に使った日時は、これより 1 日ほど後のことがある"""
+  lastAccessedAt: DateTime!
   loggedInAt: DateTime!
 }
 
@@ -4052,7 +4055,7 @@ type Viewer {
     last: Int
   ): InquiryConnection!
 
-  """ログインしている端末。このリクエストを送った端末が先頭で、ほかは新しくログインした順"""
+  """ログインしている端末。このリクエストを送った端末が先頭で、ほかは最後に使った日の新しい順"""
   loginSessions: [LoginSession!]!
   name: String!
 

@@ -10,17 +10,23 @@ import {
   cats,
   householdMembers,
   households,
-  sessions,
+  loginSessions,
   users,
 } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
-import { createSession, deleteSession } from "@/infrastructure/auth/sessions";
+import {
+  createSession,
+  deleteUserSessions,
+} from "@/infrastructure/auth/sessions";
+import { sessionCookieNames } from "@/presentation/auth/sessionCookies";
 import { createFakeRateLimiter } from "@/testing/rate-limits/fakeRateLimiter";
 import type { GraphqlEnv } from "./context";
 import { handleGraphqlRequest } from "./handler";
 import { GRAPHQL_PATH } from "./server";
+
+const { session: SESSION_COOKIE_NAME, refresh: REFRESH_COOKIE_NAME } =
+  sessionCookieNames("https://canshi.test");
 
 let db: ReturnType<typeof getDb>;
 vi.mock("@/db/client", () => ({
@@ -153,7 +159,7 @@ describe("handleGraphqlRequest", () => {
       TEST_D1,
     );
     const savedUserAgent = async () =>
-      (await db.select().from(sessions))[0].userAgent;
+      (await db.select().from(loginSessions))[0].userAgent;
     const send = (userAgent: string) =>
       handleGraphqlRequest(
         request(CATS_QUERY, {
@@ -172,9 +178,39 @@ describe("handleGraphqlRequest", () => {
     expect(await savedUserAgent()).toBe("CANSHI/1.1.0 (iPhone; iOS 26.2)");
   });
 
+  it("セッショントークンが切れていれば作り直し、応答に新しい Cookie を付ける", async () => {
+    const { refreshToken } = await createSession("user-1", undefined, TEST_D1);
+    const send = (query: string) =>
+      handleGraphqlRequest(
+        request(query, { Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}` }),
+        env,
+        defer,
+      );
+    const cookieNames = (response: Response) =>
+      response.headers.getSetCookie().map((value) => value.split("=")[0]);
+
+    const response = await send(CATS_QUERY);
+    expect(await response.json()).toEqual(USER_1_RESULT);
+    expect(cookieNames(response)).toEqual([
+      SESSION_COOKIE_NAME,
+      REFRESH_COOKIE_NAME,
+    ]);
+
+    // 同じリクエストでログアウトしたときは、後に置いた「消す」ほうが効く
+    const logout = await send("mutation { logout { isCurrent } }");
+    expect(cookieNames(logout)).toEqual([
+      SESSION_COOKIE_NAME,
+      REFRESH_COOKIE_NAME,
+      SESSION_COOKIE_NAME,
+      REFRESH_COOKIE_NAME,
+      TOUR_COOKIE_NAME,
+    ]);
+    expect(await db.select().from(loginSessions)).toEqual([]);
+  });
+
   it("未ログイン・ログアウト済みのセッションは 401 で断る", async () => {
     const { token } = await createSession("user-1", undefined, TEST_D1);
-    await deleteSession(token, TEST_D1);
+    await deleteUserSessions("user-1", TEST_D1);
 
     const cases: Record<string, string>[] = [
       {},
@@ -390,10 +426,13 @@ describe("handleGraphqlRequest", () => {
     const expired = await logout({ Cookie: cookie });
     expect(expired.map((value) => value.split("=")[0])).toEqual([
       SESSION_COOKIE_NAME,
+      REFRESH_COOKIE_NAME,
       TOUR_COOKIE_NAME,
     ]);
     for (const value of expired) {
-      expect(value).toMatch(/^[a-z-]+=; .*Path=\/; Expires=Thu, 01 Jan 1970/);
+      expect(value).toMatch(/^[\w-]+=;/);
+      expect(value).toContain("Path=/");
+      expect(value).toContain("Max-Age=0");
     }
     const next = await handleGraphqlRequest(
       request(CATS_QUERY, { Cookie: cookie }),

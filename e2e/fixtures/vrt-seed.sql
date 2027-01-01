@@ -65,10 +65,12 @@ VALUES ('vrt-invite-household', 'vrt-inviter', 'owner', strftime('%s', '2024-06-
 -- 有効なセッションの数を、ユーザーの詳細にログイン中の端末と「すべての端末からログアウト」の
 -- ボタンを表示する用）。メインアプリの VRT でも、別の端末のログアウト確認の撮影に使う。
 -- 期限は実行日に関わらず期限内になるよう遠い未来にする
-INSERT INTO sessions (token_hash, id, user_id, user_agent, expires_at, created_at)
-VALUES ('vrt-inviter-session-token-hash', 'vrt-inviter-session', 'vrt-inviter',
+INSERT INTO login_sessions (id, user_id, session_token_hash, refresh_token_hash, user_agent,
+  session_expires_at, refresh_expires_at, refreshed_at, created_at)
+VALUES ('vrt-inviter-session', 'vrt-inviter', 'vrt-inviter-session-token-hash', 'vrt-inviter-refresh-token-hash',
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-  strftime('%s', '2099-12-31 00:00:00'), strftime('%s', '2024-06-02 00:00:00'));
+  strftime('%s', '2099-12-31 00:00:00'), strftime('%s', '2099-12-31 00:00:00'),
+  strftime('%s', '2024-06-02 00:00:00'), strftime('%s', '2024-06-02 00:00:00'));
 
 INSERT INTO household_invitations (id, household_id, token_hash, created_by_user_id, expires_at, created_at)
 VALUES

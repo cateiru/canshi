@@ -285,6 +285,14 @@ export async function insertAccountRows(
   await db
     .insert(schema.sessions)
     .values({ tokenHash: id("session"), userId, expiresAt: NOW });
+  await db.insert(schema.loginSessions).values({
+    userId,
+    sessionTokenHash: id("session"),
+    sessionExpiresAt: NOW,
+    refreshTokenHash: id("refresh"),
+    refreshExpiresAt: NOW,
+    refreshedAt: NOW,
+  });
   await db.insert(schema.appLoginCodes).values({
     codeHash: id("code"),
     userId,

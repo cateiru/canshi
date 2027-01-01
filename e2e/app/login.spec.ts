@@ -105,11 +105,10 @@ test("DB にないセッションの Cookie ではログインしたことにな
   baseURL,
 }) => {
   // Cookie の有無ではなく、D1 のセッションと照合して判定する
-  await page
-    .context()
-    .addCookies([
-      { name: "canshi-session", value: "forged-session-token", url: baseURL },
-    ]);
+  await page.context().addCookies([
+    { name: "canshi-session", value: "forged-session-token", url: baseURL },
+    { name: "canshi-refresh", value: "forged-refresh-token", url: baseURL },
+  ]);
 
   await page.goto("/food-products");
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Ffood-products$/);
@@ -177,10 +176,10 @@ test("ログアウトするとログイン画面に戻り、ページを開け�
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
-  const [sessionCookie] = (await page.context().cookies()).filter(
-    (cookie) => cookie.name === "canshi-session",
+  const tokenCookies = (await page.context().cookies()).filter((cookie) =>
+    ["canshi-session", "canshi-refresh"].includes(cookie.name),
   );
-  expect(sessionCookie).toBeDefined();
+  expect(tokenCookies).toHaveLength(2);
 
   await page.goto("/settings/account");
   // 端末一覧にもほかの端末の「ログアウト」ボタンが並ぶため、「ログアウト」の欄の中から押す
@@ -196,9 +195,42 @@ test("ログアウトするとログイン画面に戻り、ページを開け�
 
   // ログアウトでセッションを DB から削除するため、ログアウト前の Cookie を
   // 持ち出して使い回してもログインしたことにならない
-  await page.context().addCookies([sessionCookie]);
+  await page.context().addCookies(tokenCookies);
   await page.goto("/cats");
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fcats$/);
+});
+
+test("セッショントークンの期限が切れても、ログインし直さずに続けて使える", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const readTokens = async () =>
+    Object.fromEntries(
+      (await page.context().cookies())
+        .filter(({ name }) => /^canshi-(session|refresh)$/.test(name))
+        .map(({ name, value }) => [name, value]),
+    );
+  const before = await readTokens();
+
+  // 期限が切れたブラウザと同じく、セッショントークンだけがない状態にする。画面を開くと複数のリクエストが
+  // 同時に送られ、どれも同じリフレッシュトークンで作り直そうとする
+  await page.context().clearCookies({ name: "canshi-session" });
+  await page.goto("/settings/account");
+  await expect(
+    page.getByRole("row").filter({ hasText: "この端末" }),
+  ).toHaveCount(1);
+
+  const after = await readTokens();
+  expect(after["canshi-session"]).toBeTruthy();
+  expect(after["canshi-session"]).not.toBe(before["canshi-session"]);
+  expect(after["canshi-refresh"]).not.toBe(before["canshi-refresh"]);
+
+  // 新しいトークンで、続けて使える
+  await page.goto("/cats");
+  await expect(page).toHaveURL(/\/cats$/);
+  expect(await readTokens()).toEqual(after);
 });
 
 test("すべての端末からログアウトすると、ほかの端末のセッションも使えなくなる", async ({
@@ -270,9 +302,9 @@ test("ログイン中の端末の一覧から、ほかの端末をログアウ�
     sessions.filter({ hasText: "この端末" }).getByRole("button"),
   ).toHaveCount(0);
   const otherSession = sessions.filter({ hasText: "iPhone・Safari" }).first();
-  // ログイン日時の列に日時を表示する
+  // 最終アクセス日の列に日付を表示する
   await expect(otherSession.getByRole("cell").first()).toHaveText(
-    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
+    /^\d{4}-\d{2}-\d{2}$/,
   );
 
   const iphoneCount = await sessions

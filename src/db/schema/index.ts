@@ -29,6 +29,7 @@ export * from "./household-invitations";
 export * from "./household-members";
 export * from "./households";
 export * from "./inquiries";
+export * from "./login-sessions";
 export * from "./mcp-connection-usages";
 export * from "./mcp-permissions";
 export * from "./media-assets";

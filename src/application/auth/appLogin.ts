@@ -2,12 +2,13 @@ import type {
   AppLoginRequest,
   AppLoginTokenRequest,
 } from "@/domain/auth/appLogin";
+import type { SessionTokens } from "@/domain/auth/sessionToken";
 import {
   createAppLoginCode,
   takeAppLoginCode,
 } from "@/infrastructure/auth/appLoginCodes";
 import { createCodeChallenge } from "@/infrastructure/auth/oidc";
-import { createSession } from "@/infrastructure/auth/sessions";
+import { createSession, refreshSession } from "@/infrastructure/auth/sessions";
 import { findOrCreateLoginUser } from "./login";
 
 /*
@@ -28,15 +29,19 @@ export async function issueAppLoginCode(
 }
 
 /**
- * コードをセッションのトークンと交換する。コードは、確かめた結果によらず 1 回で使えなくなる。
- * コードが無い・使用済み・期限切れのときと、code_verifier・戻り先が発行したときと合わないときは null
- * （どれだったかは区別しない）
+ * コードかリフレッシュトークンを、新しい 2 つのトークンと交換する。コードは、確かめた結果によらず 1 回で使えなくなる。
+ * コード・リフレッシュトークンが無い・使用済み・期限切れのときと、code_verifier・戻り先が発行したときと
+ * 合わないときは null（どれだったかは区別しない）
  */
-export async function exchangeAppLoginCode(
-  { code, codeVerifier, redirectUri }: AppLoginTokenRequest,
+export async function exchangeAppLoginToken(
+  request: AppLoginTokenRequest,
   userAgent: string | null,
   d1: D1Database,
-): Promise<{ token: string; expiresAt: Date } | null> {
+): Promise<SessionTokens | null> {
+  if (request.grantType === "refresh_token") {
+    return refreshSession(request.refreshToken, d1);
+  }
+  const { code, codeVerifier, redirectUri } = request;
   const issued = await takeAppLoginCode(code, d1);
   if (
     !issued ||

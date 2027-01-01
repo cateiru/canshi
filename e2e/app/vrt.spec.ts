@@ -56,7 +56,7 @@ import { VRT_MEMBER_AUTH, VRT_OWNER_AUTH } from "./vrt-users";
 //
 // 年齢・グラフの期間・フォームの日付の初期値のようにブラウザの日時で決まるものは、日時を固定しているため
 // そのまま撮れる（e2e/configs/playwright.vrt.config.ts の `vrtNow`）。ハイライトは、すべてのテストで固定の値に
-// 差し替えている（e2e/vrt-snapshot.ts）。ログイン日時のようにサーバーの日時で
+// 差し替えている（e2e/vrt-snapshot.ts）。最終アクセス日のようにサーバーの日時で
 // 決まるものだけ、ignoreSelectors で除外するか showFixedText で固定の値にする
 
 const EMPTY_CAT = "vrt-cat-empty";
@@ -606,8 +606,8 @@ test("設定ページの見た目", async ({ page }, testInfo) => {
 });
 
 test.describe("アカウント設定", () => {
-  // 端末一覧のログイン日時は実行日時になるため除外する
-  test.use({ ignoreSelectors: ['[class*="loggedInAt"]'] });
+  // 端末一覧の最終アクセス日は実行した日になるため除外する
+  test.use({ ignoreSelectors: ['[class*="lastAccessedOn"]'] });
 
   test("アカウント設定ページの見た目", async ({ page }, testInfo) => {
     await page.goto("/settings/account");
@@ -658,7 +658,7 @@ test.describe("アカウントの削除（メンバー）", () => {
 });
 
 test.describe("ログイン中の端末の確認ダイアログ", () => {
-  // この端末のログイン日時だけを固定し、別の端末はフィクスチャの日時を表示する。
+  // この端末の最終アクセス日だけを固定し、別の端末はフィクスチャの日付を表示する。
   test.use({ storageState: VRT_OWNER_AUTH });
 
   test.beforeEach(async ({ page }) => {
@@ -669,10 +669,7 @@ test.describe("ログイン中の端末の確認ダイアログ", () => {
     await expect(
       page.getByRole("link", { name: "アカウントを削除" }),
     ).toBeVisible();
-    await showFixedText(
-      currentDevice.getByRole("cell").first(),
-      "2024-06-03 09:00",
-    );
+    await showFixedText(currentDevice.getByRole("cell").first(), "2024-06-03");
   });
 
   test("すべての端末からログアウトする確認の見た目", async ({

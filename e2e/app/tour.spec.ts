@@ -281,7 +281,7 @@ test("同じブラウザで別のユーザーに切り替えると、前のユ�
 
   // ログアウトせずにセッションの Cookie だけを消し、ガイドの Cookie が残った状態で
   // 既存のユーザー（e2e のユーザー）としてログインし直す
-  await page.context().clearCookies({ name: "canshi-session" });
+  await page.context().clearCookies({ name: /^canshi-(session|refresh)$/ });
   await page.goto("/login");
   await fillAndKeep(
     page.getByLabel("メールアドレス（開発用）"),

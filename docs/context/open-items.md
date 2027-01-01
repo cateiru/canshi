@@ -9,12 +9,14 @@ issue だけでは順番や条件がわからないものを書く。終わっ�
 - **見た目の設定の保存先の変更**（#1121）：Cookie から `localStorage` に変える。プライバシーポリシーの改定の適用が始まる 2027-01-07 以降に
   公開する。引き継ぎの処理は、その公開から 30 日以上たってから消す
 
-## 後で消す列
+## 後で消す列・テーブル
 
 どれも、前のバージョンのコードのために残したもの。使っていないことを確かめてから、列を消す PR を作る。
 
 - `mcp_permissions`・`api_tokens` の `excluded_*` の 3 列（#724）。アプリからは読み書きしていない
 - `catalog_food_products` の `package_amount_g`・`package_unit`（#353）。**まだ読み書きしている**ため、先に `package_sizes` だけに切り替える
+- `sessions` テーブル（#1220）。`login_sessions` に置き換え、アカウントの削除で行を消すほかは読み書きしていない。消すときは、
+  `accountDeletionRepository.ts` の行も外す
 - `notification_preferences` テーブル。使っていない
 
 ## issue のない残り

@@ -34,7 +34,8 @@ vi.mock("@cloudflare/workers-oauth-provider", () => ({
 }));
 
 vi.mock("@/infrastructure/auth/sessions", () => ({
-  getSessionUser: vi.fn(),
+  getSession: vi.fn(),
+  refreshSession: vi.fn(),
 }));
 
 const PERMISSION_TREE = { households: [], catalogOperations: null };
@@ -46,7 +47,9 @@ vi.mock("@/infrastructure/mcp/permissions", () => ({
 const { AuthorizationError, CimdFetchError } = await import(
   "@cloudflare/workers-oauth-provider"
 );
-const { getSessionUser } = await import("@/infrastructure/auth/sessions");
+const { getSession, refreshSession } = await import(
+  "@/infrastructure/auth/sessions"
+);
 const { getMcpPermissionTree, saveMcpPermissionsFromForm } = await import(
   "@/infrastructure/mcp/permissions"
 );
@@ -102,14 +105,15 @@ function setup() {
   return { helpers, next, assets, fetch };
 }
 
-const USER = { id: "user-1", name: "たろう" } as Awaited<
-  ReturnType<typeof getSessionUser>
->;
-const COOKIE = { Cookie: "canshi-session=session-token" };
+const SESSION = {
+  id: "session-1",
+  user: { id: "user-1", name: "たろう" },
+} as Awaited<ReturnType<typeof getSession>>;
+const COOKIE = { Cookie: "__Host-canshi-session=session-token" };
 
 const DEFAULT_HEADERS = {
   Origin: ORIGIN,
-  Cookie: "canshi-session=session-token",
+  Cookie: "__Host-canshi-session=session-token",
 };
 
 function approvalRequest(
@@ -133,14 +137,14 @@ const PERMISSIONS_FIELD = {
 };
 
 beforeEach(() => {
-  vi.mocked(getSessionUser).mockReset();
+  vi.mocked(getSession).mockReset();
   vi.mocked(saveMcpPermissionsFromForm).mockClear();
 });
 
 describe("withMcpAuthorize", () => {
   it("GET では認可リクエストを検証してから、同意画面を開く", async () => {
     const { helpers, assets, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(
       new Request(AUTHORIZE_URL, { headers: COOKIE }),
@@ -237,9 +241,33 @@ describe("withMcpAuthorize", () => {
     expect(assets.fetch).not.toHaveBeenCalled();
   });
 
+  it("セッショントークンが切れていれば作り直し、ログイン画面へ送らずに Cookie を付ける", async () => {
+    const { fetch } = setup();
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
+    vi.mocked(refreshSession).mockResolvedValueOnce({
+      token: "next-session",
+      expiresAt: new Date(Date.now() + 60_000),
+      refreshToken: "next-refresh",
+      refreshExpiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const response = await fetch(
+      new Request(AUTHORIZE_URL, {
+        headers: { Cookie: "__Host-canshi-refresh=refresh-token" },
+      }),
+    );
+
+    expect(await response.text()).toBe("画面");
+    expect(refreshSession).toHaveBeenCalledWith("refresh-token", {});
+    expect(response.headers.getSetCookie()).toEqual([
+      expect.stringContaining("__Host-canshi-session=next-session;"),
+      expect.stringContaining("__Host-canshi-refresh=next-refresh;"),
+    ]);
+  });
+
   it("同意画面には、検証した接続先と、ログイン中のユーザーの範囲を返す", async () => {
     const { helpers, next, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(new Request(CONSENT_URL, { headers: COOKIE }));
 
@@ -257,7 +285,7 @@ describe("withMcpAuthorize", () => {
 
   it("CIMD のクライアント（ID が URL）でも、同じ形で返す。名前が空なら null にする", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
     const clientId = "https://client.example.test/oauth/client.json";
     helpers.parseAuthRequest.mockResolvedValueOnce({
       ...authRequest,
@@ -283,7 +311,7 @@ describe("withMcpAuthorize", () => {
       undefined,
       "https://client.example.test/cb?error=x",
     ]) {
-      vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+      vi.mocked(getSession).mockResolvedValueOnce(SESSION);
       helpers.parseAuthRequest.mockRejectedValueOnce(
         Object.assign(
           new AuthorizationError("invalid_request", { description: "NG" }),
@@ -301,11 +329,11 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で、ログイン中のユーザーで認可を完了してクライアントへ戻す", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(approvalRequest("approve"));
 
-    expect(getSessionUser).toHaveBeenCalledWith("session-token", {});
+    expect(getSession).toHaveBeenCalledWith("session-token", {});
     expect(helpers.completeAuthorization).toHaveBeenCalledWith({
       request: authRequest,
       userId: "user-1",
@@ -321,7 +349,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で、選んだ読み取りの範囲をその接続の範囲として保存してから認可を完了する", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(
       approvalRequest("approve", DEFAULT_HEADERS, PERMISSIONS_FIELD),
@@ -343,7 +371,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で読み取りの範囲が正しくなければ、認可せずに 400 にする", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
     vi.mocked(saveMcpPermissionsFromForm).mockResolvedValueOnce(false);
 
     const response = await fetch(
@@ -356,7 +384,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可する」で読み取りの範囲の項目が無ければ、範囲は変えずに認可を完了する", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(approvalRequest("approve"));
 
@@ -367,7 +395,7 @@ describe("withMcpAuthorize", () => {
 
   it("POST の「許可しない」では認可せず、access_denied を付けてクライアントへ戻す", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValueOnce(USER);
+    vi.mocked(getSession).mockResolvedValueOnce(SESSION);
 
     const response = await fetch(
       approvalRequest("deny", DEFAULT_HEADERS, PERMISSIONS_FIELD),
@@ -385,11 +413,14 @@ describe("withMcpAuthorize", () => {
 
   it("POST が別サイトから送られた場合は 403 にする", async () => {
     const { helpers, fetch } = setup();
-    vi.mocked(getSessionUser).mockResolvedValue(USER);
+    vi.mocked(getSession).mockResolvedValue(SESSION);
 
     const crossSiteHeaders: Record<string, string>[] = [
-      { Origin: "https://evil.example.test", Cookie: "canshi-session=t" },
-      { Cookie: "canshi-session=t" },
+      {
+        Origin: "https://evil.example.test",
+        Cookie: "__Host-canshi-session=t",
+      },
+      { Cookie: "__Host-canshi-session=t" },
     ];
     for (const headers of crossSiteHeaders) {
       const response = await fetch(approvalRequest("approve", headers));

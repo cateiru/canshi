@@ -26,9 +26,9 @@ export interface GraphqlContext {
 }
 
 export interface GraphqlSession {
-  /** セッションのトークン。この端末のセッションを見分けるためだけに使い、応答・ログに出さない */
-  token: string;
-  /** この端末のセッションを削除した後に呼ぶ。応答で Cookie も消す（`./handler.ts`） */
+  /** この端末のログインの ID（`login_sessions.id`）。トークンを作り直しても変わらない */
+  id: string;
+  /** この端末のログインを削除した後に呼ぶ。応答で Cookie も消す（`./handler.ts`） */
   end: () => void;
 }
 

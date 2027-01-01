@@ -11,8 +11,8 @@ INSERT OR IGNORE INTO household_members (household_id, user_id, role, created_at
 VALUES ('vrt-invite-household', 'vrt-member', 'member', 1717372800);
 
 -- 繰り返し撮影しても、オーナーの端末一覧には固定の端末と今回ログインする端末だけを表示する。
-DELETE FROM sessions WHERE user_id = 'vrt-inviter' AND id <> 'vrt-inviter-session';
-DELETE FROM sessions WHERE user_id = 'vrt-member';
+DELETE FROM login_sessions WHERE user_id = 'vrt-inviter' AND id <> 'vrt-inviter-session';
+DELETE FROM login_sessions WHERE user_id = 'vrt-member';
 
 -- 招待元の家にはねこを増やさず、オーナーだけがいっしょに暮らすねこをもう一つの家に登録する。
 -- 一般メンバーは0匹、オーナーは1匹の状態でトップページの遷移先を撮影できる。
