@@ -1,6 +1,7 @@
 /*
  * スマホアプリのログイン（#965）。端末のブラウザで Auth0 にログインし、1 回だけ使える短命のコードを
- * アプリの戻り先に渡して、アプリがセッションのトークンと交換する。
+ * アプリの戻り先に渡して、アプリがトークンと交換する。セッショントークンの期限が切れたら、一緒に受け取った
+ * リフレッシュトークンと交換して作り直す（#1220）。
  *
  * アプリの側でネイティブアプリ向けの OAuth のライブラリ（AppAuth など）を使えるよう、引数・応答の名前は
  * OAuth 2.0 の認可コードフロー（RFC 6749）と PKCE（RFC 7636）に合わせる。
@@ -9,7 +10,7 @@
 /** アプリが端末のブラウザで開くパス */
 export const APP_LOGIN_PATH = "/login/app";
 
-/** アプリがコードをセッションのトークンと交換するパス */
+/** アプリがコード・リフレッシュトークンを、新しいトークンと交換するパス */
 export const APP_LOGIN_TOKEN_PATH = "/api/app/login/token";
 
 /**
@@ -89,12 +90,15 @@ export function appLoginRedirectUrl(
   return `${redirectUri}?${new URLSearchParams({ ...result, state })}`;
 }
 
-/** コードを交換するときにアプリが送る値 */
-export type AppLoginTokenRequest = {
-  code: string;
-  codeVerifier: string;
-  redirectUri: string;
-};
+/** コード・リフレッシュトークンを交換するときにアプリが送る値 */
+export type AppLoginTokenRequest =
+  | {
+      grantType: "authorization_code";
+      code: string;
+      codeVerifier: string;
+      redirectUri: string;
+    }
+  | { grantType: "refresh_token"; refreshToken: string };
 
 /** 交換のリクエストの本文（`application/x-www-form-urlencoded`）を読む。値が揃っていなければ、失敗の種類を返す */
 export function parseAppLoginTokenRequest(
@@ -102,7 +106,14 @@ export function parseAppLoginTokenRequest(
 ):
   | { ok: true; request: AppLoginTokenRequest }
   | { ok: false; error: "unsupported_grant_type" | "invalid_request" } {
-  if (params.get("grant_type") !== "authorization_code") {
+  const grantType = params.get("grant_type");
+  if (grantType === "refresh_token") {
+    const refreshToken = params.get("refresh_token");
+    return refreshToken
+      ? { ok: true, request: { grantType, refreshToken } }
+      : { ok: false, error: "invalid_request" };
+  }
+  if (grantType !== "authorization_code") {
     return { ok: false, error: "unsupported_grant_type" };
   }
   const code = params.get("code");
@@ -116,5 +127,5 @@ export function parseAppLoginTokenRequest(
   ) {
     return { ok: false, error: "invalid_request" };
   }
-  return { ok: true, request: { code, codeVerifier, redirectUri } };
+  return { ok: true, request: { grantType, code, codeVerifier, redirectUri } };
 }

@@ -21,6 +21,7 @@ import {
   households,
   inquiries,
   inquiryMessages,
+  loginSessions,
   mcpConnectionUsages,
   mcpPermissions,
   mediaAssets,
@@ -355,6 +356,8 @@ function deleteAccountRows(
   const hasKeyPrefix = (prefix: string) =>
     sql`(${oauthKvEntries.key} >= ${`${prefix}:${userId}:`} AND ${oauthKvEntries.key} < ${`${prefix}:${userId};`})`;
   return [
+    db.delete(loginSessions).where(isMine(loginSessions.userId)),
+    // 使っていないが、テーブルを消すまでは、残っている端末の情報も消す
     db.delete(sessions).where(isMine(sessions.userId)),
     db.delete(appLoginCodes).where(isMine(appLoginCodes.userId)),
     // 送信の記録（push_deliveries）・テスト通知の予約は、ON DELETE CASCADE で消える

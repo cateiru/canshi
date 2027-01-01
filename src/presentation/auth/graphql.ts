@@ -1,6 +1,5 @@
 import { formatDeviceName } from "@/domain/auth/deviceName";
 import {
-  deleteSession,
   deleteUserSession,
   deleteUserSessions,
   listUserSessions,
@@ -57,6 +56,11 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
         description: "このリクエストを送った端末か",
       }),
       loggedInAt: t.expose("createdAt", { type: "DateTime" }),
+      lastAccessedAt: t.expose("refreshedAt", {
+        type: "DateTime",
+        description:
+          "最後に使った日。1 日に 1 回だけ記録するため、実際に最後に使った日時は、これより 1 日ほど後のことがある",
+      }),
     }),
   });
 
@@ -64,9 +68,9 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
     t.field({
       type: [loginSessionRef(builder)],
       description:
-        "ログインしている端末。このリクエストを送った端末が先頭で、ほかは新しくログインした順",
+        "ログインしている端末。このリクエストを送った端末が先頭で、ほかは最後に使った日の新しい順",
       resolve: ({ id }, _args, ctx) =>
-        listUserSessions(id, requireLoginSession(ctx).token, ctx.env.DB),
+        listUserSessions(id, requireLoginSession(ctx).id, ctx.env.DB),
     }),
   );
 
@@ -90,7 +94,11 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
       type: logoutPayloadRef(builder),
       description: "このリクエストを送った端末をログアウトする",
       resolve: async (_root, _args, ctx) => {
-        await deleteSession(requireLoginSession(ctx).token, ctx.env.DB);
+        await deleteUserSession(
+          ctx.user.id,
+          requireLoginSession(ctx).id,
+          ctx.env.DB,
+        );
         return endCurrentSession(ctx);
       },
     }),
@@ -119,16 +127,12 @@ export function defineAuthGraphql(builder: GraphqlBuilder) {
         }),
       },
       resolve: async (_root, { id }, ctx) => {
-        const { deleted, isCurrent } = await deleteUserSession(
-          ctx.user.id,
-          id,
-          requireLoginSession(ctx).token,
-          ctx.env.DB,
-        );
-        if (!deleted) {
+        if (!(await deleteUserSession(ctx.user.id, id, ctx.env.DB))) {
           throw notFoundError("ログインしている端末");
         }
-        return isCurrent ? endCurrentSession(ctx) : { redirectTo: null };
+        return id === requireLoginSession(ctx).id
+          ? endCurrentSession(ctx)
+          : { redirectTo: null };
       },
     }),
   );

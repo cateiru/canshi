@@ -59,7 +59,7 @@ export async function executeGraphql(
     {
       user,
       actor: actor ?? userActor(user),
-      session: session ?? { token: "test-session", end: () => {} },
+      session: session ?? { id: "test-session", end: () => {} },
       env: { DB: TEST_D1, ...env } as GraphqlEnv,
       defer: defer ?? ((task) => void task()),
       origin: "https://canshi.test",

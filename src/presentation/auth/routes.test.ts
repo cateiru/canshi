@@ -6,7 +6,6 @@ import {
   APP_COMPATIBILITY_PATH,
   MINIMUM_APP_VERSIONS,
 } from "@/domain/auth/appVersion";
-import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import {
   APP_OIDC_STATE_COOKIE_NAME,
   createCodeChallenge,
@@ -20,7 +19,10 @@ import {
 } from "@/server/testing/testServer";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { defineAuthRoutes } from "./routes";
+import { sessionCookieNames } from "./sessionCookies";
 
+const { session: SESSION_COOKIE_NAME, refresh: REFRESH_COOKIE_NAME } =
+  sessionCookieNames(ORIGIN);
 const USER_AGENT =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const CLIENT_ID = "auth0-client-id";
@@ -43,10 +45,10 @@ vi.mock("@/application/auth/login", () => ({
 }));
 
 const issueAppLoginCode = vi.fn();
-const exchangeAppLoginCode = vi.fn();
+const exchangeAppLoginToken = vi.fn();
 vi.mock("@/application/auth/appLogin", () => ({
   issueAppLoginCode: (...args: unknown[]) => issueAppLoginCode(...args),
-  exchangeAppLoginCode: (...args: unknown[]) => exchangeAppLoginCode(...args),
+  exchangeAppLoginToken: (...args: unknown[]) => exchangeAppLoginToken(...args),
 }));
 
 const { request } = createTestServer(defineAuthRoutes, env);
@@ -56,6 +58,13 @@ const APP_REQUEST = {
   code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
   code_challenge_method: "S256",
   state: "app-state",
+};
+
+const TOKENS = {
+  token: "session-token",
+  expiresAt: new Date(Date.now() + 60_000),
+  refreshToken: "refresh-token",
+  refreshExpiresAt: new Date(Date.now() + 600_000),
 };
 
 let privateKey: CryptoKey;
@@ -72,11 +81,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   loginWithEmail.mockReset();
-  loginWithEmail.mockResolvedValue({
-    token: "session-token",
-    expiresAt: new Date(Date.now() + 60_000),
-  });
-  exchangeAppLoginCode.mockReset();
+  loginWithEmail.mockResolvedValue({ tokens: TOKENS });
+  exchangeAppLoginToken.mockReset();
   issueAppLoginCode.mockReset();
   issueAppLoginCode.mockResolvedValue("app-code");
   tokenRequests = [];
@@ -177,6 +183,20 @@ describe("/login/start → /login/callback", () => {
     expect(setCookieOf(response, SESSION_COOKIE_NAME)?.value).toBe(
       "session-token",
     );
+    expect(setCookieOf(response, REFRESH_COOKIE_NAME)?.value).toBe(
+      "refresh-token",
+    );
+    for (const name of [SESSION_COOKIE_NAME, REFRESH_COOKIE_NAME]) {
+      expect(name).toMatch(/^__Host-/);
+      expect(setCookieOf(response, name)?.attributes).toEqual(
+        expect.arrayContaining([
+          "HttpOnly",
+          "Secure",
+          "SameSite=Lax",
+          "Path=/",
+        ]),
+      );
+    }
     expect(setCookieOf(response, OIDC_STATE_COOKIE_NAME)?.value).toBe("");
     // ログインしたブラウザの User-Agent をセッションに保存する（端末一覧の表示用）
     expect(loginWithEmail).toHaveBeenCalledWith(
@@ -409,8 +429,8 @@ describe("POST /api/app/login/token", () => {
     });
 
   it("OAuth のトークンエンドポイントの形で、セッションのトークンを返す", async () => {
-    exchangeAppLoginCode.mockResolvedValue({
-      token: "session-token",
+    exchangeAppLoginToken.mockResolvedValue({
+      ...TOKENS,
       expiresAt: new Date(Date.now() + 60_500),
     });
 
@@ -422,9 +442,11 @@ describe("POST /api/app/login/token", () => {
       access_token: "session-token",
       token_type: "Bearer",
       expires_in: 60,
+      refresh_token: "refresh-token",
     });
-    expect(exchangeAppLoginCode).toHaveBeenCalledWith(
+    expect(exchangeAppLoginToken).toHaveBeenCalledWith(
       {
+        grantType: "authorization_code",
         code: VALID.code,
         codeVerifier: VALID.code_verifier,
         redirectUri: VALID.redirect_uri,
@@ -434,8 +456,27 @@ describe("POST /api/app/login/token", () => {
     );
   });
 
+  it("リフレッシュトークンを渡すと、新しいトークンを返す", async () => {
+    exchangeAppLoginToken.mockResolvedValue(TOKENS);
+
+    const response = await post({
+      grant_type: "refresh_token",
+      refresh_token: "old-refresh-token",
+    });
+
+    expect(await response.json()).toMatchObject({
+      access_token: "session-token",
+      refresh_token: "refresh-token",
+    });
+    expect(exchangeAppLoginToken).toHaveBeenCalledWith(
+      { grantType: "refresh_token", refreshToken: "old-refresh-token" },
+      APP_USER_AGENT,
+      TEST_D1,
+    );
+  });
+
   it("交換できないコードは invalid_grant で断る", async () => {
-    exchangeAppLoginCode.mockResolvedValue(null);
+    exchangeAppLoginToken.mockResolvedValue(null);
 
     const response = await post(VALID);
 
@@ -448,7 +489,7 @@ describe("POST /api/app/login/token", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "invalid_request" });
-    expect(exchangeAppLoginCode).not.toHaveBeenCalled();
+    expect(exchangeAppLoginToken).not.toHaveBeenCalled();
   });
 });
 

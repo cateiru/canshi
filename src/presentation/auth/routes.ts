@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
-  exchangeAppLoginCode,
+  exchangeAppLoginToken,
   issueAppLoginCode,
 } from "@/application/auth/appLogin";
 import { loginWithEmail } from "@/application/auth/login";
@@ -25,10 +25,6 @@ import {
   LOGIN_OPTIONS_PATH,
   type LoginOptions,
 } from "@/domain/auth/loginOptions";
-import {
-  SESSION_COOKIE_NAME,
-  sessionCookieOptions,
-} from "@/domain/auth/sessionToken";
 import { welcomeOnLogin } from "@/domain/tour/tour";
 import {
   encodeTourCookie,
@@ -60,7 +56,8 @@ import {
 import { isCrossSiteRequest } from "@/presentation/graphql/requestGuard";
 import type { ServerApp, ServerEnv } from "@/server/types";
 import { type LogDetail, logError } from "@/shared/logError";
-import { getRequestUser } from "./sessionToken";
+import { respondWithSession } from "./requestSession";
+import { sessionSetCookies } from "./sessionCookies";
 
 type AuthContext = Context<ServerEnv>;
 
@@ -121,16 +118,17 @@ async function startAppLogin(c: AuthContext) {
   // 開発用のログインの環境（開発サーバー・Worker Previews）では Auth0 を通せないため、
   // Web の開発用のログインを済ませたユーザーでコードを渡す
   if (isDevelopmentLoginEnabled(c.env)) {
-    const user = await getRequestUser(c.req.raw, c.env.DB);
-    return user
-      ? redirectToApp(c, app, {
-          code: await createAppLoginCode(user.id, app, c.env.DB),
-        })
-      : c.redirect(
-          new URL(withCallbackUrl("/login", `${pathname}${search}`), origin)
-            .href,
-          307,
-        );
+    return respondWithSession(c.req.raw, c.env.DB, async (session) =>
+      session
+        ? redirectToApp(c, app, {
+            code: await createAppLoginCode(session.user.id, app, c.env.DB),
+          })
+        : c.redirect(
+            new URL(withCallbackUrl("/login", `${pathname}${search}`), origin)
+              .href,
+            307,
+          ),
+    );
   }
   return redirectToAuth0(c, createOidcLoginState("", app));
 }
@@ -247,12 +245,14 @@ async function startSession(
   email: string,
   callbackUrl: string,
 ) {
-  const { token, expiresAt, userId, isNewUser } = await loginWithEmail(
+  const { tokens, userId, isNewUser } = await loginWithEmail(
     email,
     c.req.header("User-Agent") ?? null,
     c.env.DB,
   );
-  setCookie(c, SESSION_COOKIE_NAME, token, sessionCookieOptions(expiresAt));
+  for (const cookie of sessionSetCookies(tokens, c.req.url)) {
+    c.header("Set-Cookie", cookie, { append: true });
+  }
   // はじめてログインしたユーザーには、ウェルカムモーダルを表示する（招待 URL から来たときはお礼だけ、
   // それ以外はそのあと、はじめてガイドへ進む）。
   // それ以外のログインでは、同じブラウザで前にログインしていたユーザーのガイドの Cookie を消す
@@ -293,8 +293,8 @@ async function developmentLogin(c: AuthContext) {
 }
 
 /**
- * スマホアプリが、ログインで受け取ったコードをセッションのトークンと交換する。本文と応答は OAuth 2.0 の
- * トークンエンドポイントと同じ形（本文は `application/x-www-form-urlencoded`）。受け取ったトークンは、
+ * スマホアプリが、ログインで受け取ったコードかリフレッシュトークンを、新しい 2 つのトークンと交換する。本文と応答は
+ * OAuth 2.0 のトークンエンドポイントと同じ形（本文は `application/x-www-form-urlencoded`）。`access_token` は
  * GraphQL などに `Authorization: Bearer` で付ける。
  *
  * ログインの前に呼ぶため、送信元の IP アドレスごとに数える（`src/worker.ts` の `limitRequestByIp`）
@@ -307,18 +307,19 @@ async function exchangeAppToken(c: AuthContext) {
   if (!parsed.ok) {
     return c.json({ error: parsed.error }, 400);
   }
-  const session = await exchangeAppLoginCode(
+  const tokens = await exchangeAppLoginToken(
     parsed.request,
     c.req.header("User-Agent") ?? null,
     c.env.DB,
   );
-  if (!session) {
+  if (!tokens) {
     return c.json({ error: "invalid_grant" }, 400);
   }
   return c.json({
-    access_token: session.token,
+    access_token: tokens.token,
     token_type: "Bearer",
-    expires_in: Math.floor((session.expiresAt.getTime() - Date.now()) / 1000),
+    expires_in: Math.floor((tokens.expiresAt.getTime() - Date.now()) / 1000),
+    refresh_token: tokens.refreshToken,
   });
 }
 
@@ -336,12 +337,14 @@ export function defineAuthRoutes(app: ServerApp) {
   app.get(OIDC_CALLBACK_PATH, finishLogin);
   app.post(DEVELOPMENT_LOGIN_PATH, developmentLogin);
   // ログイン画面と開発用ページが、開いたときに読む。ログインしていなくても読めるため、ここに書いてよいのは公開してよいことだけ
-  app.get(LOGIN_OPTIONS_PATH, async (c) =>
-    c.json({
-      developmentLogin: isDevelopmentLoginEnabled(c.env),
-      isLoggedIn: (await getRequestUser(c.req.raw, c.env.DB)) !== null,
-      devPages: isDevPagesEnabled(c.env),
-    } satisfies LoginOptions),
+  app.get(LOGIN_OPTIONS_PATH, (c) =>
+    respondWithSession(c.req.raw, c.env.DB, (session) =>
+      c.json({
+        developmentLogin: isDevelopmentLoginEnabled(c.env),
+        isLoggedIn: session !== null,
+        devPages: isDevPagesEnabled(c.env),
+      } satisfies LoginOptions),
+    ),
   );
   app.post(APP_LOGIN_TOKEN_PATH, exchangeAppToken);
 

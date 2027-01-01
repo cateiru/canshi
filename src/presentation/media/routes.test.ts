@@ -1,10 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, TEST_D1 } from "@/db/testing/testDb";
-import { SESSION_COOKIE_NAME } from "@/domain/auth/sessionToken";
 import type { MediaAssetView } from "@/domain/media/view";
 import { createSession } from "@/infrastructure/auth/sessions";
-import { createTestServer, setCookieOf } from "@/server/testing/testServer";
+import { sessionCookieNames } from "@/presentation/auth/sessionCookies";
+import {
+  createTestServer,
+  setCookieOf,
+  TEST_ORIGIN,
+} from "@/server/testing/testServer";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { solidPng } from "@/testing/media/createPng";
 import { defineMediaRoutes } from "./routes";
@@ -37,6 +41,9 @@ const IMAGE_PROCESSOR = {
     return new Response("サムネイル");
   },
 };
+const { session: SESSION_COOKIE_NAME, refresh: REFRESH_COOKIE_NAME } =
+  sessionCookieNames(TEST_ORIGIN);
+
 let processing: PromiseWithResolvers<void>;
 /** 写真のアップロードの回数の制限 */
 const limit = vi.fn(async () => ({ success: true }));
@@ -135,13 +142,30 @@ describe("写真のアップロードと配信", () => {
     expect((await uploadPhoto(headers)).status).toBe(401);
   });
 
-  it("使えない Cookie は消す", async () => {
+  it("使えない Cookie では 401 にする。作り直した後の Cookie を消さないよう、Cookie には触れない", async () => {
     const response = await original("asset-1", {
-      Cookie: `${SESSION_COOKIE_NAME}=unknown`,
+      Cookie: `${SESSION_COOKIE_NAME}=unknown; ${REFRESH_COOKIE_NAME}=unknown`,
     });
 
     expect(response.status).toBe(401);
-    expect(setCookieOf(response, SESSION_COOKIE_NAME)?.value).toBe("");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("セッショントークンが切れていれば作り直して写真を返す。新しい Cookie を含む応答は残さない", async () => {
+    const { id } = await uploadedAsset();
+    const { refreshToken } = await createSession("user-1", undefined, TEST_D1);
+
+    const response = await original(id, {
+      Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    const next = setCookieOf(response, SESSION_COOKIE_NAME)?.value;
+    expect(
+      (await original(id, { Cookie: `${SESSION_COOKIE_NAME}=${next}` })).status,
+    ).toBe(200);
   });
 
   it("ブラウザの Cookie でも読める", async () => {

@@ -5,11 +5,11 @@ import {
   acceptHouseholdInvitation,
   createHouseholdInvitation,
 } from "@/application/households/invitations";
-import { apiTokens, householdMembers, sessions, users } from "@/db/schema";
+import { apiTokens, householdMembers, loginSessions, users } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import { hashApiToken } from "@/domain/api/apiToken";
 import { findApiTokenAccess } from "@/infrastructure/api/queries";
-import { createSession, getSessionUser } from "@/infrastructure/auth/sessions";
+import { createSession, getSession } from "@/infrastructure/auth/sessions";
 import { getUserById } from "@/infrastructure/auth/users";
 import { insertHouseholds } from "@/testing/graphql/fixtures";
 import { loginWithEmail } from "./login";
@@ -43,12 +43,12 @@ describe("アカウントを削除したユーザー", () => {
       tokenHash: await hashApiToken("token"),
       tokenHint: "oken",
     } as typeof apiTokens.$inferInsert);
-    expect(await getSessionUser(token, TEST_D1)).not.toBeNull();
+    expect(await getSession(token, TEST_D1)).not.toBeNull();
     expect(await findApiTokenAccess("token", TEST_D1)).not.toBeNull();
 
     await markDeleted();
 
-    expect(await getSessionUser(token, TEST_D1)).toBeNull();
+    expect(await getSession(token, TEST_D1)).toBeNull();
     expect(await findApiTokenAccess("token", TEST_D1)).toBeNull();
     expect(await getUserById("user-1", TEST_D1)).toBeNull();
   });
@@ -64,7 +64,7 @@ describe("アカウントを削除したユーザー", () => {
 
     expect(isNewUser).toBe(true);
     expect(userId).not.toBe("user-1");
-    expect(await db.select().from(sessions)).toMatchObject([{ userId }]);
+    expect(await db.select().from(loginSessions)).toMatchObject([{ userId }]);
   });
 
   it("招待で家に入らない", async () => {

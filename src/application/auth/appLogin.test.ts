@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appLoginCodes, sessions, users } from "@/db/schema";
+import { appLoginCodes, loginSessions, users } from "@/db/schema";
 import { createTestDb, TEST_D1, type TestDb } from "@/db/testing/testDb";
 import {
   APP_LOGIN_CODE_MAX_AGE_SECONDS,
@@ -9,10 +9,10 @@ import {
 import { createCodeChallenge } from "@/infrastructure/auth/oidc";
 import {
   deleteUserSession,
-  getSessionUser,
+  getSession,
   listUserSessions,
 } from "@/infrastructure/auth/sessions";
-import { exchangeAppLoginCode, issueAppLoginCode } from "./appLogin";
+import { exchangeAppLoginToken, issueAppLoginCode } from "./appLogin";
 
 vi.mock("@/db/client", () => import("@/db/testing/testDb"));
 
@@ -47,8 +47,9 @@ async function issue(email = "owner@example.com") {
 }
 
 const exchange = (code: string, override: Record<string, string> = {}) =>
-  exchangeAppLoginCode(
+  exchangeAppLoginToken(
     {
+      grantType: "authorization_code",
       code,
       codeVerifier: CODE_VERIFIER,
       redirectUri: REDIRECT_URI,
@@ -65,14 +66,14 @@ describe("issueAppLoginCode", () => {
     const [row] = await db.select().from(appLoginCodes);
     expect(row).toMatchObject({ userId: "user-1", redirectUri: REDIRECT_URI });
     expect(JSON.stringify(row)).not.toContain(code);
-    expect(await db.select().from(sessions)).toEqual([]);
+    expect(await db.select().from(loginSessions)).toEqual([]);
   });
 
   it("はじめてのメールアドレスでは、ユーザーを作る", async () => {
     const session = await exchange(await issue("New@example.com"));
 
-    expect(await getSessionUser(session?.token ?? "", TEST_D1)).toMatchObject({
-      email: "new@example.com",
+    expect(await getSession(session?.token ?? "", TEST_D1)).toMatchObject({
+      user: { email: "new@example.com" },
     });
   });
 
@@ -88,17 +89,17 @@ describe("issueAppLoginCode", () => {
   });
 });
 
-describe("exchangeAppLoginCode", () => {
+describe("exchangeAppLoginToken", () => {
   it("セッションのトークンと交換でき、端末の一覧からログアウトさせられる", async () => {
     const session = await exchange(await issue());
 
     const token = session?.token ?? "";
-    expect((await getSessionUser(token, TEST_D1))?.id).toBe("user-1");
-    const [listed] = await listUserSessions("user-1", undefined, TEST_D1);
+    expect((await getSession(token, TEST_D1))?.user.id).toBe("user-1");
+    const [listed] = await listUserSessions("user-1", "", TEST_D1);
     expect(listed.userAgent).toBe(USER_AGENT);
 
-    await deleteUserSession("user-1", listed.id, undefined, TEST_D1);
-    expect(await getSessionUser(token, TEST_D1)).toBeNull();
+    await deleteUserSession("user-1", listed.id, TEST_D1);
+    expect(await getSession(token, TEST_D1)).toBeNull();
   });
 
   it("コードは 1 回しか使えない", async () => {
@@ -106,7 +107,7 @@ describe("exchangeAppLoginCode", () => {
 
     expect(await exchange(code)).not.toBeNull();
     expect(await exchange(code)).toBeNull();
-    expect(await db.select().from(sessions)).toHaveLength(1);
+    expect(await db.select().from(loginSessions)).toHaveLength(1);
   });
 
   it("期限が切れたコードは使えない", async () => {
@@ -127,11 +128,31 @@ describe("exchangeAppLoginCode", () => {
 
       expect(await exchange(code, override)).toBeNull();
       expect(await exchange(code)).toBeNull();
-      expect(await db.select().from(sessions)).toEqual([]);
+      expect(await db.select().from(loginSessions)).toEqual([]);
     },
   );
 
   it("でたらめなコードは断る", async () => {
     expect(await exchange("unknown")).toBeNull();
+  });
+
+  it("リフレッシュトークンで、ログインし直さずに 2 つのトークンを作り直す", async () => {
+    const first = await exchange(await issue());
+    const refresh = (refreshToken: string) =>
+      exchangeAppLoginToken(
+        { grantType: "refresh_token", refreshToken },
+        USER_AGENT,
+        TEST_D1,
+      );
+
+    const second = await refresh(first?.refreshToken ?? "");
+
+    expect((await getSession(second?.token ?? "", TEST_D1))?.user.id).toBe(
+      "user-1",
+    );
+    expect(second?.refreshToken).not.toBe(first?.refreshToken);
+    expect(await db.select().from(loginSessions)).toHaveLength(1);
+    // セッショントークンは、作り直すためには使えない
+    expect(await refresh(second?.token ?? "")).toBeNull();
   });
 });

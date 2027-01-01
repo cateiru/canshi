@@ -1,17 +1,13 @@
-import { serialize } from "hono/utils/cookie";
 import { isAppUserAgent } from "@/domain/auth/appVersion";
 import { normalizeUserAgent } from "@/domain/auth/deviceName";
-import {
-  SESSION_COOKIE_NAME,
-  sessionCookieOptions,
-} from "@/domain/auth/sessionToken";
-import { TOUR_COOKIE_NAME } from "@/domain/tour/tourCookie";
-import {
-  getSession,
-  updateSessionUserAgent,
-} from "@/infrastructure/auth/sessions";
+import { serializeTourCookie } from "@/domain/tour/tourCookie";
+import { updateSessionUserAgent } from "@/infrastructure/auth/sessions";
 import { isRateLimited } from "@/infrastructure/rate-limits/rateLimiter";
-import { readSessionToken } from "@/presentation/auth/sessionToken";
+import {
+  type RequestSession,
+  respondWithSession,
+} from "@/presentation/auth/requestSession";
+import { expiredSessionSetCookies } from "@/presentation/auth/sessionCookies";
 import { rateLimitedHeaders } from "@/presentation/rate-limits/responses";
 import type { Defer } from "@/shared/defer";
 import { logError } from "@/shared/logError";
@@ -66,26 +62,35 @@ async function handle(
     }
   }
 
-  const token = readSessionToken(request.headers);
-  const session = token ? await getSession(token, env.DB) : null;
-  if (!token || !session) {
-    return graphqlErrorResponse("UNAUTHENTICATED", {
-      "WWW-Authenticate": "Bearer",
-    });
-  }
+  return respondWithSession(request, env.DB, (session) =>
+    session
+      ? execute(request, session, env, defer)
+      : graphqlErrorResponse("UNAUTHENTICATED", {
+          "WWW-Authenticate": "Bearer",
+        }),
+  );
+}
+
+/** ログイン中のユーザーとして、GraphQL を実行する */
+async function execute(
+  request: Request,
+  session: RequestSession,
+  env: GraphqlEnv,
+  defer: Defer,
+): Promise<Response> {
   const { user } = session;
   if (await isRateLimited("app-graphql", { userId: user.id }, { env })) {
     return graphqlErrorResponse("RATE_LIMITED", rateLimitedHeaders());
   }
 
-  await recordAppVersion(request, token, session.userAgent, env);
+  await recordAppVersion(request, session, env);
 
   let isSessionEnded = false;
   const response = await server.fetch(request, {
     user,
     actor: userActor(user),
     session: {
-      token,
+      id: session.id,
       end: () => {
         isSessionEnded = true;
       },
@@ -97,8 +102,11 @@ async function handle(
   response.headers.set("Cache-Control", "private, no-store");
   // Cookie でログインしている端末（ブラウザ）をログアウトしたら、ログインしたユーザーごとの Cookie を消す
   if (isSessionEnded && !request.headers.has("Authorization")) {
-    for (const name of [SESSION_COOKIE_NAME, TOUR_COOKIE_NAME]) {
-      response.headers.append("Set-Cookie", expiredCookie(name));
+    for (const cookie of [
+      ...expiredSessionSetCookies(request.url),
+      serializeTourCookie(null),
+    ]) {
+      response.headers.append("Set-Cookie", cookie);
     }
   }
   return response;
@@ -110,29 +118,16 @@ async function handle(
  */
 async function recordAppVersion(
   request: Request,
-  token: string,
-  savedUserAgent: string | null,
+  session: RequestSession,
   env: GraphqlEnv,
 ): Promise<void> {
   const userAgent = normalizeUserAgent(request.headers.get("User-Agent"));
-  if (!isAppUserAgent(userAgent) || userAgent === savedUserAgent) {
+  if (!isAppUserAgent(userAgent) || userAgent === session.userAgent) {
     return;
   }
   try {
-    await updateSessionUserAgent(token, userAgent, env.DB);
+    await updateSessionUserAgent(session.id, userAgent, env.DB);
   } catch (error) {
     logError("スマホアプリの版を残せませんでした", error);
   }
-}
-
-/** Cookie を消す `Set-Cookie` の値。期限を過去にする */
-function expiredCookie(name: string): string {
-  const { httpOnly, secure, path, expires } = sessionCookieOptions(new Date(0));
-  return serialize(name, "", {
-    httpOnly,
-    secure,
-    path,
-    expires,
-    sameSite: "Lax",
-  });
 }

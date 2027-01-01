@@ -7,7 +7,7 @@ import {
 
 /**
  * 認証済みのメールアドレスでログインする。メールアドレスのユーザー（いなければ新しく作った
- * ユーザー）のセッションを作り、Cookie に保存するトークンと有効期限を返す。
+ * ユーザー）のセッションを作り、Cookie に保存するトークンを返す。
  * `userAgent` はログインしたブラウザの User-Agent で、端末一覧に表示するためにセッションに保存する。
  * `isNewUser` は、このログインでユーザーを新しく作ったか（はじめてのログインか）。
  * はじめてガイドをはじめるかどうかの判断に使う
@@ -18,8 +18,8 @@ export async function loginWithEmail(
   d1: D1Database,
 ) {
   const { user, isNewUser } = await findOrCreateLoginUser(email, d1);
-  const session = await createSession(user.id, { userAgent }, d1);
-  return { ...session, userId: user.id, isNewUser };
+  const tokens = await createSession(user.id, { userAgent }, d1);
+  return { tokens, userId: user.id, isNewUser };
 }
 
 /** 認証済みのメールアドレスのユーザーを探し、いなければ作る */

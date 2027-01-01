@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/sql-js/migrator";
 import initSqlJs from "sql.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import { sessions, users } from "@/db/schema";
+import { loginSessions, users } from "@/db/schema";
 import { TEST_D1 } from "@/db/testing/testDb";
 import { loginWithEmail } from "./login";
 
@@ -32,7 +32,7 @@ describe("loginWithEmail", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe(result.userId);
     expect(rows[0].email).toBe("owner@example.com");
-    expect(await db.select().from(sessions)).toHaveLength(1);
+    expect(await db.select().from(loginSessions)).toHaveLength(1);
   });
 
   it("メールアドレスを保存済みのユーザーでログインする", async () => {
