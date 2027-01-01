@@ -3,18 +3,13 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./users";
 
 /**
- * ログインセッション。Cookie にはランダムなセッショントークンだけを保存し、
- * DB にはそのハッシュ（SHA-256）を持つ。DB が漏れてもトークンを復元できないようにする
- * （`src/infrastructure/auth/sessions.ts`）。ログアウトで行を削除すると、そのセッションは
- * 直ちに使えなくなる
+ * 前のログインセッション。トークンを 2 つに分けたときに `login_sessions` に置き換え（#1220）、
+ * アプリからは読み書きしていない。前の版のコードが動いている間に消すと失敗するため、後の PR で消す
  */
 export const sessions = sqliteTable(
   "sessions",
   {
     tokenHash: text("token_hash").primaryKey(),
-    // 端末一覧で個別にログアウトするときにセッションを指す ID。トークンのハッシュは
-    // 画面に出さず、こちらを使う。既存の行やこの列を知らないコードの INSERT でも
-    // 値が入るよう、DB 側の既定値で乱数を振る
     id: text("id")
       .notNull()
       .unique()
@@ -22,11 +17,7 @@ export const sessions = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
-    // ログインしたときのブラウザの User-Agent（長さを切り詰めて保存する）。端末一覧で
-    // 端末名に変換して表示する。スマホアプリのセッションでは、アプリを更新すると今の版のものに変える
-    // （使われている版を知るため）。この列を追加する前のセッションは NULL
     userAgent: text("user_agent"),
-    // この日時を過ぎたセッションは無効。ログインから延長しない
     expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
@@ -34,6 +25,3 @@ export const sessions = sqliteTable(
   },
   (table) => [index("sessions_user_id_idx").on(table.userId)],
 );
-
-export type Session = typeof sessions.$inferSelect;
-export type NewSession = typeof sessions.$inferInsert;

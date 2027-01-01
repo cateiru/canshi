@@ -631,6 +631,13 @@
       "when": 1798711500192,
       "tag": "0089_cat_highlight_caches",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "6",
+      "when": 1798781276937,
+      "tag": "0090_login_sessions",
+      "breakpoints": true
     }
   ]
 }

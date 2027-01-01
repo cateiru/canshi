@@ -8,7 +8,7 @@ import { users } from "./users";
  * （`src/application/calendar-feeds`）。ユーザーごとに 1 つ持つ。
  *
  * カレンダーアプリはログインできないため、URL に含めたトークンで認証する。トークンそのものは保存せず、
- * そのハッシュ（SHA-256）を持つ（`sessions`・`api_tokens` と同じ）ため、URL を表示できるのは
+ * そのハッシュ（SHA-256）を持つ（`login_sessions`・`api_tokens` と同じ）ため、URL を表示できるのは
  * 発行したときだけ。作り直すとハッシュを差し替え、前の URL は使えなくなる
  */
 export const calendarFeeds = sqliteTable("calendar_feeds", {

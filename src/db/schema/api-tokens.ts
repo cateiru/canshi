@@ -5,7 +5,7 @@ import { users } from "./users";
 
 /**
  * API（`/api/v2`）のトークン。トークンそのものは保存せず、そのハッシュ（SHA-256）を持つ
- * （`sessions`・`household_invitations` と同じ）ため、トークンを表示できるのは発行したときだけ。
+ * （`login_sessions`・`household_invitations` と同じ）ため、トークンを表示できるのは発行したときだけ。
  *
  * 発行したユーザーが参照できる家・猫をすべて読め、書き込みは `can_write` で許可したときだけできる
  */
