@@ -378,8 +378,8 @@ importers:
         specifier: 2.6.12
         version: 2.6.12
       '@graphql-codegen/cli':
-        specifier: 8.0.0
-        version: 8.0.0(@types/node@26.6.12)(crossws@0.3.5)(graphql@17.1.0)(typescript@7.1.2)(ws@8.23.3)
+        specifier: 8.0.1
+        version: 8.0.1(@types/node@26.6.12)(crossws@0.3.5)(graphql@17.1.0)(typescript@7.1.2)(ws@8.23.3)
       '@graphql-codegen/near-operation-file-preset':
         specifier: 6.0.2
         version: 6.0.2(graphql@17.1.0)
@@ -1899,8 +1899,8 @@ packages:
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
 
-  '@graphql-codegen/cli@8.0.0':
-    resolution: {integrity: sha512-7CyOVEvpalfA6HdW7KH0WCdb9Piu5sGrNvvaqZY6xZOQRMSXt20UwSf4gxAep7FKkA10a7z5iihiPmKLAlErBg==}
+  '@graphql-codegen/cli@8.0.1':
+    resolution: {integrity: sha512-rhF+FTKVy3cw7tbZgiGPQr5ML9E29n/xeHZOp7k1V2/deXPCDi9LtducjE+gzaZtoFdA+ppkZY3Q4n7grw7l0w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -7665,7 +7665,7 @@ snapshots:
   '@babel/template@7.29.17':
     dependencies:
       '@babel/code-frame': 7.29.20
-      '@babel/parser': 7.29.20
+      '@babel/parser': 7.29.21
       '@babel/types': 7.29.20
 
   '@babel/template@8.1.5':
@@ -8231,9 +8231,9 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.9.1
 
-  '@graphql-codegen/cli@8.0.0(@types/node@26.6.12)(crossws@0.3.5)(graphql@17.1.0)(typescript@7.1.2)(ws@8.23.3)':
+  '@graphql-codegen/cli@8.0.1(@types/node@26.6.12)(crossws@0.3.5)(graphql@17.1.0)(typescript@7.1.2)(ws@8.23.3)':
     dependencies:
-      '@babel/generator': 7.29.20
+      '@babel/generator': 7.29.21
       '@babel/template': 7.29.17
       '@babel/types': 7.29.20
       '@graphql-codegen/client-preset': 7.0.1(graphql@17.1.0)
