@@ -23,3 +23,5 @@
 
 - **決定** `packages/ios` を変えた PR で、lint・ビルド・単体テストを動かす（#1227）。公開リポジトリでは、標準の macOS ランナーは
   Actions の無料枠を使わない
+- ランナーは `xcode-27` を使う（標準のランナーの 1 つ）。`macos-latest` は Xcode 26 までしかなく、`project.xcproj` を
+  「`project.pbxproj` がない」と言って開けない（#1265）
