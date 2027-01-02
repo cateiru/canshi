@@ -41,3 +41,8 @@ import {
   to = cloudflare_zero_trust_access_application.admin_preview
   id = "accounts/${var.account_id}/b420a76d-5c86-4de6-9c55-48ec67a17514"
 }
+
+import {
+  to = cloudflare_zone_setting.always_use_https
+  id = "924f9954d9679091a3f2a71f546bf705/always_use_https"
+}
