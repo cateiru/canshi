@@ -2,14 +2,38 @@ import SwiftUI
 
 /// ねこの一覧。タブと画面を作る（#1231）までの、通信を確かめるための仮の画面
 struct ContentView: View {
+    let session: LoginSession
+
+    @Environment(Authentication.self) private var authentication
+    @Environment(GraphqlClient.self) private var client
+    @State private var logoutError: RequestError?
     @State private var cats = GraphqlQuery(CanshiAPI.CatsQuery())
 
     var body: some View {
         NavigationStack {
             content
                 .navigationTitle("ねこ")
+                .toolbar {
+                    // 設定の画面を作るまでの、仮の置き場所
+                    Button("ログアウト") { Task { await logOut() } }
+                }
         }
         .reading(cats)
+        .alert(
+            "ログアウトできませんでした",
+            isPresented: Binding(get: { logoutError != nil }, set: { if !$0 { logoutError = nil } })
+        ) {
+        } message: {
+            Text(logoutError?.message ?? "")
+        }
+    }
+
+    private func logOut() async {
+        do {
+            try await authentication.logOut(session, using: client)
+        } catch {
+            logoutError = error as? RequestError
+        }
     }
 
     @ViewBuilder private var content: some View {
