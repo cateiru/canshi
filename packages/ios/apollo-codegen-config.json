@@ -1,0 +1,18 @@
+{
+  "schemaNamespace": "CanshiAPI",
+  "input": {
+    "operationSearchPaths": ["graphql/**/*.graphql"],
+    "schemaSearchPaths": ["../../schema.graphql"]
+  },
+  "output": {
+    "testMocks": { "none": {} },
+    "schemaTypes": {
+      "path": "CANSHI/CANSHI/GraphQL/Generated",
+      "moduleType": { "embeddedInTarget": { "name": "CANSHI" } }
+    },
+    "operations": { "inSchemaModule": {} }
+  },
+  "options": {
+    "markTypesNonisolated": true
+  }
+}

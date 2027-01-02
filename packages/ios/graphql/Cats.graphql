@@ -1,0 +1,17 @@
+# ねこの一覧。Web の一覧と同じく、家ごとに分けて読む
+query Cats {
+  households {
+    id
+    name
+    cats {
+      ...CatSummary
+    }
+  }
+}
+
+fragment CatSummary on Cat {
+  id
+  name
+  coatColor
+  memorialDate
+}
