@@ -34,6 +34,13 @@ nonisolated extension RequestError {
     static let server = RequestError(
         kind: .server, message: String(localized: "サーバーでエラーが発生しました。時間をおいて、もう一度お試しください"))
 
+    /// ログインが終わっていて、し直しが要る
+    static let loginExpired = RequestError(
+        kind: .unauthenticated, message: String(localized: "ログインの期限が切れました。もう一度ログインしてください"))
+    /// ブラウザでのログインが、最後まで終わらなかった
+    static let loginFailed = RequestError(
+        kind: .unauthenticated, message: String(localized: "ログインできませんでした。もう一度お試しください"))
+
     /// GraphQL の応答の `errors` から作る。一部の項目だけのエラーでも、全体の失敗として扱う
     init?(graphqlErrors: [GraphQLError]?) {
         guard let error = graphqlErrors?.first else { return nil }
