@@ -2,14 +2,19 @@ import Apollo
 import ApolloAPI
 import Foundation
 
-/// アクセストークンを返す。ログインしていなければ nil
-typealias AccessTokenProvider = @Sendable () async throws -> String?
+/// `Authorization` に付けるアクセストークンを持つもの。ログインが終わっていれば、`RequestError.loginExpired` を投げる
+protocol AccessTokenSource: AnyObject, Sendable {
+    /// 今のアクセストークン。切れていれば作り直す
+    func accessToken() async throws -> String
+    /// `oldToken` がサーバーに断られたときに、代わりに使うもの
+    func renewedAccessToken(replacing oldToken: String) async throws -> String
+}
 
 nonisolated struct GraphqlInterceptorProvider: InterceptorProvider {
-    let accessToken: AccessTokenProvider
+    let accessTokens: any AccessTokenSource
 
     func httpInterceptors<Operation: GraphQLOperation>(for operation: Operation) -> [any HTTPInterceptor] {
-        [ResponseCodeInterceptor(), AuthorizationInterceptor(accessToken: accessToken)]
+        [ResponseCodeInterceptor(), AuthorizationInterceptor(accessTokens: accessTokens)]
     }
 
     func cacheInterceptor<Operation: GraphQLOperation>(for operation: Operation) -> any CacheInterceptor {
@@ -17,16 +22,24 @@ nonisolated struct GraphqlInterceptorProvider: InterceptorProvider {
     }
 }
 
-/// `Authorization` にアクセストークンを付ける
+/// `Authorization` にアクセストークンを付ける。断られたら（401）、作り直したもので 1 回だけ送り直す。
+///
+/// サーバーは、GraphQL を読む前にログインを確かめる。断られた書き込みは実行されていないため、送り直してよい
 private nonisolated struct AuthorizationInterceptor: HTTPInterceptor {
-    let accessToken: AccessTokenProvider
+    let accessTokens: any AccessTokenSource
 
     func intercept(request: URLRequest, next: NextHTTPInterceptorFunction) async throws -> HTTPResponse {
+        let token = try await accessTokens.accessToken()
+        let response = try await next(Self.authorized(request, with: token))
+        guard response.response.statusCode == 401 else { return response }
+        let renewedToken = try await accessTokens.renewedAccessToken(replacing: token)
+        return try await next(Self.authorized(request, with: renewedToken))
+    }
+
+    private static func authorized(_ request: URLRequest, with token: String) -> URLRequest {
         var request = request
-        if let token = try await accessToken() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
-        return try await next(request)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
     }
 }
 

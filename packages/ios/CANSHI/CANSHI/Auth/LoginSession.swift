@@ -5,7 +5,7 @@ import os
 ///
 /// 作り直すと前のトークンは使えなくなり、前のものを 5 分を過ぎてから送るとログアウトになる。そのため、同時に
 /// 作り直すのは 1 つだけにし、新しい 2 つを保存してから使う
-final class LoginSession {
+final class LoginSession: AccessTokenSource {
     private static let logger = Logger(subsystem: "app.canshi", category: "login")
     /// 送っているあいだに切れないよう、期限より少し早く作り直す
     private static let leeway: TimeInterval = 60
