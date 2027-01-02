@@ -1,11 +1,13 @@
 name: iOS
 
-# iOS アプリ（packages/ios）のフォーマット・lint・ビルド・単体テスト。packages/ios を変えた PR だけで動かす。
+# iOS アプリ（packages/ios）のフォーマット・lint・ビルド・単体テスト。packages/ios か、Swift の型の元になる
+# schema.graphql を変えた PR だけで動かす。
 # 公開リポジトリでは標準の macOS ランナーが無料のため、使用量は気にしなくてよい
 on:
   pull_request:
     paths:
       - "packages/ios/**"
+      - "schema.graphql"
       - ".github/workflows/ios.yml"
 
 concurrency:
@@ -31,6 +33,10 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list devices available
+
+      # GraphQL の Swift の型を、作り忘れていないか確かめる
+      - name: Check GraphQL codegen
+        run: make codegen-check
 
       - name: Lint
         run: make lint
