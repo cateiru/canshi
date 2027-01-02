@@ -13,6 +13,17 @@
 - プロジェクトのファイルは Xcode 27 からの `project.xcproj`。手で直したときは `xcodebuild -list` で読めるかを確かめる。
   書き方がわからないときは、写しを `xcodebuild -convert-project` で `pbxproj` にして直し、`"Xcode Project"` に戻すと得られる
 
+## 色と文字
+
+- 色はアセット（`Assets.xcassets/Base`・`Accent`）に置き、`Color.ink` のように名前で使う。コードに 16 進の値を書かない。
+  ライト・ダークとコントラストは iPhone の設定に従うため、アプリの中では分岐せず、アセットの出し分けに任せる（#1228）
+- アクセントカラーは `View.accentTheme(_:)` で変える。標準の部品の `tint` もそろう。値の名前は Web の `data-accent` と同じ。
+  明るい `fill` には文字の色として `onAccent` を、`soft` には `strong` を組み合わせる。背景の上に直接置く文字・印は `strong` にする
+- **要確認** デザインにない色は、実装した側で決めた（#1228）。コントラストを上げたときの `inkMuted`・`hairline` は Web と同じ割合、
+  ダークの `destructiveText` は Web の `--color-error-strong`、ダークの `noticeBackground` は iOS の標準の灰色に合わせた
+- 文字は Dynamic Type の段階（`.body`・`.headline` など）をそのまま使い、大きさを数字で指定しない。使い分けは
+  `FoundationsPreview.swift` の見本にある
+
 ## フォーマットとテスト
 
 - フォーマットと lint は、Xcode に入っている `swift-format` だけを使う（#1227）。SwiftLint などを足すと、版をそろえる手間が増えるため
