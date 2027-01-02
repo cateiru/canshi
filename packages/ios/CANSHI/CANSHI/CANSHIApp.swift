@@ -2,7 +2,7 @@
 //  CANSHIApp.swift
 //  CANSHI
 //
-//  Created by 渡邊悠人 on 2027/01/02.
+//  Created by Cateiru on 2027/01/02.
 //
 
 import SwiftUI
