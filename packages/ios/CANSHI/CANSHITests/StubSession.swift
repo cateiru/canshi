@@ -3,32 +3,41 @@ import Foundation
 import Synchronization
 import Testing
 
-/// サーバーの代わりに、決めた応答を順に返す。最後の応答は、何度でも返す
+@testable import CANSHI
+
+/// サーバーの代わりに応答を返す
 final class StubSession: ApolloURLSession {
     enum Reply {
         case json(String, status: Int = 200)
         case failure(any Error)
     }
 
-    private struct State {
-        var replies: [Reply]
-        var requests: [URLRequest] = []
+    private let received = Mutex<[URLRequest]>([])
+    private let reply: @Sendable (URLRequest) -> Reply
+
+    /// リクエストを見て、応答を決める
+    init(reply: @escaping @Sendable (URLRequest) -> Reply) {
+        self.reply = reply
     }
 
-    private let state: Mutex<State>
-
-    init(_ replies: Reply...) {
-        state = Mutex(State(replies: replies))
+    /// 決めた応答を順に返す。最後の応答は、何度でも返す
+    convenience init(_ replies: Reply...) {
+        let remaining = Mutex(replies)
+        self.init { _ in remaining.withLock { $0.count > 1 ? $0.removeFirst() : $0[0] } }
     }
 
-    var requests: [URLRequest] { state.withLock { $0.requests } }
+    var requests: [URLRequest] { received.withLock { $0 } }
 
     func chunks(for request: URLRequest) async throws -> (any AsyncChunkSequence, URLResponse) {
-        let reply = state.withLock { state in
-            state.requests.append(request)
-            return state.replies.count > 1 ? state.replies.removeFirst() : state.replies[0]
-        }
-        switch reply {
+        let (body, response) = try await data(for: request)
+        return (SingleChunk(data: body), response)
+    }
+
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        received.withLock { $0.append(request) }
+        // ほかの通信と重なるよう、少し待ってから返す
+        try await Task.sleep(for: .milliseconds(5))
+        switch reply(request) {
         case .failure(let error):
             throw error
         case .json(let body, let status):
@@ -37,7 +46,7 @@ final class StubSession: ApolloURLSession {
                 HTTPURLResponse(
                     url: url, statusCode: status, httpVersion: nil,
                     headerFields: ["Content-Type": "application/json"]))
-            return (SingleChunk(data: Data(body.utf8)), response)
+            return (Data(body.utf8), response)
         }
     }
 }

@@ -13,7 +13,7 @@ final class GraphqlClient {
     @ObservationIgnored private var reloads: [ReloadID: () async -> Void] = [:]
 
     init(
-        server: ServerConfiguration = .current, session: any ApolloURLSession = URLSession.graphql,
+        server: ServerConfiguration = .current, session: any ApolloURLSession = URLSession.api,
         userAgent: String = AppUserAgent.current, accessToken: @escaping AccessTokenProvider
     ) {
         let store = ApolloStore()
@@ -82,14 +82,4 @@ nonisolated extension GraphQLResponse {
         guard let data else { throw RequestError.server }
         return data
     }
-}
-
-nonisolated extension URLSession {
-    /// ログインは `Authorization` で送るため、Cookie は使わない。利用者のデータを端末に残さないよう、応答も保存しない
-    static let graphql: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.urlCache = nil
-        return URLSession(configuration: configuration)
-    }()
 }
