@@ -57,9 +57,13 @@ Apollo iOS の版を上げるときは、`project.xcproj` の版と、`Makefile`
 （[リリース](https://github.com/apollographql/apollo-ios/releases)の `apollo-ios-cli.tar.gz` の SHA-256）をそろえて変え、
 `make codegen` と `make test` を実行する。`Package.resolved` の変更もコミットする。
 
+画面に出すデータは `GraphqlQuery` を `@State` で持ち、`.reading(_:)` を付けて読む。書き込みは `GraphqlClient.perform`、編集画面の
+初期値は `GraphqlClient.fetch` を使う。手本は `ContentView.swift`。
+
 ## 接続先
 
 リリースビルドは本番（`https://canshi.app`）、デバッグビルドは手元の開発サーバー（`http://localhost:3000`）につなぐ。
 デバッグビルドの接続先は、Xcode の Scheme の Run にある環境変数で変えられる。
 
 - `CANSHI_SERVER_URL`：接続先。例：`http://<Mac の IP アドレス>:3000`（実機から手元の Mac につなぐとき）
+- `CANSHI_ACCESS_TOKEN`：アクセストークン。ログインを作る（#1230）までの仮のもの
