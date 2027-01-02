@@ -1,32 +1,57 @@
 import { expect, it } from "vitest";
+import {
+  localDateKey,
+  parseDateOnly,
+} from "@/domain/notifications/rules/localDate";
 import { evaluateHighlightSet } from "@/testing/highlights/evaluateHighlightSet";
+import { daysInPeriod } from "../../calculations";
 import { FEEDING_FOOD_PRODUCT_HIGHLIGHTS } from "./foodProducts";
+
+type Product = [
+  name: string,
+  startedAt: string,
+  /** 省略すると、始めた日からきょうまで毎日 */
+  fedDates?: string[],
+];
 
 const FEEDING_SINCE = "2026-10-01T07:00:00Z";
 
 /** `products` は、はじめて記録した日が新しい順 */
 const evaluate = (
   today: string,
-  products: [name: string, startedAt: string][],
+  products: Product[],
   feedingSince = FEEDING_SINCE,
 ) =>
   evaluateHighlightSet(FEEDING_FOOD_PRODUCT_HIGHLIGHTS, {
     today,
     sources: {
-      newFoodProducts: products.map(([name, startedAt]) => ({
+      newFoodProducts: products.map(([name, startedAt, fedDates]) => ({
         name,
         startedAt: new Date(startedAt),
+        fedDates: fedDates ?? datesBetween(startedAt.slice(0, 10), today),
         feedingSince: new Date(feedingSince),
       })),
     },
   });
 
-const WET: [string, string] = [
+const datesBetween = (from: string, to: string) =>
+  daysInPeriod({ from: parseDateOnly(from), to: parseDateOnly(to) }).map(
+    localDateKey,
+  );
+
+const markedDatesOf = ([highlight]: ReturnType<typeof evaluate>) =>
+  highlight.chart?.type === "day"
+    ? highlight.chart.days
+        .filter(({ isMarked }) => isMarked)
+        .map(({ date }) => date)
+    : [];
+
+const WET: [name: string, startedAt: string] = [
   "ウェットフード まぐろ味",
   "2026-12-18T19:00:00Z",
 ];
 
-it("始めた日を 1 日目と数え、始めた日からきょうまでに印を付ける", () => {
+it("始めた日を 1 日目と数え、14 日間の帯で伝える", () => {
   const [highlight, ...others] = evaluate("2026-12-22", [WET]);
 
   expect(others).toEqual([]);
@@ -45,13 +70,35 @@ it("始めた日を 1 日目と数え、始めた日からきょうまでに印�
   });
   const days = highlight.chart?.type === "day" ? highlight.chart.days : [];
   expect(days.map(({ date }) => date)).toEqual(
-    Array.from(
-      { length: 14 },
-      (_, index) => `2026-12-${String(9 + index).padStart(2, "0")}`,
-    ),
+    datesBetween("2026-12-09", "2026-12-22"),
   );
-  expect(days.filter(({ isMarked }) => isMarked)[0].date).toBe("2026-12-18");
-  expect(days.filter(({ isMarked }) => isMarked)).toHaveLength(5);
+});
+
+it("帯の印は、あげた日だけに付ける", () => {
+  expect(markedDatesOf(evaluate("2026-12-22", [WET]))).toEqual(
+    datesBetween("2026-12-18", "2026-12-22"),
+  );
+  const fedDates = ["2026-12-21", "2026-12-18", "2026-12-20"];
+  expect(markedDatesOf(evaluate("2026-12-22", [[...WET, fedDates]]))).toEqual([
+    "2026-12-18",
+    "2026-12-20",
+    "2026-12-21",
+  ]);
+});
+
+it("きょうまでの 3 日に記録がなければ、続けていないとみなして出さない", () => {
+  // 一度だけあげたとき
+  const once: Product = [...WET, ["2026-12-18"]];
+  expect(evaluate("2026-12-20", [once])).toHaveLength(1);
+  expect(evaluate("2026-12-21", [once])).toEqual([]);
+
+  // 続けた後にやめたとき。また始めれば、はじめての日からの日数で出す
+  const stopped = datesBetween("2026-12-18", "2026-12-22");
+  expect(evaluate("2026-12-24", [[...WET, stopped]])).toHaveLength(1);
+  expect(evaluate("2026-12-25", [[...WET, stopped]])).toEqual([]);
+  expect(
+    evaluate("2026-12-25", [[...WET, [...stopped, "2026-12-25"]]])[0].text,
+  ).toContain("始めて8日です");
 });
 
 it("始めた日と、14 日目の数え方", () => {
@@ -66,6 +113,15 @@ it("はじめての商品がなければ出さず、いくつもあれば、い�
       ({ text }) => text,
     ),
   ).toEqual(["「スープ」を始めて2日です。"]);
+});
+
+it("新しく始めた商品をもうあげていなければ、その前に始めて続けている商品を伝える", () => {
+  expect(
+    evaluate("2026-12-22", [
+      ["スープ", "2026-12-19T07:00:00Z", ["2026-12-19"]],
+      WET,
+    ]).map(({ text }) => text),
+  ).toEqual(["「ウェットフード まぐろ味」を始めて5日です。"]);
 });
 
 it("ごはんの記録を始めた日の商品は、始めたとは言わない", () => {

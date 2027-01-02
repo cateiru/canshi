@@ -497,6 +497,24 @@ async function readColumns(kind: string) {
   );
 }
 
+/** 指定した種類のカードの、日ごとの帯で印のある日付。出ていなければ undefined */
+async function readMarkedDates(kind: string): Promise<string[] | undefined> {
+  const { data, errors } = await executeGraphql(
+    user,
+    `{ cat(id: "cat-1") { highlights {
+      kind
+      chart { ... on HighlightDayChart { days { date isMarked } } }
+    } } }`,
+  );
+  expect(errors).toBe(undefined);
+  const highlight = data.cat.highlights.find(
+    (item: { kind: string }) => item.kind === kind,
+  );
+  return highlight?.chart.days
+    .filter(({ isMarked }: { isMarked: boolean }) => isMarked)
+    .map(({ date }: { date: string }) => date);
+}
+
 const ELAPSED_TEXT = "前回のシャンプーから、44日たちました。";
 const YEAR_COUNT_TEXT = "ことしは3回シャンプーしました。";
 const USUAL_INTERVAL_TEXT = "平均70日ごとに、シャンプーしています。";
@@ -825,14 +843,45 @@ describe("Cat.highlights", () => {
 
     // 前の記録を削除したもの・別のねこだけが食べていたものは、はじめてと数える
     await insertProduct("削除", ["2026-11-01"], { deletedAt: new Date() });
-    await insertProduct("削除", ["2026-12-10"]);
+    await insertProduct("削除", ["2026-12-10", "2026-12-21"]);
     expect(await readNewProducts()).toEqual(["「削除」を始めて13日です。"]);
     await insertProduct("別のねこ", ["2026-11-01"], { catId: "memorial" });
-    await insertProduct("別のねこ", ["2026-12-11"]);
+    await insertProduct("別のねこ", ["2026-12-11", "2026-12-21"]);
     expect(await readNewProducts()).toEqual(["「別のねこ」を始めて12日です。"]);
     // 先の日付の記録は数えない
     await insertProduct("先の日付", ["2026-12-23"]);
     expect(await readNewProducts()).toEqual(["「別のねこ」を始めて12日です。"]);
+  });
+
+  it("はじめてのごはん商品は、最近もあげているときだけ伝え、あげた日に印を付ける", async () => {
+    const insertProduct = (
+      dates: string[],
+      { catId = "cat-1", ...values }: { catId?: string; deletedAt?: Date } = {},
+    ) =>
+      insertFeedings(
+        catId,
+        dates.map((date) => [date, null]),
+        values,
+        {},
+        "スープ",
+      );
+    const readFedDates = () => readMarkedDates("feedingNewFoodProduct");
+    await insertFeedings("cat-1", [["2026-10-01", null]]);
+
+    // 削除した記録・別のねこの記録・先の日付の記録では、続けていると数えない
+    await insertProduct(["2026-12-15", "2026-12-18"]);
+    await insertProduct(["2026-12-21"], { deletedAt: new Date() });
+    await insertProduct(["2026-12-21"], { catId: "memorial" });
+    await insertProduct(["2026-12-23"]);
+    expect(await readFedDates()).toBe(undefined);
+
+    // 同じ日に 2 回あげても、1 日と数える
+    await insertProduct(["2026-12-20", "2026-12-20"]);
+    expect(await readFedDates()).toEqual([
+      "2026-12-15",
+      "2026-12-18",
+      "2026-12-20",
+    ]);
   });
 
   it("ごはん商品の名前と種類を、きのうまでの 30 日の記録から読む。保管庫に移した商品も数える", async () => {

@@ -68,6 +68,8 @@ export type NewFoodProduct = {
   name: string;
   /** この商品を、はじめて記録した日時 */
   startedAt: Date;
+  /** この商品を記録した日付（YYYY-MM-DD）。重複はなく、順番は決まっていない */
+  fedDates: readonly string[];
   /** 商品を問わず、この猫のごはんをはじめて記録した日時 */
   feedingSince: Date;
 };

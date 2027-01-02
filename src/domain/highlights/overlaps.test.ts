@@ -81,6 +81,7 @@ const newProductWithSoftPoops: Sources = {
     {
       name: "まぐろのパウチ",
       startedAt: new Date("2026-12-15T07:00:00Z"),
+      fedDates: ["2026-12-15", "2026-12-21"],
       feedingSince: new Date("2025-01-01T07:00:00Z"),
     },
   ],
@@ -282,6 +283,7 @@ describe("同じことを伝えるカードは、片方だけを出す", () => {
           {
             name: "ささみのパウチ",
             startedAt: new Date("2026-12-21T07:00:00Z"),
+            fedDates: ["2026-12-21"],
             feedingSince: new Date("2025-01-01T07:00:00Z"),
           },
           ...(newProductWithSoftPoops.newFoodProducts ?? []),

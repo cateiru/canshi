@@ -189,6 +189,7 @@ export function newFoodProducts(context: HighlightSourceContext) {
     .orderBy(asc(firstRecords.occurredAt))
     .limit(1);
   const startedAt = min(feedingRecordsTable.occurredAt);
+  const fedDates = sql`json_group_array(DISTINCT date(${feedingRecordsTable.occurredAt}, 'unixepoch'))`;
   return highlightSource(
     db
       .select({
@@ -198,6 +199,9 @@ export function newFoodProducts(context: HighlightSourceContext) {
           startedAt: sql<Date>`${startedAt}`
             .mapWith(feedingRecordsTable.occurredAt)
             .as("started_at"),
+          fedDates: sql<string[]>`${fedDates}`
+            .mapWith(JSON.parse)
+            .as("fed_dates"),
           feedingSince: sql<Date>`${feedingSince}`
             .mapWith(firstRecords.occurredAt)
             .as("feeding_since"),
