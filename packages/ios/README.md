@@ -14,6 +14,7 @@ Xcode 27 以降。プロジェクトのファイル（`project.xcproj`）が Xco
 - `CANSHI/CANSHI/`：アプリ
 - `CANSHI/CANSHITests/`：単体テスト（Swift Testing）
 - `CANSHI/CANSHI/Design/`：色・アイコンなど、いくつもの画面で使うもの。見た目は、それぞれのファイルのプレビューで確かめる
+- `CANSHI/CANSHI/Auth/`：ログインとトークンの管理
 - `CANSHI/CANSHI/GraphQL/`：サーバーとの通信。`Generated/` は `make codegen` で作るもの
 - `graphql/`：GraphQL のクエリ
 - `.swift-format`：フォーマットと lint の設定
@@ -66,4 +67,5 @@ Apollo iOS の版を上げるときは、`project.xcproj` の版と、`Makefile`
 デバッグビルドの接続先は、Xcode の Scheme の Run にある環境変数で変えられる。
 
 - `CANSHI_SERVER_URL`：接続先。例：`http://<Mac の IP アドレス>:3000`（実機から手元の Mac につなぐとき）
-- `CANSHI_ACCESS_TOKEN`：アクセストークン。ログインを作る（#1230）までの仮のもの
+
+開発サーバーでは Auth0 を通らず、ブラウザに出る画面でメールアドレスを入れるだけでログインできる。トークンは接続先ごとに別に残る。
