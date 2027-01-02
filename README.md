@@ -17,6 +17,7 @@ Worker のログを Mackerel に送る Tail Worker は [`packages/log-forwarder`
 CANSHI の紹介ページ（LP）は [`packages/lp`](packages/lp) にあり、Astro で書き出した静的なページを別の Worker で配信します。
 お知らせのメールの HTML のテンプレートは [`packages/email`](packages/email) に React Email で書いています。
 写真のサムネイルなどを作る Go のコンテナは [`packages/image`](packages/image) にあります。
+iOS アプリは [`packages/ios`](packages/ios) にあります。
 Worker のデプロイの外で作った Cloudflare の構成（D1・R2・Access）は [`infra`](infra) の OpenTofu で管理しています。
 
 ## LICENSE

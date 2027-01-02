@@ -50,6 +50,7 @@
 - [external-access.md](external-access.md)：AI との接続（MCP）・API・カレンダーの購読（`external-access/`・`mcp/`・`api/`・`calendar-feeds/`）
 - [accounts-and-inquiries.md](accounts-and-inquiries.md)：ログイン・アカウント・お問い合わせ（`auth/`・`users/`・`inquiries/`）
 - [mobile-app.md](mobile-app.md)：スマホアプリから使うための API（`src/app/login/app/`・`src/app/api/app/`）
+- [ios-app.md](ios-app.md)：iOS アプリの本体（`packages/ios/`）
 - [public-pages.md](public-pages.md)：規約・ポリシー・LP・検索エンジン（`src/presentation/legal/`・`packages/lp/`・`public/robots.txt`）
 - [admin.md](admin.md)：管理画面（`packages/admin/`）
 
