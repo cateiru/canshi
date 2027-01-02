@@ -24,10 +24,23 @@
 - 文字は Dynamic Type の段階（`.body`・`.headline` など）をそのまま使い、大きさを数字で指定しない。使い分けは
   `FoundationsPreview.swift` の見本にある
 
+## イラストのアイコン
+
+- アイコンの形と毛色は Swift に書き写さず、Web の定義（`RecordIcons`・`CoatArt`）から `pnpm ios:illustrations` で作る（#1228）。
+  39 個のパスを手で写すと誤りに気づけず、Web で直したときにもずれるため。`*.generated.swift` は手で直さない。
+  Web の側を変えて書き出し忘れると、`pnpm test`（`src/testing/ios-illustrations`）が落ちる
+- SVG の文法（相対座標・弧・`transform`）は生成するときに解き、Swift では絶対座標の M・L・C・Z だけを読む。生成が対応していない
+  書き方をアイコンに使うと、生成が失敗する
+- 使うときは `IllustrationIcon(.feeding)`。猫の毛色は `View.catCoat(_:)` で、画面や行ごとにまとめて渡す
+- **要確認** ダークの毛色ごとの輪郭は Web と同じ色にした（#1228）。デザインの「きょう（ダーク）」では、黒い猫の塗りが Web より明るく、
+  輪郭は変わらない。Web の値はメンテナーが決めたもの（#554）なので、そちらを優先した
+
 ## フォーマットとテスト
 
 - フォーマットと lint は、Xcode に入っている `swift-format` だけを使う（#1227）。SwiftLint などを足すと、版をそろえる手間が増えるため
 - 単体テストは Swift Testing で書く
+- `init` の中で `self.init` を呼ぶ `extension` を、プレビューと同じファイルに置くと、プレビューだけがビルドに失敗することがある。
+  `static func` にすると避けられる（#1228）
 - **決定** 画面のスナップショットテスト・VRT・E2E は、今は入れない（#1227）。見た目は Xcode のプレビューで確かめる
 
 ## CI
