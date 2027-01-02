@@ -1,0 +1,6 @@
+# この端末をログアウトする
+mutation Logout {
+  logout {
+    isCurrent
+  }
+}

@@ -23,7 +23,7 @@ struct GraphqlQueryTests {
 
     /// 画面が見えているあいだと同じように読みながら、`body` を動かす
     private func reading(_ session: StubSession, _ body: (GraphqlClient) async throws -> Void) async throws {
-        let client = GraphqlClient(server: .development, session: session, accessToken: { nil })
+        let client = GraphqlClient(server: .development, session: session, accessTokens: StubAccessTokens())
         let task = Task { await cats.run(with: client) }
         defer { task.cancel() }
         try await body(client)
@@ -75,7 +75,7 @@ struct GraphqlQueryTests {
     @Test("もう一度見えたときは、前に読んだものを出したまま読み直す")
     func readAgain() async throws {
         let session = StubSession(Self.cats("こむぎ"), Self.cats("くろまめ"))
-        let client = GraphqlClient(server: .development, session: session, accessToken: { nil })
+        let client = GraphqlClient(server: .development, session: session, accessTokens: StubAccessTokens())
         for name in ["こむぎ", "くろまめ"] {
             let task = Task { await cats.run(with: client) }
             try await wait { names == [name] }

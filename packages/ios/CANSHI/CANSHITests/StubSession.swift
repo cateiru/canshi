@@ -65,3 +65,9 @@ private struct SingleChunk: AsyncChunkSequence {
 
     func makeAsyncIterator() -> AsyncIterator { AsyncIterator(data: data) }
 }
+
+/// いつも同じアクセストークンを返す
+final class StubAccessTokens: AccessTokenSource {
+    func accessToken() async throws -> String { "token" }
+    func renewedAccessToken(replacing oldToken: String) async throws -> String { throw RequestError.loginExpired }
+}

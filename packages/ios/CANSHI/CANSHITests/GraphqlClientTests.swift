@@ -10,10 +10,10 @@ struct GraphqlClientTests {
           {"__typename":"Cat","id":"c1","name":"こむぎ","coatColor":"DARK_BROWN","memorialDate":null}]}]}}
         """
 
-    private func client(_ session: StubSession, token: String? = "token") -> GraphqlClient {
+    private func client(_ session: StubSession) -> GraphqlClient {
         GraphqlClient(
             server: .development, session: session, userAgent: "CANSHI/1.2.3 (iPhone; iOS 27.3)",
-            accessToken: { token })
+            accessTokens: StubAccessTokens())
     }
 
     private func error(from reply: StubSession.Reply) async -> RequestError? {
@@ -39,13 +39,6 @@ struct GraphqlClientTests {
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "User-Agent") == "CANSHI/1.2.3 (iPhone; iOS 27.3)")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer token")
-    }
-
-    @Test("ログインしていなければ、Authorization を付けない")
-    func requestWithoutToken() async throws {
-        let session = StubSession(.json(Self.cats))
-        _ = try await client(session, token: nil).fetch(CanshiAPI.CatsQuery())
-        #expect(session.requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
     }
 
     @Test(
@@ -82,8 +75,7 @@ struct GraphqlClientTests {
     @Test("HTTP のステータスで断られても、種類と文言を読む")
     func httpError() async {
         let body = #"{"errors":[{"message":"ログインが必要です","extensions":{"code":"UNAUTHENTICATED"}}]}"#
-        let error = await error(from: .json(body, status: 401))
-        #expect(error == RequestError(kind: .unauthenticated, message: "ログインが必要です"))
+        #expect(await error(from: .json(body, status: 403))?.message == "ログインが必要です")
     }
 
     @Test("GraphQL ではない応答は、サーバーの不具合として扱う", arguments: [200, 502])

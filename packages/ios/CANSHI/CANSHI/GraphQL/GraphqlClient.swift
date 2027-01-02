@@ -14,12 +14,12 @@ final class GraphqlClient {
 
     init(
         server: ServerConfiguration = .current, session: any ApolloURLSession = URLSession.api,
-        userAgent: String = AppUserAgent.current, accessToken: @escaping AccessTokenProvider
+        userAgent: String = AppUserAgent.current, accessTokens: any AccessTokenSource
     ) {
         let store = ApolloStore()
         let transport = RequestChainNetworkTransport(
             urlSession: session,
-            interceptorProvider: GraphqlInterceptorProvider(accessToken: accessToken),
+            interceptorProvider: GraphqlInterceptorProvider(accessTokens: accessTokens),
             store: store,
             endpointURL: server.graphqlURL,
             additionalHeaders: ["User-Agent": userAgent])
@@ -36,11 +36,16 @@ final class GraphqlClient {
     /// 書き込む。終わったら、見えている画面のデータ（`GraphqlQuery`）を読み直させる。
     ///
     /// 失敗したときも読み直す。応答を受け取れなかっただけで、書き込みは終わっていることがあるため
-    func perform<Mutation: GraphQLMutation>(_ mutation: Mutation) async throws -> Mutation.Data
+    /// - Parameter reloadsAfterward: ログアウトのように、書き込みの後は読めなくなるときだけ false にする
+    func perform<Mutation: GraphQLMutation>(
+        _ mutation: Mutation, reloadsAfterward: Bool = true
+    ) async throws -> Mutation.Data
     where Mutation.ResponseFormat == SingleResponseFormat {
         defer {
-            for reload in reloads.values {
-                Task { await reload() }
+            if reloadsAfterward {
+                for reload in reloads.values {
+                    Task { await reload() }
+                }
             }
         }
         return try await Self.data { [apollo] in try await apollo.perform(mutation: mutation) }
