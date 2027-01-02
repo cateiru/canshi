@@ -94,15 +94,15 @@ jobs:
           APP_IGNORE_PATTERNS=(
             # メインアプリが使わないパッケージ（packages/shared はメインアプリも使う）と、画面には出さない
             # お知らせのメールのテンプレート（packages/email。見た目は vrt-email で撮る）、別の Worker で動く
-            # 画像処理（packages/image。VRT では動かさない）
-            '^packages/(admin|lp|log-forwarder|email|image)/'
+            # 画像処理（packages/image。VRT では動かさない）、iOS アプリ（packages/ios）
+            '^packages/(admin|lp|log-forwarder|email|image|ios)/'
             # ほかの VRT・e2e・ヘルプのスクリーンショットの設定（メインアプリの VRT は
             # e2e/configs/playwright.vrt.config.ts と e2e/configs/playwright.base.config.ts・e2e/configs/regconfig.json を使う）
             '^e2e/(admin|lp|shared|email)/'
             '^e2e/configs/playwright\.((admin|lp|shared|email)-vrt\.|help-screenshots\.)?config\.ts$'
             '^e2e/configs/regconfig\.(admin|lp|shared|email)\.json$'
             # VRT 以外のワークフロー
-            '^\.github/workflows/(ci|e2e|e2e-comment|opentofu|image)\.yml$'
+            '^\.github/workflows/(ci|e2e|e2e-comment|opentofu|image|ios)\.yml$'
             # インフラ・ドキュメント（docs/illustrations は scripts/ で src/ に取り込む元の画像）・
             # エージェントの設定。scripts/ は VRT のログインの準備（e2e/app/auth.setup.ts）が使うため含めない
             '^(infra|docs|\.codex|\.claude)/'

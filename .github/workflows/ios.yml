@@ -1,0 +1,38 @@
+name: iOS
+
+# iOS アプリ（packages/ios）のフォーマット・lint・ビルド・単体テスト。packages/ios を変えた PR だけで動かす。
+# 公開リポジトリでは標準の macOS ランナーが無料のため、使用量は気にしなくてよい
+on:
+  pull_request:
+    paths:
+      - "packages/ios/**"
+      - ".github/workflows/ios.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show the environment
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Lint
+        run: make lint
+
+      # 署名はいらない（シミュレータで動かすため）。ビルドもこの中で行う
+      - name: Build and test
+        run: make test DESTINATION='platform=iOS Simulator,name=iPhone 17,OS=latest'
