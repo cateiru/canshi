@@ -14,6 +14,8 @@ Xcode 27 以降。プロジェクトのファイル（`project.xcproj`）が Xco
 - `CANSHI/CANSHI/`：アプリ
 - `CANSHI/CANSHITests/`：単体テスト（Swift Testing）
 - `CANSHI/CANSHI/Design/`：色・アイコンなど、いくつもの画面で使うもの。見た目は、それぞれのファイルのプレビューで確かめる
+- `CANSHI/CANSHI/GraphQL/`：サーバーとの通信。`Generated/` は `make codegen` で作るもの
+- `graphql/`：GraphQL のクエリ
 - `.swift-format`：フォーマットと lint の設定
 
 ## コマンド
@@ -25,6 +27,7 @@ make format   # Swift のファイルを整える
 make lint     # 整っているかと、書き方の決まりを確かめる
 make build    # シミュレータ向けにビルドする
 make test     # 単体テストを動かす
+make codegen  # GraphQL のクエリから Swift の型を作る
 ```
 
 シミュレータは iPhone 18 Pro を使う。変えるときは `DESTINATION` を渡す。
@@ -40,4 +43,23 @@ make test DESTINATION='platform=iOS Simulator,name=iPhone Air'
 pnpm ios:illustrations
 ```
 
-`packages/ios` を変えた PR では、CI（`.github/workflows/ios.yml`）が `make lint` と `make test` を動かす。
+`packages/ios` を変えた PR では、CI（`.github/workflows/ios.yml`）が `make codegen-check`・`make lint`・`make test` を動かす。
+
+## GraphQL
+
+クエリは `graphql/*.graphql` に書き、`make codegen` で Swift の型を作ってコミットする。`schema.graphql` を変えて型が変わるときも
+作り直す（忘れると CI が落ちる）。`id` を持つ型では必ず `id` を読む（`pnpm test` で確かめている）。
+
+`Generated/Schema/SchemaConfiguration.swift` と `Generated/Schema/CustomScalars/` は、最初だけ作られ、後は上書きされない。
+手で変えてよいのはこの 2 つだけ。
+
+Apollo iOS の版を上げるときは、`project.xcproj` の版と、`Makefile` の `APOLLO_VERSION`・`APOLLO_CLI_SHA256`
+（[リリース](https://github.com/apollographql/apollo-ios/releases)の `apollo-ios-cli.tar.gz` の SHA-256）をそろえて変え、
+`make codegen` と `make test` を実行する。`Package.resolved` の変更もコミットする。
+
+## 接続先
+
+リリースビルドは本番（`https://canshi.app`）、デバッグビルドは手元の開発サーバー（`http://localhost:3000`）につなぐ。
+デバッグビルドの接続先は、Xcode の Scheme の Run にある環境変数で変えられる。
+
+- `CANSHI_SERVER_URL`：接続先。例：`http://<Mac の IP アドレス>:3000`（実機から手元の Mac につなぐとき）
