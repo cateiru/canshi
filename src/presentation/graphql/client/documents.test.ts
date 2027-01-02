@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { globSync, readFileSync } from "node:fs";
 import { complexityFromQuery } from "@pothos/plugin-complexity";
 import {
   type GraphQLInputType,
@@ -35,6 +36,27 @@ const documents = Object.values(
       query: print(formatDocument(parse(String(document)))),
     })),
 );
+
+/** iOS アプリのクエリ。Apollo iOS も、どの項目にも `__typename` を足して送る */
+const iosDocument = parse(
+  globSync("packages/ios/graphql/**/*.graphql")
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n"),
+);
+const iosFragments = iosDocument.definitions.filter(
+  ({ kind }) => kind === "FragmentDefinition",
+);
+const iosDocuments = iosDocument.definitions
+  .filter((definition) => definition.kind === "OperationDefinition")
+  .map((definition) => ({
+    name: `iOS の ${definition.name?.value}`,
+    query: print(
+      formatDocument({
+        ...iosDocument,
+        definitions: [definition, ...iosFragments],
+      }),
+    ),
+  }));
 
 const SCALAR_SAMPLES: Record<string, unknown> = {
   Boolean: true,
@@ -83,18 +105,22 @@ function sampleVariables(query: string): Record<string, unknown> {
 
 // 上限を超えたクエリは、画面を開いたときに初めて断られる。件数の多い一覧を足したときに気づけるよう、ここで確かめる
 describe("画面のクエリ", () => {
-  it.each(documents)("$name は、クエリの上限に収まる", ({ query }) => {
-    const { depth, breadth, complexity } = complexityFromQuery(query, {
-      schema,
-      variables: sampleVariables(query),
-    });
+  it.each([...documents, ...iosDocuments])(
+    "$name は、クエリの上限に収まる",
+    ({ query }) => {
+      const { depth, breadth, complexity } = complexityFromQuery(query, {
+        schema,
+        variables: sampleVariables(query),
+      });
 
-    expect(depth).toBeLessThanOrEqual(MAX_QUERY_DEPTH);
-    expect(breadth).toBeLessThanOrEqual(MAX_QUERY_BREADTH);
-    expect(complexity).toBeLessThanOrEqual(MAX_QUERY_COMPLEXITY);
-  });
+      expect(depth).toBeLessThanOrEqual(MAX_QUERY_DEPTH);
+      expect(breadth).toBeLessThanOrEqual(MAX_QUERY_BREADTH);
+      expect(complexity).toBeLessThanOrEqual(MAX_QUERY_COMPLEXITY);
+    },
+  );
 
   it("画面のクエリを読み込めている", () => {
     expect(documents.length).toBeGreaterThan(10);
+    expect(iosDocuments.length).toBeGreaterThan(0);
   });
 });

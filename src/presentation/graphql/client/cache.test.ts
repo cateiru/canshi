@@ -66,8 +66,12 @@ describe("キャッシュの設定の書き忘れがない", () => {
     );
   });
 
-  it("画面のクエリが、id を持つ型では必ず id を読む", () => {
-    const files = globSync("src/**/*.graphql");
+  // iOS アプリのキャッシュも、型と id ごとにまとめる
+  it.each([
+    ["画面", "src/**/*.graphql"],
+    ["iOS アプリ", "packages/ios/graphql/**/*.graphql"],
+  ])("%sのクエリが、id を持つ型では必ず id を読む", (_name, pattern) => {
+    const files = globSync(pattern);
     expect(files.length).toBeGreaterThan(0);
     const document = parse(
       files.map((file) => readFileSync(file, "utf8")).join("\n"),
