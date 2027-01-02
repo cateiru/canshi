@@ -23,6 +23,8 @@ const evaluate = (
       newFoodProducts: products.map(([name, startedAt]) => ({
         name,
         startedAt: new Date(startedAt),
+        // 1 回だけあげた商品でも、その後のうんちを伝える
+        fedDates: [startedAt.slice(0, 10)],
         feedingSince: new Date(feedingSince),
       })),
       poopRecords: poops.map(([at, consistency]) => ({
