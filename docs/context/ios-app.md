@@ -49,8 +49,8 @@
 
 - フォーマットと lint は、Xcode に入っている `swift-format` だけを使う（#1227）。SwiftLint などを足すと、版をそろえる手間が増えるため
 - 単体テストは Swift Testing で書く
-- プレビューを描いている間に同じシミュレーターでテストを動かすと、テストの bundle が見つからずに落ちることがある。
-  `make test DESTINATION='platform=iOS Simulator,name=iPhone 17'` のように、別の端末で動かす
+- `make test` が「Failed to create a bundle instance」で、テストを始める前に落ちたことが一度ある（#1228）。原因はわかっていない。
+  コードを変えずに動かし直すと通った
 - `init` の中で `self.init` を呼ぶ `extension` を、プレビューと同じファイルに置くと、プレビューだけがビルドに失敗することがある。
   `static func` にすると避けられる（#1228）
 - **決定** 画面のスナップショットテスト・VRT・E2E は、今は入れない（#1227）。見た目は Xcode のプレビューで確かめる
