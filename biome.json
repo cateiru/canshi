@@ -14,7 +14,8 @@
       "!pnpm-lock.yaml",
       "!schema.graphql",
       "!schema.external.graphql",
-      "!**/*.generated.ts"
+      "!**/*.generated.ts",
+      "!packages/ios/**/*.xcassets/**/Contents.json"
     ]
   },
   "formatter": {
