@@ -30,6 +30,8 @@ extension CanshiAPI {
     private static let objectTypeMap: [String: ApolloAPI.Object] = [
       "Cat": CanshiAPI.Objects.Cat,
       "Household": CanshiAPI.Objects.Household,
+      "LogoutPayload": CanshiAPI.Objects.LogoutPayload,
+      "Mutation": CanshiAPI.Objects.Mutation,
       "Query": CanshiAPI.Objects.Query
     ]
 
