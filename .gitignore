@@ -54,3 +54,16 @@ npm-debug.log*
 
 # typescript
 *.tsbuildinfo
+
+# iOS / Xcode
+packages/ios/**/xcuserdata/
+packages/ios/**/*.xcuserstate
+packages/ios/**/*.xccheckout
+packages/ios/**/*.xcscmblueprint
+packages/ios/**/DerivedData/
+packages/ios/**/build/
+packages/ios/**/.build/
+packages/ios/**/*.xcarchive/
+packages/ios/**/*.ipa
+packages/ios/**/*.dSYM/
+packages/ios/**/*.dSYM.zip
