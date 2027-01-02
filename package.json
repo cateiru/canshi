@@ -16,6 +16,7 @@
     "sitemap:generate": "vitest run src/presentation/help/sitemap.test.ts --update",
     "graphql:schema": "vitest run src/presentation/graphql/schemaFile.test.ts --update",
     "graphql:codegen": "graphql-codegen --config codegen.ts",
+    "ios:illustrations": "vitest run src/testing/ios-illustrations/generateSwift.test.ts --update",
     "graphql:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-graphql-schema.mts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

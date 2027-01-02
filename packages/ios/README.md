@@ -13,6 +13,7 @@ Xcode 27 以降。プロジェクトのファイル（`project.xcproj`）が Xco
 - `CANSHI/CANSHI.xcodeproj`：プロジェクト。`CANSHI/CANSHI`・`CANSHI/CANSHITests` に置いたファイルは、自動でターゲットに入る
 - `CANSHI/CANSHI/`：アプリ
 - `CANSHI/CANSHITests/`：単体テスト（Swift Testing）
+- `CANSHI/CANSHI/Design/`：色・アイコンなど、いくつもの画面で使うもの。見た目は、それぞれのファイルのプレビューで確かめる
 - `.swift-format`：フォーマットと lint の設定
 
 ## コマンド
@@ -30,6 +31,13 @@ make test     # 単体テストを動かす
 
 ```sh
 make test DESTINATION='platform=iOS Simulator,name=iPhone Air'
+```
+
+イラストのアイコンと毛色（`Design/Illustrations/*.generated.swift`）は、Web の定義から作る。Web のアイコンを変えたら、
+リポジトリのルートで書き出してコミットする。
+
+```sh
+pnpm ios:illustrations
 ```
 
 `packages/ios` を変えた PR では、CI（`.github/workflows/ios.yml`）が `make lint` と `make test` を動かす。
